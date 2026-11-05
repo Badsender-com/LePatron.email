@@ -213,6 +213,9 @@
     color: var(--accent);
 
     &:hover { text-decoration: underline; }
+
+    // An action that cannot be undone.
+    &--danger { color: @qc-error-text; }
   }
 
   .qc-icon-button {
@@ -263,6 +266,11 @@
     // The text on its own line, its actions on a row below, under the text.
     &--stacked {
       align-items: flex-start;
+    }
+
+    &--success {
+      background: @qc-tint-success;
+      color: @qc-success;
     }
 
     &__text {

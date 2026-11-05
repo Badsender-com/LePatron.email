@@ -1,12 +1,12 @@
 const Vue = require('vue/dist/vue.common');
-const { SimpleSelect } = require('../select/simpleSelect');
+const { RecipientsField } = require('./recipients-field');
 const { ShareLinkPanel } = require('./share-link-panel');
 const { wasJudged } = require('../../../ext/quality/quality-counts');
 const {
-  areEmails,
   fetchEmailGroups,
   sendTestEmail,
 } = require('../send-test/send-test-api');
+const { formatTime } = require('./quality-items');
 
 // The "Send a test" tab of the quality drawer: the recipients, an optional
 // saved list, and a word on what the quality review found. What is left to
@@ -20,7 +20,7 @@ const {
 // drawer is a non-modal dialog, and what was typed stays (the tab is only
 // hidden, never destroyed).
 const SendTestPanel = Vue.component('SendTestPanel', {
-  components: { SimpleSelect, ShareLinkPanel },
+  components: { RecipientsField, ShareLinkPanel },
   props: {
     vm: { type: Object, required: true },
     // What the last review found: 'idle' | 'running' | 'done' | 'stale'.
@@ -37,16 +37,29 @@ const SendTestPanel = Vue.component('SendTestPanel', {
     active: { type: Boolean, default: false },
   },
   data: () => ({
-    recipients: '',
+    // The addresses and the saved list, as chips (recipients-field.js).
+    chips: [],
     emailGroups: [],
     groupsRequested: false,
-    selectedGroup: null,
-    touched: false,
     isSending: false,
+    // The last test sent: { count, at }.
+    sent: null,
   }),
   computed: {
-    recipientsValid() {
-      return areEmails(this.recipients);
+    recipients() {
+      return this.chips
+        .filter((chip) => chip.kind === 'email')
+        .map((chip) => chip.value)
+        .join(';');
+    },
+    selectedGroup() {
+      return this.chips.find((chip) => chip.kind === 'list') || null;
+    },
+    recipientCount() {
+      return this.chips.reduce(
+        (sum, chip) => sum + (chip.kind === 'list' ? chip.count || 0 : 1),
+        0
+      );
     },
     // What the banner says: 'running', 'idle', 'results' or nothing.
     banner() {
@@ -104,13 +117,24 @@ const SendTestPanel = Vue.component('SendTestPanel', {
         : 'See the results';
     },
     canSend() {
-      const hasTarget =
-        this.recipients.trim() ||
-        (this.selectedGroup && this.selectedGroup.code);
-      return !this.isSending && this.recipientsValid && Boolean(hasTarget);
+      return !this.isSending && this.chips.length > 0;
+    },
+    // What the panel's foot shows of the send (quality-drawer.js).
+    state() {
+      return {
+        canSend: this.canSend,
+        isSending: this.isSending,
+        sent: Boolean(this.sent),
+      };
     },
   },
   watch: {
+    state: {
+      immediate: true,
+      handler(state) {
+        this.$emit('state', state);
+      },
+    },
     // The saved lists are asked for the first time the tab is shown: most
     // editing sessions never open it.
     active: {
@@ -123,6 +147,9 @@ const SendTestPanel = Vue.component('SendTestPanel', {
   methods: {
     t(key, params) {
       return this.vm.t(key, params);
+    },
+    sentAt() {
+      return this.sent ? formatTime(this.sent.at) : '';
     },
     loadGroups() {
       this.groupsRequested = true;
@@ -138,7 +165,9 @@ const SendTestPanel = Vue.component('SendTestPanel', {
         });
     },
     send() {
-      this.touched = true;
+      // An address typed and not yet a chip joins the others first.
+      const field = this.$refs.recipients;
+      if (field && !field.commit()) return;
       if (!this.canSend) return;
       // One export: the quality review judges the very HTML that is sent,
       // without opening anything (the user is sending, not reviewing).
@@ -162,7 +191,10 @@ const SendTestPanel = Vue.component('SendTestPanel', {
         emailsGroupId: this.selectedGroup && this.selectedGroup.code,
         html,
       })
-        .then(() => this.vm.notifier.success(this.t('send-test-success')))
+        .then(() => {
+          this.sent = { count: this.recipientCount, at: new Date() };
+          this.vm.notifier.success(this.t('send-test-success'));
+        })
         .catch(() => this.vm.notifier.error(this.t('send-test-error')))
         .finally(() => {
           // The drawer stays open: the user may send again, or go on fixing.
@@ -195,39 +227,20 @@ const SendTestPanel = Vue.component('SendTestPanel', {
         <button type="button" class="qc-link-button" @click="$emit('run-checks')">{{ t('Run quality checks') }}</button>
       </div>
 
-      <form class="qc-send__form" @submit.prevent="send">
-        <div class="qc-field">
-          <label for="qc-send-recipients" class="qc-field__label">{{ t('emails-test') }}</label>
-          <input
-            id="qc-send-recipients"
-            v-model="recipients"
-            type="text"
-            class="qc-field__input"
-            :class="{ 'qc-field__input--invalid': touched && !recipientsValid }"
-            :placeholder="t('placeholder-input-emails-test')"
-            :aria-invalid="touched && !recipientsValid ? 'true' : 'false'"
-            aria-describedby="qc-send-help"
-            @blur="touched = true"
-          >
-          <span id="qc-send-help" class="qc-field__help" :class="{ 'qc-field__help--error': touched && !recipientsValid }">
-            {{ touched && !recipientsValid ? t('emails-invalid') : t('Separate addresses with a semicolon') }}
-          </span>
-        </div>
+      <div v-if="sent" class="qc-notice qc-notice--success" role="status">
+        <span class="lucide lucide-check-circle" aria-hidden="true"></span>
+        <span class="qc-notice__text">{{ t('quality-test-sent', { count: sent.count, when: sentAt() }) }}</span>
+      </div>
 
-        <div v-if="emailGroups.length" class="qc-field">
-          <span id="qc-send-groups-label" class="qc-field__label">{{ t('Saved list of addresses') }}</span>
-          <SimpleSelect
-            v-model="selectedGroup"
-            labelledby="qc-send-groups-label"
-            :placeholder="t('placeholder-emails-groups')"
-            :options="emailGroups"
-          />
-        </div>
-
-        <button type="submit" class="qc-button qc-button--cta qc-send__submit" :disabled="!canSend">
-          <span class="lucide lucide-send" aria-hidden="true"></span>
-          {{ isSending ? t('sending-test-mails') : t('Send the test email') }}
-        </button>
+      <!-- Sent from the panel's foot: its button names this form. -->
+      <form id="qc-send-form" class="qc-send__form" @submit.prevent="send">
+        <recipients-field
+          ref="recipients"
+          v-model="chips"
+          :lists="emailGroups"
+          :label="t('quality-recipients')"
+          :t="t"
+        ></recipients-field>
       </form>
 
       <share-link-panel :vm="vm" :active="active"></share-link-panel>
