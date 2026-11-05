@@ -9,6 +9,7 @@ const { checkStateOf } = require('./settings');
 const { installQualityGate } = require('./quality-gate');
 const { createRemoteChecks, listedRemoteRules } = require('./remote-checks');
 const { installRightPanel } = require('../right-panel.js');
+const { createRailBadge } = require('./rail-badge');
 
 const { runQualityChecks, DEFAULT_RULES, REMOTE_RULES } = engine;
 
@@ -298,6 +299,9 @@ function installQualityReview(viewModel, ko, deps = {}) {
   };
 
   installQualityGate(viewModel, ko, { ...deps, runs });
+
+  // What the panel rail's button says of the review.
+  viewModel.quality.railBadge = createRailBadge(ko, viewModel.quality);
 }
 
 module.exports = { installQualityReview };
