@@ -7,6 +7,7 @@ const { EMAIL, FIELD_TARGETS } = require('../../../ext/ai-panel/targets');
 const { AiProposalsSteps } = require('./ai-proposals-steps');
 const { AiCorrectionsSteps } = require('./ai-corrections-steps');
 const template = require('./ai-panel.template');
+const koMirror = require('../../mixins/ko-mirror');
 
 // The component that renders the steps of each family of AI actions.
 const STEPS_BY_FAMILY = {
@@ -25,9 +26,7 @@ const MIRRORED = [
   'target',
   'actions',
   'targetActions',
-  'session',
   'sessionAction',
-  'selectionChanged',
 ];
 
 /**
@@ -39,6 +38,7 @@ const MIRRORED = [
  */
 const AiPanel = Vue.component('AiPanel', {
   components: { AiProposalsSteps, AiCorrectionsSteps },
+  mixins: [koMirror],
   props: {
     vm: { type: Object, required: true },
     panel: { type: Object, required: true },
@@ -56,9 +56,6 @@ const AiPanel = Vue.component('AiPanel', {
     // Said to screen readers: proposals arrived, copied, undone, the
     // selection moved.
     liveMessage: '',
-    subscriptions: [],
-    iconsObserver: null,
-    iconsTimer: null,
   }),
   computed: {
     // The lists of actions: the selected element's, under its own heading,
@@ -86,16 +83,28 @@ const AiPanel = Vue.component('AiPanel', {
     },
   },
   created() {
-    this.sync();
-    this.subscriptions = MIRRORED.map((name) =>
-      this.panel[name].subscribe(() => this.sync(name))
+    this.iconsObserver = null;
+    this.iconsTimer = null;
+    MIRRORED.forEach((name) =>
+      this.mirror(this.panel[name], (value) => (this[name] = value))
+    );
+    // A selection that moves while a session is shown is said, too.
+    this.mirror(
+      this.panel.selectionChanged,
+      (value) => (this.selectionChanged = value),
+      (value) => this.announceSelection(value)
+    );
+    // A session that changes starts its steps afresh.
+    this.mirror(
+      this.panel.session,
+      (value) => (this.session = value),
+      () => this.startSession()
     );
   },
   mounted() {
     this.watchFieldIcons();
   },
   beforeDestroy() {
-    this.subscriptions.forEach((subscription) => subscription.dispose());
     if (this.iconsObserver) this.iconsObserver.disconnect();
     clearTimeout(this.iconsTimer);
   },
@@ -103,21 +112,15 @@ const AiPanel = Vue.component('AiPanel', {
     t(key, params) {
       return this.vm.t(key, params);
     },
-    sync(changed) {
-      MIRRORED.forEach((name) => {
-        this[name] = this.panel[name]();
-      });
-      if (changed === 'session') {
-        this.sessionKey += 1;
-        this.liveMessage = '';
-        this.focusHeading();
-      }
-      // Seen as it appears, said as well.
-      if (changed === 'selectionChanged') {
-        this.liveMessage = this.selectionChanged
-          ? this.t('ai-panel-selection-changed')
-          : '';
-      }
+    // The session changed: its steps start afresh, the heading takes the focus.
+    startSession() {
+      this.sessionKey += 1;
+      this.liveMessage = '';
+      this.focusHeading();
+    },
+    // Seen as it appears, said as well.
+    announceSelection(changed) {
+      this.liveMessage = changed ? this.t('ai-panel-selection-changed') : '';
     },
     labelsOf(id) {
       return definitionOf(id).labels;
