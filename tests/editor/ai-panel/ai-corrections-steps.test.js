@@ -149,6 +149,9 @@ describe('ai panel: the steps of a corrections action, rendered', () => {
     Array.from(steps.$el.querySelectorAll('button')).find(
       (element) => element.textContent.trim() === label
     );
+  // A main button, drawn in the panel's foot (ADR 0020, board a4).
+  const footButton = (id) =>
+    steps.footerButtons.find((element) => element.id === id);
 
   afterEach(() => {
     jest.useRealTimers();
@@ -295,7 +298,12 @@ describe('ai panel: the steps of a corrections action, rendered', () => {
       });
       mount(session);
       await Vue.nextTick();
-      steps.$refs.stop.focus();
+      // « Arrêter l'analyse » is the panel's foot: pressed, it gives the
+      // focus to the progress, which goes at the end.
+      steps.onFooter('stop');
+      await Vue.nextTick();
+      expect(session.stop).toHaveBeenCalled();
+      expect(document.activeElement).toBe(steps.$refs.status);
       session.state.corrections = [correction(1)];
       Object.assign(session.state, {
         isLoading: false,
@@ -394,8 +402,9 @@ describe('ai panel: the steps of a corrections action, rendered', () => {
       const session = withRewrite();
       mount(session);
       await Vue.nextTick();
-      expect(button(en['ai-panel-accept-all'])).toBeUndefined();
-      button(en['ai-panel-accept-all-but-rewrites']).click();
+      const acceptAll = footButton('accept-all');
+      expect(acceptAll.label).toBe(en['ai-panel-accept-all-but-rewrites']);
+      steps.onFooter('accept-all');
       expect(session.accept.mock.calls.map(([id]) => id)).toEqual([1, 2]);
       expect(session.acceptAll).not.toHaveBeenCalled();
       expect(announced).toContain(
@@ -427,7 +436,10 @@ describe('ai panel: the steps of a corrections action, rendered', () => {
       });
       mount(session);
       await Vue.nextTick();
-      button(en['ai-panel-accept-all']).click();
+      expect(footButton('accept-all').label).toBe(
+        t('ai-panel-accept-all-count', { count: 2 })
+      );
+      steps.onFooter('accept-all');
       expect(session.acceptAll).toHaveBeenCalledTimes(1);
       expect(session.accept).not.toHaveBeenCalled();
     });

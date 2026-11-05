@@ -88,10 +88,9 @@ describe('ai panel: the steps of a proposals action, rendered', () => {
   }
 
   const text = () => steps.$el.textContent;
-  const button = (label) =>
-    Array.from(steps.$el.querySelectorAll('button')).find(
-      (element) => element.textContent.trim() === label
-    );
+  // The main buttons are the panel's foot (ADR 0020, board a3).
+  const footButton = (label) =>
+    steps.footerButtons.find((element) => element.label === label);
 
   beforeEach(() => {
     api = { generate: jest.fn() };
@@ -130,13 +129,13 @@ describe('ai panel: the steps of a proposals action, rendered', () => {
 
     it('is offered once the subject is applied, when the registry offers it', async () => {
       await applySubject({ canApply: true, next: 'generate-preheader' });
-      expect(button(continueLabel)).toBeTruthy();
+      expect(footButton(continueLabel)).toBeTruthy();
     });
 
     it('is not offered when the registry does not', async () => {
       await applySubject({ canApply: true });
       expect(text()).toContain(en['text-generation-applied']);
-      expect(button(continueLabel)).toBeUndefined();
+      expect(footButton(continueLabel)).toBeUndefined();
     });
   });
 
@@ -189,7 +188,10 @@ describe('ai panel: the steps of a proposals action, rendered', () => {
       mount();
       await steps.generate();
       await Vue.nextTick();
-      const more = button(en['text-generation-more']);
+      expect(footButton(en['text-generation-more'])).toBeTruthy();
+      // « Proposer d'autres », drawn in the panel's foot, has the focus.
+      const more = document.createElement('button');
+      document.body.appendChild(more);
       more.focus();
       announced = [];
 
