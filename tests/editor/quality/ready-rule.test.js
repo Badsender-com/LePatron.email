@@ -240,7 +240,7 @@ describe('the ready rule (ADR 0020)', () => {
         remoteStatus: 'running',
         checks: RAN,
       });
-      expect(text()).toContain('Running checks…');
+      expect(text()).toContain('Checking links and images…');
       expect(text()).not.toContain('not-run');
       expect(app.$el.querySelector('.qc-notice .qc-spinner')).not.toBeNull();
     });

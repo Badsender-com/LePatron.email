@@ -495,7 +495,7 @@ describe('QualityDrawer', () => {
     expect(el.querySelector('.qc-remote .qc-spinner')).not.toBeNull();
     expect(
       el.querySelector('#qc-tabpanel-send .qc-notice').textContent
-    ).toContain('Running checks…');
+    ).toContain('Checking links and images…');
   });
 
   it('counts nothing and calls nothing ready when every check is turned off', async () => {

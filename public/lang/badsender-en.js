@@ -203,13 +203,6 @@ module.exports = {
   // test list
   'send-test-success': 'Email sent successfully',
   'send-test-error': 'An error has occured while sending the emai :(l',
-  'placeholder-input-emails-test':
-    'Example: firstemail@test.com;secondemail@test.com',
-  'emails-test': 'Enter one or more emails',
-  'emails-invalid':
-    'The email addresses entered are invalid. Please separate email addresses with ";"',
-  'placeholder-emails-groups': 'Select a list',
-  'sending-test-mails': 'Sending test mail…',
 
   // SaveBlockModal translations
   'title-save-block': 'Save block',
@@ -593,15 +586,27 @@ module.exports = {
   'quality-blocking-suffix': ', __count__ blocking',
   'quality-recipients': 'Recipients',
   'quality-recipients-placeholder': 'Address or list…',
-  'quality-recipients-help':
-    'Type an address then Enter, or the name of a saved list. __count__ recipient(s).',
   'quality-recipient-remove': 'Remove __name__',
-  'quality-test-sent': 'Test sent to __count__ recipient(s) at __when__.',
+  'quality-test-sent': 'Test sent to __count__ recipients at __when__.',
   'quality-send-test': 'Send the test',
+  'sending-test-mails': 'Sending test mail…',
   'quality-send-again': 'Send again',
   'quality-see-checks': 'See the checks',
   'quality-share-definitive':
     'Turning a link off is for good: it will no longer work.',
+  'quality-recipients-help':
+    'Type an address then Enter, or the name of a saved list.',
+  'quality-send-not-ready-one':
+    'The email is not ready yet (1 issue to fix). You can send a test anyway.',
+  'quality-send-not-ready':
+    'The email is not ready yet (__count__ issues to fix). You can send a test anyway.',
+  'quality-test-sent-one': 'Test sent to 1 recipient at __when__.',
+  'quality-recipient-remove-list': 'Remove the list __name__',
+  'quality-recipients-invalid': '« __value__ » is not an email address.',
+  'quality-recipients-count-one': '1 recipient.',
+  'quality-recipients-count': '__count__ recipients.',
+  'quality-share-definitive-short': '· for good, the link will no longer work',
+  'quality-share-revoked': 'Link turned off.',
   'quality-ready-title': 'Ready to go',
   'quality-ready-text-one': '1 check run at __when__. No errors or warnings.',
   'quality-ready-text':
@@ -887,15 +892,10 @@ module.exports = {
   'Colour an email client cannot read in the HTML code: __colors__':
     'Colour an email client cannot read in the HTML code: __colors__',
   'Send a test': 'Send a test',
-  'See the results': 'See the results',
   'The quality checks have not run on this version yet':
     'The quality checks have not run on this version yet',
-  'Separate addresses with a semicolon': 'Separate addresses with a semicolon',
-  'Saved list of addresses': 'Saved list of addresses',
   'The saved lists of addresses could not be loaded':
     'The saved lists of addresses could not be loaded',
-  'Send the test email': 'Send the test email',
-  'Add comment': 'Add comment',
   'Stop ignoring': 'Stop ignoring',
   'Ignored: __title__': 'Ignored: __title__',
   'The change could not be saved': 'The change could not be saved',
