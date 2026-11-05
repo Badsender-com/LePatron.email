@@ -41,6 +41,9 @@ const QualityChecksPanel = Vue.component('QualityChecksPanel', {
     ranAt: { type: Date, default: null },
     // `{ fingerprint }`: the finding whose row to unfold and show.
     focus: { type: Object, default: null },
+    // The ready rule (ADR 0020), the rail badge's: nothing to fix, every check
+    // judged; infos may be left.
+    ready: { type: Boolean, default: false },
     // The user's role may not ignore (quality-drawer.js).
     ignoreLocked: { type: Boolean, default: false },
   },
@@ -82,10 +85,6 @@ const QualityChecksPanel = Vue.component('QualityChecksPanel', {
     hasIssues() {
       return this.findings.length > 0;
     },
-    // "All checks passed" only when every check was judged.
-    allPassed() {
-      return !this.hasIssues && !this.counts['not-run'];
-    },
     hasResults() {
       return this.status === 'done' || this.status === 'stale';
     },
@@ -106,7 +105,7 @@ const QualityChecksPanel = Vue.component('QualityChecksPanel', {
       ).map((s) =>
         this.t(SEVERITY_META[s].countKey, { count: this.counts[s] })
       );
-      return parts.length ? parts.join(', ') : this.t('All checks passed');
+      return parts.length ? parts.join(', ') : this.t('quality-ready-title');
     },
   },
   watch: {
@@ -221,7 +220,7 @@ const QualityChecksPanel = Vue.component('QualityChecksPanel', {
         <quality-summary
           :status="status"
           :counts="counts"
-          :all-passed="allPassed"
+          :ready="ready"
           :checks-total="checks.length"
           :ran-at="ranAt"
           :remote-status="remoteStatus"
@@ -280,7 +279,7 @@ const QualityChecksPanel = Vue.component('QualityChecksPanel', {
         </div>
 
         <footer class="qc-drawer__footer">
-          <button v-if="allPassed" type="button" class="qc-button qc-button--outline" @click="run">
+          <button v-if="ready" type="button" class="qc-button qc-button--outline" @click="run">
             <span class="lucide lucide-refresh-cw" aria-hidden="true"></span>{{ t('Re-run') }}
           </button>
           <button type="button" class="qc-button qc-button--cta qc-button--grow" @click="$emit('send-test')">
