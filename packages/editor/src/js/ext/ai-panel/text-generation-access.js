@@ -6,7 +6,8 @@ const { CAPABILITIES } = require('../../../../../shared/access/roles.js');
 
 /**
  * Whether this user may run the text generation actions on this email: the
- * feature on for the company (`hasTextGenerationFeature`), and the capability
+ * feature on for the company and the right to write where the email lives, as
+ * the server says (`canUseTextGeneration`, ADR 0020), and the capability
  * the text generation routes ask for (`GUARD_CAN(MAILING_EDIT_CONTENT)`), where
  * the email lives (`userCan`). A reviewer sees no AI tool rather than a refusal.
  *
@@ -20,7 +21,7 @@ const { CAPABILITIES } = require('../../../../../shared/access/roles.js');
  */
 function canUseTextGeneration(vm) {
   return (
-    Boolean(vm.metadata && vm.metadata.hasTextGenerationFeature) &&
+    Boolean(vm.metadata && vm.metadata.canUseTextGeneration) &&
     userCan(vm, CAPABILITIES.MAILING_EDIT_CONTENT)
   );
 }
