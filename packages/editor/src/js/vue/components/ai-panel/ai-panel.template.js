@@ -34,7 +34,7 @@ module.exports = `
       </p>
       <template v-else>
         <h3 id="ai-panel-target-actions" class="ai-panel__section">
-          {{ target.kind === 'blockField' ? t('ai-panel-selected-field') : t('ai-panel-selected-block') }}<span v-if="blockOf(target)" class="ai-panel__section-meta"> · {{ blockOf(target) }}</span>
+          {{ target.kind === 'block' ? t('ai-panel-selected-block') : t('ai-panel-selected-field') }}<span v-if="blockOf(target)" class="ai-panel__section-meta"> · {{ blockOf(target) }}</span>
         </h3>
         <ul v-if="targetActions.length" class="ai-panel__actions" aria-labelledby="ai-panel-target-actions">
           <li v-for="(item, i) in targetActions" :key="item.id">
