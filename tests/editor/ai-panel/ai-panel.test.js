@@ -128,7 +128,7 @@ describe('ai panel: the panel', () => {
     it('names its close button with a translated label', () => {
       const { root } = mount();
       const close = root.querySelector('.right-panel-shell__close');
-      expect(close.getAttribute('aria-label')).toBe('quality-action-close');
+      expect(close.getAttribute('aria-label')).toBe('right-panel-close');
     });
   });
 
