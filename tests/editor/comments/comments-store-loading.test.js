@@ -77,7 +77,7 @@ describe('the comments store, loading (ADR 0020, P5)', () => {
       await settle();
       expect(onLoadError).toHaveBeenCalledTimes(1);
       expect(store.loadFailed()).toBe(true);
-      expect(store.status()).toBe(false);
+      expect(store.status()).toBe('error');
 
       // The refresh tries again; the user is not told twice.
       jest.advanceTimersByTime(REFRESH_MS);
