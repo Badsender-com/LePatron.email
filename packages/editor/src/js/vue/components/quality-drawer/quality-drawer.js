@@ -41,6 +41,7 @@ const QualityDrawer = Vue.component('QualityDrawer', {
     focus: null,
     ready: false,
     issueCount: 0,
+    blockingCount: 0,
     // Ignoring is shared by everyone who works on the email, so it takes its
     // own right (`mailing.ignore-quality`): a writer or a reviewer sees the
     // button, greyed out.
@@ -71,6 +72,7 @@ const QualityDrawer = Vue.component('QualityDrawer', {
     this.mirror(q.ranAt, (value) => (this.ranAt = value));
     this.mirror(q.ready, (value) => (this.ready = value));
     this.mirror(q.issueCount, (value) => (this.issueCount = value));
+    this.mirror(q.blockingCount, (value) => (this.blockingCount = value));
     this.mirror(q.focus, (value) => (this.focus = value));
     // The editor opens before the user is known: locked until they are.
     this.mirror(this.vm.currentUser, () => {
@@ -160,6 +162,7 @@ const QualityDrawer = Vue.component('QualityDrawer', {
         :status="status"
         :ready="ready"
         :issue-count="issueCount"
+        :blocking-count="blockingCount"
         :active="open && tab === 'send'"
         @show-results="goTo('checks')"
         @run-checks="runFromSend"
