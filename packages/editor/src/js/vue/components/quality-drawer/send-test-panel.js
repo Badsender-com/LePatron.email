@@ -39,6 +39,8 @@ const SendTestPanel = Vue.component('SendTestPanel', {
   data: () => ({
     // The addresses and the saved list, as chips (recipients-field.js).
     chips: [],
+    // An address typed and not yet a chip: enough to send, once checked.
+    hasDraft: false,
     emailGroups: [],
     groupsRequested: false,
     isSending: false,
@@ -117,7 +119,7 @@ const SendTestPanel = Vue.component('SendTestPanel', {
         : 'See the results';
     },
     canSend() {
-      return !this.isSending && this.chips.length > 0;
+      return !this.isSending && (this.chips.length > 0 || this.hasDraft);
     },
     // What the panel's foot shows of the send (quality-drawer.js).
     state() {
@@ -191,9 +193,14 @@ const SendTestPanel = Vue.component('SendTestPanel', {
         emailsGroupId: this.selectedGroup && this.selectedGroup.code,
         html,
       })
-        .then(() => {
-          this.sent = { count: this.recipientCount, at: new Date() };
-          this.vm.notifier.success(this.t('send-test-success'));
+        // Said in the tab (board q5): the count is the server's, the typed
+        // addresses and the list's without their duplicates.
+        .then((response) => {
+          const result = response && response.data && response.data.result;
+          this.sent = {
+            count: Array.isArray(result) ? result.length : this.recipientCount,
+            at: new Date(),
+          };
         })
         .catch(() => this.vm.notifier.error(this.t('send-test-error')))
         .finally(() => {
@@ -206,7 +213,7 @@ const SendTestPanel = Vue.component('SendTestPanel', {
     <div class="qc-send">
       <div v-if="banner === 'running'" class="qc-notice" role="status">
         <span class="qc-spinner" aria-hidden="true"></span>
-        <span class="qc-notice__text">{{ t('Running checks…') }}</span>
+        <span class="qc-notice__text">{{ status === 'running' ? t('Running checks…') : t('Checking links and images…') }}</span>
       </div>
       <div
         v-else-if="banner === 'results'"
@@ -229,7 +236,7 @@ const SendTestPanel = Vue.component('SendTestPanel', {
 
       <div v-if="sent" class="qc-notice qc-notice--success" role="status">
         <span class="lucide lucide-check-circle" aria-hidden="true"></span>
-        <span class="qc-notice__text">{{ t('quality-test-sent', { count: sent.count, when: sentAt() }) }}</span>
+        <span class="qc-notice__text">{{ t(sent.count === 1 ? 'quality-test-sent-one' : 'quality-test-sent', { count: sent.count, when: sentAt() }) }}</span>
       </div>
 
       <!-- Sent from the panel's foot: its button names this form. -->
@@ -240,6 +247,7 @@ const SendTestPanel = Vue.component('SendTestPanel', {
           :lists="emailGroups"
           :label="t('quality-recipients')"
           :t="t"
+          @draft="hasDraft = $event"
         ></recipients-field>
       </form>
 
