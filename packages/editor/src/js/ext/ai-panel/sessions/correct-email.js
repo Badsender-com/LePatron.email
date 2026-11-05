@@ -122,6 +122,9 @@ async function correctLot(members, send) {
           }))
         )
       );
+      withText.forEach((member) => {
+        member.read = member.sent.length;
+      });
       return;
     } catch (err) {
       if (isStopping(err)) throw err;
@@ -130,7 +133,7 @@ async function correctLot(members, send) {
   // Alone, or the lot failed: block by block.
   for (const member of withText) {
     try {
-      ({ unchecked: member.unchecked } = await correctInParts({
+      ({ unchecked: member.unchecked, read: member.read } = await correctInParts({
         send,
         target: { kind: 'block', ...member.block },
         fields: member.sent,
@@ -148,6 +151,7 @@ function count(state, members) {
   members.forEach((member) => {
     state.tooLong += member.tooLong;
     state.unchecked += member.unchecked || 0;
+    state.fieldsRead += member.read || 0;
     if (member.leftOut) state.leftOut.sample += member.leftOut.sample;
     if (member.failed) {
       state.failedBlocks = state.failedBlocks.concat(member.block.blockId);

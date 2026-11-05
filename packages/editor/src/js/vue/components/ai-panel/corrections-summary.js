@@ -59,6 +59,14 @@ function blocksReadOf(state) {
   return Math.max(0, done - state.failedBlocks.length);
 }
 
+// What the analysis read (board a5): « 3 blocs, 27 champs relus » on the
+// whole email, the fields alone on a field or a block.
+function readSummaryOf(state, tCount) {
+  const fields = tCount('ai-panel-fields-read', state.fieldsRead || 0);
+  if (!state.progress) return fields;
+  return `${tCount('ai-panel-blocks-count', blocksReadOf(state))}, ${fields}`;
+}
+
 /**
  * The main buttons, [{ id, label, primary? }]. « Tout accepter (N) » from two
  * corrections to accept: for one, it would repeat its « Accepter ». It leaves
@@ -89,4 +97,10 @@ function footerOf(state, { summary, t }) {
   return [done];
 }
 
-module.exports = { summaryShown, tallyOf, blocksReadOf, footerOf };
+module.exports = {
+  summaryShown,
+  tallyOf,
+  blocksReadOf,
+  readSummaryOf,
+  footerOf,
+};
