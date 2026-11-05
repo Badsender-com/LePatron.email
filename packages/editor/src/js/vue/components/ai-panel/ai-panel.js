@@ -57,6 +57,9 @@ const AiPanel = Vue.component('AiPanel', {
     // Said to screen readers: proposals arrived, copied, undone, the
     // selection moved.
     liveMessage: '',
+    // The main buttons of the steps under way, in the panel's foot (boards
+    // a3 to a5): [{ id, label, primary?, disabled? }], said by the steps.
+    footer: [],
   }),
   computed: {
     // The lists of actions: the selected element's, under its own heading,
@@ -123,11 +126,17 @@ const AiPanel = Vue.component('AiPanel', {
     startSession() {
       this.sessionKey += 1;
       this.liveMessage = '';
+      this.footer = [];
       this.focusHeading();
     },
     // Seen as it appears, said as well.
     announceSelection(changed) {
       this.liveMessage = changed ? this.t('ai-panel-selection-changed') : '';
+    },
+    // A button of the foot: the steps that named it carry it out.
+    onFooter(id) {
+      const steps = this.$refs.steps;
+      if (steps && typeof steps.onFooter === 'function') steps.onFooter(id);
     },
     labelsOf(id) {
       return definitionOf(id).labels;
