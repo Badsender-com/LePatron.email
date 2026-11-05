@@ -162,7 +162,8 @@ describe('the steps of a correction, in the foot', () => {
     await Vue.nextTick();
     const finished = app.$el.querySelector('.ai-panel__finished').textContent;
     expect(finished).toContain('ai-panel-analysis-stopped');
-    expect(finished).toContain('ai-panel-blocks-read-one 1');
+    expect(finished).toContain('ai-panel-blocks-count-one 1');
+    expect(finished).toContain('ai-panel-fields-read 0');
     const unread = [...app.$el.querySelectorAll('.ai-panel__tally dt')].map(
       (d) => d.textContent
     );

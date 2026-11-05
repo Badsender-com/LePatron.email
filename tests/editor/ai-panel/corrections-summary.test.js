@@ -10,6 +10,7 @@ const {
   summaryShown,
   tallyOf,
   blocksReadOf,
+  readSummaryOf,
   footerOf,
 } = require('../../../packages/editor/src/js/vue/components/ai-panel/corrections-summary');
 
@@ -95,6 +96,19 @@ describe('the summary of a correction', () => {
       )
     ).toBe(4);
     expect(blocksReadOf(stateOf({ progress: null }))).toBe(0);
+  });
+
+  it('says the blocks and the fields read on the whole email, the fields alone elsewhere (board a5)', () => {
+    const tCount = (key, count) => `${key} ${count}`;
+    expect(
+      readSummaryOf(
+        stateOf({ progress: { done: 3, total: 3 }, fieldsRead: 27 }),
+        tCount
+      )
+    ).toBe('ai-panel-blocks-count 3, ai-panel-fields-read 27');
+    expect(
+      readSummaryOf(stateOf({ progress: null, fieldsRead: 2 }), tCount)
+    ).toBe('ai-panel-fields-read 2');
   });
 });
 

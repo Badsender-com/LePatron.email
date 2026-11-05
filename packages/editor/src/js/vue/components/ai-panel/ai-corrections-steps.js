@@ -18,7 +18,7 @@ const {
 } = require('./ai-corrections-state');
 const {
   tallyOf,
-  blocksReadOf,
+  readSummaryOf,
   footerOf,
   summaryShown,
 } = require('./corrections-summary');
@@ -90,8 +90,9 @@ const AiCorrectionsSteps = Vue.component('AiCorrectionsSteps', {
     tally() {
       return tallyOf(this.state);
     },
-    blocksRead() {
-      return blocksReadOf(this.state);
+    // « 8 blocs, 27 champs relus » on the whole email; the fields elsewhere.
+    readSummary() {
+      return readSummaryOf(this.state, this.tCount);
     },
     // The main buttons, in the panel's foot (boards a4, a5).
     footerButtons() {

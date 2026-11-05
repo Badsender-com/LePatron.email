@@ -43,6 +43,8 @@ const blankAnalysis = () => ({
   tooLong: 0,
   // Fields of a block sent in several requests, one of which failed.
   unchecked: 0,
+  // Fields read, for the summary: « 3 blocs, 27 champs relus » (board a5).
+  fieldsRead: 0,
   // No field had any text to correct: nothing was asked.
   nothingToCorrect: false,
   // The whole email: blocks treated so far, out of all.
@@ -112,7 +114,7 @@ function createCorrectionsSession({
     state.tooLong = tooLong;
     state.nothingToCorrect = !sent.length;
     if (!sent.length) return;
-    const { unchecked, complete } = await correctInParts({
+    const { unchecked, read, complete } = await correctInParts({
       send,
       target,
       fields: sent,
@@ -120,6 +122,7 @@ function createCorrectionsSession({
       isStopped: () => cancelled,
     });
     state.unchecked = unchecked;
+    state.fieldsRead = read;
     targetLeft = !complete;
   }
 
