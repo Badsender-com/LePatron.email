@@ -113,8 +113,9 @@ describe('ai panel: the panel', () => {
       expect(
         lists.map(
           (list) =>
-            document.getElementById(list.getAttribute('aria-labelledby'))
-              .textContent
+            document
+              .getElementById(list.getAttribute('aria-labelledby'))
+              .textContent.trim()
         )
       ).toEqual(['ai-panel-selected-block', 'ai-panel-whole-email']);
     });
