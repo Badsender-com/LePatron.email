@@ -53,7 +53,7 @@ beforeEach(() => {
   });
 });
 
-describe.skip('listing the comments reads the email lightly (ADR 0020, P5)', () => {
+describe('listing the comments reads the email lightly (ADR 0020, P5)', () => {
   it.each([
     'super_admin',
     'company_admin_tech',
