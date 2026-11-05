@@ -49,7 +49,11 @@ function editorOf() {
     ]),
   });
   const viewModel = {
-    metadata: { id: 'm1', hasTextGenerationFeature: true },
+    metadata: {
+      id: 'm1',
+      hasTextGenerationFeature: true,
+      canUseTextGeneration: true,
+    },
     content,
     blockDefs: ko.observable([]),
     currentUser: () => null,

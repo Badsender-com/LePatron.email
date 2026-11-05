@@ -93,6 +93,9 @@ function startEditor({ feature = true, canWrite } = {}) {
     id: 'm1',
     groupId: 'g1',
     hasTextGenerationFeature: feature,
+    // What the server says for this user on this email (ADR 0020); the role
+    // is checked again here, once the current user arrives.
+    canUseTextGeneration: feature,
     textGenerationSkills: feature
       ? ['redaction.objet', 'redaction.pre-header', 'redaction.correction']
       : [],
