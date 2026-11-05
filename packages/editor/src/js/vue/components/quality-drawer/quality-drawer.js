@@ -39,7 +39,8 @@ const QualityDrawer = Vue.component('QualityDrawer', {
     ranAt: null,
     // The row a blocking modal asked to show (viewModel.quality.reveal).
     focus: null,
-    errorCount: 0,
+    ready: false,
+    issueCount: 0,
     // Ignoring is shared by everyone who works on the email, so it takes its
     // own right (`mailing.ignore-quality`): a writer or a reviewer sees the
     // button, greyed out.
@@ -68,7 +69,8 @@ const QualityDrawer = Vue.component('QualityDrawer', {
     this.mirror(q.ignoredFindings, (value) => (this.ignoredFindings = value));
     this.mirror(q.checks, (value) => (this.checks = value));
     this.mirror(q.ranAt, (value) => (this.ranAt = value));
-    this.mirror(q.errorCount, (value) => (this.errorCount = value));
+    this.mirror(q.ready, (value) => (this.ready = value));
+    this.mirror(q.issueCount, (value) => (this.issueCount = value));
     this.mirror(q.focus, (value) => (this.focus = value));
     // The editor opens before the user is known: locked until they are.
     this.mirror(this.vm.currentUser, () => {
@@ -144,6 +146,7 @@ const QualityDrawer = Vue.component('QualityDrawer', {
         :checks="checks"
         :ran-at="ranAt"
         :focus="focus"
+        :ready="ready"
         :ignore-locked="ignoreLocked"
         @send-test="goTo('send')"
       ></quality-checks-panel>
@@ -155,7 +158,8 @@ const QualityDrawer = Vue.component('QualityDrawer', {
         class="qc-drawer__tabpanel"
         :vm="vm"
         :status="status"
-        :error-count="errorCount"
+        :ready="ready"
+        :issue-count="issueCount"
         :active="open && tab === 'send'"
         @show-results="goTo('checks')"
         @run-checks="runFromSend"
