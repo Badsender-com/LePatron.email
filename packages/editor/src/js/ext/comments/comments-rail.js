@@ -18,7 +18,7 @@ const SCROLL_THROTTLE_MS = 16;
 const MARKER_HEIGHT = 28;
 // The top bar, when its CSS variable is not set: the fallback of the rail's
 // own CSS (badsender-comments.less, `.comments-rail`).
-const DEFAULT_TOP_BAR = 50;
+const DEFAULT_TOP_BAR = 52;
 // Room kept below the canvas for the bottom bar.
 const BOTTOM_BAR = 60;
 const RAIL_GAP = 8;
