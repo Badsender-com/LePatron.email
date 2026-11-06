@@ -23,14 +23,19 @@ const CORRECT = [{ id: 'correct-text', canApply: true }];
 function mount(
   target,
   targetActions = [],
-  { blockTarget = null, blockActions = [], names = {} } = {}
+  {
+    blockTarget = null,
+    blockActions = [],
+    names = {},
+    actions = [
+      { id: 'generate-subject', canApply: true },
+      { id: 'correct-text', canApply: true },
+    ],
+  } = {}
 ) {
   const panel = {
     target: ko.observable(target),
-    actions: ko.observable([
-      { id: 'generate-subject', canApply: true },
-      { id: 'correct-text', canApply: true },
-    ]),
+    actions: ko.observable(actions),
     targetActions: ko.observable(targetActions),
     blockTarget: ko.observable(blockTarget),
     blockActions: ko.observable(blockActions),
@@ -163,7 +168,12 @@ describe('the list of the AI panel', () => {
       blockActions: CORRECT,
       names: { field: 'title', block: 'Cover · bloc 2', textFields: 4 },
     });
-    [...root.querySelectorAll('.ai-panel__action')].forEach((button) => {
+    // The whole email's go by their name alone under a selection (a2).
+    const buttons = [...root.querySelectorAll('.ai-panel__action')];
+    buttons.slice(2).forEach((button) => {
+      expect(button.hasAttribute('aria-describedby')).toBe(false);
+    });
+    buttons.slice(0, 2).forEach((button) => {
       const name = document.getElementById(
         button.getAttribute('aria-labelledby')
       );
@@ -176,5 +186,31 @@ describe('the list of the AI panel', () => {
     });
     const ids = [...root.querySelectorAll('[id]')].map((node) => node.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('names the whole email’s actions alone under a selection, a copy-only one still saying so (board a2)', () => {
+    const descs = (root) =>
+      [...root.querySelectorAll('.ai-panel__action')].map((a) => {
+        const desc = a.querySelector('.ai-panel__action-desc');
+        return desc && desc.textContent;
+      });
+    expect(descs(mount({ kind: 'email' }))).toEqual([
+      'ai-panel-subject-desc',
+      'ai-panel-correct-email-desc',
+    ]);
+    const root = mount(COVER, CORRECT, {
+      names: { block: 'Cover · bloc 2', textFields: 1 },
+      actions: [
+        { id: 'generate-subject', canApply: false },
+        { id: 'correct-text', canApply: true },
+      ],
+    });
+    // The block's action, then the email's two by their name, but for the
+    // one that can only be copied.
+    expect(descs(root)).toEqual([
+      'ai-panel-correct-block-desc-count-one(1)',
+      'ai-panel-copy-only',
+      null,
+    ]);
   });
 });

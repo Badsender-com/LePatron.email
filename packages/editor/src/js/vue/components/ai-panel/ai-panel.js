@@ -105,6 +105,8 @@ const AiPanel = Vue.component('AiPanel', {
         meta: [],
         target: EMAIL,
         actions: this.actions,
+        // Under a selection, by their name alone (board a2).
+        brief: kind !== 'email',
       });
       return sections;
     },
@@ -178,6 +180,11 @@ const AiPanel = Vue.component('AiPanel', {
     },
     // What an action does there; only copied, when it cannot write. A
     // block's correction counts the text fields it reads (board a2).
+    // A copy-only action still says so, even by its name alone.
+    sectionDescription(item, section) {
+      if (section.brief && item.canApply) return '';
+      return this.descriptionOf(item, section.target);
+    },
     descriptionOf(item, target) {
       if (!item.canApply) return this.t('ai-panel-copy-only');
       const { labels } = definitionOf(item.id);
