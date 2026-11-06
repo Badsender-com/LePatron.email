@@ -12,7 +12,7 @@ const { installToolbarInCanvas } = require('./tinymce/toolbar-in-canvas');
  * The AI button of the text editor's toolbar (#1257). Configured for every
  * editor of a group with text generation, before the user is known: shown
  * only while the AI panel offers something on the element edited, and named
- * after what it opens (the action, or « Outils IA »). Read when the button is
+ * after what it opens (the action, or « Actions IA »). Read when the button is
  * rendered and each time the editor takes the focus.
  */
 function aiActions(viewModel) {

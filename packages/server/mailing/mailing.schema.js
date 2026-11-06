@@ -656,7 +656,7 @@ MailingSchema.statics.findOneForMosaico = async function findOneForMosaico(
 
   // Text generation as the routes judge it, for the company billed, which may
   // not be the template's: known before the editor starts so that every way
-  // into the AI tools is hidden at once (ADR 0020). Lazy require, as above.
+  // into the AI actions is hidden at once (ADR 0020). Lazy require, as above.
   const {
     textGenerationForEditor,
   } = require('../text-generation/billed-company.js');
@@ -708,7 +708,7 @@ MailingSchema.statics.findOneForMosaico = async function findOneForMosaico(
       // The skills of text generation that run for the company billed: each
       // action of the editor is offered only while the skill it calls is there.
       textGenerationSkills,
-      // The AI tools of the editor, for this user on this email: their one
+      // The AI actions of the editor, for this user on this email: their one
       // condition in the editor.
       canUseTextGeneration,
       // Drive palette visibility of the two synthetic blocks only — their

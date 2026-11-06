@@ -15,7 +15,7 @@ function mount() {
   document.body.innerHTML = `
     <nav id="rail">
       <button id="button" aria-describedby="hint ui-id-7">Commentaires</button>
-      <button id="other">Outils IA</button>
+      <button id="other">Actions IA</button>
     </nav>
     <div id="live" role="log"><div>Earlier</div><div>Commentaires · 3</div></div>`;
   return {
