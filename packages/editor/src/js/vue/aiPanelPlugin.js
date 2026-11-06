@@ -56,7 +56,7 @@ const blockTarget = (block) =>
 
 /**
  * What the entry point of a toolbar says on a target, from the action registry
- * alone: the name of its single action, « Outils IA » for a list, and null
+ * alone: the name of its single action, « Actions IA » for a list, and null
  * when it offers nothing.
  *
  * Read in a binding, the email the registry decides from is no dependency (the
@@ -112,7 +112,7 @@ module.exports = {
     vm.aiPanelReady = ko.observable(false);
     viewModel = vm;
 
-    // The block toolbar's AI tool: shown while the registry offers the block
+    // The block toolbar's AI button: shown while the registry offers the block
     // something, re-read when the panel comes or goes and when the block's
     // text changes (an alternative text typed in).
     vm.offersAiOnBlock = (block) => Boolean(entryLabelOn(blockTarget(block)));

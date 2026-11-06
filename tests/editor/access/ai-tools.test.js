@@ -4,13 +4,13 @@
 
 'use strict';
 
-// The AI tools of the editor: shown to whoever the text generation routes
+// The AI actions of the editor: shown to whoever the text generation routes
 // accept, hidden from the others rather than answered with a refusal. The
 // server decides, for each role and where the email lives, before the editor
 // starts (`canUseTextGeneration`, ADR 0020; every role is covered by
 // tests/server/mailing/mailing.schema.find-one-for-mosaico-text-generation.test.js).
 // The editor follows that flag alone, without waiting for the current user:
-// one condition for the « Outils IA » button, the panel and the field icons
+// one condition for the « Actions IA » button, the panel and the field icons
 // (ext/ai-panel/text-generation-access.js).
 
 jest.mock('axios', () => ({ get: jest.fn(), post: jest.fn() }));
@@ -56,7 +56,7 @@ const MAIN = fs.readFileSync(
   path.join(__dirname, '../../../packages/editor/src/tmpl/main.tmpl.html'),
   'utf8'
 );
-// The « Outils IA » button of the top bar, with the condition around it.
+// The « Actions IA » button of the top bar, with the condition around it.
 const AI_BUTTON = /<!-- ko if: typeof \$root\.canUseTextGeneration[\s\S]*?<!-- \/ko -->/.exec(
   MAIN
 )[0];
@@ -148,7 +148,7 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-describe('the AI tools of the editor', () => {
+describe('the AI actions of the editor', () => {
   it.each([
     [true, true],
     [false, false],

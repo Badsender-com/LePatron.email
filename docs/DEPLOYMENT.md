@@ -99,7 +99,7 @@ After deploying a copy whose nightly follow is on, check that the scheduled line
 
 ## Text generation in the editor
 
-Each AI action of the editor calls one skill: generating the subject `redaction.objet`, generating the preheader `redaction.pre-header`, correcting a text `redaction.correction` (`packages/server/text-generation/skill-manifest.js`). A company sees an action when text generation is on for it, with an active integration, and the skill that action calls is published (it has an active version) and open to it: every company, or the platform company alone while it is tried (ADR 0013). The « Outils IA » button shows while at least one of these actions is offered.
+Each AI action of the editor calls one skill: generating the subject `redaction.objet`, generating the preheader `redaction.pre-header`, correcting a text `redaction.correction` (`packages/server/text-generation/skill-manifest.js`). A company sees an action when text generation is on for it, with an active integration, and the skill that action calls is published (it has an active version) and open to it: every company, or the platform company alone while it is tried (ADR 0013). The « Actions IA » button shows while at least one of these actions is offered.
 
 The skills are published one at a time, without taking anything away: a deployment that brings the correction before its skill is published, or while it is kept to the platform company, leaves the client companies the subject and the preheader they already had, and the correction appears for them once its skill is published and opened to every company. No restart is needed: the editor reads the skills when an email is opened.
 

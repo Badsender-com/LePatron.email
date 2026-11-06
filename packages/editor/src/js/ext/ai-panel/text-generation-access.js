@@ -6,10 +6,10 @@ const { availableActions } = require('./action-registry');
  * Whether this user may run the text generation actions on this email, as the
  * server says before the editor starts (`canUseTextGeneration`, ADR 0020): the
  * feature on for the company billed, the capability the text generation routes
- * ask for, the right to write where the email lives. A reviewer sees no AI tool
+ * ask for, the right to write where the email lives. A reviewer sees no AI action
  * rather than a refusal.
  *
- * The one condition of the « Outils IA » button, the panel and the action
+ * The one condition of the « Actions IA » button, the panel and the action
  * registry's context (ext/ai-panel/editor-access.js), which the field icons
  * follow. Known at once: nothing waits for the current user, so the button
  * never appears late.

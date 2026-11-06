@@ -4,7 +4,7 @@
 
 'use strict';
 
-// The AI tools are hidden from whoever may not edit the content (ADR 0020):
+// The AI actions are hidden from whoever may not edit the content (ADR 0020):
 // the editor reads `canUseTextGeneration` alone, computed by the server for
 // this user on this email, at once: no wait on the current user, no check of
 // its capabilities, which the server already made.
@@ -27,7 +27,7 @@ const SKILLS = [
   'redaction.correction',
 ];
 
-describe('the AI tools, for this user on this email', () => {
+describe('the AI actions, for this user on this email', () => {
   it('shows the panel button from canUseTextGeneration', () => {
     const condition = /<!-- ko if: ([^>]*) -->\s*<button id="ai-toggle"/.exec(
       MAIN

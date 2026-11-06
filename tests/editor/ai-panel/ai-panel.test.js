@@ -4,7 +4,7 @@
 'use strict';
 
 /**
- * The « Outils IA » panel as the user meets it (ADR 0010): its lists of
+ * The « Actions IA » panel as the user meets it (ADR 0010): its lists of
  * actions, an action found again as it was left, what it says to screen
  * readers, and the AI icons it places on the fields. Its decisions are the
  * controller's (ai-panel-controller.test.js); this renders them.
