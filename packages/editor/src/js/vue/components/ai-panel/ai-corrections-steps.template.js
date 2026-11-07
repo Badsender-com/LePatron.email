@@ -54,20 +54,19 @@ module.exports = `
 
   <!-- The analysis under way (board a4), a pause on the rate limit
        included; « Arrêter l'analyse » is the foot. The bar says the block
-       under way, as its line does. -->
+       under way, as its line does. A pause counts down in place of the
+       line (« pause sur quota »). -->
   <div v-if="state.isLoading" ref="status" tabindex="-1" role="group" class="ai-panel__progress" aria-labelledby="ai-panel-progress">
     <p id="ai-panel-progress" class="ai-panel__progress-line">
-      <span class="qc-spinner" aria-hidden="true"></span>
-      <span v-if="state.progress">{{ progressLabel }}</span>
+      <span v-if="state.pausedFor" class="lucide lucide-pause ai-panel__progress-paused" aria-hidden="true"></span>
+      <span v-else class="qc-spinner" aria-hidden="true"></span>
+      <span v-if="state.pausedFor">{{ t('ai-panel-correction-paused', { seconds: pauseSeconds }) }}</span>
+      <span v-else-if="state.progress">{{ progressLabel }}</span>
       <span v-else>{{ t('ai-panel-correcting') }}</span>
       <span v-if="state.corrections.length" class="ai-panel__progress-count">{{ countLabel }}</span>
     </p>
     <progress v-if="state.progress" class="ai-panel__progress-bar" :max="state.progress.total" :value="state.progress.done"
               :aria-label="t('ai-panel-correcting')" :aria-valuetext="progressLabel"></progress>
-    <p v-if="state.pausedFor" class="qc-notice">
-      <span class="lucide lucide-info" aria-hidden="true"></span>
-      <span class="qc-notice__text">{{ t('ai-panel-correction-paused', { seconds: pauseSeconds }) }}</span>
-    </p>
   </div>
 
   <!-- The summary says a stopped analysis itself. -->

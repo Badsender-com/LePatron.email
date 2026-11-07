@@ -458,8 +458,11 @@ describe('ai panel: the steps of a corrections action, rendered', () => {
     });
     await Vue.nextTick();
     expect(text()).toContain('resuming in 30 s');
-    // Said where the analysis is shown.
-    expect(steps.$refs.status.textContent).toContain('resuming in 30 s');
+    // Said in place of the progress line, not in a notice apart.
+    expect(
+      steps.$refs.status.querySelector('.ai-panel__progress-line').textContent
+    ).toContain('resuming in 30 s');
+    expect(steps.$refs.status.querySelector('.qc-notice')).toBeNull();
     jest.advanceTimersByTime(10000);
     await Vue.nextTick();
     expect(text()).toContain('resuming in 20 s');
