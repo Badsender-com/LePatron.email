@@ -30,7 +30,7 @@ ADR 0010 gave the comments, the quality control and the AI panel one place and o
 
 **A result from before an edit keeps what it said, and says it is to re-run.** Nothing is erased until the user runs the checks again: the findings and their counts stay. The rail badge keeps its colour (red for blocking findings, the accent for issues to fix) and shows the re-run arrow in place of the number; an email that was ready takes the neutral look, since it can no longer be said ready. The button's name and tooltip still give the count, then that the results date from before the last changes. The send test banner keeps its message and offers « Relancer le contrôle » and « Voir le contrôle »; « Relancer le contrôle » from the send test tab runs the checks in the background: the tab stays open and sending stays possible. When a check could not run, the banner offers both « Relancer le contrôle » and « Voir les résultats ». Running the checks again by themselves after an edit is investigated in #1704.
 
-**The AI tools are hidden from whoever may not edit the content**, with every way into them: the server tells the editor, once, whether this user may use text generation on this email, from the same rule as the text generation routes. The "Outils IA" button, the panel and the registry of AI actions follow only this flag, `canUseTextGeneration`, and never wait for the current user to load: this amends ADR 0010, where the registry read the `mailing.edit-content` capability.
+**The AI actions are hidden from whoever may not edit the content**, with every way into them: the server tells the editor, once, whether this user may use text generation on this email, from the same rule as the text generation routes. The "Actions IA" button, the panel and the registry of AI actions follow only this flag, `canUseTextGeneration`, and never wait for the current user to load: this amends ADR 0010, where the registry read the `mailing.edit-content` capability.
 
 **Through MCP, the approval is read, never given.** An assistant sees the `approved` status of the mailing tools (`list_mailings`, `get_mailing`), which reads the same rule as the email list, the blocking comments included. It neither comments nor approves: an approval says, for the team, that the email may be sent, a binding act a person makes in the editor, looking at the email, not one an assistant makes on someone's behalf.
 
@@ -43,7 +43,7 @@ ADR 0010 gave the comments, the quality control and the AI panel one place and o
 - **An approval created resolved**: it would show folded, and reopening it would put it back in the counters.
 - **A dedicated approval route**: it would change the route list and the guard test for a single flag on a comment; the capability is checked where the comment is created.
 - **Clearing the badge and the banner as soon as the email changes**: the user loses what the last run found, often still true, until they run the checks again; and a grey « to re-run » badge says nothing of how much was left to fix.
-- **Hiding the AI tools in the editor from the user's capabilities**: the capabilities arrive after the editor starts, so the button would appear late and shift its neighbours, and each way in would need its own check.
+- **Hiding the AI actions in the editor from the user's capabilities**: the capabilities arrive after the editor starts, so the button would appear late and shift its neighbours, and each way in would need its own check.
 
 ## Consequences
 
