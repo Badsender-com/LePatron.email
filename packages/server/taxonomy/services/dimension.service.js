@@ -26,7 +26,11 @@ const {
   assertNoChildDimension,
   assertNoAvailabilityToMove,
 } = require('./availability.js');
-const { assertRoleIsFree, isRoleTaken } = require('./dimension-role.js');
+const {
+  assertRoleIsFree,
+  assertCodesKeepTheirMeaning,
+  isRoleTaken,
+} = require('./dimension-role.js');
 const logger = require('../../utils/logger.js');
 
 module.exports = {
@@ -235,6 +239,7 @@ async function updateDimension({ user, dimensionId, payload = {} }) {
       role: fields.role,
       exceptName: dimension.name,
     });
+    await assertCodesKeepTheirMeaning(dimension, fields.role);
   }
 
   Object.assign(dimension, withClearedFields(fields));
