@@ -50,6 +50,7 @@ const MATRIX = {
   [CAPABILITIES.FOLDER_DELETE]: AUTHORS,
   [CAPABILITIES.GALLERY_MANAGE]: EVERY_ROLE,
   [CAPABILITIES.BLOCK_LIBRARY_ADD]: AUTHORS,
+  [CAPABILITIES.BLOCK_COMPOSE]: AUTHORS,
 };
 
 describe('the rights matrix', () => {
@@ -65,22 +66,6 @@ describe('the rights matrix', () => {
     it.each(EVERY_ROLE)('for %s', (role) => {
       expect(roleCan(role, capability)).toBe(granted.includes(role));
     });
-  });
-});
-
-// Turned on by #1563 (composing is a capability of its own, ADR 0027): the
-// capability joins the table with its row in MATRIX, which says the same as
-// this block, and this block goes.
-describe.skip('block.compose', () => {
-  it.each([
-    [SUPER_ADMIN, true],
-    [GROUP_ADMIN_TECH, true],
-    [GROUP_ADMIN, true],
-    [REGULAR_USER, true],
-    [WRITER, false],
-    [REVIEWER, false],
-  ])('for %s: %s', (role, held) => {
-    expect(roleCan(role, CAPABILITIES.BLOCK_COMPOSE)).toBe(held);
   });
 });
 
