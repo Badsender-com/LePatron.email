@@ -18,7 +18,11 @@ const {
 const {
   normalizeAndGuardSyntheticContent,
 } = require('../mailing/synthetic-content-pipeline.js');
-const { assertSyntheticBlockAtRootOnly } = require('./library-content.js');
+const {
+  assertSyntheticBlockAtRootOnly,
+  withoutBlockInformation,
+  withoutOrigin,
+} = require('./library-content.js');
 
 module.exports = {
   getPersonalizedBlocks,
@@ -173,16 +177,6 @@ const updatableOf = (block) =>
     return fields;
   }, {});
 
-// A saved block's content is the block alone: the palette builds its
-// `blockInformation` from the list entry each time it lists the blocks.
-const withoutBlockInformation = (content) => {
-  if (!content || typeof content !== 'object' || Array.isArray(content)) {
-    return content;
-  }
-  const { blockInformation: _blockInformation, ...block } = content;
-  return block;
-};
-
 // A block is read, changed or deleted through its group: the route checks the
 // caller belongs to the group named in the request, and this is what ties the
 // block to that same group.
@@ -222,7 +216,7 @@ async function addPersonalizedBlock(
 ) {
   assertObjectIds(groupId, templateId);
   await assertTemplateInGroup(templateId, groupId);
-  const content = withoutBlockInformation(block.content);
+  const content = withoutOrigin(withoutBlockInformation(block.content));
   assertSyntheticBlockAtRootOnly(content);
   await normalizeAndGuardBlockContent({ content, templateId, mayCompose });
 
@@ -254,7 +248,7 @@ async function updatePersonalizedBlock(
   assertObjectIds(id, groupId);
   const changes = updatableOf(updatedBlock);
   if ('content' in changes) {
-    changes.content = withoutBlockInformation(changes.content);
+    changes.content = withoutOrigin(withoutBlockInformation(changes.content));
     assertSyntheticBlockAtRootOnly(changes.content);
   }
 

@@ -32,6 +32,9 @@ const {
   BLOCK_BUILDER_BLOCK,
   HTML_CODE_BLOCK,
 } = require('../../../packages/editor/src/js/ext/synthetic-blocks/block-types.js');
+const {
+  paletteEntryOf,
+} = require('../../../packages/editor/src/js/vue/components/personalized-blocks-list/palette-entry.js');
 const converter = require('../../../packages/editor/src/js/converter/main.js');
 const modelDef = require('../../../packages/editor/src/js/converter/model.js');
 
@@ -78,14 +81,6 @@ const generatedBlock = (type) =>
 const reopen = (stored) =>
   converter.checkModel(generatedBlock(stored.type), templateDef._defs, stored);
 
-// Required when a case calls it, not at the top of the file: the module does
-// not exist until #1565 ships it, and its absence must fail only the cases
-// that insert from the library.
-const paletteEntryOf = (item) =>
-  require('../../../packages/editor/src/js/vue/components/personalized-blocks-list/palette-entry.js').paletteEntryOf(
-    item
-  );
-
 const libraryItem = (content) => ({
   _id: ENTRY_ID,
   name: 'Essai',
@@ -109,6 +104,16 @@ describe('an inserted composed block remembers its library entry', () => {
     );
 
     expect(entry[ORIGIN]).toBe(ENTRY_ID);
+  });
+
+  it('is left empty, not false, for an entry without an id', () => {
+    const { _id: _unused, ...withoutId } = libraryItem({
+      type: BLOCK_BUILDER_BLOCK.type,
+      builderHtml: '',
+      builderState: '',
+    });
+
+    expect(paletteEntryOf(withoutId)[ORIGIN]).toBeNull();
   });
 
   it('is not set on a saved template block', () => {

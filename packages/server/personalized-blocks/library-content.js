@@ -40,4 +40,36 @@ function assertSyntheticBlockAtRootOnly(content) {
   }
 }
 
-module.exports = { assertSyntheticBlockAtRootOnly };
+// A saved block's content is the block alone: the palette builds its
+// `blockInformation` from the list entry each time it lists the blocks.
+const withoutBlockInformation = (content) => {
+  if (!content || typeof content !== 'object' || Array.isArray(content)) {
+    return content;
+  }
+  const { blockInformation: _blockInformation, ...block } = content;
+  return block;
+};
+
+/**
+ * A block as the library stores it: without the library entry it was itself
+ * inserted from (ADR 0027). That origin names the block it was copied from in
+ * an email; kept in a new entry, it would name an entry the new one is not.
+ * Dropped here rather than in the editor, which the server does not trust.
+ *
+ * @param {Object} content one block
+ * @returns {Object} the same block, without its origin
+ */
+function withoutOrigin(content) {
+  const descriptor = descriptorOf(content);
+  if (!descriptor || !descriptor.originProperty) return content;
+  if (!Object.prototype.hasOwnProperty.call(content, descriptor.originProperty))
+    return content;
+  const { [descriptor.originProperty]: _origin, ...rest } = content;
+  return rest;
+}
+
+module.exports = {
+  assertSyntheticBlockAtRootOnly,
+  withoutBlockInformation,
+  withoutOrigin,
+};
