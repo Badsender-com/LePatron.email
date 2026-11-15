@@ -93,8 +93,7 @@ const libraryItem = (content) => ({
   content,
 });
 
-// Turned on by #1566 (an inserted composed block remembers its library entry)
-describe.skip('an inserted composed block remembers its library entry', () => {
+describe('an inserted composed block remembers its library entry', () => {
   it('is declared by the composed block, and by it alone', () => {
     expect(generatedBlock(BLOCK_BUILDER_BLOCK.type)).toHaveProperty(ORIGIN);
     expect(generatedBlock(HTML_CODE_BLOCK.type)).not.toHaveProperty(ORIGIN);
