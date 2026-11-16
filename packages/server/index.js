@@ -30,6 +30,7 @@ const {
   isReturnPath,
   samlReturnPath,
 } = require('../shared/access/return-path.js');
+const { SAML_CALLBACK_PATH } = require('./account/saml-config.js');
 const nuxtConfig = require('../../nuxt.config.js');
 const logger = require('./utils/logger.js');
 const { connectDatabase } = require('./utils/connect-database.js');
@@ -339,7 +340,7 @@ if (cluster.isMaster) {
   );
 
   app.post(
-    '/SAML-login/callback',
+    SAML_CALLBACK_PATH,
     bodyParser.urlencoded({ extended: false }),
     passport.authenticate('saml', { failureRedirect: SSO_FAILED }),
     async function (req, res) {
