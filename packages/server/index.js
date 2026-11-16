@@ -31,6 +31,7 @@ const {
   samlReturnPath,
 } = require('../shared/access/return-path.js');
 const { SAML_CALLBACK_PATH } = require('./account/saml-config.js');
+const { sameOriginFraming } = require('./utils/frame-headers.js');
 const nuxtConfig = require('../../nuxt.config.js');
 const logger = require('./utils/logger.js');
 const { connectDatabase } = require('./utils/connect-database.js');
@@ -282,6 +283,9 @@ if (cluster.isMaster) {
   app.use('/api/documentation', apiDocumentationNoCache);
 
   // ----- SESSION & I18N
+
+  // Pages and API answers, not the assets above nor /api/images.
+  app.use(sameOriginFraming);
 
   app.use(logger.logRequest());
   app.use(logger.logResponse());
