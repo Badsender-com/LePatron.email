@@ -563,6 +563,160 @@ async function listLogs({
   };
 }
 
+const MAX_PLATFORM_COMPANIES = 200;
+
+/**
+ * The Platform view: one row per company, read from the rollups, never from
+ * the live collections. `emails` and `customBlocks` are totals over the
+ * period; `activeUsers` and `templates` are the last figure the period holds
+ * (the same active user in three months is one user, and the templates are a
+ * count of now).
+ *
+ * @param {Object} params
+ * @param {string[]} [params.companyIds] narrows to some companies
+ * @param {string} [params.status] `active` (the default, every company in
+ *   use), `inactive` or `all`
+ * @param {number} [params.months] 1 to 24 whole months, the current one last
+ * @param {Date} [params.now]
+ * @returns {Promise<{timezone: string, months: string[], computedAt: ?Date, companyOptions: Array<{id: string, name: string, status: string}>, companies: Array<Object>, totals: Object}>}
+ */
+async function getPlatformSummary({
+  companyIds,
+  status = queries.PLATFORM_STATUSES.ACTIVE,
+  months: period = months.DEFAULT_MONTHS,
+  now = new Date(),
+}) {
+  if (!Object.values(queries.PLATFORM_STATUSES).includes(status)) {
+    throw new createError.BadRequest(ERROR_CODES.INVALID_ACTIVITY_STATUS);
+  }
+  if (!Number.isInteger(period) || period < 1 || period > months.MAX_MONTHS) {
+    throw new createError.BadRequest(ERROR_CODES.INVALID_ACTIVITY_PERIOD);
+  }
+  if (companyIds !== undefined) {
+    if (
+      !Array.isArray(companyIds) ||
+      companyIds.length > MAX_PLATFORM_COMPANIES
+    ) {
+      throw new createError.BadRequest(ERROR_CODES.INVALID_OBJECT_ID);
+    }
+    companyIds.forEach(assertObjectId);
+  }
+  const list = months.lastMonths(period, now);
+
+  const companiesQuery = queries.platformCompanies(status);
+  const found = await companiesQuery.model
+    .find(companiesQuery.filter)
+    .sort(companiesQuery.sort)
+    .select(companiesQuery.select)
+    .lean();
+  const options = found.map(({ _id, name, status: state }) => ({
+    id: String(_id),
+    name,
+    status: state,
+  }));
+  const wanted = companyIds ? new Set(companyIds) : null;
+  const shown = wanted ? options.filter(({ id }) => wanted.has(id)) : options;
+
+  const rollupQuery = queries.platformRollups({
+    from: list[0],
+    to: list[list.length - 1],
+    // A narrowed view reads only the rollups it shows; the others are read for
+    // the whole platform and kept for the companies of the status.
+    companyIds: wanted ? shown.map(({ id }) => id) : undefined,
+  });
+  const rows = shown.length
+    ? await rollupQuery.model
+        .find(rollupQuery.filter)
+        .select(rollupQuery.select)
+        .lean()
+    : [];
+
+  const byCompany = new Map(
+    shown.map((company) => [
+      company.id,
+      {
+        ...company,
+        emails: 0,
+        customBlocks: 0,
+        activeUsers: 0,
+        templates: 0,
+      },
+    ])
+  );
+  // The month of the figure kept for the metrics that are not summed.
+  const keptMonth = new Map();
+  let computedAt = null;
+  rows.forEach((row) => {
+    const company = byCompany.get(String(row._company));
+    if (!company) return;
+    if (!computedAt || row.computedAt > computedAt) computedAt = row.computedAt;
+    if (row.metric === 'emails' || row.metric === 'customBlocks') {
+      company[row.metric] += row.value;
+    } else {
+      const key = `${row._company}:${row.metric}`;
+      if (!keptMonth.has(key) || row.month >= keptMonth.get(key)) {
+        keptMonth.set(key, row.month);
+        company[row.metric] = row.value;
+      }
+    }
+  });
+  const companies = [...byCompany.values()];
+  const totalOf = (key) => companies.reduce((sum, row) => sum + row[key], 0);
+
+  return {
+    timezone: months.ACTIVITY_TIMEZONE,
+    months: list,
+    computedAt,
+    companyOptions: options,
+    companies,
+    totals: {
+      emails: totalOf('emails'),
+      customBlocks: totalOf('customBlocks'),
+      activeUsers: totalOf('activeUsers'),
+      templates: totalOf('templates'),
+    },
+  };
+}
+
+/**
+ * One page of the users of a company, newest account first, by keyset. A super
+ * admin's list: the role, the last activity and whether the account is
+ * deactivated, no more.
+ *
+ * @param {Object} params
+ * @param {string} params.companyId a company id, as a string
+ * @param {string} [params.cursor] the `nextCursor` of the previous page
+ * @param {number} [params.limit=25] 1 to 100
+ * @returns {Promise<{items: Array<{id: string, name: string, role: string, lastActivity: ?Date, isDeactivated: boolean}>, nextCursor: ?string}>}
+ */
+async function listCompanyUsers({
+  companyId,
+  cursor,
+  limit = DEFAULT_PAGE_SIZE,
+}) {
+  const after = await checkedPageArguments({ companyId, cursor, limit });
+  const found = await readPage(
+    queries.companyUsersPage(companyId, after, limit + 1)
+  );
+  const rows = found.slice(0, limit);
+  return {
+    items: rows.map((row) => ({
+      id: String(row._id),
+      name: row.name || row.email || '',
+      role: row.role || 'regular_user',
+      lastActivity: row.lastActivity || null,
+      isDeactivated: !!row.isDeactivated,
+    })),
+    nextCursor:
+      found.length > limit
+        ? encodeCursor({
+            createdAt: rows[rows.length - 1]._id.getTimestamp(),
+            _id: rows[rows.length - 1]._id,
+          })
+        : null,
+  };
+}
+
 /**
  * Recomputes the rollups of the last two months now, as the nightly script
  * does (a super admin's forced refresh).
@@ -575,6 +729,8 @@ async function refreshRollups() {
 
 module.exports = {
   refreshRollups,
+  getPlatformSummary,
+  listCompanyUsers,
   getCompanySummary,
   listLogs,
   listEmails,

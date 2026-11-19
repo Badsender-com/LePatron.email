@@ -40,6 +40,20 @@ activityRouter.get(
   controller.getCompanyLogs
 );
 
+// The Platform view: every company, from the rollups. A super admin's (the
+// bootstrap account holds every capability); the users list is theirs alone.
+activityRouter.get(
+  '/platform/summary',
+  GUARD_CAN(C.ACTIVITY_READ_PLATFORM),
+  controller.getPlatformSummary
+);
+
+activityRouter.get(
+  '/platform/users',
+  GUARD_CAN(C.ACTIVITY_READ_PLATFORM),
+  controller.getPlatformUsers
+);
+
 // The only write route of the module: it recomputes figures, it changes no
 // company's data. A super admin's (the bootstrap account holds every
 // capability).
