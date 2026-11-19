@@ -1,9 +1,8 @@
 'use strict';
 
-// The rights of the Activity page, stated for every role (epic #1642,
-// ADR 0030). When ticket #1644 ships the two capabilities it moves these rows
-// into the matrix of roles.test.js, which already requires one row per
-// capability.
+// The rights of the Activity page (epic #1642, ADR 0030). The per-role matrix
+// of the two capabilities lives in roles.test.js, which requires one row per
+// capability; this file holds what is specific to the Activity capabilities.
 
 const {
   ROLES,
@@ -12,39 +11,12 @@ const {
   capabilitiesOfRole,
 } = require('../../../packages/shared/access/roles.js');
 
-const {
-  SUPER_ADMIN,
-  GROUP_ADMIN_TECH,
-  GROUP_ADMIN,
-  REGULAR_USER,
-  WRITER,
-  REVIEWER,
-} = ROLES;
-const EVERY_ROLE = [
-  SUPER_ADMIN,
-  GROUP_ADMIN_TECH,
-  GROUP_ADMIN,
-  REGULAR_USER,
-  WRITER,
-  REVIEWER,
-];
+const { GROUP_ADMIN_TECH, GROUP_ADMIN, REGULAR_USER, WRITER, REVIEWER } = ROLES;
 
-// Turned on by #1644 (capabilities and role matrix for the Activity page)
-describe.skip('the Activity capability matrix', () => {
-  const MATRIX = {
-    'activity.read': [SUPER_ADMIN, GROUP_ADMIN_TECH, GROUP_ADMIN],
-    'activity.read-platform': [SUPER_ADMIN],
-  };
-
+describe('the Activity capability matrix', () => {
   it('names the two capabilities', () => {
     expect(CAPABILITIES.ACTIVITY_READ).toBe('activity.read');
     expect(CAPABILITIES.ACTIVITY_READ_PLATFORM).toBe('activity.read-platform');
-  });
-
-  describe.each(Object.entries(MATRIX))('%s', (capability, granted) => {
-    it.each(EVERY_ROLE)('for %s', (role) => {
-      expect(roleCan(role, capability)).toBe(granted.includes(role));
-    });
   });
 
   it('gives a regular user, a writer and a reviewer no Activity right', () => {
