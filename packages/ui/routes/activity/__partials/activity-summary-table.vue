@@ -262,7 +262,8 @@ export default {
     }
 
     &:focus-visible {
-      outline: 2px solid var(--gray-900);
+      // As the row actions menu (bs-row-actions.vue).
+      outline: 2px solid var(--v-accent-base);
       outline-offset: 1px;
     }
   }

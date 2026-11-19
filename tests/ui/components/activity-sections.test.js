@@ -764,7 +764,9 @@ describe('the emails of a month read as a continuation of the table', () => {
 
   it('marks the open month quietly: a light row tint, a focus outline instead of a grey fill', () => {
     expect(summary()).toMatch(/v-data-table__selected/);
-    expect(summary()).toMatch(/outline/);
+    expect(summary()).toMatch(
+      /outline:\s*2px solid var\(--v-accent-base\);\s*outline-offset:\s*1px/
+    );
   });
 });
 
