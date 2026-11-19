@@ -1186,11 +1186,16 @@ export default {
     filterStatus: 'Status',
     statusFilterHint:
       'Only active companies are shown. Tick other statuses to add them.',
-    computedAt: 'Figures computed on {date}',
-    neverComputed: 'The figures have not been computed yet.',
-    rollupsHint:
-      'This view reads figures computed ahead of time, each night: they can be up to a day old. Refresh them to check a change right away.',
-    refresh: 'Refresh the figures',
+    computedAt: 'Figures up to date as of {date}',
+    computedHint:
+      'Recalculated every night. Refresh to update them now.',
+    historyIncomplete:
+      'Older history is not calculated yet: the figures start in {month}.',
+    neverComputed: 'The figures have not been calculated yet.',
+    neverComputedHint:
+      'This view shows figures calculated ahead of time, every night. Calculate them once to fill it.',
+    compute: 'Calculate the figures',
+    refresh: 'Refresh',
     refreshing: 'Refreshing…',
     refreshFailed: 'The figures could not be refreshed.',
     comparisonTitle: 'Comparison between companies',

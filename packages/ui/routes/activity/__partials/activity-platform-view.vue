@@ -23,6 +23,7 @@ import {
   comparisonRows,
   formatCount,
   formatDateTime,
+  formatMonth,
   sectionState,
   selectCompanies,
   selectStatuses,
@@ -62,6 +63,9 @@ export default {
     companyOptions: [],
     totals: null,
     computedAt: null,
+    // The first month the rollups hold, and whether they reach the period.
+    historyFrom: null,
+    historyComplete: true,
     // The company whose users are listed, or none.
     usersOf: null,
     loading: true,
@@ -146,12 +150,24 @@ export default {
         items: this.ranked,
       });
     },
+    // Figures were computed at least once.
+    hasFigures() {
+      return !!this.computedAt;
+    },
     computedAtText() {
-      return this.computedAt
-        ? this.$t('activity.computedAt', {
-            date: formatDateTime(this.computedAt, this.locale),
-          })
-        : this.$t('activity.neverComputed');
+      return this.$t('activity.computedAt', {
+        date: formatDateTime(this.computedAt, this.locale),
+      });
+    },
+    // Older months that were never computed: said under the date, never
+    // silently shown as zeros.
+    historyText() {
+      if (!this.hasFigures || this.historyComplete || !this.historyFrom) {
+        return '';
+      }
+      return this.$t('activity.historyIncomplete', {
+        month: formatMonth(this.historyFrom, this.locale),
+      });
     },
     headers() {
       return [
@@ -267,6 +283,8 @@ export default {
         this.companyOptions = summary.companyOptions || [];
         this.totals = summary.totals || null;
         this.computedAt = summary.computedAt || null;
+        this.historyFrom = summary.historyFrom || null;
+        this.historyComplete = summary.historyComplete !== false;
         // A status that no longer lists a company drops it from the filter and
         // from the users list.
         const known = new Set(this.companyOptions.map(({ id }) => id));
@@ -343,23 +361,56 @@ export default {
       />
     </section>
 
-    <div class="activity-platform__fresh">
-      <p class="activity-platform__computed" aria-live="polite">
-        <v-icon small class="mr-1" v-text="'mdi-clock-outline'" />
-        <span>{{ computedAtText }}</span>
-      </p>
-      <v-btn
-        outlined
-        color="primary"
-        :loading="refreshing"
-        :disabled="refreshing"
-        @click="refresh"
-      >
-        <v-icon left v-text="'mdi-refresh'" />
-        {{ refreshing ? $t('activity.refreshing') : $t('activity.refresh') }}
-      </v-btn>
+    <!-- Where the figures come from: this view reads figures computed every
+         night, the Company view reads the database live. -->
+    <div class="activity-platform__fresh" aria-live="polite">
+      <template v-if="hasFigures || loading">
+        <div>
+          <p class="activity-platform__computed">
+            <v-icon small class="mr-1" v-text="'mdi-clock-outline'" />
+            <span v-if="hasFigures">{{ computedAtText }}</span>
+          </p>
+          <p class="activity-platform__hint">
+            {{ $t('activity.computedHint') }}
+          </p>
+          <p v-if="historyText" class="activity-platform__history">
+            <v-icon x-small class="mr-1" v-text="'mdi-information-outline'" />
+            {{ historyText }}
+          </p>
+        </div>
+        <v-btn
+          text
+          small
+          color="primary"
+          class="activity-platform__refresh"
+          :loading="refreshing"
+          :disabled="refreshing"
+          @click="refresh"
+        >
+          <v-icon small left v-text="'mdi-refresh'" />
+          {{ $t('activity.refresh') }}
+        </v-btn>
+      </template>
+      <div v-else-if="!failed" class="activity-platform__never">
+        <p class="activity-platform__computed">
+          <v-icon small class="mr-1" v-text="'mdi-clock-alert-outline'" />
+          {{ $t('activity.neverComputed') }}
+        </p>
+        <p class="activity-platform__hint">
+          {{ $t('activity.neverComputedHint') }}
+        </p>
+        <v-btn
+          outlined
+          color="primary"
+          :loading="refreshing"
+          :disabled="refreshing"
+          @click="refresh"
+        >
+          <v-icon left v-text="'mdi-refresh'" />
+          {{ $t('activity.compute') }}
+        </v-btn>
+      </div>
     </div>
-    <p class="activity-platform__hint">{{ $t('activity.rollupsHint') }}</p>
     <v-alert v-if="refreshFailed" type="error" outlined dense role="alert">
       {{ $t('activity.refreshFailed') }}
     </v-alert>
@@ -586,10 +637,35 @@ export default {
   &__fresh {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
-    gap: 12px;
-    margin-bottom: -12px;
+    gap: 8px 16px;
+    margin-bottom: -8px;
+  }
+
+  &__never {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  &__history {
+    display: flex;
+    align-items: center;
+    margin: 4px 0 0;
+    font-size: 0.75rem;
+    color: var(--gray-800);
+  }
+
+  &__refresh {
+    text-transform: none;
+    letter-spacing: normal;
+
+    &:focus-visible {
+      outline: 2px solid var(--v-accent-base);
+      outline-offset: 1px;
+    }
   }
 
   &__computed {
