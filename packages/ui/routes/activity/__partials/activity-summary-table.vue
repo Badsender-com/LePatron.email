@@ -221,6 +221,8 @@ export default {
       height: auto !important;
       padding: 0 !important;
       box-shadow: none !important;
+      // Closes the detail: a line a bit stronger than the row dividers.
+      border-bottom: 1px solid var(--gray-400) !important;
     }
 
     // Nothing under an open month is a link.

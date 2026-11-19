@@ -762,6 +762,12 @@ describe('the emails of a month read as a continuation of the table', () => {
     );
   });
 
+  it('closes the detail of a month with a line stronger than the row dividers, and no shadow', () => {
+    expect(summary()).toMatch(
+      /td\.activity-summary__nested\s*\{[^}]*border-bottom:\s*1px solid var\(--gray-400\)/
+    );
+  });
+
   it('marks the open month quietly: a light row tint, a focus outline instead of a grey fill', () => {
     expect(summary()).toMatch(/v-data-table__selected/);
     expect(summary()).toMatch(
