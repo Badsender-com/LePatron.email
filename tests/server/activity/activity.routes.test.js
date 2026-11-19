@@ -93,13 +93,12 @@ describe('the Activity routes: who may call what', () => {
     service.refreshRollups.mockResolvedValue({ computedAt: new Date() });
   });
 
-  // The route of the logs joins the list with its ticket:
-  //   '/api/activity/company/logs' (#1650)
   const COMPANY_ROUTES = [
     '/api/activity/company/summary',
     '/api/activity/company/emails?month=2026-03',
     '/api/activity/company/custom-blocks',
     '/api/activity/company/esp-exports',
+    '/api/activity/company/logs',
   ];
   const PLATFORM_ROUTES = [
     '/api/activity/platform/summary',
@@ -523,7 +522,7 @@ describe('the Activity routes: what a response holds', () => {
     });
   });
 
-  it.skip('sends a log as a status and a truncated body, never the raw response', async () => {
+  it('sends a log as a status and a truncated body, never the raw response', async () => {
     // The service hands over what the model holds; the route sends the
     // status and a truncated body only.
     service.listLogs.mockResolvedValue({
@@ -546,7 +545,84 @@ describe('the Activity routes: what a response holds', () => {
     expect(log.status).toBe(200);
     expect(log.body.length).toBeLessThanOrEqual(256);
     expect(log).not.toHaveProperty('response');
+    expect(log).not.toHaveProperty('query');
     expect(JSON.stringify(res.body)).not.toContain('SECRET-PROVIDER-TOKEN');
+    expect(JSON.stringify(res.body)).not.toContain('POST /v1/campaigns');
+  });
+
+  describe('the logs of a company (#1650)', () => {
+    const URL = '/api/activity/company/logs';
+
+    beforeEach(() => {
+      service.listLogs.mockResolvedValue({ items: [], nextCursor: null });
+    });
+
+    it('reads the company of the admin, with the page the client asked for', async () => {
+      await request(appAs(requestUserOf(GROUP_ADMIN))).get(
+        `${URL}?limit=10&cursor=abc`
+      );
+      expect(service.listLogs).toHaveBeenCalledWith({
+        companyId: COMPANY_A,
+        cursor: 'abc',
+        limit: 10,
+      });
+    });
+
+    it.each([
+      ['limit=abc', 'a page size that is not a number'],
+      ['limit[$gt]=1', 'a page size that is an object'],
+      ['cursor[$ne]=x', 'a cursor that is an object'],
+    ])('refuses %s (%s)', async (query) => {
+      const res = await request(appAs(requestUserOf(GROUP_ADMIN))).get(
+        `${URL}?${query}`
+      );
+      expect(res.status).toBe(400);
+      expect(service.listLogs).not.toHaveBeenCalled();
+    });
+
+    describe('the logs without a user, written by the bootstrap account', () => {
+      it.each([...ADMINS_OF_A_COMPANY, ...REFUSED_ROLES])(
+        'are refused to a %s, and nothing is read',
+        async (role) => {
+          const res = await request(appAs(requestUserOf(role))).get(
+            `${URL}?withoutUser=true`
+          );
+          expect(res.status).toBe(403);
+          expect(service.listLogs).not.toHaveBeenCalled();
+        }
+      );
+
+      it.each([
+        ['a super admin', () => requestUserOf(SUPER_ADMIN)],
+        ['the bootstrap account', () => BOOTSTRAP_ACCOUNT],
+      ])('are read by %s, with no company', async (_name, user) => {
+        const res = await request(appAs(user())).get(
+          `${URL}?withoutUser=true&companyId=${COMPANY_B}`
+        );
+        expect(res.status).toBe(200);
+        expect(service.listLogs).toHaveBeenCalledWith({
+          withoutUser: true,
+          cursor: undefined,
+          limit: 25,
+        });
+      });
+
+      it.each(['withoutUser=yes', 'withoutUser[$ne]=1', 'withoutUser=false'])(
+        'refuse the value %s: only `true` asks for them',
+        async (query) => {
+          const res = await request(appAs(requestUserOf(SUPER_ADMIN))).get(
+            `${URL}?${query}&companyId=${COMPANY_A}`
+          );
+          // `false` is the usual company read, the others are malformed.
+          expect(res.status).toBe(query.endsWith('false') ? 200 : 400);
+          if (query.endsWith('false')) {
+            expect(service.listLogs).toHaveBeenCalledWith(
+              expect.objectContaining({ companyId: COMPANY_A })
+            );
+          }
+        }
+      );
+    });
   });
 
   it.skip('sends no export date with the ESP exports', async () => {

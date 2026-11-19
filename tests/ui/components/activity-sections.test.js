@@ -460,20 +460,98 @@ describe('the lists of custom blocks and ESP exports', () => {
 });
 
 // Turned on by #1650 (logs)
-describe.skip('the lists of logs and the Platform view', () => {
-  it('logs: asks the server for its next page by cursor, never loads everything', () => {
+describe('the list of logs', () => {
+  it('asks the server for its next page by cursor, never loads everything', () => {
     const source = read(SECTIONS.logs);
-    expect(source).toMatch(/cursor/);
-    expect(source).toMatch(/nextCursor/);
+    expect(source).toMatch(/activity-cursor-list/);
+    expect(read(SECTIONS.cursorList)).toMatch(/nextCursor/);
     expect(source).not.toMatch(/items-per-page="-1"/);
   });
 
-  it('logs: shows a status and a truncated body, never a raw response', () => {
+  it('shows a status and a truncated body, never a raw response', () => {
     const source = read(SECTIONS.logs);
     expect(source).toMatch(/status/);
     expect(source).not.toMatch(/\.response\b/);
+    expect(source).not.toMatch(/\.query\b/);
   });
 
+  it('shows the status as a chip of the design system, with its meaning in words', () => {
+    const source = templateOf(read(SECTIONS.logs));
+    expect(source).toMatch(/<v-chip/);
+    expect(read(SECTIONS.logs)).toMatch(/activity\.logStatus/);
+  });
+
+  it('is on the page, after the ESP exports, for the company asked', () => {
+    const page = read(SECTIONS.page);
+    expect(page).toMatch(/ActivityLogsList/);
+    expect(templateOf(page)).toMatch(
+      /<activity-logs-list[^>]*:company-id="companyId \|\| ''"/
+    );
+    expect(templateOf(page)).not.toMatch(/<activity-logs-list[^>]*template/);
+  });
+
+  it('offers the logs without a user to a super admin only', () => {
+    const source = read(SECTIONS.logs);
+    expect(source).toMatch(/ACTIVITY_READ_PLATFORM/);
+    expect(source).toMatch(/withoutUser/);
+  });
+
+  it('has a neutral empty state and its strings in both languages', () => {
+    const fr = require('../../../packages/ui/helpers/locales/fr.js').default;
+    const en = require('../../../packages/ui/helpers/locales/en.js').default;
+    [
+      'logsTitle',
+      'logsHint',
+      'logDate',
+      'logStatus',
+      'logBody',
+      'noLogs',
+      'logsWithoutUser',
+      'logStatusOk',
+      'logStatusClientError',
+      'logStatusServerError',
+    ].forEach((key) => {
+      expect(fr.activity[key]).toBeTruthy();
+      expect(en.activity[key]).toBeTruthy();
+    });
+    expect(read(SECTIONS.logs)).toMatch(/activity\.noLogs/);
+    expect(en.activity.noLogs).not.toMatch(/error|fail|problem/i);
+  });
+
+  it('says the body is shortened and hides secrets, so nobody expects the raw response', () => {
+    const en = require('../../../packages/ui/helpers/locales/en.js').default;
+    expect(en.activity.logsHint).toMatch(/shortened/i);
+  });
+});
+
+describe('the status of a log', () => {
+  let logStatusOf;
+
+  beforeAll(() => {
+    ({ logStatusOf } = require('../../../packages/ui/helpers/activity.js'));
+  });
+
+  it.each([
+    [200, 'success', 'logStatusOk'],
+    [204, 'success', 'logStatusOk'],
+    [401, 'warning', 'logStatusClientError'],
+    [404, 'warning', 'logStatusClientError'],
+    [500, 'error', 'logStatusServerError'],
+    [502, 'error', 'logStatusServerError'],
+  ])('reads %i as %s', (status, color, key) => {
+    expect(logStatusOf(status)).toEqual({ color, key });
+  });
+
+  it.each([undefined, null, 0, 'x', 302])(
+    'reads %p as an unknown status, shown plain',
+    (status) => {
+      expect(logStatusOf(status).color).toBe('grey');
+    }
+  );
+});
+
+// Turned on by #1652 (the users list)
+describe.skip('the Platform view users list', () => {
   it('platform: hides the users list from everyone but a super admin (#1652)', () => {
     expect(read(SECTIONS.platform)).toMatch(/ACTIVITY_READ_PLATFORM/);
   });

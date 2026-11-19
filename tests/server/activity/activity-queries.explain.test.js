@@ -102,10 +102,37 @@ async function seedVolume() {
       createdAt: at(i),
     }))
   );
+  // The users of the first company, and of the others; the logs are theirs.
+  // (the email of a user is unique)
+  const users = docs(2000, (i) => ({
+    _company: companies[i % 40],
+    _id: new ObjectId(),
+    email: `user-${i}@example.test`,
+  }));
+  await db.collection('users').insertMany(users);
+  await db.collection('logs').insertMany(
+    docs(10000, (i) => ({
+      _user: i % 10 === 0 ? null : users[i % 2000]._id,
+      createdAt: at(i),
+    }))
+  );
+  // A company with 500 users, the largest the plan is checked with, and a
+  // log a day for each.
+  const bigCompany = companies[0];
+  const manyUsers = docs(500, () => new ObjectId());
+  await db.collection('users').insertMany(
+    manyUsers.map((_id, i) => ({
+      _id,
+      _company: bigCompany,
+      email: `big-${i}@example.test`,
+    }))
+  );
   await db
     .collection('logs')
     .insertMany(
-      docs(10000, (i) => ({ _user: new ObjectId(), createdAt: at(i) }))
+      manyUsers.flatMap((_id, i) =>
+        docs(20, (day) => ({ _user: _id, createdAt: at(i + day * 7) }))
+      )
     );
   // The blocks of the company are on one template, to filter on.
   const blockTemplate = new ObjectId();
@@ -120,6 +147,7 @@ async function seedVolume() {
     company: companies[0],
     template: templates[0],
     blockTemplate,
+    manyUsers,
   };
 }
 
@@ -127,11 +155,12 @@ describeOnMongo('the query plans of the Activity module', () => {
   let company;
   let template;
   let blockTemplate;
+  let manyUsers;
 
   beforeAll(async () => {
     mongoose = await connect();
     require('../../../packages/server/common/models.common.js');
-    ({ company, template, blockTemplate } = await seedVolume());
+    ({ company, template, blockTemplate, manyUsers } = await seedVolume());
     await Promise.all(Object.values(mongoose.models).map(buildIndexes));
     queries = require('../../../packages/server/activity/activity.queries.js');
     expect(fixture.COMPANY_A).toBeDefined();
@@ -250,9 +279,63 @@ describeOnMongo('the query plans of the Activity module', () => {
     ],
   ])('%s uses an index and never scans the collection', plan);
 
-  it.skip.each([
+  it.each([
+    ['the users of a company (#1650)', () => queries.companyUsers(company)],
     ['a page of logs (#1650)', () => queries.logsPage([company], null, 25)],
+    [
+      'the next page of logs (#1650)',
+      () => queries.logsPage([company], cursor, 25),
+    ],
+    [
+      'a page of logs of 100 users (#1650)',
+      () => queries.logsPage(manyUsers.slice(0, 100), null, 25),
+    ],
+    [
+      'the next page of logs of 100 users (#1650)',
+      () => queries.logsPage(manyUsers.slice(0, 100), cursor, 25),
+    ],
+    [
+      'a page of logs without a user (#1650)',
+      () => queries.logsWithoutUserPage(null, 25),
+    ],
+    [
+      'the next page of logs without a user (#1650)',
+      () => queries.logsWithoutUserPage(cursor, 25),
+    ],
   ])('%s uses an index and never scans the collection', plan);
+
+  it('keeps a chunk of users under the 200 scans MongoDB merges in order (#1650)', () => {
+    expect(queries.USERS_PER_LOG_QUERY).toBeLessThanOrEqual(200);
+  });
+
+  it.each([
+    ['one user', () => queries.logsPage([company], null, 25)],
+    [
+      '100 users, the size of a chunk',
+      () => queries.logsPage(manyUsers.slice(0, 100), null, 25),
+    ],
+    [
+      'the next page of a chunk',
+      () => queries.logsPage(manyUsers.slice(0, 100), cursor, 25),
+    ],
+  ])(
+    'reads the logs of %s in index order: no sort in memory, a page examines about a page',
+    async (_name, build) => {
+      const query = build();
+      const [result] = [].concat(
+        await query.model
+          .find(query.filter)
+          .sort(query.sort)
+          .limit(query.limit)
+          .explain('executionStats')
+      );
+      const { executionStats, queryPlanner } = result;
+      expect(stagesOf(queryPlanner.winningPlan)).not.toContain('SORT');
+      // One scan per user of the `$in`, merged in order, then the page:
+      // bounded by the users of the chunk and the page, never by the logs.
+      expect(executionStats.totalDocsExamined).toBeLessThanOrEqual(30);
+    }
+  );
 
   it('reads the ESP exports of a company from an index that holds the exported emails only, and examines no email without an export (#1649)', async () => {
     const query = queries.espExportsPage(company, null, 25);
@@ -347,13 +430,17 @@ describeOnMongo('the query plans of the Activity module', () => {
       });
     });
 
-    it.skip('has { _user, createdAt } on logs (#1650)', () => {
+    it('has { _user, createdAt, _id } on logs, and { _company } on users (#1650)', () => {
       const {
         Logs,
       } = require('../../../packages/server/common/models.common.js');
+      const {
+        Users,
+      } = require('../../../packages/server/common/models.common.js');
       expect(declared(Logs)).toContain(
-        JSON.stringify({ _user: 1, createdAt: 1 })
+        JSON.stringify({ _user: 1, createdAt: 1, _id: 1 })
       );
+      expect(declared(Users)).toContain(JSON.stringify({ _company: 1 }));
     });
   });
 

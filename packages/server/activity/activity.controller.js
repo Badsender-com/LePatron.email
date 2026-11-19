@@ -10,12 +10,14 @@ const { selectedGroupIdOf } = require('../account/request-scope.js');
 const { CAPABILITIES } = require('../../shared/access/roles.js');
 const { MAX_MONTHS, DEFAULT_MONTHS } = require('./activity.months.js');
 const service = require('./activity.service.js');
+const { logView } = require('./activity.logs.js');
 
 module.exports = {
   getCompanySummary: asyncHandler(getCompanySummary),
   getCompanyEmails: asyncHandler(getCompanyEmails),
   getCompanyCustomBlocks: asyncHandler(getCompanyCustomBlocks),
   getCompanyEspExports: asyncHandler(getCompanyEspExports),
+  getCompanyLogs: asyncHandler(getCompanyLogs),
 };
 
 /**
@@ -228,4 +230,60 @@ async function getCompanyEspExports(req, res) {
     limit: limitOf(query),
   });
   res.json(page);
+}
+
+// `withoutUser` is `true` or `false`, a string: anything else is refused.
+function withoutUserOf({ withoutUser }) {
+  if (withoutUser === undefined || withoutUser === 'false') return false;
+  if (withoutUser === 'true') return true;
+  throw new createError.BadRequest(ERROR_CODES.INVALID_ACTIVITY_LOG_SCOPE);
+}
+
+/**
+ * @api {get} /activity/company/logs the API and ESP call log of a company
+ * @apiPermission activity.read
+ * @apiName GetActivityCompanyLogs
+ * @apiGroup Activity
+ *
+ * @apiDescription A log holds no company: the company's logs are the ones of
+ *   its users (up to 2000 of them). Only a status and a shortened body (256
+ *   characters, secrets and email addresses hidden) are sent: never the stored
+ *   response, nor the stored request.
+ *
+ *   The logs with no user (written by the bootstrap account) belong to no
+ *   company: `withoutUser=true` reads them and needs `activity.read-platform`
+ *   (403 otherwise); it ignores `companyId`.
+ *
+ * @apiParam {String} [companyId] a super admin names the company; anyone else
+ *   reads their own, whatever is sent
+ * @apiParam {Boolean} [withoutUser=false] the logs with no user instead
+ * @apiParam {String} [cursor] the `nextCursor` of the previous page
+ * @apiParam {Number{1-100}} [limit=25] the page size
+ * @apiSuccess {Object[]} items newest first
+ * @apiSuccess {String} items.id
+ * @apiSuccess {Number} items.status the HTTP status the provider answered
+ * @apiSuccess {String} items.body the start of the response, redacted
+ * @apiSuccess {Date} items.createdAt
+ * @apiSuccess {String} nextCursor null on the last page
+ */
+async function getCompanyLogs(req, res) {
+  const { query, user } = req;
+  const withoutUser = withoutUserOf(query);
+  // The logs with no user are the platform's, not any company's.
+  if (
+    withoutUser &&
+    !permissions.can(user, CAPABILITIES.ACTIVITY_READ_PLATFORM)
+  ) {
+    throw new createError.Forbidden(ERROR_CODES.FORBIDDEN_RESOURCE_OR_ACTION);
+  }
+  const scope = withoutUser
+    ? { withoutUser: true }
+    : { companyId: companyIdOf(req) };
+  const page = await service.listLogs({
+    ...scope,
+    cursor: cursorOf(query),
+    limit: limitOf(query),
+  });
+  // Whatever the service hands over, only the view leaves.
+  res.json({ items: page.items.map(logView), nextCursor: page.nextCursor });
 }

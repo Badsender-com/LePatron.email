@@ -116,6 +116,10 @@ export function activityCompanyEspExports() {
   return '/activity/company/esp-exports';
 }
 
+export function activityCompanyLogs() {
+  return '/activity/company/logs';
+}
+
 export function users() {
   return '/users';
 }
