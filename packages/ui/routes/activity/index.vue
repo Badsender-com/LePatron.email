@@ -3,7 +3,8 @@ import { mapGetters } from 'vuex';
 import mixinPageTitle from '~/helpers/mixins/mixin-page-title.js';
 import * as acls from '~/helpers/pages-acls.js';
 import { activityCompanySummary } from '~/helpers/api-routes.js';
-import { CAN, SELECTED_GROUP, USER } from '~/store/user.js';
+import { CAN, USER } from '~/store/user.js';
+import { CAPABILITIES } from '../../../shared/access/roles.js';
 import {
   DEFAULT_PERIOD,
   METRICS,
@@ -20,11 +21,13 @@ import ActivitySummaryTable from './__partials/activity-summary-table.vue';
 import ActivityCustomBlocksList from './__partials/activity-custom-blocks-list.vue';
 import ActivityEspExportsList from './__partials/activity-esp-exports-list.vue';
 import ActivityLogsList from './__partials/activity-logs-list.vue';
+import ActivityPlatformView from './__partials/activity-platform-view.vue';
 
-// The Activity page (epic #1642, ADR 0030). For now the Company view only:
-// the figures of one company, read live. A company admin and a tech admin
-// read their own; a super admin, until the Platform view ships, reads the
-// company they selected.
+// The Activity page (epic #1642, ADR 0030). A super admin (and the bootstrap
+// account) opens the Platform view, every company from the rollups, whatever
+// their selected company; one row of it opens the Company view of that company
+// (`?companyId=`). A company admin and a tech admin open the Company view of
+// their own company, read live.
 export default {
   name: 'PageActivity',
   components: {
@@ -36,6 +39,7 @@ export default {
     ActivityCustomBlocksList,
     ActivityEspExportsList,
     ActivityLogsList,
+    ActivityPlatformView,
   },
   mixins: [mixinPageTitle],
   layout: 'default',
@@ -62,20 +66,27 @@ export default {
     return { title: this.title };
   },
   computed: {
-    ...mapGetters(USER, { can: CAN, selectedGroup: SELECTED_GROUP }),
+    ...mapGetters(USER, { can: CAN }),
     title() {
       return this.$t('activity.title');
     },
+    // The company a super admin narrowed the page to, by the link of a row of
+    // the Platform view. Anyone else is scoped by the server to their own.
+    queryCompanyId() {
+      const { companyId } = this.$route.query;
+      return typeof companyId === 'string' ? companyId : '';
+    },
+    // The Platform view is the default of whoever holds
+    // `activity.read-platform`, until they name a company.
     view() {
-      return activityViewOf(this.can);
+      const first = activityViewOf(this.can);
+      return first === 'platform' && this.queryCompanyId ? 'company' : first;
     },
-    // A super admin names the company they read; anyone else is scoped by
-    // the server to their own.
     companyId() {
-      return this.view === 'platform' ? this.selectedGroup?.id : undefined;
-    },
-    needsCompany() {
-      return this.view === 'platform' && !this.companyId;
+      return this.view === 'company' &&
+        this.can(CAPABILITIES.ACTIVITY_READ_PLATFORM)
+        ? this.queryCompanyId
+        : undefined;
     },
     templateItems() {
       return [
@@ -120,6 +131,10 @@ export default {
       if (this.templateId) this.templateId = '';
       else this.load();
     },
+    // Back from a company to the Platform view and into another one.
+    view(view) {
+      if (view === 'company') this.load();
+    },
   },
   mounted() {
     this.load();
@@ -151,10 +166,8 @@ export default {
       });
     },
     async load() {
-      if (this.needsCompany) {
-        this.loading = false;
-        return;
-      }
+      // The Platform view loads its own figures.
+      if (this.view !== 'company') return;
       const request = ++this.requestCount;
       this.loading = true;
       this.failed = false;
@@ -198,11 +211,15 @@ export default {
       <template #title>{{ title }}</template>
     </bs-page-header>
     <v-container fluid>
-      <p class="activity-intro">{{ $t('activity.subtitle') }}</p>
-      <v-alert v-if="needsCompany" type="info" outlined>
-        {{ $t('activity.noCompany') }}
-      </v-alert>
+      <activity-platform-view v-if="view === 'platform'" />
       <template v-else>
+        <p v-if="companyId" class="activity-intro">
+          <v-btn text small class="activity-back" to="/activity">
+            <v-icon small left v-text="'mdi-arrow-left'" />
+            {{ $t('activity.backToPlatform') }}
+          </v-btn>
+        </p>
+        <p class="activity-intro">{{ $t('activity.subtitle') }}</p>
         <!-- The look of the filters of the email listing: a bordered panel,
              the labels above the fields (bs-select). -->
         <section class="activity-filters" :aria-label="$t('activity.filters')">
