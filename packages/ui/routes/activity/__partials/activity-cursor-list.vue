@@ -187,8 +187,51 @@ export default {
 
 <style lang="scss" scoped>
 .activity-list {
+  // Inside a month row: the rows of the table go on under the month, with no
+  // frame of their own. The columns keep the horizontal padding of the table
+  // above, the first one is indented, the thin dividers are the table's.
   &--nested {
-    padding: 4px 0 8px;
+    padding: 0;
+
+    ::v-deep .bs-data-table-wrapper .bs-data-table {
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      background: transparent;
+    }
+
+    // A light header: the names of the columns, no band.
+    ::v-deep .bs-data-table-wrapper .bs-data-table thead th {
+      height: 32px !important;
+      padding-top: 4px !important;
+      padding-bottom: 4px !important;
+      background: transparent !important;
+      font-weight: 500 !important;
+      text-transform: none !important;
+      letter-spacing: normal !important;
+    }
+
+    ::v-deep .bs-data-table-wrapper .bs-data-table tr > :first-child {
+      padding-left: 40px !important;
+    }
+
+    // A phone has no width to spare: a smaller indent.
+    @media (max-width: 600px) {
+      ::v-deep .bs-data-table-wrapper .bs-data-table tr > :first-child {
+        padding-left: 16px !important;
+      }
+    }
+
+    .activity-list__pager {
+      padding: 4px 16px;
+      border-top: 1px solid var(--gray-300);
+    }
+
+    .activity-list__message {
+      padding: 24px 16px;
+      border: 0;
+      border-radius: 0;
+    }
   }
 
   &__header {

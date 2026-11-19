@@ -743,6 +743,31 @@ describe('the emails nested in the month rows', () => {
   });
 });
 
+describe('the emails of a month read as a continuation of the table', () => {
+  const summary = () => read(SECTIONS.summary);
+
+  it('has no second frame: no card, rail, outline or radius around the nested rows', () => {
+    const source = summary();
+    expect(source).not.toMatch(/border-left:\s*3px/);
+    expect(source).toMatch(/td\.activity-summary__nested/);
+    expect(source).toMatch(/padding:\s*0\s*!important/);
+    const list = read(SECTIONS.cursorList);
+    expect(list).toMatch(/activity-list--nested[\s\S]*border:\s*0/);
+    expect(list).toMatch(/border-radius:\s*0/);
+  });
+
+  it('keeps the pager as a slim footer row of the open month', () => {
+    expect(read(SECTIONS.cursorList)).toMatch(
+      /activity-list--nested[\s\S]*&__pager/
+    );
+  });
+
+  it('marks the open month quietly: a light row tint, a focus outline instead of a grey fill', () => {
+    expect(summary()).toMatch(/v-data-table__selected/);
+    expect(summary()).toMatch(/outline/);
+  });
+});
+
 describe('the key figures come first', () => {
   const keys = () =>
     [...read(SECTIONS.kpis).matchAll(/key: '(\w+)'/g)].map((m) => m[1]);
@@ -754,20 +779,36 @@ describe('the key figures come first', () => {
       'activeUsers',
       'templates',
     ]);
-    // One v-for over the cards: the DOM order is the order of the list.
+    // One loop over the cards: the DOM order is the order of the list, and
+    // the grid places the two secondary cards one above the other.
     expect(
       templateOf(read(SECTIONS.kpis)).match(/v-for="card in cards"/g)
     ).toHaveLength(1);
+  });
+
+  it('keeps the key figures and the stack of secondary figures on one row of four equal columns, two by two on a tablet, one on a phone', () => {
+    const source = read(SECTIONS.kpis);
+    expect(source).toMatch(
+      /grid-template-columns:\s*repeat\(4,\s*minmax\(0, 1fr\)\)/
+    );
+    expect(source).not.toMatch(/grid-row:|[^-]height:\s*\d/);
   });
 
   it('emphasises the first two and keeps the others as secondary figures', () => {
     const source = read(SECTIONS.kpis);
     expect(source).toMatch(/primary: true/);
     expect(source).toMatch(/activity-kpi--primary/);
+    // The same size for the four: no size follows the flag.
+    expect(source).not.toMatch(/:size="card\.primary/);
   });
 
   it('keeps the history note on the active users card', () => {
-    expect(read(SECTIONS.kpis)).toMatch(/note: this\.activeUsersNote/);
+    // Under the cards, so that the card is not taller than the others, and
+    // tied to it for assistive technology.
+    const source = read(SECTIONS.kpis);
+    expect(source).toMatch(/activeUsersNote/);
+    expect(templateOf(source)).toMatch(/aria-describedby=/);
+    expect(templateOf(source)).toMatch(/id="activity-kpis-note"/);
   });
 });
 
