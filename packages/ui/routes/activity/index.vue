@@ -83,29 +83,6 @@ export default {
           label: this.$t('activity.emailsCreated'),
           color: 'accent',
         },
-        {
-          key: 'templates',
-          label: this.$t('activity.templatesCreated'),
-          color: 'secondary',
-        },
-      ];
-    },
-    customBlocksSeries() {
-      return [
-        {
-          key: 'customBlocks',
-          label: this.$t('activity.customBlocksCreated'),
-          color: 'info',
-        },
-      ];
-    },
-    activeUsersSeries() {
-      return [
-        {
-          key: 'activeUsers',
-          label: this.$t('activity.activeUsers'),
-          color: 'primary',
-        },
       ];
     },
     periodItems() {
@@ -198,36 +175,15 @@ export default {
           :period="period"
           :loading="loading"
           :error="failed"
+          :active-users-note="activeUsersNote"
         />
         <div class="activity-charts">
-          <activity-monthly-chart
-            :months="months"
-            :series="activeUsersSeries"
-            :title="$t('activity.activeUsersChartTitle')"
-            :hint="$t('activity.activeUsersChartHint')"
-            :caption="$t('activity.activeUsersTableCaption')"
-            :note="activeUsersNote"
-            type="line"
-            :loading="loading"
-            :error="failed"
-            @retry="load"
-          />
           <activity-monthly-chart
             :months="months"
             :series="emailsSeries"
             :title="$t('activity.chartTitle')"
             :hint="$t('activity.chartHint')"
             :caption="$t('activity.tableCaption')"
-            :loading="loading"
-            :error="failed"
-            @retry="load"
-          />
-          <activity-monthly-chart
-            :months="months"
-            :series="customBlocksSeries"
-            :title="$t('activity.customBlocksChartTitle')"
-            :hint="$t('activity.customBlocksChartHint')"
-            :caption="$t('activity.customBlocksTableCaption')"
             :loading="loading"
             :error="failed"
             @retry="load"

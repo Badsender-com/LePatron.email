@@ -1164,7 +1164,7 @@ export default {
     viewCompany: 'Vue entreprise',
     viewPlatform: 'Vue plateforme',
     subtitle:
-      'Utilisateurs actifs, templates, emails et blocs personnalisés, mois par mois.',
+      'Utilisateurs actifs, templates, emails et blocs personnalisés, sur la période.',
     period: 'Période',
     periodMonths: '{count} mois',
     emailsCreated: 'Emails créés',
@@ -1175,23 +1175,14 @@ export default {
     kpiLastMonth: 'Sur le mois en cours',
     template: 'Template',
     allTemplates: 'Tous les templates',
-    templateFilterHint:
-      'Le filtre par template ne concerne que les blocs personnalisés.',
+    templateFilterHint: 'Ne filtre que le chiffre des blocs personnalisés.',
     historyNote: "L'historique commence le {date}",
     noHistory: "Pas encore d'historique de connexion.",
     unavailable: 'Indisponible',
-    customBlocksChartTitle: 'Blocs personnalisés créés, par mois',
-    customBlocksChartHint:
-      "Blocs personnalisés encore présents dans l'application, comptés par mois de création (heure de Paris).",
-    customBlocksTableCaption: 'Blocs personnalisés créés, par mois',
-    activeUsersChartTitle: 'Utilisateurs actifs, par mois',
-    activeUsersChartHint:
-      'Utilisateurs ayant au moins une connexion dans le mois, comptés une seule fois quel que soit leur nombre de connexions.',
-    activeUsersTableCaption: 'Utilisateurs actifs, par mois',
-    chartTitle: 'Emails et templates créés, par mois',
+    chartTitle: 'Emails créés, par mois',
     chartHint:
-      "Emails et templates encore présents dans l'application, comptés par mois de création (heure de Paris).",
-    tableCaption: 'Emails et templates créés, par mois',
+      "Emails encore présents dans l'application, comptés par mois de création (heure de Paris).",
+    tableCaption: 'Emails créés, par mois',
     month: 'Mois',
     empty: 'Aucune donnée sur cette période.',
     filters: 'Filtres',
