@@ -17,7 +17,9 @@ const {
   PersonalizedBlocks,
   SignInEvents,
 } = require('../common/models.common.js');
-const { ACTIVITY_TIMEZONE } = require('./activity.months.js');
+const months = require('./activity.months.js');
+
+const { ACTIVITY_TIMEZONE } = months;
 
 const toObjectId = (id) =>
   id instanceof mongoose.Types.ObjectId ? id : new mongoose.Types.ObjectId(id);
@@ -134,7 +136,39 @@ const templateOptions = (companyId) => ({
   sort: { createdAt: 1 },
 });
 
+// One page of the emails created in a Paris month, newest first, `_id` breaking
+// the ties so that the order is total: the cursor is the (createdAt, _id) of
+// the last row, and the next page is what sorts after it (keyset, no skip).
+// Index: Mailing `{ _company, createdAt }` (or `{ _company, _wireframe,
+// createdAt }` for a template) bounds the month; `_id` is only compared
+// within the rows that share a createdAt.
+//
+// @param {?{createdAt: Date, id: string}} cursor the last row of the previous page
+function emailsPage(companyId, month, cursor, limit, templateId) {
+  const from = months.startOfMonth(month);
+  const to = months.startOfMonth(months.addMonths(month));
+  const filter = {
+    _company: toObjectId(companyId),
+    createdAt: { $gte: from, $lt: to },
+  };
+  if (templateId) filter._wireframe = toObjectId(templateId);
+  if (cursor) {
+    filter.$or = [
+      { createdAt: { $lt: cursor.createdAt } },
+      { createdAt: cursor.createdAt, _id: { $lt: toObjectId(cursor.id) } },
+    ];
+  }
+  return {
+    model: Mailings,
+    filter,
+    sort: { createdAt: -1, _id: -1 },
+    limit,
+    select: 'name author _user _wireframe _workspace _parentFolder createdAt',
+  };
+}
+
 module.exports = {
+  emailsPage,
   emailsSeries,
   templatesAvailable,
   customBlocksSeries,

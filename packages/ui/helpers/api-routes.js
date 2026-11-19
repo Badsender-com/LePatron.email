@@ -104,6 +104,10 @@ export function activityCompanySummary() {
   return '/activity/company/summary';
 }
 
+export function activityCompanyEmails() {
+  return '/activity/company/emails';
+}
+
 export function users() {
   return '/users';
 }

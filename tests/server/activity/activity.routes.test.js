@@ -94,11 +94,13 @@ describe('the Activity routes: who may call what', () => {
   });
 
   // The routes of the other company sections join the list with their ticket:
-  //   '/api/activity/company/emails?month=2026-03' (#1648)
   //   '/api/activity/company/custom-blocks' (#1649)
   //   '/api/activity/company/esp-exports' (#1649)
   //   '/api/activity/company/logs' (#1650)
-  const COMPANY_ROUTES = ['/api/activity/company/summary'];
+  const COMPANY_ROUTES = [
+    '/api/activity/company/summary',
+    '/api/activity/company/emails?month=2026-03',
+  ];
   const PLATFORM_ROUTES = [
     '/api/activity/platform/summary',
     '/api/activity/platform/users?companyId=' + COMPANY_A,
@@ -323,6 +325,77 @@ describe('the Activity routes: what a response holds', () => {
     expect(service.getCompanySummary).toHaveBeenCalledWith(
       expect.objectContaining({ companyId: COMPANY_A, months: 12 })
     );
+  });
+
+  describe('the emails of a month (#1648)', () => {
+    const URL = '/api/activity/company/emails';
+
+    it('passes the company, the month, the template, the cursor and the page size', async () => {
+      const TEMPLATE = '507f1f77bcf86cd799439a21';
+      service.listEmails.mockResolvedValue({ items: [], nextCursor: null });
+      await request(appAs(requestUserOf(GROUP_ADMIN))).get(
+        `${URL}?month=2026-03&templateId=${TEMPLATE}&cursor=abc&limit=10`
+      );
+      expect(service.listEmails).toHaveBeenCalledWith({
+        companyId: COMPANY_A,
+        month: '2026-03',
+        templateId: TEMPLATE,
+        cursor: 'abc',
+        limit: 10,
+      });
+    });
+
+    it('asks for no more than the default page when no size is sent', async () => {
+      service.listEmails.mockResolvedValue({ items: [], nextCursor: null });
+      await request(appAs(requestUserOf(GROUP_ADMIN))).get(
+        `${URL}?month=2026-03`
+      );
+      expect(service.listEmails.mock.calls[0][0].limit).toBe(25);
+    });
+
+    it.each([
+      '',
+      '?month=2026-3',
+      '?month[$ne]=x',
+      '?month=2026-03&limit=abc',
+      '?month=2026-03&limit=10.5',
+      '?month=2026-03&limit[$gt]=1',
+      '?month=2026-03&cursor[$ne]=x',
+      '?month=2026-03&templateId[$ne]=x',
+      '?month=2026-03&templateId=not-an-id',
+    ])('refuses %s without reading anything', async (query) => {
+      const res = await request(appAs(requestUserOf(GROUP_ADMIN))).get(
+        `${URL}${query}`
+      );
+      expect(res.status).toBe(400);
+      expect(service.listEmails).not.toHaveBeenCalled();
+    });
+
+    it("answers what the service answers when the template is not the company's, nothing more", async () => {
+      const createError = require('http-errors');
+      service.listEmails.mockRejectedValue(
+        new createError.NotFound('TEMPLATE_NOT_FOUND')
+      );
+      const res = await request(appAs(requestUserOf(GROUP_ADMIN))).get(
+        `${URL}?month=2026-03&templateId=507f1f77bcf86cd799439b21`
+      );
+      expect(res.status).toBe(404);
+      expect(res.body.message).toBe('TEMPLATE_NOT_FOUND');
+    });
+
+    it('sends the page the service builds, with its cursor', async () => {
+      service.listEmails.mockResolvedValue({
+        items: [{ id: 'e1', name: 'March news' }],
+        nextCursor: 'next',
+      });
+      const res = await request(appAs(requestUserOf(GROUP_ADMIN))).get(
+        `${URL}?month=2026-03`
+      );
+      expect(res.body).toEqual({
+        items: [{ id: 'e1', name: 'March news' }],
+        nextCursor: 'next',
+      });
+    });
   });
 
   it.skip('sends a log as a status and a truncated body, never the raw response', async () => {

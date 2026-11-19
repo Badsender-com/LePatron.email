@@ -169,11 +169,46 @@ describeOnMongo('the query plans of the Activity module', () => {
     ],
   ])('%s uses an index and never scans the collection', plan);
 
-  it.skip.each([
+  const cursor = {
+    createdAt: new Date('2026-03-15T10:00:00Z'),
+    id: '5f0000000000000000000100',
+  };
+  it.each([
     [
       'a page of emails (#1648)',
       () => queries.emailsPage(company, '2026-03', null, 25),
     ],
+    [
+      'the next page of emails, after a cursor (#1648)',
+      () => queries.emailsPage(company, '2026-03', cursor, 25),
+    ],
+    [
+      'a page of the emails of a template (#1648)',
+      () => queries.emailsPage(company, '2026-03', null, 25, template),
+    ],
+    [
+      'the next page of the emails of a template (#1648)',
+      () => queries.emailsPage(company, '2026-03', cursor, 25, template),
+    ],
+  ])('%s uses an index and never scans the collection', plan);
+
+  it.each([
+    [
+      'a page of emails',
+      () => queries.emailsPage(company, '2026-03', null, 25),
+    ],
+    [
+      'the next page of emails',
+      () => queries.emailsPage(company, '2026-03', cursor, 25),
+    ],
+  ])(
+    '%s is read in index order, with no in-memory sort of the month (#1648)',
+    async (_name, build) => {
+      expect(await explainOf(build())).not.toContain('SORT');
+    }
+  );
+
+  it.skip.each([
     [
       'a page of custom blocks (#1649)',
       () => queries.customBlocksPage(company, null, null, 25),

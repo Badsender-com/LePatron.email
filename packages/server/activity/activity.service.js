@@ -11,7 +11,12 @@ const mongoose = require('mongoose');
 const ERROR_CODES = require('../constant/error-codes.js');
 const months = require('./activity.months.js');
 const queries = require('./activity.queries.js');
-const { Templates } = require('../common/models.common.js');
+const {
+  Templates,
+  Users,
+  Workspaces,
+  Folders,
+} = require('../common/models.common.js');
 
 // The rows of a monthly count as { 'YYYY-MM': count }.
 function countsByMonth(rows) {
@@ -25,6 +30,25 @@ function countsByMonth(rows) {
 
 async function runCount({ model, pipeline }) {
   return countsByMonth(await model.aggregate(pipeline));
+}
+
+// A string only: an object would be read by MongoDB as an operator.
+function assertObjectId(value) {
+  if (typeof value !== 'string' || !mongoose.isValidObjectId(value)) {
+    throw new createError.BadRequest(ERROR_CODES.INVALID_OBJECT_ID);
+  }
+}
+
+// The template must be one of the company: another company's template, or
+// one that does not exist, is refused the same way, so that nothing is
+// learnt about it.
+async function assertOwnTemplate(companyId, templateId) {
+  if (templateId === undefined) return;
+  const owned = await Templates.exists({
+    _id: templateId,
+    _company: companyId,
+  });
+  if (!owned) throw new createError.NotFound(ERROR_CODES.TEMPLATE_NOT_FOUND);
 }
 
 /**
@@ -66,13 +90,7 @@ async function getCompanySummary({
   // The template must be one of the company: another company's template, or
   // one that does not exist, is refused the same way, so that nothing is
   // learnt about it.
-  if (templateId !== undefined) {
-    const owned = await Templates.exists({
-      _id: templateId,
-      _company: companyId,
-    });
-    if (!owned) throw new createError.NotFound(ERROR_CODES.TEMPLATE_NOT_FOUND);
-  }
+  await assertOwnTemplate(companyId, templateId);
 
   const first = queries.firstSignInEvent(companyId);
   const options = queries.templateOptions(companyId);
@@ -116,4 +134,178 @@ async function getCompanySummary({
   };
 }
 
-module.exports = { getCompanySummary };
+const DEFAULT_PAGE_SIZE = 25;
+const MAX_PAGE_SIZE = 100;
+const OBJECT_ID = /^[0-9a-f]{24}$/;
+
+// A cursor is the (createdAt, id) of the last row of a page, opaque to the
+// client. Only the exact shape the service issues is read back: anything else
+// is refused, never handed to MongoDB.
+function encodeCursor({ createdAt, _id }) {
+  const text = JSON.stringify({ t: createdAt.getTime(), i: String(_id) });
+  return Buffer.from(text).toString('base64url');
+}
+
+function decodeCursor(cursor) {
+  const refuse = () =>
+    new createError.BadRequest(ERROR_CODES.INVALID_ACTIVITY_CURSOR);
+  if (typeof cursor !== 'string') throw refuse();
+  let value;
+  try {
+    value = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'));
+  } catch (error) {
+    throw refuse();
+  }
+  const { t, i } = value || {};
+  if (
+    !value ||
+    !Number.isSafeInteger(t) ||
+    Number.isNaN(new Date(t).getTime()) ||
+    typeof i !== 'string' ||
+    !OBJECT_ID.test(i) ||
+    Object.keys(value).length !== 2
+  ) {
+    throw refuse();
+  }
+  return { createdAt: new Date(t), id: i };
+}
+
+const byId = (docs) => new Map(docs.map((doc) => [String(doc._id), doc]));
+const present = (ids) => [...new Set(ids.filter(Boolean).map(String))];
+
+// Where each email sits, from the workspace down, as names. One query for the
+// folders of the page, one for the parents of the subfolders, one for the
+// workspaces: three at most, whatever the page holds. A subfolder is known by
+// its parent folder (one from older data may still name a workspace).
+async function locationsOf(companyId, mailings) {
+  const folderIds = present(mailings.map((m) => m._parentFolder));
+  const folders = folderIds.length
+    ? await Folders.find(
+        { _id: { $in: folderIds } },
+        'name _workspace _parentFolder'
+      ).lean()
+    : [];
+  const parentIds = present(
+    folders.map((folder) => folder._parentFolder)
+  ).filter((id) => !folderIds.includes(id));
+  const parents = parentIds.length
+    ? await Folders.find(
+        { _id: { $in: parentIds } },
+        'name _workspace _parentFolder'
+      ).lean()
+    : [];
+  const folderById = byId([...folders, ...parents]);
+  const rootOf = (folder) =>
+    folder._parentFolder
+      ? folderById.get(String(folder._parentFolder))
+      : folder;
+
+  const workspaceIds = present([
+    ...mailings.map((m) => m._workspace),
+    ...[...folderById.values()].map((folder) => folder._workspace),
+  ]);
+  // The company again: a location is never read across companies.
+  const workspaces = workspaceIds.length
+    ? await Workspaces.find(
+        { _id: { $in: workspaceIds }, _company: companyId },
+        'name'
+      ).lean()
+    : [];
+  const workspaceById = byId(workspaces);
+
+  return (mailing) => {
+    const location = {};
+    const folder =
+      mailing._parentFolder && folderById.get(String(mailing._parentFolder));
+    const root = folder && rootOf(folder);
+    const workspace = workspaceById.get(
+      String(root ? root._workspace : mailing._workspace)
+    );
+    // No workspace of the company, no place: a folder is never named alone.
+    if (!workspace) return location;
+    location.workspace = workspace.name;
+    if (root) location.folder = root.name;
+    if (root && folder !== root) location.subfolder = folder.name;
+    return location;
+  };
+}
+
+/**
+ * One page of the emails created in a month (Paris), newest first, by keyset.
+ * Authors and templates are resolved with one query each for the whole page.
+ *
+ * @param {Object} params
+ * @param {string} params.companyId a company id, as a string
+ * @param {string} params.month `YYYY-MM`
+ * @param {string} [params.templateId] narrows to one template of the company
+ *   (404 if it is not one of its own)
+ * @param {string} [params.cursor] the `nextCursor` of the previous page
+ * @param {number} [params.limit=25] 1 to 100
+ * @returns {Promise<{items: Array<{id: string, name: string, author: ?string, template: ?string, location: Object, createdAt: Date}>, nextCursor: ?string}>}
+ */
+async function listEmails({
+  companyId,
+  month,
+  templateId,
+  cursor,
+  limit = DEFAULT_PAGE_SIZE,
+}) {
+  assertObjectId(companyId);
+  if (templateId !== undefined) assertObjectId(templateId);
+  if (typeof month !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+    throw new createError.BadRequest(ERROR_CODES.INVALID_ACTIVITY_MONTH);
+  }
+  if (!Number.isInteger(limit) || limit < 1 || limit > MAX_PAGE_SIZE) {
+    throw new createError.BadRequest(ERROR_CODES.INVALID_PAGE_SIZE);
+  }
+  const after = cursor === undefined ? null : decodeCursor(cursor);
+  await assertOwnTemplate(companyId, templateId);
+
+  const query = queries.emailsPage(
+    companyId,
+    month,
+    after,
+    limit + 1,
+    templateId
+  );
+  // One more than asked: its presence says there is a next page.
+  const found = await query.model
+    .find(query.filter)
+    .sort(query.sort)
+    .limit(query.limit)
+    .select(query.select)
+    .lean();
+  const rows = found.slice(0, limit);
+
+  const userIds = present(rows.map((row) => row._user));
+  const templateIds = present(rows.map((row) => row._wireframe));
+  const [users, templates, locate] = await Promise.all([
+    userIds.length ? Users.find({ _id: { $in: userIds } }, 'name').lean() : [],
+    templateIds.length
+      ? Templates.find(
+          { _id: { $in: templateIds }, _company: companyId },
+          'name'
+        ).lean()
+      : [],
+    locationsOf(companyId, rows),
+  ]);
+  const userById = byId(users);
+  const templateById = byId(templates);
+
+  return {
+    items: rows.map((row) => ({
+      id: String(row._id),
+      name: row.name,
+      // The author as the account says now; the name stored on the email
+      // when the account is gone.
+      author: userById.get(String(row._user))?.name || row.author || null,
+      template: templateById.get(String(row._wireframe))?.name || null,
+      location: locate(row),
+      createdAt: row.createdAt,
+    })),
+    nextCursor:
+      found.length > limit ? encodeCursor(rows[rows.length - 1]) : null,
+  };
+}
+
+module.exports = { getCompanySummary, listEmails };

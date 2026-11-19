@@ -16,4 +16,10 @@ activityRouter.get(
   controller.getCompanySummary
 );
 
+activityRouter.get(
+  '/company/emails',
+  GUARD_CAN(C.ACTIVITY_READ),
+  controller.getCompanyEmails
+);
+
 module.exports = { activityRouter };
