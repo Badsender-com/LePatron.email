@@ -214,13 +214,14 @@ describe('the states and accessibility of a section', () => {
     expect(wrapper).toMatch(/pattern|<table|v-simple-table|dataTable/i);
   });
 
-  it('page: draws the four charts of the company view with one chart section, and filters custom blocks by template (#1647)', () => {
+  it('page: draws one chart, the emails created, and filters custom blocks by template (#1647)', () => {
     const template = templateOf(read(SECTIONS.page));
-    expect(template.match(/<activity-monthly-chart/g)).toHaveLength(3);
+    expect(template.match(/<activity-monthly-chart/g)).toHaveLength(1);
     expect(template).toMatch(/v-model="templateId"/);
     expect(read(SECTIONS.page)).toMatch(/params\.templateId/);
-    // The history note sits with the active users chart.
-    expect(template).toMatch(/:note="activeUsersNote"/);
+    // The history note sits with the active users KPI, which has no chart.
+    expect(template).toMatch(/:active-users-note="activeUsersNote"/);
+    expect(read(SECTIONS.kpis)).toMatch(/activeUsersNote/);
   });
 
   it('page: reuses the select of the email listing filters, with its label above the field (#1647)', () => {

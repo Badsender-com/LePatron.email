@@ -22,8 +22,6 @@ export default {
     hint: { type: String, default: '' },
     caption: { type: String, required: true },
     type: { type: String, default: 'bar' },
-    // A note under the chart, eg. since when the figures exist.
-    note: { type: String, default: '' },
     loading: { type: Boolean, default: false },
     error: { type: Boolean, default: false },
   },
@@ -122,10 +120,6 @@ export default {
         :format-value="formatValue"
       />
     </div>
-    <footer v-if="note" class="activity-monthly-chart__note">
-      <v-icon small class="mr-2" v-text="'mdi-information-outline'" />
-      <span>{{ note }}</span>
-    </footer>
   </v-card>
 </template>
 
@@ -163,16 +157,6 @@ export default {
     min-height: 320px;
     text-align: center;
     color: var(--gray-700);
-  }
-
-  &__note {
-    display: flex;
-    align-items: center;
-    padding: 12px 20px;
-    border-top: 1px solid var(--gray-200);
-    background: var(--gray-100);
-    font-size: 0.875rem;
-    color: var(--gray-800);
   }
 }
 </style>

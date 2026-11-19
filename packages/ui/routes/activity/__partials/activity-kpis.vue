@@ -11,6 +11,8 @@ export default {
     period: { type: Number, required: true },
     loading: { type: Boolean, default: false },
     error: { type: Boolean, default: false },
+    // Under the active users: since when sign-ins are recorded.
+    activeUsersNote: { type: String, default: '' },
   },
   computed: {
     locale() {
@@ -29,6 +31,7 @@ export default {
           key: 'activeUsers',
           label: this.$t('activity.activeUsers'),
           caption: this.$t('activity.kpiLastMonth'),
+          note: this.activeUsersNote,
           color: 'primary',
           figure: latestOf,
         },
@@ -50,9 +53,10 @@ export default {
           color: 'info',
           figure: totalOf,
         },
-      ].map(({ figure, caption, ...card }) => ({
+      ].map(({ figure, caption, note, ...card }) => ({
         ...card,
         caption: caption || this.periodLabel,
+        note: this.error || this.loading ? '' : note,
         style: { borderTopColor: `var(--v-${card.color}-base)` },
         value: this.error
           ? '–'
@@ -79,6 +83,10 @@ export default {
           <span :aria-label="valueLabel">{{ card.value }}</span>
         </dd>
         <dd class="activity-kpi__caption">{{ card.caption }}</dd>
+        <dd v-if="card.note" class="activity-kpi__note">
+          <v-icon x-small class="mr-1" v-text="'mdi-information-outline'" />
+          <span>{{ card.note }}</span>
+        </dd>
       </dl>
     </v-card>
   </div>
@@ -93,6 +101,7 @@ export default {
 }
 
 .activity-kpi {
+  height: 100%;
   border-radius: 10px;
   border-top: 4px solid;
 
@@ -114,6 +123,16 @@ export default {
     font-weight: 600;
     line-height: 1.2;
     color: var(--gray-900);
+  }
+
+  &__note {
+    display: flex;
+    align-items: center;
+    margin: 12px 0 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--gray-200);
+    font-size: 0.75rem;
+    color: var(--gray-800);
   }
 
   &__caption {
