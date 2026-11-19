@@ -1,4 +1,10 @@
 import { CAPABILITIES } from '../../shared/access/roles.js';
+import en from './locales/en.js';
+import fr from './locales/fr.js';
+
+const MESSAGES = { en, fr };
+// The timezone of the months, shared with the server (activity.months.js).
+const ACTIVITY_TIMEZONE = 'Europe/Paris';
 
 // Helpers of the Activity page (ADR 0030): the figures and the text its
 // sections show, kept pure so they are tested on values. Months are
@@ -56,6 +62,33 @@ export function formatCount(value, locale) {
  */
 export function totalOf(months, metric) {
   return months.reduce((sum, row) => sum + (row[metric] || 0), 0);
+}
+
+/**
+ * @param {Array<Object>} months rows of the summary, oldest first
+ * @param {string} metric a key of a row
+ * @returns {number} the figure of the last month, for a KPI that must not be
+ *   summed (the same active user in three months is one user, not three)
+ */
+export function latestOf(months, metric) {
+  return months.length ? months[months.length - 1][metric] || 0 : 0;
+}
+
+/**
+ * The note under the active users: since when sign-ins are recorded.
+ *
+ * @param {Date|string|null} startsOn the first sign-in event
+ * @param {string} locale 'fr' or 'en'
+ * @returns {?string} null when no sign-in was recorded yet
+ */
+export function historyNote(startsOn, locale) {
+  if (!startsOn) return null;
+  const date = new Intl.DateTimeFormat(locale, {
+    dateStyle: 'long',
+    timeZone: ACTIVITY_TIMEZONE,
+  }).format(new Date(startsOn));
+  const template = (MESSAGES[locale] || MESSAGES.en).activity.historyNote;
+  return template.replace('{date}', date);
 }
 
 /**

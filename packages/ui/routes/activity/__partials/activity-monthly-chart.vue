@@ -3,18 +3,27 @@ import ActivityChart from '~/components/activity/activity-chart.vue';
 import {
   chartAlternative,
   formatCount,
-  formatMonth,
   formatMonthShort,
   isEmptySeries,
   sectionState,
 } from '~/helpers/activity.js';
 
-// Emails and templates created, one bar pair per month.
+// One monthly chart of the page: one or several metrics of the summary, one
+// bar group (or line) per month. Used for every chart, so each one has the
+// same states, text alternative and data table.
 export default {
   name: 'ActivityMonthlyChart',
   components: { ActivityChart },
   props: {
     months: { type: Array, default: () => [] },
+    // [{ key, label, color }]: a key of the summary rows and its theme colour.
+    series: { type: Array, required: true },
+    title: { type: String, required: true },
+    hint: { type: String, default: '' },
+    caption: { type: String, required: true },
+    type: { type: String, default: 'bar' },
+    // A note under the chart, eg. since when the figures exist.
+    note: { type: String, default: '' },
     loading: { type: Boolean, default: false },
     error: { type: Boolean, default: false },
   },
@@ -23,7 +32,10 @@ export default {
       return this.$i18n.locale;
     },
     state() {
-      const empty = isEmptySeries(this.months, ['emails', 'templates']);
+      const empty = isEmptySeries(
+        this.months,
+        this.series.map(({ key }) => key)
+      );
       return sectionState({
         loading: this.loading,
         error: this.error,
@@ -36,28 +48,18 @@ export default {
       );
     },
     datasets() {
-      return [
-        {
-          label: this.$t('activity.emailsCreated'),
-          data: this.months.map((row) => row.emails),
-          color: 'accent',
-        },
-        {
-          label: this.$t('activity.templatesCreated'),
-          data: this.months.map((row) => row.templates),
-          color: 'secondary',
-        },
-      ];
+      return this.series.map(({ key, label, color }) => ({
+        label,
+        data: this.months.map((row) => row[key]),
+        color,
+      }));
     },
     // The key figures in words: the chart's text alternative.
     alternative() {
-      return [
-        ['emails', 'activity.emailsCreated'],
-        ['templates', 'activity.templatesCreated'],
-      ]
-        .map(([key, label]) =>
+      return this.series
+        .map(({ key, label }) =>
           chartAlternative({
-            metricLabel: this.$t(label),
+            metricLabel: label,
             months: this.months.map((row) => ({
               month: row.month,
               value: row[key],
@@ -66,9 +68,6 @@ export default {
           })
         )
         .join(' ');
-    },
-    tableMonths() {
-      return this.months.map(({ month }) => formatMonth(month, this.locale));
     },
   },
   methods: {
@@ -81,8 +80,8 @@ export default {
 
 <template>
   <v-card outlined class="activity-monthly-chart">
-    <v-card-title class="text-h6">{{ $t('activity.chartTitle') }}</v-card-title>
-    <v-card-subtitle>{{ $t('activity.chartHint') }}</v-card-subtitle>
+    <v-card-title class="text-h6">{{ title }}</v-card-title>
+    <v-card-subtitle>{{ hint }}</v-card-subtitle>
     <v-card-text :aria-busy="String(state === 'loading')">
       <v-skeleton-loader v-if="state === 'loading'" type="image" height="320" />
       <div
@@ -109,18 +108,28 @@ export default {
       </div>
       <activity-chart
         v-else
+        :type="type"
         :labels="labels"
         :datasets="datasets"
         :alternative="alternative"
-        :caption="$t('activity.tableCaption')"
+        :caption="caption"
         :category-label="$t('activity.month')"
         :format-value="formatValue"
       />
+      <p
+        v-if="note"
+        class="activity-monthly-chart__note text-caption mt-3 mb-0"
+      >
+        {{ note }}
+      </p>
     </v-card-text>
   </v-card>
 </template>
 
 <style scoped>
+.activity-monthly-chart__note {
+  color: var(--v-secondary-base);
+}
 .activity-monthly-chart__message {
   display: flex;
   flex-direction: column;

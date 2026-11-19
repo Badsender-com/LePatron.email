@@ -32,17 +32,26 @@ async function runCount({ model, pipeline }) {
  *
  * @param {Object} params
  * @param {string} params.companyId a company id, as a string
+ * @param {string} [params.templateId] narrows the custom blocks, and only
+ *   them, to one template of the company
  * @param {number} [params.months] 1 to 24 whole months, the current one last
  * @param {Date} [params.now]
- * @returns {Promise<{timezone: string, months: Array<{month: string, emails: number, templates: number}>}>}
+ * @returns {Promise<{timezone: string, activeUsersHistoryStartsOn: ?Date, templateOptions: Array<{id: string, name: string}>, months: Array<{month: string, emails: number, templates: number, customBlocks: number, activeUsers: number}>}>}
  */
 async function getCompanySummary({
   companyId,
+  templateId,
   months: period = months.DEFAULT_MONTHS,
   now = new Date(),
 }) {
   // A string only: an object would be read by MongoDB as an operator.
   if (typeof companyId !== 'string' || !mongoose.isValidObjectId(companyId)) {
+    throw new createError.BadRequest(ERROR_CODES.INVALID_OBJECT_ID);
+  }
+  if (
+    templateId !== undefined &&
+    (typeof templateId !== 'string' || !mongoose.isValidObjectId(templateId))
+  ) {
     throw new createError.BadRequest(ERROR_CODES.INVALID_OBJECT_ID);
   }
   if (!Number.isInteger(period) || period < 1 || period > months.MAX_MONTHS) {
@@ -53,17 +62,42 @@ async function getCompanySummary({
   const from = months.startOfMonth(list[0]);
   const to = months.startOfMonth(months.addMonths(list[list.length - 1]));
 
-  const [emails, templates] = await Promise.all([
+  const first = queries.firstSignInEvent(companyId);
+  const options = queries.templateOptions(companyId);
+  const [
+    emails,
+    templates,
+    customBlocks,
+    activeUsers,
+    firstEvent,
+    templateDocs,
+  ] = await Promise.all([
     runCount(queries.emailsSeries(companyId, from, to)),
     runCount(queries.templatesSeries(companyId, from, to)),
+    runCount(queries.customBlocksSeries(companyId, from, to, templateId)),
+    runCount(queries.activeUsersSeries(companyId, from, to)),
+    first.model
+      .findOne(first.filter)
+      .sort(first.sort)
+      .select('createdAt')
+      .lean(),
+    options.model.find(options.filter).sort(options.sort).select('name').lean(),
   ]);
 
   return {
     timezone: months.ACTIVITY_TIMEZONE,
+    // The day the sign-in history starts; null when none was recorded yet.
+    activeUsersHistoryStartsOn: firstEvent ? firstEvent.createdAt : null,
+    templateOptions: templateDocs.map(({ _id, name }) => ({
+      id: String(_id),
+      name,
+    })),
     months: list.map((month) => ({
       month,
       emails: emails[month] || 0,
       templates: templates[month] || 0,
+      customBlocks: customBlocks[month] || 0,
+      activeUsers: activeUsers[month] || 0,
     })),
   };
 }

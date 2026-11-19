@@ -20,6 +20,7 @@ const fixture = require('../../helpers/activity-fixtures.js');
 
 let mongoose;
 let queries;
+const { ObjectId } = require('mongoose').Types;
 
 // Every stage of the winning plan, whatever the nesting.
 function stagesOf(plan) {
@@ -40,7 +41,8 @@ async function explainOf({ model, filter, sort, pipeline }) {
   }
   const query = model.find(filter);
   if (sort) query.sort(sort);
-  const result = await query.explain('queryPlanner');
+  // Mongoose answers a `find` explain with an array of one result.
+  const [result] = [].concat(await query.explain('queryPlanner'));
   return stagesOf(result.queryPlanner.winningPlan);
 }
 
@@ -127,15 +129,30 @@ describeOnMongo('the query plans of the Activity module', () => {
     ],
   ])('%s uses an index and never scans the collection', plan);
 
-  it.skip.each([
+  it.each([
     [
       'the custom blocks series (#1647)',
       () => queries.customBlocksSeries(company, from, to),
     ],
     [
+      'the custom blocks series of a template (#1647)',
+      () => queries.customBlocksSeries(company, from, to, new ObjectId()),
+    ],
+    [
       'the active users series (#1647)',
       () => queries.activeUsersSeries(company, from, to),
     ],
+    [
+      'the first sign-in event (#1647)',
+      () => queries.firstSignInEvent(company),
+    ],
+    [
+      'the templates to filter on (#1647)',
+      () => queries.templateOptions(company),
+    ],
+  ])('%s uses an index and never scans the collection', plan);
+
+  it.skip.each([
     [
       'a page of emails (#1648)',
       () => queries.emailsPage(company, '2026-03', null, 25),
@@ -161,6 +178,8 @@ describeOnMongo('the query plans of the Activity module', () => {
       [
         queries.emailsSeries(company, from, to),
         queries.templatesSeries(company, from, to),
+        queries.customBlocksSeries(company, from, to),
+        queries.activeUsersSeries(company, from, to),
       ].map((query) => query.pipeline)
     );
     expect(text).not.toContain('$dateTrunc');
@@ -180,7 +199,7 @@ describeOnMongo('the query plans of the Activity module', () => {
       );
     });
 
-    it.skip('has { _group, createdAt, _template } on personalized blocks (#1647)', () => {
+    it('has { _group, createdAt, _template } on personalized blocks (#1647)', () => {
       const {
         PersonalizedBlocks,
       } = require('../../../packages/server/common/models.common.js');

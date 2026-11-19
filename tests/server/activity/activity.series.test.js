@@ -61,14 +61,50 @@ describeOnMongo('the series of a company', () => {
     expect(byMonth(summary, 'templates')).toEqual(fixture.EXPECTED_A.templates);
   });
 
-  it.skip('counts the custom blocks created in each month (#1647)', async () => {
+  it('counts the custom blocks created in each month (#1647)', async () => {
     const summary = await summaryOf(fixture.COMPANY_A);
     expect(byMonth(summary, 'customBlocks')).toEqual(
       fixture.EXPECTED_A.customBlocks
     );
   });
 
-  it.skip('counts a user once however many times they signed in the month (#1647)', async () => {
+  it('narrows the custom blocks, and only them, to a template', async () => {
+    const summary = await getCompanySummary({
+      companyId: fixture.COMPANY_A,
+      templateId: fixture.TEMPLATE_A1,
+      months: 4,
+      now: FIXED_NOW,
+    });
+    // b1 (March) and b3 (April) are on Newsletter, b2 (March) is on Promo.
+    expect(byMonth(summary, 'customBlocks')).toEqual({
+      '2026-01': 0,
+      '2026-02': 0,
+      '2026-03': 1,
+      '2026-04': 1,
+    });
+    expect(byMonth(summary, 'emails')).toEqual(fixture.EXPECTED_A.emails);
+  });
+
+  it('lists the templates of the company, to filter on', async () => {
+    const summary = await summaryOf(fixture.COMPANY_A);
+    expect(summary.templateOptions.map((t) => t.name).sort()).toEqual([
+      'Newsletter',
+      'Promo',
+    ]);
+  });
+
+  it('refuses a template id that is not a string id', async () => {
+    await expect(
+      getCompanySummary({
+        companyId: fixture.COMPANY_A,
+        templateId: { $ne: null },
+        months: 4,
+        now: FIXED_NOW,
+      })
+    ).rejects.toThrow();
+  });
+
+  it('counts a user once however many times they signed in the month (#1647)', async () => {
     // A1 signed in three times in March, A2 once, A3 at 23:30 UTC on 28 February.
     const summary = await summaryOf(fixture.COMPANY_A);
     expect(byMonth(summary, 'activeUsers')).toEqual(
@@ -83,14 +119,14 @@ describeOnMongo('the series of a company', () => {
     );
   });
 
-  it.skip('says on which day the sign-in history starts (#1647)', async () => {
+  it('says on which day the sign-in history starts (#1647)', async () => {
     const summary = await summaryOf(fixture.COMPANY_A);
     expect(summary.activeUsersHistoryStartsOn).toEqual(
       new Date('2026-02-28T23:30:00Z')
     );
   });
 
-  it.skip('says there is no history when the company has no sign-in event (#1647)', async () => {
+  it('says there is no history when the company has no sign-in event (#1647)', async () => {
     const summary = await summaryOf('507f1f77bcf86cd799439c01');
     expect(summary.activeUsersHistoryStartsOn).toBeNull();
     expect(summary.months.every((row) => row.activeUsers === 0)).toBe(true);

@@ -8,6 +8,7 @@ import {
   DEFAULT_PERIOD,
   PERIOD_OPTIONS,
   activityViewOf,
+  historyNote,
 } from '~/helpers/activity.js';
 import BsPageHeader from '~/components/layout/bs-page-header.vue';
 import ActivityKpis from './__partials/activity-kpis.vue';
@@ -27,6 +28,11 @@ export default {
     period: DEFAULT_PERIOD,
     periodOptions: PERIOD_OPTIONS,
     months: [],
+    // The sign-in history starts on this day (a date string), or never.
+    historyStartsOn: null,
+    templateOptions: [],
+    // The template the custom blocks are narrowed to, '' for all.
+    templateId: '',
     loading: true,
     failed: false,
     // Answers of a request that is no longer the latest are dropped.
@@ -51,6 +57,56 @@ export default {
     needsCompany() {
       return this.view === 'platform' && !this.companyId;
     },
+    templateItems() {
+      return [
+        { value: '', text: this.$t('activity.allTemplates') },
+        ...this.templateOptions.map(({ id, name }) => ({
+          value: id,
+          text: name,
+        })),
+      ];
+    },
+    activeUsersNote() {
+      // No note while the figures are not there: a failed load says nothing
+      // of the history.
+      if (this.loading || this.failed) return '';
+      return (
+        historyNote(this.historyStartsOn, this.$i18n.locale) ||
+        this.$t('activity.noHistory')
+      );
+    },
+    emailsSeries() {
+      return [
+        {
+          key: 'emails',
+          label: this.$t('activity.emailsCreated'),
+          color: 'accent',
+        },
+        {
+          key: 'templates',
+          label: this.$t('activity.templatesCreated'),
+          color: 'secondary',
+        },
+      ];
+    },
+    customBlocksSeries() {
+      return [
+        {
+          key: 'customBlocks',
+          label: this.$t('activity.customBlocksCreated'),
+          color: 'info',
+        },
+      ];
+    },
+    activeUsersSeries() {
+      return [
+        {
+          key: 'activeUsers',
+          label: this.$t('activity.activeUsers'),
+          color: 'primary',
+        },
+      ];
+    },
     periodItems() {
       return this.periodOptions.map((count) => ({
         value: count,
@@ -60,6 +116,7 @@ export default {
   },
   watch: {
     period: 'load',
+    templateId: 'load',
     companyId: 'load',
   },
   mounted() {
@@ -77,6 +134,7 @@ export default {
       try {
         const params = { months: this.period };
         if (this.companyId) params.companyId = this.companyId;
+        if (this.templateId) params.templateId = this.templateId;
         const summary = await this.$axios.$get(activityCompanySummary(), {
           params,
         });
@@ -86,6 +144,8 @@ export default {
           throw new Error('Unexpected summary');
         }
         this.months = summary.months;
+        this.historyStartsOn = summary.activeUsersHistoryStartsOn || null;
+        this.templateOptions = summary.templateOptions || [];
       } catch (error) {
         if (request !== this.requestCount) return;
         this.failed = true;
@@ -112,7 +172,7 @@ export default {
       </v-alert>
       <template v-else>
         <v-card outlined class="mb-4">
-          <v-card-text class="d-flex align-center flex-wrap">
+          <v-card-text class="d-flex align-start flex-wrap">
             <v-select
               v-model="period"
               :items="periodItems"
@@ -124,6 +184,18 @@ export default {
               hide-details
               class="activity-period"
             />
+            <v-select
+              v-model="templateId"
+              :items="templateItems"
+              :label="$t('activity.template')"
+              :hint="$t('activity.templateFilterHint')"
+              persistent-hint
+              item-value="value"
+              item-text="text"
+              dense
+              outlined
+              class="activity-template ml-md-4 mt-4 mt-md-0"
+            />
           </v-card-text>
         </v-card>
         <activity-kpis
@@ -134,6 +206,34 @@ export default {
         />
         <activity-monthly-chart
           :months="months"
+          :series="activeUsersSeries"
+          :title="$t('activity.activeUsersChartTitle')"
+          :hint="$t('activity.activeUsersChartHint')"
+          :caption="$t('activity.activeUsersTableCaption')"
+          :note="activeUsersNote"
+          type="line"
+          class="mb-4"
+          :loading="loading"
+          :error="failed"
+          @retry="load"
+        />
+        <activity-monthly-chart
+          :months="months"
+          :series="emailsSeries"
+          :title="$t('activity.chartTitle')"
+          :hint="$t('activity.chartHint')"
+          :caption="$t('activity.tableCaption')"
+          class="mb-4"
+          :loading="loading"
+          :error="failed"
+          @retry="load"
+        />
+        <activity-monthly-chart
+          :months="months"
+          :series="customBlocksSeries"
+          :title="$t('activity.customBlocksChartTitle')"
+          :hint="$t('activity.customBlocksChartHint')"
+          :caption="$t('activity.customBlocksTableCaption')"
           :loading="loading"
           :error="failed"
           @retry="load"
@@ -146,5 +246,8 @@ export default {
 <style scoped>
 .activity-period {
   max-width: 220px;
+}
+.activity-template {
+  max-width: 360px;
 }
 </style>
