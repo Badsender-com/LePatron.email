@@ -629,7 +629,8 @@ describe('the Activity routes: what a response holds', () => {
     service.listEspExports.mockResolvedValue({
       items: [
         {
-          id: 'm3',
+          id: 'm3:0',
+          mailingId: 'm3',
           espType: 'ACTITO',
           profile: 'Main',
           campaign: 'Spring',

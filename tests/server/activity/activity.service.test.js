@@ -672,6 +672,7 @@ describe('the custom blocks and the ESP exports', () => {
       expect(page.items).toEqual([
         {
           id: '5f0000000000000000000302:0',
+          mailingId: '5f0000000000000000000302',
           espType: 'SENDINBLUE',
           profile: 'Newsletter profile',
           campaign: '77',
@@ -680,6 +681,7 @@ describe('the custom blocks and the ESP exports', () => {
         },
         {
           id: '5f0000000000000000000302:1',
+          mailingId: '5f0000000000000000000302',
           espType: 'ACTITO',
           profile: 'Promo profile',
           campaign: 'abc-9',
@@ -688,6 +690,7 @@ describe('the custom blocks and the ESP exports', () => {
         },
         {
           id: '5f0000000000000000000301:0',
+          mailingId: '5f0000000000000000000301',
           espType: 'SENDINBLUE',
           profile: 'Newsletter profile',
           campaign: '4512',
@@ -697,6 +700,7 @@ describe('the custom blocks and the ESP exports', () => {
         },
         {
           id: '5f0000000000000000000306:0',
+          mailingId: '5f0000000000000000000306',
           espType: null,
           profile: null,
           campaign: '901',
@@ -705,6 +709,7 @@ describe('the custom blocks and the ESP exports', () => {
         },
         {
           id: '5f0000000000000000000304:0',
+          mailingId: '5f0000000000000000000304',
           espType: null,
           profile: null,
           campaign: '5',
@@ -727,6 +732,7 @@ describe('the custom blocks and the ESP exports', () => {
             'email',
             'espType',
             'id',
+            'mailingId',
             'profile',
           ].sort()
         )

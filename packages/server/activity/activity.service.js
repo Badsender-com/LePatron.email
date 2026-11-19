@@ -426,7 +426,7 @@ function campaignOf(value) {
  * @param {string} params.companyId a company id, as a string
  * @param {string} [params.cursor] the `nextCursor` of the previous page
  * @param {number} [params.limit=25] 1 to 100 emails
- * @returns {Promise<{items: Array<{id: string, espType: ?string, profile: ?string, campaign: ?string, email: string, createdMonth: string}>, nextCursor: ?string}>}
+ * @returns {Promise<{items: Array<{id: string, mailingId: string, espType: ?string, profile: ?string, campaign: ?string, email: string, createdMonth: string}>, nextCursor: ?string}>}
  */
 async function listEspExports({
   companyId,
@@ -462,6 +462,8 @@ async function listEspExports({
         const campaign = campaignOf(esp?.campaignId);
         return {
           id: `${row._id}:${index}`,
+          // The email itself, to open it: the id of the row is the export's.
+          mailingId: String(row._id),
           espType: profile?.type || null,
           profile: profile?.name || null,
           campaign,

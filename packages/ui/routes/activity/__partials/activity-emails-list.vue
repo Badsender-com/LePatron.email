@@ -1,4 +1,5 @@
 <script>
+import ActivityEmailLink from '~/components/activity/activity-email-link.vue';
 import ActivityCursorList from './activity-cursor-list.vue';
 import { activityCompanyEmails } from '~/helpers/api-routes.js';
 import {
@@ -11,7 +12,7 @@ import {
 // an email.
 export default {
   name: 'ActivityEmailsList',
-  components: { ActivityCursorList },
+  components: { ActivityCursorList, ActivityEmailLink },
   props: {
     month: { type: String, required: true },
     // A super admin names the company; anyone else is scoped by the server.
@@ -69,7 +70,7 @@ export default {
     nested
   >
     <template #item.name="{ item }">
-      <span class="activity-name">{{ item.name }}</span>
+      <activity-email-link :id="item.id" :name="item.name" />
     </template>
     <template #item.author="{ item }">
       <span class="text--secondary">{{ item.author || '–' }}</span>
@@ -85,10 +86,3 @@ export default {
     </template>
   </activity-cursor-list>
 </template>
-
-<style lang="scss" scoped>
-.activity-name {
-  font-weight: 500;
-  color: var(--gray-900);
-}
-</style>
