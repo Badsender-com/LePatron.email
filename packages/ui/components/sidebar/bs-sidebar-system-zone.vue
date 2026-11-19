@@ -9,6 +9,7 @@
           class="bs-sidebar-system-item"
           :class="{ 'bs-sidebar-system-item--active': isActive(item) }"
           :aria-label="$t(item.labelKey)"
+          :aria-current="isActive(item) ? 'page' : null"
           v-on="on"
           @click="handleClick(item)"
         >
@@ -21,7 +22,7 @@
 </template>
 
 <script>
-import { Settings, Plug, HelpCircle, LogOut } from 'lucide-vue';
+import { Settings, Plug, BarChart3, HelpCircle, LogOut } from 'lucide-vue';
 import { mapGetters } from 'vuex';
 import { SYSTEM_ITEMS } from './sidebar-config.js';
 import { CAN, GROUP, MODULES_GROUP, SELECTED_GROUP, USER } from '~/store/user';
@@ -31,6 +32,7 @@ import { CAPABILITIES } from '../../../shared/access/roles.js';
 const ICON_MAP = {
   Settings,
   Plug,
+  BarChart3,
   HelpCircle,
   LogOut,
 };
@@ -40,6 +42,7 @@ export default {
   components: {
     Settings,
     Plug,
+    BarChart3,
     HelpCircle,
     LogOut,
   },
@@ -76,7 +79,11 @@ export default {
             canConnectApplications(this.modulesGroup)
           );
         }
-        // The others (help, logout) are for everyone
+        // An item that names a capability is shown to whoever holds it
+        if (item.capability) {
+          return this.can(item.capability);
+        }
+        // All other items (help, logout) are for everyone
         return true;
       });
     },

@@ -19,21 +19,16 @@
 
 const SERVICE = '../../../packages/server/activity/activity.service';
 
-// `virtual`: the module does not exist until #1646 ships it.
-jest.mock(
-  '../../../packages/server/activity/activity.service',
-  () => ({
-    getCompanySummary: jest.fn(),
-    listEmails: jest.fn(),
-    listCustomBlocks: jest.fn(),
-    listEspExports: jest.fn(),
-    listLogs: jest.fn(),
-    getPlatformSummary: jest.fn(),
-    listCompanyUsers: jest.fn(),
-    refreshRollups: jest.fn(),
-  }),
-  { virtual: true }
-);
+jest.mock('../../../packages/server/activity/activity.service', () => ({
+  getCompanySummary: jest.fn(),
+  listEmails: jest.fn(),
+  listCustomBlocks: jest.fn(),
+  listEspExports: jest.fn(),
+  listLogs: jest.fn(),
+  getPlatformSummary: jest.fn(),
+  listCompanyUsers: jest.fn(),
+  refreshRollups: jest.fn(),
+}));
 
 const express = require('express');
 const request = require('../../helpers/local-request.js');
@@ -74,9 +69,10 @@ function appAs(user) {
   return app;
 }
 
-// Turned on by #1646 (company view tracer), then #1648, #1649 and #1650 for
-// their routes, #1651 for the refresh and #1652 for the platform ones.
-describe.skip('the Activity routes: who may call what', () => {
+// Turned on by #1646 (company view tracer, the summary route), then #1648,
+// #1649 and #1650 for their routes, #1651 for the refresh and #1652 for the
+// platform ones.
+describe('the Activity routes: who may call what', () => {
   beforeAll(() => {
     // Required here, not at the top: the module ships with #1646.
     service = require(SERVICE);
@@ -97,13 +93,12 @@ describe.skip('the Activity routes: who may call what', () => {
     service.refreshRollups.mockResolvedValue({ computedAt: new Date() });
   });
 
-  const COMPANY_ROUTES = [
-    '/api/activity/company/summary',
-    '/api/activity/company/emails?month=2026-03',
-    '/api/activity/company/custom-blocks',
-    '/api/activity/company/esp-exports',
-    '/api/activity/company/logs',
-  ];
+  // The routes of the other company sections join the list with their ticket:
+  //   '/api/activity/company/emails?month=2026-03' (#1648)
+  //   '/api/activity/company/custom-blocks' (#1649)
+  //   '/api/activity/company/esp-exports' (#1649)
+  //   '/api/activity/company/logs' (#1650)
+  const COMPANY_ROUTES = ['/api/activity/company/summary'];
   const PLATFORM_ROUTES = [
     '/api/activity/platform/summary',
     '/api/activity/platform/users?companyId=' + COMPANY_A,
@@ -174,7 +169,7 @@ describe.skip('the Activity routes: who may call what', () => {
   });
 
   describe('the bootstrap account', () => {
-    it('opens the platform view', async () => {
+    it.skip('opens the platform view (#1652)', async () => {
       const res = await request(appAs(BOOTSTRAP_ACCOUNT)).get(
         '/api/activity/platform/summary'
       );
@@ -189,7 +184,7 @@ describe.skip('the Activity routes: who may call what', () => {
     });
   });
 
-  describe.each(PLATFORM_ROUTES)('GET %s', (url) => {
+  describe.skip.each(PLATFORM_ROUTES)('GET %s (#1652)', (url) => {
     it('is open to a super admin', async () => {
       const res = await request(appAs(requestUserOf(SUPER_ADMIN))).get(url);
       expect(res.status).toBe(200);
@@ -206,7 +201,7 @@ describe.skip('the Activity routes: who may call what', () => {
     );
   });
 
-  describe('POST /api/activity/platform/rollups/refresh', () => {
+  describe.skip('POST /api/activity/platform/rollups/refresh (#1651)', () => {
     const URL = '/api/activity/platform/rollups/refresh';
 
     it('refreshes the rollups for a super admin and answers when they were computed', async () => {
@@ -244,7 +239,7 @@ describe.skip('the Activity routes: who may call what', () => {
     });
   });
 
-  it('exposes no write route besides the refresh', () => {
+  it.skip('exposes no write route besides the refresh (#1651)', () => {
     const writes = activityRouter.stack
       .filter((layer) => layer.route)
       .flatMap((layer) =>
@@ -258,7 +253,7 @@ describe.skip('the Activity routes: who may call what', () => {
 
 // Turned on by #1646 (summary payload), #1648 (emails), #1649 (blocks and
 // exports), #1650 (logs), #1652 (platform users).
-describe.skip('the Activity routes: what a response holds', () => {
+describe('the Activity routes: what a response holds', () => {
   beforeAll(() => {
     service = require(SERVICE);
     ({
@@ -286,7 +281,7 @@ describe.skip('the Activity routes: what a response holds', () => {
     );
   });
 
-  it('sends a log as a status and a truncated body, never the raw response', async () => {
+  it.skip('sends a log as a status and a truncated body, never the raw response', async () => {
     // The service hands over what the model holds; the route sends the
     // status and a truncated body only.
     service.listLogs.mockResolvedValue({
@@ -312,7 +307,7 @@ describe.skip('the Activity routes: what a response holds', () => {
     expect(JSON.stringify(res.body)).not.toContain('SECRET-PROVIDER-TOKEN');
   });
 
-  it('sends no export date with the ESP exports', async () => {
+  it.skip('sends no export date with the ESP exports', async () => {
     service.listEspExports.mockResolvedValue({
       items: [
         {
@@ -335,7 +330,7 @@ describe.skip('the Activity routes: what a response holds', () => {
     expect(row.createdMonth).toBe('2026-03');
   });
 
-  it('keeps a page at 25 rows by default and at 100 at most', async () => {
+  it.skip('keeps a page at 25 rows by default and at 100 at most', async () => {
     service.listEmails.mockResolvedValue({ items: [], nextCursor: null });
     await request(appAs(requestUserOf(GROUP_ADMIN))).get(
       '/api/activity/company/emails?month=2026-03'
@@ -349,7 +344,7 @@ describe.skip('the Activity routes: what a response holds', () => {
     expect(res.status).toBe(400);
   });
 
-  it('refuses a malformed month and a malformed cursor', async () => {
+  it.skip('refuses a malformed month and a malformed cursor', async () => {
     const admin = appAs(requestUserOf(GROUP_ADMIN));
     expect(
       (await request(admin).get('/api/activity/company/emails?month=2026-13'))
@@ -364,7 +359,7 @@ describe.skip('the Activity routes: what a response holds', () => {
     ).toBe(400);
   });
 
-  it('sends the users of a company, with role, last activity and deactivation, to a super admin only', async () => {
+  it.skip('sends the users of a company, with role, last activity and deactivation, to a super admin only', async () => {
     service.listCompanyUsers.mockResolvedValue({
       items: [
         {
@@ -384,7 +379,7 @@ describe.skip('the Activity routes: what a response holds', () => {
     );
   });
 
-  it('passes the platform filters to the summary: companies, status, period', async () => {
+  it.skip('passes the platform filters to the summary: companies, status, period', async () => {
     service.getPlatformSummary.mockResolvedValue({ companies: [] });
     await request(appAs(requestUserOf(SUPER_ADMIN))).get(
       `/api/activity/platform/summary?companyIds=${COMPANY_A}&status=inactive&months=6`
@@ -398,7 +393,7 @@ describe.skip('the Activity routes: what a response holds', () => {
     );
   });
 
-  it('hides the inactive companies of the platform view by default', async () => {
+  it.skip('hides the inactive companies of the platform view by default', async () => {
     service.getPlatformSummary.mockResolvedValue({ companies: [] });
     await request(appAs(requestUserOf(SUPER_ADMIN))).get(
       '/api/activity/platform/summary'

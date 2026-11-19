@@ -15,7 +15,7 @@
  */
 
 const {
-  describeOnMongo, // eslint-disable-line no-unused-vars
+  describeOnMongo,
   connect,
   seedFixture,
   disconnect,
@@ -107,7 +107,7 @@ describe.skip('the nightly rollup script', () => {
 
   it('corrects a figure that moved since the last run, without a duplicate', async () => {
     await recomputeRollups({ now: NOW });
-    await mongoose.connection.db.collection('mailings').insertOne({
+    await mongoose.connection.db.collection('creations').insertOne({
       _company: new mongoose.Types.ObjectId(fixture.COMPANY_A),
       createdAt: new Date('2026-04-10T10:00:00Z'),
     });
@@ -201,7 +201,7 @@ describe.skip('the backfill script', () => {
 });
 
 // Turned on by #1646 (company view tracer ships the read-only check)
-describe.skip('the check of the mailings without a company', () => {
+describeOnMongo('the check of the mailings without a company', () => {
   beforeEach(async () => {
     mongoose = await connect();
     await seedFixture(mongoose, fixture);
@@ -214,7 +214,7 @@ describe.skip('the check of the mailings without a company', () => {
       mailingsWithoutCompany,
     } = require('../../scripts/check-mailings-without-company.js');
     const before = await mongoose.connection.db
-      .collection('mailings')
+      .collection('creations')
       .countDocuments();
 
     // m7 of the fixture is the only one: 1 of 7.
@@ -224,7 +224,7 @@ describe.skip('the check of the mailings without a company', () => {
       ratio: 1 / 7,
     });
     expect(
-      await mongoose.connection.db.collection('mailings').countDocuments()
+      await mongoose.connection.db.collection('creations').countDocuments()
     ).toBe(before);
   });
 });

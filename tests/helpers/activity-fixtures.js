@@ -188,7 +188,11 @@ const requestUserOf = (role) => ({
   role,
   _company: COMPANY_A,
 });
-const BOOTSTRAP_ACCOUNT = { id: 'admin-id', name: 'admin' };
+// Its id is the configured one: the account is told by that id (ADR 0002).
+const BOOTSTRAP_ACCOUNT = {
+  id: require('../../packages/server/node.config.js').admin.id,
+  name: 'admin',
+};
 
 module.exports = {
   COMPANY_A,

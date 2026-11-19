@@ -67,6 +67,7 @@ const ROUTERS = {
   '/api/mcp-feedbacks': load('mcp/mcp-feedback.routes.js'),
   '/api/connected-applications': connectedApplicationsRouter,
   '/api/relayed-images': load('mcp/mcp-relayed-images.routes.js'),
+  '/api/activity': load('activity/activity.routes.js').activityRouter,
 };
 
 // Open to anyone, or to any signed-in user, on purpose.

@@ -1390,6 +1390,27 @@ export default {
     offConfirm:
       'Tous les assistants connectés aux comptes de l\'entreprise {group} seront déconnectés tout de suite. Le réactiver ne les reconnectera pas : chaque utilisateur devra connecter le sien à nouveau.',
   },
+  activity: {
+    title: 'Activité',
+    viewCompany: 'Vue entreprise',
+    viewPlatform: 'Vue plateforme',
+    subtitle:
+      'Les emails et les templates créés, mois par mois.',
+    period: 'Période',
+    periodMonths: '{count} mois',
+    emailsCreated: 'Emails créés',
+    templatesCreated: 'Templates créés',
+    kpiPeriod: 'Sur les {count} derniers mois',
+    chartTitle: 'Emails et templates créés, par mois',
+    chartHint:
+      "Emails et templates encore présents dans l'application, comptés par mois de création (heure de Paris).",
+    tableCaption: 'Emails et templates créés, par mois',
+    month: 'Mois',
+    empty: "Rien n'a été créé sur cette période.",
+    error: "Les chiffres n'ont pas pu être chargés.",
+    retry: 'Réessayer',
+    noCompany: 'Sélectionnez une entreprise pour voir son activité.',
+  },
   crmIntelligence: {
     title: 'CRM Intelligence',
     subtitle: 'Tableaux de bord analytiques',
@@ -1565,6 +1586,7 @@ export default {
       aiStudio: 'AI Studio',
     },
     system: {
+      activity: 'Activité',
       settings: 'Paramètres',
       connectedApplications: 'Applications connectées',
       help: 'Aide',

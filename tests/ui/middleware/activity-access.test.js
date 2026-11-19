@@ -82,7 +82,7 @@ describe('the access rule of the Activity page', () => {
 });
 
 // Turned on by #1646 (the page opens from the navigation), #1652 (default view)
-describe.skip('which view opens first', () => {
+describe('which view opens first', () => {
   let activityViewOf;
 
   beforeAll(() => {

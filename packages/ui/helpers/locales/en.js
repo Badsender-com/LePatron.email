@@ -1104,6 +1104,26 @@ export default {
     offConfirm:
       'Every assistant connected to the accounts of {group} will be disconnected at once. Turning it back on reconnects none: each user will connect theirs again.',
   },
+  activity: {
+    title: 'Activity',
+    viewCompany: 'Company view',
+    viewPlatform: 'Platform view',
+    subtitle: 'Emails and templates created, month by month.',
+    period: 'Period',
+    periodMonths: '{count} months',
+    emailsCreated: 'Emails created',
+    templatesCreated: 'Templates created',
+    kpiPeriod: 'Over the last {count} months',
+    chartTitle: 'Emails and templates created, by month',
+    chartHint:
+      'Emails and templates still in the application, counted by month of creation (Paris time).',
+    tableCaption: 'Emails and templates created, by month',
+    month: 'Month',
+    empty: 'Nothing created over this period.',
+    error: 'The figures could not be loaded.',
+    retry: 'Retry',
+    noCompany: 'Select a company to see its activity.',
+  },
   crmIntelligence: {
     title: 'CRM Intelligence',
     subtitle: 'Analytics dashboards',
@@ -1279,6 +1299,7 @@ export default {
       aiStudio: 'AI Studio',
     },
     system: {
+      activity: 'Activity',
       settings: 'Settings',
       connectedApplications: 'Connected applications',
       help: 'Help',

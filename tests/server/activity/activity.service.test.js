@@ -43,7 +43,7 @@ const fixture = require('../../helpers/activity-fixtures.js');
 const FIXED_NOW = new Date('2026-04-15T12:00:00Z');
 
 // Turned on by #1646 (company view tracer)
-describe.skip('months, in Europe/Paris', () => {
+describe('months, in Europe/Paris', () => {
   let months;
 
   beforeAll(() => {

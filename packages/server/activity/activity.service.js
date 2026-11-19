@@ -1,0 +1,71 @@
+'use strict';
+
+/**
+ * The Activity module's service (ADR 0030): what a company did, read live.
+ * It checks nothing about who asks: the route did (capability and scope).
+ */
+
+const createError = require('http-errors');
+const mongoose = require('mongoose');
+
+const ERROR_CODES = require('../constant/error-codes.js');
+const months = require('./activity.months.js');
+const queries = require('./activity.queries.js');
+
+// The rows of a monthly count as { 'YYYY-MM': count }.
+function countsByMonth(rows) {
+  return Object.fromEntries(
+    rows.map(({ _id: { year, month }, count }) => [
+      `${year}-${String(month).padStart(2, '0')}`,
+      count,
+    ])
+  );
+}
+
+async function runCount({ model, pipeline }) {
+  return countsByMonth(await model.aggregate(pipeline));
+}
+
+/**
+ * The figures of one company, one row per month of the period, the months
+ * with nothing included.
+ *
+ * @param {Object} params
+ * @param {string} params.companyId a company id, as a string
+ * @param {number} [params.months] 1 to 24 whole months, the current one last
+ * @param {Date} [params.now]
+ * @returns {Promise<{timezone: string, months: Array<{month: string, emails: number, templates: number}>}>}
+ */
+async function getCompanySummary({
+  companyId,
+  months: period = months.DEFAULT_MONTHS,
+  now = new Date(),
+}) {
+  // A string only: an object would be read by MongoDB as an operator.
+  if (typeof companyId !== 'string' || !mongoose.isValidObjectId(companyId)) {
+    throw new createError.BadRequest(ERROR_CODES.INVALID_OBJECT_ID);
+  }
+  if (!Number.isInteger(period) || period < 1 || period > months.MAX_MONTHS) {
+    throw new createError.BadRequest(ERROR_CODES.INVALID_ACTIVITY_PERIOD);
+  }
+
+  const list = months.lastMonths(period, now);
+  const from = months.startOfMonth(list[0]);
+  const to = months.startOfMonth(months.addMonths(list[list.length - 1]));
+
+  const [emails, templates] = await Promise.all([
+    runCount(queries.emailsSeries(companyId, from, to)),
+    runCount(queries.templatesSeries(companyId, from, to)),
+  ]);
+
+  return {
+    timezone: months.ACTIVITY_TIMEZONE,
+    months: list.map((month) => ({
+      month,
+      emails: emails[month] || 0,
+      templates: templates[month] || 0,
+    })),
+  };
+}
+
+module.exports = { getCompanySummary };
