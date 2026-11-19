@@ -10,6 +10,7 @@ const { selectedGroupIdOf } = require('../account/request-scope.js');
 const { CAPABILITIES } = require('../../shared/access/roles.js');
 const { MAX_MONTHS, DEFAULT_MONTHS } = require('./activity.months.js');
 const service = require('./activity.service.js');
+const { PLATFORM_STATUSES } = require('./activity.queries.js');
 const { logView } = require('./activity.logs.js');
 
 module.exports = {
@@ -18,6 +19,8 @@ module.exports = {
   getCompanyCustomBlocks: asyncHandler(getCompanyCustomBlocks),
   getCompanyEspExports: asyncHandler(getCompanyEspExports),
   getCompanyLogs: asyncHandler(getCompanyLogs),
+  getPlatformSummary: asyncHandler(getPlatformSummary),
+  getPlatformUsers: asyncHandler(getPlatformUsers),
   refreshRollups: asyncHandler(refreshRollups),
 };
 
@@ -107,6 +110,7 @@ async function getCompanySummary(req, res) {
 }
 
 const DEFAULT_PAGE_SIZE = 25;
+const MAX_PLATFORM_COMPANIES = 200;
 
 // A month is `YYYY-MM`, a string.
 function monthOf({ month }) {
@@ -288,6 +292,96 @@ async function getCompanyLogs(req, res) {
   });
   // Whatever the service hands over, only the view leaves.
   res.json({ items: page.items.map(logView), nextCursor: page.nextCursor });
+}
+
+const STATUSES = Object.values(PLATFORM_STATUSES);
+
+// `status` is one of the filter's values, a string; the default hides the
+// companies that were closed.
+function statusOf({ status }) {
+  if (status === undefined || status === '') return PLATFORM_STATUSES.ACTIVE;
+  if (typeof status !== 'string' || !STATUSES.includes(status)) {
+    throw new createError.BadRequest(ERROR_CODES.INVALID_ACTIVITY_STATUS);
+  }
+  return status;
+}
+
+// The companies named: ids separated by commas, or the parameter repeated.
+// Strings only: an object would be read by MongoDB as an operator.
+function companyIdsOf({ companyIds }) {
+  if (companyIds === undefined || companyIds === '') return undefined;
+  const parts = [].concat(companyIds);
+  if (parts.some((part) => typeof part !== 'string')) {
+    throw new createError.BadRequest(ERROR_CODES.INVALID_OBJECT_ID);
+  }
+  const ids = parts.flatMap((part) => part.split(',')).filter(Boolean);
+  if (
+    ids.length > MAX_PLATFORM_COMPANIES ||
+    !ids.every((id) => mongoose.isValidObjectId(id))
+  ) {
+    throw new createError.BadRequest(ERROR_CODES.INVALID_OBJECT_ID);
+  }
+  return ids;
+}
+
+/**
+ * @api {get} /activity/platform/summary the figures of every company
+ * @apiPermission activity.read-platform
+ * @apiName GetActivityPlatformSummary
+ * @apiGroup Activity
+ *
+ * @apiDescription Read from the rollups, never from the live collections: the
+ *   figures are as fresh as `computedAt`.
+ *
+ * @apiParam {String} [companyIds] companies to narrow to, ids separated by commas
+ * @apiParam {String="active","inactive","all"} [status=active] `active` is
+ *   every company in use (active and demo)
+ * @apiParam {Number{1-24}} [months=12] the period, the current month last
+ * @apiSuccess {String} timezone
+ * @apiSuccess {String[]} months the months of the period, oldest first
+ * @apiSuccess {Date} computedAt when the rollups read were computed, or null
+ * @apiSuccess {Object[]} companyOptions the companies of the status, to filter on
+ * @apiSuccess {Object[]} companies one row per company shown
+ * @apiSuccess {Object} totals the sums of the rows
+ */
+async function getPlatformSummary(req, res) {
+  const { query } = req;
+  const summary = await service.getPlatformSummary({
+    companyIds: companyIdsOf(query),
+    status: statusOf(query),
+    months: periodOf(query) || DEFAULT_MONTHS,
+  });
+  res.json(summary);
+}
+
+/**
+ * @api {get} /activity/platform/users the users of a company
+ * @apiPermission activity.read-platform
+ * @apiName GetActivityPlatformUsers
+ * @apiGroup Activity
+ *
+ * @apiParam {String} companyId the company
+ * @apiParam {String} [cursor] the `nextCursor` of the previous page
+ * @apiParam {Number{1-100}} [limit=25] the page size
+ * @apiSuccess {Object[]} items newest account first: id, name, role,
+ *   lastActivity, isDeactivated
+ * @apiSuccess {String} nextCursor null on the last page
+ */
+async function getPlatformUsers(req, res) {
+  const { query, user } = req;
+  const { companyId } = query;
+  if (typeof companyId !== 'string' || !mongoose.isValidObjectId(companyId)) {
+    throw new createError.BadRequest(ERROR_CODES.INVALID_OBJECT_ID);
+  }
+  if (!permissions.canAccessGroup(user, companyId)) {
+    throw new createError.Forbidden(ERROR_CODES.FORBIDDEN_RESOURCE_OR_ACTION);
+  }
+  const page = await service.listCompanyUsers({
+    companyId,
+    cursor: cursorOf(query),
+    limit: limitOf(query),
+  });
+  res.json({ items: page.items, nextCursor: page.nextCursor });
 }
 
 /**

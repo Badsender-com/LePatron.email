@@ -18,7 +18,10 @@ const {
   SignInEvents,
   Users,
   Logs,
+  Groups,
+  Rollups,
 } = require('../common/models.common.js');
+const { ROLLUP_METRICS } = require('./rollup.schema.js');
 const months = require('./activity.months.js');
 
 const { ACTIVITY_TIMEZONE } = months;
@@ -279,7 +282,63 @@ function logsWithoutUserPage(cursor, limit) {
   };
 }
 
+// What a status filter of the Platform view asks of the companies: `active`
+// is every company still in use (active and demo), `inactive` the ones that
+// were closed, `all` both.
+const PLATFORM_STATUSES = Object.freeze({
+  ACTIVE: 'active',
+  INACTIVE: 'inactive',
+  ALL: 'all',
+});
+
+// The companies the Platform view lists, by name. The unique index on the
+// name serves the sort; the status is checked on the documents it reads (a
+// few hundred companies in all, one small document each).
+function platformCompanies(status) {
+  const filter = {};
+  if (status === PLATFORM_STATUSES.ACTIVE) filter.status = { $ne: 'inactive' };
+  if (status === PLATFORM_STATUSES.INACTIVE) filter.status = 'inactive';
+  return { model: Groups, filter, sort: { name: 1 }, select: 'name status' };
+}
+
+// The rollups of a range of months, every company or the ones named. Index:
+// Rollup `{ month, metric }`, the range on the month then the metrics.
+function platformRollups({ from, to, companyIds }) {
+  const filter = {
+    month: { $gte: from, $lte: to },
+    metric: { $in: Object.values(ROLLUP_METRICS) },
+  };
+  if (companyIds) filter._company = { $in: companyIds.map(toObjectId) };
+  return {
+    model: Rollups,
+    filter,
+    select: '_company metric month value computedAt',
+  };
+}
+
+// One page of the users of a company, newest account first. The id is the
+// order: an ObjectId starts with the time it was made, so the cursor needs no
+// date of the account. Index: User `{ _company }`; the sort is made in memory
+// over the users of one company (tens, at most MAX_COMPANY_USERS).
+//
+// @param {?{id: string}} cursor the last row of the previous page
+function companyUsersPage(companyId, cursor, limit) {
+  const filter = { _company: toObjectId(companyId) };
+  if (cursor) filter._id = { $lt: toObjectId(cursor.id) };
+  return {
+    model: Users,
+    filter,
+    sort: { _id: -1 },
+    limit,
+    select: 'name email role lastActivity isDeactivated',
+  };
+}
+
 module.exports = {
+  PLATFORM_STATUSES,
+  platformCompanies,
+  platformRollups,
+  companyUsersPage,
   MAX_COMPANY_USERS,
   USERS_PER_LOG_QUERY,
   companyUsers,

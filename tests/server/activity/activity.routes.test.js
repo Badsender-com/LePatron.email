@@ -214,7 +214,7 @@ describe('the Activity routes: who may call what', () => {
   });
 
   describe('the bootstrap account', () => {
-    it.skip('opens the platform view (#1652)', async () => {
+    it('opens the platform view (#1652)', async () => {
       const res = await request(appAs(BOOTSTRAP_ACCOUNT)).get(
         '/api/activity/platform/summary'
       );
@@ -229,7 +229,7 @@ describe('the Activity routes: who may call what', () => {
     });
   });
 
-  describe.skip.each(PLATFORM_ROUTES)('GET %s (#1652)', (url) => {
+  describe.each(PLATFORM_ROUTES)('GET %s (#1652)', (url) => {
     it('is open to a super admin', async () => {
       const res = await request(appAs(requestUserOf(SUPER_ADMIN))).get(url);
       expect(res.status).toBe(200);
@@ -678,7 +678,7 @@ describe('the Activity routes: what a response holds', () => {
     ).toBe(400);
   });
 
-  it.skip('sends the users of a company, with role, last activity and deactivation, to a super admin only', async () => {
+  it('sends the users of a company, with role, last activity and deactivation, to a super admin only', async () => {
     service.listCompanyUsers.mockResolvedValue({
       items: [
         {
@@ -698,7 +698,7 @@ describe('the Activity routes: what a response holds', () => {
     );
   });
 
-  it.skip('passes the platform filters to the summary: companies, status, period', async () => {
+  it('passes the platform filters to the summary: companies, status, period', async () => {
     service.getPlatformSummary.mockResolvedValue({ companies: [] });
     await request(appAs(requestUserOf(SUPER_ADMIN))).get(
       `/api/activity/platform/summary?companyIds=${COMPANY_A}&status=inactive&months=6`
@@ -712,7 +712,7 @@ describe('the Activity routes: what a response holds', () => {
     );
   });
 
-  it.skip('hides the inactive companies of the platform view by default', async () => {
+  it('hides the inactive companies of the platform view by default', async () => {
     service.getPlatformSummary.mockResolvedValue({ companies: [] });
     await request(appAs(requestUserOf(SUPER_ADMIN))).get(
       '/api/activity/platform/summary'
