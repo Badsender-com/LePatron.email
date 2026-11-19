@@ -1133,7 +1133,6 @@ export default {
       aiStudio: 'AI Studio',
     },
     system: {
-      activity: 'Activity',
       settings: 'Settings',
       help: 'Help',
       logout: 'Sign out',
@@ -1460,6 +1459,7 @@ export default {
     },
   },
   settingsNav: {
+    activity: 'Activity',
     categories: {
       superAdmin: 'Super Admin',
       general: 'General',

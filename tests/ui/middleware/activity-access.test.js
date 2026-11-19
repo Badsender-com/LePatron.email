@@ -114,3 +114,27 @@ describe('which view opens first', () => {
     }
   );
 });
+
+describe('where the Activity entry appears in the navigation', () => {
+  let activityNavigationEntry;
+
+  beforeAll(() => {
+    ({ activityNavigationEntry } = require('~/helpers/activity.js'));
+  });
+
+  const canOf = (info) => (capability) =>
+    info.capabilities.includes(capability);
+
+  // The entry is in the settings navigation (General), not in the bottom bar.
+  it.each([
+    [ROLES.SUPER_ADMIN, true],
+    [ROLES.GROUP_ADMIN_TECH, true],
+    [ROLES.GROUP_ADMIN, true],
+    [ROLES.REGULAR_USER, false],
+    [ROLES.WRITER, false],
+    [ROLES.REVIEWER, false],
+  ])('%s: entry shown is %s', (role, shown) => {
+    const entry = activityNavigationEntry(canOf(VISITORS[role]));
+    expect(entry && entry.route).toBe(shown ? '/activity' : null);
+  });
+});

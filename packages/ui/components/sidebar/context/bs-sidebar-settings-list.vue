@@ -53,6 +53,7 @@ import { GROUP, CAN, SELECTED_GROUP, USER } from '~/store/user';
 import { CAPABILITIES } from '../../../../shared/access/roles.js';
 import { Shield, Sparkles, FlaskConical, UserCog } from 'lucide-vue';
 import { isFlagEnabled } from '~/helpers/module-activation';
+import { activityNavigationEntry } from '~/helpers/activity.js';
 
 export default {
   name: 'BsSidebarSettingsList',
@@ -214,6 +215,17 @@ export default {
           `/groups/${this.groupId}/new-user`,
         ],
       });
+
+      // Usage figures: shown by capability, not by role (ADR 0030).
+      const activityEntry = activityNavigationEntry(this.can);
+      if (activityEntry) {
+        generalItems.push({
+          id: activityEntry.id,
+          label: this.$t('settingsNav.activity'),
+          icon: 'mdi-chart-bar',
+          route: activityEntry.route,
+        });
+      }
 
       categories.push({
         category: 'general',

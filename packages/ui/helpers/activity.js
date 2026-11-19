@@ -193,6 +193,20 @@ export function espTypeLabel(type) {
 }
 
 /**
+ * The Activity entry of the settings navigation (General category): shown to
+ * whoever holds `activity.read` (company admin, tech admin, super admin), and
+ * to nobody else. Visibility only: the page and the route check the right.
+ *
+ * @param {function(string): boolean} can the store's `CAN`
+ * @returns {{id: string, route: string}|null}
+ */
+export function activityNavigationEntry(can) {
+  return can(CAPABILITIES.ACTIVITY_READ)
+    ? { id: 'activity', route: '/activity' }
+    : null;
+}
+
+/**
  * Which view of the page a visitor opens first (ADR 0030): the Platform view
  * for whoever holds `activity.read-platform`, the Company view for whoever
  * holds `activity.read`, none for anyone else.

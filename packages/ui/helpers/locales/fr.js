@@ -1414,7 +1414,6 @@ export default {
       aiStudio: 'AI Studio',
     },
     system: {
-      activity: 'Activité',
       settings: 'Paramètres',
       help: 'Aide',
       logout: 'Se déconnecter',
@@ -1482,6 +1481,7 @@ export default {
     },
   },
   settingsNav: {
+    activity: 'Activité',
     categories: {
       superAdmin: 'Super administrateur',
       general: 'Général',

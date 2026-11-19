@@ -39,7 +39,8 @@ export default {
   },
   mixins: [mixinPageTitle],
   layout: 'default',
-  meta: { acl: acls.ACL_ACTIVITY_READ },
+  // Under the settings navigation: keeps that section active on a fresh load.
+  meta: { acl: acls.ACL_ACTIVITY_READ, sidebarModule: 'settings' },
   data: () => ({
     period: DEFAULT_PERIOD,
     periodOptions: PERIOD_OPTIONS,
