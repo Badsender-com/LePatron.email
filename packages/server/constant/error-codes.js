@@ -286,4 +286,7 @@ module.exports = {
   UPLOAD_NOT_STORED: 'UPLOAD_NOT_STORED',
   // the Activity page: a period that is not 1 to 24 whole months
   INVALID_ACTIVITY_PERIOD: 'INVALID_ACTIVITY_PERIOD',
+  // a month that is not YYYY-MM, a cursor the service did not issue
+  INVALID_ACTIVITY_MONTH: 'INVALID_ACTIVITY_MONTH',
+  INVALID_ACTIVITY_CURSOR: 'INVALID_ACTIVITY_CURSOR',
 };

@@ -109,7 +109,7 @@ describe('the figures a section shows', () => {
 });
 
 // The sections that exist so far; the others join with their ticket.
-const TRACER_SECTIONS = ['page', 'kpis', 'chart'];
+const TRACER_SECTIONS = ['page', 'kpis', 'chart', 'summary', 'emails'];
 const TRACER_FILES = [
   ...TRACER_SECTIONS.map((name) => SECTIONS[name]),
   'components/activity/activity-chart.vue',
@@ -281,9 +281,107 @@ describe('the states and accessibility of a section', () => {
   });
 });
 
-// Turned on by #1648 (emails), #1649 (blocks, exports), #1650 (logs)
+// Turned on by #1648 (summary table and emails drill-down)
+describe('the summary table and the emails of a month', () => {
+  let helpers;
+
+  beforeAll(() => {
+    helpers = require('../../../packages/ui/helpers/activity.js');
+  });
+
+  it('lists the months of the summary newest first, for the table', () => {
+    const months = [
+      { month: '2026-01', emails: 1 },
+      { month: '2026-02', emails: 0 },
+      { month: '2026-03', emails: 2 },
+    ];
+    expect(helpers.summaryRows(months).map((row) => row.month)).toEqual([
+      '2026-03',
+      '2026-02',
+      '2026-01',
+    ]);
+  });
+
+  it('writes the date of an email in Paris time, in the language of the viewer', () => {
+    // 23:30 UTC on 28 February is 00:30 on 1 March in Paris.
+    const instant = '2026-02-28T23:30:00.000Z';
+    expect(helpers.formatDateTime(instant, 'fr')).toBe('01/03/2026 00:30');
+    expect(helpers.formatDateTime(instant, 'en')).toBe('03/01/2026, 00:30');
+  });
+
+  it('writes no date for an email without one', () => {
+    expect(helpers.formatDateTime(undefined, 'en')).toBe('–');
+  });
+
+  it('writes the location from the workspace down, and a dash when there is none', () => {
+    expect(
+      helpers.locationLabel({
+        workspace: 'Marketing',
+        folder: 'Spring',
+        subfolder: 'Launch',
+      })
+    ).toBe('Marketing › Spring › Launch');
+    expect(helpers.locationLabel({ workspace: 'Marketing' })).toBe('Marketing');
+    expect(helpers.locationLabel({})).toBe('–');
+    expect(helpers.locationLabel(undefined)).toBe('–');
+  });
+
+  it('summary: is a table of the design system, with every column of the summary', () => {
+    const template = templateOf(read(SECTIONS.summary));
+    expect(template).toMatch(/<bs-data-table/);
+    ['emails', 'customBlocks', 'activeUsers'].forEach((key) =>
+      expect(read(SECTIONS.summary)).toContain(`'${key}'`)
+    );
+  });
+
+  it('summary: opens the emails of a month by a button, reachable with the keyboard, as well as by the row', () => {
+    const template = templateOf(read(SECTIONS.summary));
+    expect(template).toMatch(/<v-btn[^>]*@click="openMonth\(/);
+    expect(template).toMatch(/@click:row="openMonth\(/);
+  });
+
+  it('emails: asks the server for its next page by cursor, never loads everything', () => {
+    const source = read(SECTIONS.emails);
+    expect(source).toMatch(/cursor/);
+    expect(source).toMatch(/nextCursor/);
+    expect(source).not.toMatch(/items-per-page="-1"/);
+  });
+
+  it('emails: opens for a month picked in the summary table', () => {
+    const summary = templateOf(read(SECTIONS.summary));
+    expect(summary).toMatch(/@click[^>]*(open|select)[A-Za-z]*\(/);
+    expect(read(SECTIONS.emails)).toMatch(/props:[\s\S]*month/);
+    expect(templateOf(read(SECTIONS.page))).toMatch(/<activity-emails-list/);
+  });
+
+  it('emails: follows the template filter, so that its rows are the ones the table counts', () => {
+    expect(read(SECTIONS.emails)).toMatch(/templateId/);
+    expect(templateOf(read(SECTIONS.page))).toMatch(
+      /:template-id="templateId"/
+    );
+  });
+
+  it('emails: shows name, author, template, location and date, and a skeleton, an empty state and an error with a retry', () => {
+    const source = read(SECTIONS.emails);
+    ['name', 'author', 'template', 'location', 'createdAt'].forEach((key) =>
+      expect(source).toContain(`value: '${key}'`)
+    );
+    expect(source).toMatch(/activity\.error/);
+    expect(source).toMatch(/activity\.noEmails/);
+    expect(templateOf(source)).toMatch(/@click="(retry|load)"/);
+  });
+
+  it('emails: reads the first page again when the month, the company or the template changes', () => {
+    const source = read(SECTIONS.emails);
+    ['month', 'companyId', 'templateId'].forEach((prop) =>
+      expect(source).toMatch(new RegExp(`${prop}:\\s*'(reset|load)`))
+    );
+  });
+});
+
+// Turned on by #1649 (blocks, exports), #1650 (logs)
 describe.skip('the lists', () => {
-  it.each(['emails', 'blocks', 'exports', 'logs'])(
+  it.each(['blocks', 'exports', 'logs'])(
     '%s: asks the server for its next page by cursor, never loads everything',
     (name) => {
       const source = read(SECTIONS[name]);
@@ -292,12 +390,6 @@ describe.skip('the lists', () => {
       expect(source).not.toMatch(/items-per-page="-1"/);
     }
   );
-
-  it('emails: opens for a month picked in the summary table', () => {
-    const summary = templateOf(read(SECTIONS.summary));
-    expect(summary).toMatch(/@click[^>]*(open|select)[A-Za-z]*\(/);
-    expect(read(SECTIONS.emails)).toMatch(/props:[\s\S]*month/);
-  });
 
   it('blocks: filters by template', () => {
     expect(read(SECTIONS.blocks)).toMatch(/templateId/);

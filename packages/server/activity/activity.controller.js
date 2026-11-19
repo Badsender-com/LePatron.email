@@ -13,6 +13,7 @@ const service = require('./activity.service.js');
 
 module.exports = {
   getCompanySummary: asyncHandler(getCompanySummary),
+  getCompanyEmails: asyncHandler(getCompanyEmails),
 };
 
 /**
@@ -98,4 +99,66 @@ async function getCompanySummary(req, res) {
     months,
   });
   res.json(summary);
+}
+
+const DEFAULT_PAGE_SIZE = 25;
+
+// A month is `YYYY-MM`, a string.
+function monthOf({ month }) {
+  if (typeof month !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+    throw new createError.BadRequest(ERROR_CODES.INVALID_ACTIVITY_MONTH);
+  }
+  return month;
+}
+
+// A cursor is an opaque string; the service decides whether it issued it.
+function cursorOf({ cursor }) {
+  if (cursor === undefined || cursor === '') return undefined;
+  if (typeof cursor !== 'string') {
+    throw new createError.BadRequest(ERROR_CODES.INVALID_ACTIVITY_CURSOR);
+  }
+  return cursor;
+}
+
+// A page size is a whole number in digits; the service bounds it (1 to 100).
+function limitOf({ limit }) {
+  if (limit === undefined) return DEFAULT_PAGE_SIZE;
+  if (typeof limit !== 'string' || !/^\d{1,3}$/.test(limit)) {
+    throw new createError.BadRequest(ERROR_CODES.INVALID_PAGE_SIZE);
+  }
+  return Number(limit);
+}
+
+/**
+ * @api {get} /activity/company/emails the emails created in a month
+ * @apiPermission activity.read
+ * @apiName GetActivityCompanyEmails
+ * @apiGroup Activity
+ *
+ * @apiParam {String} [companyId] a super admin names the company; anyone else
+ *   reads their own, whatever is sent
+ * @apiParam {String} month `YYYY-MM`, in Europe/Paris
+ * @apiParam {String} [templateId] narrows to a template of the company
+ * @apiParam {String} [cursor] the `nextCursor` of the previous page
+ * @apiParam {Number{1-100}} [limit=25] the page size
+ * @apiSuccess {Object[]} items newest first
+ * @apiSuccess {String} items.id
+ * @apiSuccess {String} items.name
+ * @apiSuccess {String} items.author
+ * @apiSuccess {String} items.template
+ * @apiSuccess {Object} items.location workspace, folder and subfolder names
+ * @apiSuccess {Date} items.createdAt
+ * @apiSuccess {String} nextCursor null on the last page
+ */
+async function getCompanyEmails(req, res) {
+  const companyId = companyIdOf(req);
+  const { query } = req;
+  const page = await service.listEmails({
+    companyId,
+    month: monthOf(query),
+    templateId: templateIdOf(query),
+    cursor: cursorOf(query),
+    limit: limitOf(query),
+  });
+  res.json(page);
 }

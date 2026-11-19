@@ -131,6 +131,51 @@ export function chartAlternative({ metricLabel, months, locale }) {
 }
 
 /**
+ * @param {Array<Object>} months rows of the summary, oldest first
+ * @returns {Array<Object>} the same rows, newest first, as the table lists them
+ */
+export function summaryRows(months) {
+  return [...months].reverse();
+}
+
+const DATE_TIME_OPTIONS = {
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+  timeZone: ACTIVITY_TIMEZONE,
+};
+
+/**
+ * The date of an email, in Paris time: the time the months are counted in.
+ *
+ * @param {Date|string} value an instant
+ * @param {string} locale 'fr' or 'en'
+ * @returns {string} eg. '01/03/2026 00:30', or a dash when there is none
+ */
+export function formatDateTime(value, locale) {
+  if (!value) return '–';
+  return new Intl.DateTimeFormat(locale, DATE_TIME_OPTIONS).format(
+    new Date(value)
+  );
+}
+
+/**
+ * @param {Object} [location] names, as the server sends them
+ * @param {string} [location.workspace]
+ * @param {string} [location.folder]
+ * @param {string} [location.subfolder]
+ * @returns {string} the path from the workspace down, or a dash
+ */
+export function locationLabel(location) {
+  const { workspace, folder, subfolder } = location || {};
+  const path = [workspace, folder, subfolder].filter(Boolean).join(' › ');
+  return path || '–';
+}
+
+/**
  * Which view of the page a visitor opens first (ADR 0030): the Platform view
  * for whoever holds `activity.read-platform`, the Company view for whoever
  * holds `activity.read`, none for anyone else.

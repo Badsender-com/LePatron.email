@@ -14,6 +14,8 @@ import BsPageHeader from '~/components/layout/bs-page-header.vue';
 import BsSelect from '~/components/form/bs-select.vue';
 import ActivityKpis from './__partials/activity-kpis.vue';
 import ActivityMonthlyChart from './__partials/activity-monthly-chart.vue';
+import ActivitySummaryTable from './__partials/activity-summary-table.vue';
+import ActivityEmailsList from './__partials/activity-emails-list.vue';
 
 // The Activity page (epic #1642, ADR 0030). For now the Company view only:
 // the figures of one company, read live. A company admin and a tech admin
@@ -21,7 +23,14 @@ import ActivityMonthlyChart from './__partials/activity-monthly-chart.vue';
 // company they selected.
 export default {
   name: 'PageActivity',
-  components: { BsPageHeader, BsSelect, ActivityKpis, ActivityMonthlyChart },
+  components: {
+    BsPageHeader,
+    BsSelect,
+    ActivityKpis,
+    ActivityMonthlyChart,
+    ActivitySummaryTable,
+    ActivityEmailsList,
+  },
   mixins: [mixinPageTitle],
   layout: 'default',
   meta: { acl: acls.ACL_ACTIVITY_READ },
@@ -35,6 +44,8 @@ export default {
     templateOptions: [],
     // The template the custom blocks are narrowed to, '' for all.
     templateId: '',
+    // The month whose emails are listed, 'YYYY-MM', or none.
+    selectedMonth: '',
     loading: true,
     failed: false,
     // Answers of a request that is no longer the latest are dropped.
@@ -98,6 +109,7 @@ export default {
     templateId: 'load',
     // Another company has other templates: start again from all of them.
     companyId() {
+      this.selectedMonth = '';
       if (this.templateId) this.templateId = '';
       else this.load();
     },
@@ -106,6 +118,27 @@ export default {
     this.load();
   },
   methods: {
+    selectMonth(month) {
+      this.selectedMonth = month;
+      // The list opens below the table: bring it, and its title, into view.
+      this.$nextTick(() => {
+        const title = document.getElementById('activity-emails-title');
+        if (title) {
+          title.scrollIntoView({ block: 'start' });
+          title.setAttribute('tabindex', '-1');
+          title.focus({ preventScroll: true });
+        }
+      });
+    },
+    closeEmails() {
+      // The list goes, and the focus with it: give it back to the month
+      // that opened it.
+      const button = document.querySelector(
+        '.activity-summary__month[aria-current="true"]'
+      );
+      this.selectedMonth = '';
+      this.$nextTick(() => button && button.focus());
+    },
     async load() {
       if (this.needsCompany) {
         this.loading = false;
@@ -130,6 +163,10 @@ export default {
         this.historyStartsOn = summary.activeUsersHistoryStartsOn || null;
         this.templatesAvailable = summary.templatesAvailable || 0;
         this.templateOptions = summary.templateOptions || [];
+        // A shorter period can leave the picked month out of the table.
+        if (!this.months.some(({ month }) => month === this.selectedMonth)) {
+          this.selectedMonth = '';
+        }
       } catch (error) {
         if (request !== this.requestCount) return;
         this.failed = true;
@@ -196,6 +233,24 @@ export default {
             @retry="load"
           />
         </div>
+        <div class="activity-sections">
+          <activity-summary-table
+            :months="months"
+            :selected-month="selectedMonth"
+            :loading="loading"
+            :error="failed"
+            @select="selectMonth"
+            @retry="load"
+          />
+          <activity-emails-list
+            v-if="selectedMonth"
+            :key="selectedMonth"
+            :month="selectedMonth"
+            :company-id="companyId || ''"
+            :template-id="templateId"
+            @close="closeEmails"
+          />
+        </div>
       </template>
     </v-container>
   </div>
@@ -225,6 +280,13 @@ export default {
   display: flex;
   flex-direction: column;
   gap: 24px;
+}
+
+.activity-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  margin-top: 32px;
 }
 
 @media (max-width: 960px) {

@@ -26,10 +26,15 @@ jest.mock('../../../packages/server/common/models.common.js', () => {
       then: (ok, ko) =>
         Promise.resolve(records.filter((r) => matches(r, filter))).then(ok, ko),
     }));
-    return { name, records, find };
+    const exists = jest.fn(
+      async (filter) => !!records.find((r) => matches(r, filter))
+    );
+    return { name, records, find, exists };
   };
   return {
     Mailings: store.Mailings,
+    Workspaces: store.Workspaces,
+    Folders: store.Folders,
     Users: finder('Users'),
     Templates: finder('Templates'),
     Logs: finder('Logs'),
@@ -95,7 +100,7 @@ describe('months, in Europe/Paris', () => {
 });
 
 // Turned on by #1648 (summary table and emails drill-down)
-describe.skip('the emails of a month, paginated by keyset', () => {
+describe('the emails of a month, paginated by keyset', () => {
   let listEmails;
 
   // Adds one email to the 60 seeded below.
@@ -123,8 +128,12 @@ describe.skip('the emails of a month, paginated by keyset', () => {
     models.Templates.records.splice(
       0,
       Infinity,
-      { _id: fixture.TEMPLATE_A1, name: 'Newsletter' },
-      { _id: fixture.TEMPLATE_A2, name: 'Promo' }
+      {
+        _id: fixture.TEMPLATE_A1,
+        name: 'Newsletter',
+        _company: fixture.COMPANY_A,
+      },
+      { _id: fixture.TEMPLATE_A2, name: 'Promo', _company: fixture.COMPANY_A }
     );
     models.__store.seed({
       mailings: Array.from({ length: 60 }, (_, i) => ({
@@ -233,6 +242,158 @@ describe.skip('the emails of a month, paginated by keyset', () => {
       limit: 100,
     });
     expect(page.items.map((i) => i.name)).not.toContain('Not yours');
+  });
+
+  it('narrows the emails to a template of the company', async () => {
+    const page = await listEmails({
+      companyId: fixture.COMPANY_A,
+      month: '2026-03',
+      templateId: fixture.TEMPLATE_A2,
+      limit: 100,
+    });
+    // Emails 0, 3, 6, ... of the 60 seeded use the second template.
+    expect(page.items).toHaveLength(20);
+    expect(new Set(page.items.map((item) => item.template))).toEqual(
+      new Set(['Promo'])
+    );
+  });
+
+  it("refuses a template that is not the company's, as one that does not exist", async () => {
+    models.Templates.records.push({
+      _id: fixture.TEMPLATE_B1,
+      name: 'Other',
+      _company: fixture.COMPANY_B,
+    });
+    await expect(
+      listEmails({
+        companyId: fixture.COMPANY_A,
+        month: '2026-03',
+        templateId: fixture.TEMPLATE_B1,
+      })
+    ).rejects.toMatchObject({ status: 404 });
+    await expect(
+      listEmails({
+        companyId: fixture.COMPANY_A,
+        month: '2026-03',
+        templateId: '507f1f77bcf86cd799439fff',
+      })
+    ).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('locates an email from its workspace down, whatever its depth', async () => {
+    const WORKSPACE = '5f00000000000000000000a1';
+    const FOLDER = '5f00000000000000000000b1';
+    const SUBFOLDER = '5f00000000000000000000b2';
+    models.__store.seed({
+      workspaces: [
+        { _id: WORKSPACE, name: 'Marketing', _company: fixture.COMPANY_A },
+      ],
+      folders: [
+        {
+          _id: FOLDER,
+          name: 'Spring',
+          _workspace: WORKSPACE,
+          _parentFolder: null,
+        },
+        {
+          _id: SUBFOLDER,
+          name: 'Launch',
+          _workspace: null,
+          _parentFolder: FOLDER,
+        },
+      ],
+      mailings: [
+        ['In workspace', { _workspace: WORKSPACE }, 3],
+        ['In folder', { _workspace: null, _parentFolder: FOLDER }, 2],
+        ['In subfolder', { _workspace: null, _parentFolder: SUBFOLDER }, 1],
+      ].map(([name, place, day]) => ({
+        _id: `5f000000000000000000${day}000`.slice(0, 24),
+        _company: fixture.COMPANY_A,
+        _user: fixture.USER_A1,
+        _wireframe: fixture.TEMPLATE_A1,
+        name,
+        ...place,
+        createdAt: new Date(Date.UTC(2026, 2, 10 + day, 9, 0, 0)),
+      })),
+    });
+    const { items } = await listEmails({
+      companyId: fixture.COMPANY_A,
+      month: '2026-03',
+    });
+    expect(Object.fromEntries(items.map((i) => [i.name, i.location]))).toEqual({
+      'In workspace': { workspace: 'Marketing' },
+      'In folder': { workspace: 'Marketing', folder: 'Spring' },
+      'In subfolder': {
+        workspace: 'Marketing',
+        folder: 'Spring',
+        subfolder: 'Launch',
+      },
+    });
+  });
+
+  it('refuses a month that is not YYYY-MM, a limit above 100, and a limit below 1', async () => {
+    const base = { companyId: fixture.COMPANY_A, month: '2026-03' };
+    await expect(
+      listEmails({ ...base, month: '2026-3' })
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(
+      listEmails({ ...base, month: '2026-13' })
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(listEmails({ ...base, limit: 101 })).rejects.toMatchObject({
+      status: 400,
+    });
+    await expect(listEmails({ ...base, limit: 0 })).rejects.toMatchObject({
+      status: 400,
+    });
+  });
+
+  it('rejects a cursor whose date is out of range, as any other forged one', async () => {
+    const forged = Buffer.from(
+      JSON.stringify({ t: 8.64e15 + 1, i: '5f0000000000000000000100' })
+    ).toString('base64url');
+    await expect(
+      listEmails({
+        companyId: fixture.COMPANY_A,
+        month: '2026-03',
+        cursor: forged,
+      })
+    ).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("names no folder of a workspace that is not the company's", async () => {
+    models.__store.seed({
+      workspaces: [
+        {
+          _id: '5f00000000000000000000a9',
+          name: 'Foreign',
+          _company: fixture.COMPANY_B,
+        },
+      ],
+      folders: [
+        {
+          _id: '5f00000000000000000000b9',
+          name: 'Foreign folder',
+          _workspace: '5f00000000000000000000a9',
+          _parentFolder: null,
+        },
+      ],
+      mailings: [
+        {
+          _id: '5f0000000000000000000777',
+          _company: fixture.COMPANY_A,
+          _user: fixture.USER_A1,
+          _wireframe: fixture.TEMPLATE_A1,
+          _parentFolder: '5f00000000000000000000b9',
+          name: 'Misplaced',
+          createdAt: new Date('2026-03-10T10:00:00Z'),
+        },
+      ],
+    });
+    const { items } = await listEmails({
+      companyId: fixture.COMPANY_A,
+      month: '2026-03',
+    });
+    expect(items[0].location).toEqual({});
   });
 
   it('rejects a cursor that was not issued by the service', async () => {
