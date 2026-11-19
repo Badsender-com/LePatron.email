@@ -1645,7 +1645,6 @@ export default {
       aiStudio: 'AI Studio',
     },
     system: {
-      activity: 'Activité',
       settings: 'Paramètres',
       connectedApplications: 'Applications connectées',
       help: 'Aide',
@@ -1714,6 +1713,7 @@ export default {
     },
   },
   settingsNav: {
+    activity: 'Activité',
     categories: {
       superAdmin: 'Super administrateur',
       general: 'Général',

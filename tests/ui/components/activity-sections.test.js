@@ -148,13 +148,18 @@ describe('every section of the page', () => {
     const source = read(SECTIONS.page);
     expect(source).toMatch(/layout:\s*'(centered|default)'|layout:/);
     expect(source).not.toMatch(/bs-sidebar/);
-    // The navigation is the sidebar of the app (components/sidebar), whose
-    // system zone shows the entry to whoever holds the capability.
-    expect(read('components/sidebar/sidebar-config.js')).toMatch(
-      /ACTIVITY_READ/
+    // The entry lives in the settings navigation, shown by capability; the
+    // page itself belongs to the settings section, so it stays highlighted.
+    expect(
+      read('components/sidebar/context/bs-sidebar-settings-list.vue')
+    ).toMatch(/activityNavigationEntry/);
+    expect(source).toMatch(/sidebarModule:\s*'settings'/);
+    // No separate icon in the bottom bar any more.
+    expect(read('components/sidebar/bs-sidebar-system-zone.vue')).not.toMatch(
+      /activity/i
     );
-    expect(read('components/sidebar/bs-sidebar-system-zone.vue')).toMatch(
-      /item\.capability/
+    expect(read('components/sidebar/sidebar-config.js')).not.toMatch(
+      /activity/i
     );
   });
 
