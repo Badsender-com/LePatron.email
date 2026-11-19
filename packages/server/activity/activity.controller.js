@@ -10,7 +10,10 @@ const { selectedGroupIdOf } = require('../account/request-scope.js');
 const { CAPABILITIES } = require('../../shared/access/roles.js');
 const { MAX_MONTHS, DEFAULT_MONTHS } = require('./activity.months.js');
 const service = require('./activity.service.js');
-const { PLATFORM_STATUSES } = require('./activity.queries.js');
+const {
+  PLATFORM_STATUSES,
+  DEFAULT_PLATFORM_STATUSES: DEFAULT_STATUSES,
+} = require('./activity.queries.js');
 const { logView } = require('./activity.logs.js');
 
 module.exports = {
@@ -294,16 +297,23 @@ async function getCompanyLogs(req, res) {
   res.json({ items: page.items.map(logView), nextCursor: page.nextCursor });
 }
 
-const STATUSES = Object.values(PLATFORM_STATUSES);
-
-// `status` is one of the filter's values, a string; the default hides the
-// companies that were closed.
-function statusOf({ status }) {
-  if (status === undefined || status === '') return PLATFORM_STATUSES.ACTIVE;
-  if (typeof status !== 'string' || !STATUSES.includes(status)) {
+// `status` lists statuses a company can have: separated by commas, or the
+// parameter repeated. Strings only, each one a known status; none is the
+// default (the active companies alone).
+function statusesOf({ status }) {
+  if (status === undefined || status === '') return DEFAULT_STATUSES;
+  const parts = [].concat(status);
+  if (parts.some((part) => typeof part !== 'string')) {
     throw new createError.BadRequest(ERROR_CODES.INVALID_ACTIVITY_STATUS);
   }
-  return status;
+  const statuses = [
+    ...new Set(parts.flatMap((part) => part.split(','))),
+  ].filter(Boolean);
+  if (!statuses.every((value) => PLATFORM_STATUSES.includes(value))) {
+    throw new createError.BadRequest(ERROR_CODES.INVALID_ACTIVITY_STATUS);
+  }
+  // A list that names nothing is the default, never every company.
+  return statuses.length ? statuses : DEFAULT_STATUSES;
 }
 
 // The companies named: ids separated by commas, or the parameter repeated.
@@ -334,8 +344,8 @@ function companyIdsOf({ companyIds }) {
  *   figures are as fresh as `computedAt`.
  *
  * @apiParam {String} [companyIds] companies to narrow to, ids separated by commas
- * @apiParam {String="active","inactive","all"} [status=active] `active` is
- *   every company in use (active and demo)
+ * @apiParam {String} [status=active] statuses to show, separated by commas:
+ *   `active`, `demo`, `inactive`; none is `active` alone
  * @apiParam {Number{1-24}} [months=12] the period, the current month last
  * @apiSuccess {String} timezone
  * @apiSuccess {String[]} months the months of the period, oldest first
@@ -348,7 +358,7 @@ async function getPlatformSummary(req, res) {
   const { query } = req;
   const summary = await service.getPlatformSummary({
     companyIds: companyIdsOf(query),
-    status: statusOf(query),
+    statuses: statusesOf(query),
     months: periodOf(query) || DEFAULT_MONTHS,
   });
   res.json(summary);

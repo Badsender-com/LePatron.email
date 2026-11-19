@@ -22,6 +22,7 @@ const {
   Rollups,
 } = require('../common/models.common.js');
 const { ROLLUP_METRICS } = require('./rollup.schema.js');
+const CompanyStatus = require('../group/status.js');
 const months = require('./activity.months.js');
 
 const { ACTIVITY_TIMEZONE } = months;
@@ -282,23 +283,23 @@ function logsWithoutUserPage(cursor, limit) {
   };
 }
 
-// What a status filter of the Platform view asks of the companies: `active`
-// is every company still in use (active and demo), `inactive` the ones that
-// were closed, `all` both.
-const PLATFORM_STATUSES = Object.freeze({
-  ACTIVE: 'active',
-  INACTIVE: 'inactive',
-  ALL: 'all',
-});
+// The statuses a company can have, as the model defines them: the Platform
+// view's status filter offers these and no other value.
+const PLATFORM_STATUSES = Object.freeze(Object.values(CompanyStatus));
+// Shown when the filter names none: the companies that are in use for real.
+const DEFAULT_PLATFORM_STATUSES = Object.freeze([CompanyStatus.ACTIVE]);
 
-// The companies the Platform view lists, by name. The unique index on the
-// name serves the sort; the status is checked on the documents it reads (a
-// few hundred companies in all, one small document each).
-function platformCompanies(status) {
-  const filter = {};
-  if (status === PLATFORM_STATUSES.ACTIVE) filter.status = { $ne: 'inactive' };
-  if (status === PLATFORM_STATUSES.INACTIVE) filter.status = 'inactive';
-  return { model: Groups, filter, sort: { name: 1 }, select: 'name status' };
+// The companies the Platform view lists, by name, with one of the statuses
+// asked. The unique index on the name serves the sort; the status is checked
+// on the documents it reads (a few hundred companies in all, one small
+// document each).
+function platformCompanies(statuses) {
+  return {
+    model: Groups,
+    filter: { status: { $in: statuses } },
+    sort: { name: 1 },
+    select: 'name status',
+  };
 }
 
 // The rollups of a range of months, every company or the ones named. Index:
@@ -336,6 +337,7 @@ function companyUsersPage(companyId, cursor, limit) {
 
 module.exports = {
   PLATFORM_STATUSES,
+  DEFAULT_PLATFORM_STATUSES,
   platformCompanies,
   platformRollups,
   companyUsersPage,

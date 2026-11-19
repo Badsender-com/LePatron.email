@@ -87,11 +87,12 @@ describeOnMongo('the query plans of the Platform view (#1652)', () => {
   };
 
   it.each([
-    ['active', 'the active companies'],
-    ['inactive', 'the inactive companies'],
-    ['all', 'every company'],
-  ])('lists %s (%s) through an index', (status) =>
-    noScan(queries.platformCompanies(status))
+    [['active']],
+    [['active', 'demo']],
+    [['inactive']],
+    [['active', 'demo', 'inactive']],
+  ])('lists the companies of the statuses %j through an index', (statuses) =>
+    noScan(queries.platformCompanies(statuses))
   );
 
   it('reads the rollups of a period, every company, through the month and metric index', () =>
