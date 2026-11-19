@@ -1,4 +1,5 @@
 import * as pageAcl from '~/helpers/pages-acls.js';
+import { activityLandingRoute } from '~/helpers/activity.js';
 import { USER, IS_CONNECTED, CAN, IS_BOOTSTRAP_ACCOUNT } from '~/store/user';
 
 function flattenMeta(acc, meta) {
@@ -11,9 +12,12 @@ export default async function authMiddleware(nuxtContext) {
   const can = store.getters[`${USER}/${CAN}`];
   const meta = route.meta.reduce(flattenMeta, {});
 
-  // A signed-in user has nothing to do on the sign-in pages: the bootstrap
-  // account goes to the settings, anyone else home.
+  // A signed-in user has nothing to do on the sign-in pages: whoever reads the
+  // Platform view goes to the Activity page, the bootstrap account otherwise to
+  // the settings, anyone else home.
   if (pageAcl.isNoSessionPage(meta.acl) && isConnected) {
+    const landing = activityLandingRoute(can);
+    if (landing) return redirect(landing);
     if (store.getters[`${USER}/${IS_BOOTSTRAP_ACCOUNT}`]) {
       return redirect('/groups');
     }

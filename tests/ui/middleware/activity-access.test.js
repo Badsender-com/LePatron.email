@@ -125,16 +125,45 @@ describe('where the Activity entry appears in the navigation', () => {
   const canOf = (info) => (capability) =>
     info.capabilities.includes(capability);
 
-  // The entry is in the settings navigation (General), not in the bottom bar.
+  // The entry is in the settings navigation, not in the bottom bar: under
+  // Super administrator for the Platform view (no company needed), under
+  // General for the Company view of an admin.
   it.each([
-    [ROLES.SUPER_ADMIN, true],
-    [ROLES.GROUP_ADMIN_TECH, true],
-    [ROLES.GROUP_ADMIN, true],
-    [ROLES.REGULAR_USER, false],
-    [ROLES.WRITER, false],
-    [ROLES.REVIEWER, false],
-  ])('%s: entry shown is %s', (role, shown) => {
+    [ROLES.SUPER_ADMIN, 'superAdmin'],
+    [ROLES.GROUP_ADMIN_TECH, 'general'],
+    [ROLES.GROUP_ADMIN, 'general'],
+    [ROLES.REGULAR_USER, null],
+    [ROLES.WRITER, null],
+    [ROLES.REVIEWER, null],
+  ])('%s: entry shown under %s', (role, category) => {
     const entry = activityNavigationEntry(canOf(VISITORS[role]));
-    expect(entry && entry.route).toBe(shown ? '/activity' : null);
+    expect(entry && entry.route).toBe(category ? '/activity' : null);
+    expect(entry && entry.category).toBe(category);
+  });
+
+  it('shows the bootstrap account, which holds every capability, the Platform entry', () => {
+    const entry = activityNavigationEntry(canOf(VISITORS.bootstrap));
+    expect(entry).toEqual({
+      id: 'activity',
+      route: '/activity',
+      category: 'superAdmin',
+    });
+  });
+
+  it('opens the Activity page after sign-in for a super admin and the bootstrap account only', () => {
+    const { activityLandingRoute } = require('~/helpers/activity.js');
+    expect(activityLandingRoute(canOf(VISITORS[ROLES.SUPER_ADMIN]))).toBe(
+      '/activity'
+    );
+    expect(activityLandingRoute(canOf(VISITORS.bootstrap))).toBe('/activity');
+    [
+      ROLES.GROUP_ADMIN,
+      ROLES.GROUP_ADMIN_TECH,
+      ROLES.REGULAR_USER,
+      ROLES.WRITER,
+      ROLES.REVIEWER,
+    ].forEach((role) =>
+      expect(activityLandingRoute(canOf(VISITORS[role]))).toBeNull()
+    );
   });
 });
