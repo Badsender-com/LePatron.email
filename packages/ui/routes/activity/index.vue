@@ -11,6 +11,7 @@ import {
   historyNote,
 } from '~/helpers/activity.js';
 import BsPageHeader from '~/components/layout/bs-page-header.vue';
+import BsSelect from '~/components/form/bs-select.vue';
 import ActivityKpis from './__partials/activity-kpis.vue';
 import ActivityMonthlyChart from './__partials/activity-monthly-chart.vue';
 
@@ -20,7 +21,7 @@ import ActivityMonthlyChart from './__partials/activity-monthly-chart.vue';
 // company they selected.
 export default {
   name: 'PageActivity',
-  components: { BsPageHeader, ActivityKpis, ActivityMonthlyChart },
+  components: { BsPageHeader, BsSelect, ActivityKpis, ActivityMonthlyChart },
   mixins: [mixinPageTitle],
   layout: 'default',
   meta: { acl: acls.ACL_ACTIVITY_READ },
@@ -166,88 +167,106 @@ export default {
       <template #title>{{ title }}</template>
     </bs-page-header>
     <v-container fluid>
-      <p class="text-body-2 text--secondary">{{ $t('activity.subtitle') }}</p>
+      <p class="activity-intro">{{ $t('activity.subtitle') }}</p>
       <v-alert v-if="needsCompany" type="info" outlined>
         {{ $t('activity.noCompany') }}
       </v-alert>
       <template v-else>
-        <v-card outlined class="mb-4">
-          <v-card-text class="d-flex align-start flex-wrap">
-            <v-select
-              v-model="period"
-              :items="periodItems"
-              :label="$t('activity.period')"
-              item-value="value"
-              item-text="text"
-              dense
-              outlined
-              hide-details
-              class="activity-period"
-            />
-            <v-select
-              v-model="templateId"
-              :items="templateItems"
-              :label="$t('activity.template')"
-              :hint="$t('activity.templateFilterHint')"
-              persistent-hint
-              item-value="value"
-              item-text="text"
-              dense
-              outlined
-              class="activity-template ml-md-4 mt-4 mt-md-0"
-            />
-          </v-card-text>
-        </v-card>
+        <!-- The look of the filters of the email listing: a bordered panel,
+             the labels above the fields (bs-select). -->
+        <section class="activity-filters" :aria-label="$t('activity.filters')">
+          <bs-select
+            v-model="period"
+            :items="periodItems"
+            :label="$t('activity.period')"
+            item-value="value"
+            item-text="text"
+            dense
+          />
+          <bs-select
+            v-model="templateId"
+            :items="templateItems"
+            :label="$t('activity.template')"
+            :hint="$t('activity.templateFilterHint')"
+            item-value="value"
+            item-text="text"
+            dense
+          />
+        </section>
         <activity-kpis
           :months="months"
           :period="period"
           :loading="loading"
           :error="failed"
         />
-        <activity-monthly-chart
-          :months="months"
-          :series="activeUsersSeries"
-          :title="$t('activity.activeUsersChartTitle')"
-          :hint="$t('activity.activeUsersChartHint')"
-          :caption="$t('activity.activeUsersTableCaption')"
-          :note="activeUsersNote"
-          type="line"
-          class="mb-4"
-          :loading="loading"
-          :error="failed"
-          @retry="load"
-        />
-        <activity-monthly-chart
-          :months="months"
-          :series="emailsSeries"
-          :title="$t('activity.chartTitle')"
-          :hint="$t('activity.chartHint')"
-          :caption="$t('activity.tableCaption')"
-          class="mb-4"
-          :loading="loading"
-          :error="failed"
-          @retry="load"
-        />
-        <activity-monthly-chart
-          :months="months"
-          :series="customBlocksSeries"
-          :title="$t('activity.customBlocksChartTitle')"
-          :hint="$t('activity.customBlocksChartHint')"
-          :caption="$t('activity.customBlocksTableCaption')"
-          :loading="loading"
-          :error="failed"
-          @retry="load"
-        />
+        <div class="activity-charts">
+          <activity-monthly-chart
+            :months="months"
+            :series="activeUsersSeries"
+            :title="$t('activity.activeUsersChartTitle')"
+            :hint="$t('activity.activeUsersChartHint')"
+            :caption="$t('activity.activeUsersTableCaption')"
+            :note="activeUsersNote"
+            type="line"
+            :loading="loading"
+            :error="failed"
+            @retry="load"
+          />
+          <activity-monthly-chart
+            :months="months"
+            :series="emailsSeries"
+            :title="$t('activity.chartTitle')"
+            :hint="$t('activity.chartHint')"
+            :caption="$t('activity.tableCaption')"
+            :loading="loading"
+            :error="failed"
+            @retry="load"
+          />
+          <activity-monthly-chart
+            :months="months"
+            :series="customBlocksSeries"
+            :title="$t('activity.customBlocksChartTitle')"
+            :hint="$t('activity.customBlocksChartHint')"
+            :caption="$t('activity.customBlocksTableCaption')"
+            :loading="loading"
+            :error="failed"
+            @retry="load"
+          />
+        </div>
       </template>
     </v-container>
   </div>
 </template>
 
-<style scoped>
-.activity-period {
-  max-width: 220px;
+<style lang="scss" scoped>
+.activity-intro {
+  margin: 0 0 24px;
+  font-size: 0.875rem;
+  color: var(--gray-700);
 }
-.activity-template {
-  max-width: 360px;
+
+// The panel of the email listing's filters (mailings-filters.vue).
+.activity-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 360px));
+  gap: 0 16px;
+  align-items: start;
+  margin-bottom: 24px;
+  padding: 16px 16px 0;
+  background: rgba(0, 0, 0, 0.02); // as the email listing's filters panel
+  border: 1px solid var(--gray-300);
+  border-radius: 10px;
+}
+
+.activity-charts {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+@media (max-width: 960px) {
+  .activity-filters {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

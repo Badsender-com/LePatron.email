@@ -223,6 +223,22 @@ describe('the states and accessibility of a section', () => {
     expect(template).toMatch(/:note="activeUsersNote"/);
   });
 
+  it('page: reuses the select of the email listing filters, with its label above the field (#1647)', () => {
+    const template = templateOf(read(SECTIONS.page));
+    expect(template.match(/<bs-select/g)).toHaveLength(2);
+    expect(template).not.toMatch(/<v-select/);
+    expect(read(SECTIONS.page)).toMatch(/components\/form\/bs-select/);
+  });
+
+  it('empty state: says nothing was "created", which would be wrong for the active users (#1647)', () => {
+    ['fr', 'en'].forEach((locale) => {
+      const {
+        activity,
+      } = require(`../../../packages/ui/helpers/locales/${locale}.js`).default;
+      expect(activity.empty).not.toMatch(/cr[ée]{1,2}|creat/i);
+    });
+  });
+
   it('kpis: shows active users, templates, emails and custom blocks, the first one not summed (#1647)', () => {
     const source = read(SECTIONS.kpis);
     ['activeUsers', 'templates', 'emails', 'customBlocks'].forEach((key) =>

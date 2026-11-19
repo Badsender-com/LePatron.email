@@ -1178,7 +1178,8 @@ export default {
     templateFilterHint:
       'Le filtre par template ne concerne que les blocs personnalisés.',
     historyNote: "L'historique commence le {date}",
-    noHistory: "Aucune connexion enregistrée pour l'instant.",
+    noHistory: "Pas encore d'historique de connexion.",
+    unavailable: 'Indisponible',
     customBlocksChartTitle: 'Blocs personnalisés créés, par mois',
     customBlocksChartHint:
       "Blocs personnalisés encore présents dans l'application, comptés par mois de création (heure de Paris).",
@@ -1192,7 +1193,8 @@ export default {
       "Emails et templates encore présents dans l'application, comptés par mois de création (heure de Paris).",
     tableCaption: 'Emails et templates créés, par mois',
     month: 'Mois',
-    empty: "Rien n'a été créé sur cette période.",
+    empty: 'Aucune donnée sur cette période.',
+    filters: 'Filtres',
     error: "Les chiffres n'ont pas pu être chargés.",
     retry: 'Réessayer',
     noCompany: 'Sélectionnez une entreprise pour voir son activité.',

@@ -79,8 +79,10 @@ export default {
     labels: 'refresh',
     datasets: { handler: 'refresh', deep: true },
   },
-  async mounted() {
+  created() {
     this.uid = `activity-chart-${this._uid}`;
+  },
+  async mounted() {
     const Chart = await loadChartJs();
     // The component may be gone while the library was loading.
     if (this.destroyed) return;
@@ -122,7 +124,15 @@ export default {
           font: { family: style.fontFamily },
           color: textColor,
           plugins: {
-            legend: { position: 'bottom', labels: { color: textColor } },
+            legend: {
+              position: 'bottom',
+              labels: {
+                color: textColor,
+                padding: 20,
+                boxWidth: 12,
+                boxHeight: 12,
+              },
+            },
             tooltip: {
               callbacks: {
                 label: (item) =>
