@@ -143,6 +143,9 @@ TemplateSchema.virtual('hasMarkup').get(function () {
   return Boolean(this.markup);
 });
 TemplateSchema.index({ name: 1 });
+// The templates a company created over a date range (Activity page, ADR 0030):
+// match on the company first, then the date.
+TemplateSchema.index({ _company: 1, createdAt: 1 });
 
 TemplateSchema.statics.findForApi = async function findForApi(query = {}) {
   const templates = await this.find(query, {

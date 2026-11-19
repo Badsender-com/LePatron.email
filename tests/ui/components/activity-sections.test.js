@@ -30,7 +30,7 @@ const SECTIONS = {
 };
 
 // Turned on by #1646 (page, KPIs and one chart), #1647 (all KPIs and charts)
-describe.skip('the figures a section shows', () => {
+describe('the figures a section shows', () => {
   let helpers;
 
   beforeAll(() => {
@@ -56,7 +56,7 @@ describe.skip('the figures a section shows', () => {
     expect(helpers.totalOf(months, 'emails')).toBe(3);
   });
 
-  it('takes the active users of the last month, not their sum, for the KPI (#1647)', () => {
+  it.skip('takes the active users of the last month, not their sum, for the KPI (#1647)', () => {
     // The same user active in three months is not three active users.
     const months = [
       { month: '2026-02', activeUsers: 4 },
@@ -70,13 +70,13 @@ describe.skip('the figures a section shows', () => {
     expect(Math.max(...helpers.PERIOD_OPTIONS)).toBe(24);
   });
 
-  it('tells that the sign-in history starts on a day, in the viewer language (#1647)', () => {
+  it.skip('tells that the sign-in history starts on a day, in the viewer language (#1647)', () => {
     const startsOn = new Date('2026-02-28T23:30:00Z');
     expect(helpers.historyNote(startsOn, 'en')).toMatch(/March 1, 2026/);
     expect(helpers.historyNote(startsOn, 'fr')).toMatch(/1 mars 2026/);
   });
 
-  it('writes no history note when no sign-in was recorded yet (#1647)', () => {
+  it.skip('writes no history note when no sign-in was recorded yet (#1647)', () => {
     expect(helpers.historyNote(null, 'en')).toBeNull();
   });
 
@@ -108,14 +108,18 @@ describe.skip('the figures a section shows', () => {
   });
 });
 
+// The sections that exist so far; the others join with their ticket.
+const TRACER_SECTIONS = ['page', 'kpis', 'chart'];
+const TRACER_FILES = [
+  ...TRACER_SECTIONS.map((name) => SECTIONS[name]),
+  'components/activity/activity-chart.vue',
+];
+
 // Turned on by #1646
-describe.skip('every section of the page', () => {
-  it.each(Object.entries(SECTIONS))(
+describe('every section of the page', () => {
+  it.each(TRACER_FILES)(
     '%s exists and carries no raw colour (white-label CSS variables)',
-    (name, file) => {
-      if (['page', 'kpis', 'chart'].includes(name)) {
-        // The tracer sections ship with #1646; the others with their ticket.
-      }
+    (file) => {
       const source = read(file);
       expect(source).not.toMatch(/#[0-9a-fA-F]{3,8}\b(?![^<]*<\/script>)/);
     }
@@ -125,7 +129,14 @@ describe.skip('every section of the page', () => {
     const source = read(SECTIONS.page);
     expect(source).toMatch(/layout:\s*'(centered|default)'|layout:/);
     expect(source).not.toMatch(/bs-sidebar/);
-    expect(read('components/module-sidebar.vue')).toMatch(/ACTIVITY_READ/);
+    // The navigation is the sidebar of the app (components/sidebar), whose
+    // system zone shows the entry to whoever holds the capability.
+    expect(read('components/sidebar/sidebar-config.js')).toMatch(
+      /ACTIVITY_READ/
+    );
+    expect(read('components/sidebar/bs-sidebar-system-zone.vue')).toMatch(
+      /item\.capability/
+    );
   });
 
   it('page: opens on the access rule of its capability, not a role', () => {
@@ -150,7 +161,7 @@ describe.skip('every section of the page', () => {
   });
 
   it('every visible string goes through the translations', () => {
-    Object.values(SECTIONS).forEach((file) => {
+    TRACER_FILES.forEach((file) => {
       const template = templateOf(read(file));
       // No literal text between tags (an interpolation or an element is fine).
       const literal = template
@@ -175,7 +186,7 @@ describe.skip('every section of the page', () => {
 });
 
 // Turned on by #1646 (loading, empty and error states), #1647 (chart alternative)
-describe.skip('the states and accessibility of a section', () => {
+describe('the states and accessibility of a section', () => {
   it('chart: shows a skeleton while loading, an empty state, and an error state with a retry', () => {
     const template = templateOf(read(SECTIONS.chart));
     expect(template).toMatch(/v-skeleton-loader|skeleton/);
@@ -192,10 +203,13 @@ describe.skip('the states and accessibility of a section', () => {
     expect(wrapper).toMatch(/pattern|<table|v-simple-table|dataTable/i);
   });
 
-  it('chart: draws the Company view in the accent colour and the Platform view in the generic palette (#1652)', () => {
+  it('chart: draws the Company view in the accent colour', () => {
     expect(read('components/activity/activity-chart.vue')).toMatch(
       /var\(--[a-z-]*accent|getComputedStyle/
     );
+  });
+
+  it.skip('chart: draws the Platform view in the generic palette (#1652)', () => {
     expect(read(SECTIONS.platform)).toMatch(/palette/i);
   });
 });

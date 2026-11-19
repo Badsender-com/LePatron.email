@@ -54,6 +54,7 @@ const ROUTERS = {
   '/api/comments': commentsRouter,
   '/api/crm-intelligence': load('crm-intelligence/crm-intelligence.routes.js'),
   '/api/dashboards': load('dashboard/dashboard.routes.js'),
+  '/api/activity': load('activity/activity.routes.js').activityRouter,
 };
 
 // Open to anyone, or to any signed-in user, on purpose.

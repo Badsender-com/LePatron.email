@@ -100,6 +100,10 @@ export function accountSetPassword(routeParams = {}) {
 // USERS
 /// ///
 
+export function activityCompanySummary() {
+  return '/activity/company/summary';
+}
+
 export function users() {
   return '/users';
 }

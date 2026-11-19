@@ -1,0 +1,112 @@
+import { CAPABILITIES } from '../../shared/access/roles.js';
+
+// Helpers of the Activity page (ADR 0030): the figures and the text its
+// sections show, kept pure so they are tested on values. Months are
+// 'YYYY-MM' strings, already in Europe/Paris when they leave the server.
+
+// The periods the page offers, in months. The server refuses more than 24.
+export const PERIOD_OPTIONS = [3, 6, 12, 24];
+export const DEFAULT_PERIOD = 12;
+
+// A month names its first day, read in UTC so no zone moves it.
+const firstOf = (month) => {
+  const [year, number] = month.split('-').map(Number);
+  return new Date(Date.UTC(year, number - 1, 1));
+};
+
+/**
+ * @param {string} month 'YYYY-MM'
+ * @param {string} locale 'fr' or 'en'
+ * @returns {string} eg. 'March 2026'
+ */
+export function formatMonth(month, locale) {
+  return new Intl.DateTimeFormat(locale, {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(firstOf(month));
+}
+
+/**
+ * @param {string} month 'YYYY-MM'
+ * @param {string} locale
+ * @returns {string} the short month for a chart axis, eg. 'Mar 26'
+ */
+export function formatMonthShort(month, locale) {
+  return new Intl.DateTimeFormat(locale, {
+    month: 'short',
+    year: '2-digit',
+    timeZone: 'UTC',
+  }).format(firstOf(month));
+}
+
+/**
+ * @param {number} value
+ * @param {string} locale
+ * @returns {string} the number with the grouping of the language
+ */
+export function formatCount(value, locale) {
+  return new Intl.NumberFormat(locale).format(value);
+}
+
+/**
+ * @param {Array<Object>} months rows of the summary
+ * @param {string} metric a key of a row
+ * @returns {number} the sum over the period, for a KPI
+ */
+export function totalOf(months, metric) {
+  return months.reduce((sum, row) => sum + (row[metric] || 0), 0);
+}
+
+/**
+ * @param {Array<Object>} months rows of the summary
+ * @param {string[]} metrics keys of a row
+ * @returns {boolean} whether every month holds nothing: empty, not failed
+ */
+export function isEmptySeries(months, metrics) {
+  return months.every((row) => metrics.every((metric) => !row[metric]));
+}
+
+/**
+ * @param {Object} section
+ * @param {boolean} [section.loading]
+ * @param {Error} [section.error]
+ * @param {Array} [section.items]
+ * @returns {'loading'|'error'|'empty'|'loaded'}
+ */
+export function sectionState({ loading, error, items }) {
+  if (loading) return 'loading';
+  if (error) return 'error';
+  return items && items.length ? 'loaded' : 'empty';
+}
+
+/**
+ * A chart in words, for those who cannot see it.
+ *
+ * @param {Object} chart
+ * @param {string} chart.metricLabel
+ * @param {Array<{month: string, value: number}>} chart.months
+ * @param {string} chart.locale
+ * @returns {string} eg. 'Emails created. January 2026: 1. March 2026: 2.'
+ */
+export function chartAlternative({ metricLabel, months, locale }) {
+  const values = months.map(
+    ({ month, value }) =>
+      `${formatMonth(month, locale)}: ${formatCount(value, locale)}`
+  );
+  return [metricLabel, ...values].join('. ') + '.';
+}
+
+/**
+ * Which view of the page a visitor opens first (ADR 0030): the Platform view
+ * for whoever holds `activity.read-platform`, the Company view for whoever
+ * holds `activity.read`, none for anyone else.
+ *
+ * @param {function(string): boolean} can the store's `CAN`
+ * @returns {'platform'|'company'|null}
+ */
+export function activityViewOf(can) {
+  if (can(CAPABILITIES.ACTIVITY_READ_PLATFORM)) return 'platform';
+  if (can(CAPABILITIES.ACTIVITY_READ)) return 'company';
+  return null;
+}

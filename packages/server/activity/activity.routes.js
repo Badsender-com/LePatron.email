@@ -1,0 +1,19 @@
+'use strict';
+
+const express = require('express');
+
+const { GUARD_CAN } = require('../account/auth.guard.js');
+const { CAPABILITIES: C } = require('../../shared/access/roles.js');
+const controller = require('./activity.controller.js');
+
+// The Activity page (ADR 0030). Every route declares its capability; the
+// company a request reads is checked in the controller, apart from it.
+const activityRouter = express.Router();
+
+activityRouter.get(
+  '/company/summary',
+  GUARD_CAN(C.ACTIVITY_READ),
+  controller.getCompanySummary
+);
+
+module.exports = { activityRouter };

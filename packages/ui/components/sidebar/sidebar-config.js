@@ -1,5 +1,7 @@
 'use strict';
 
+import { CAPABILITIES } from '../../../shared/access/roles.js';
+
 // Zone 1: Modules (product surfaces that can be subscribed to)
 //
 // `pathPrefixes` lists every URL prefix that should map to this module's
@@ -53,6 +55,14 @@ export const SYSTEM_ITEMS = [
     icon: 'Settings',
     labelKey: 'sidebar.system.settings',
     route: '/groups',
+  },
+  {
+    id: 'activity',
+    icon: 'BarChart3',
+    labelKey: 'sidebar.system.activity',
+    route: '/activity',
+    // Shown to whoever may read the activity (ADR 0030), not to a role.
+    capability: CAPABILITIES.ACTIVITY_READ,
   },
   {
     id: 'help',

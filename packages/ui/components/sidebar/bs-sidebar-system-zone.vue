@@ -9,6 +9,7 @@
           class="bs-sidebar-system-item"
           :class="{ 'bs-sidebar-system-item--active': isActive(item) }"
           :aria-label="$t(item.labelKey)"
+          :aria-current="isActive(item) ? 'page' : null"
           v-on="on"
           @click="handleClick(item)"
         >
@@ -21,7 +22,7 @@
 </template>
 
 <script>
-import { Settings, HelpCircle, LogOut } from 'lucide-vue';
+import { Settings, BarChart3, HelpCircle, LogOut } from 'lucide-vue';
 import { mapGetters } from 'vuex';
 import { SYSTEM_ITEMS } from './sidebar-config.js';
 import { CAN, GROUP, SELECTED_GROUP, USER } from '~/store/user';
@@ -29,6 +30,7 @@ import { CAPABILITIES } from '../../../shared/access/roles.js';
 
 const ICON_MAP = {
   Settings,
+  BarChart3,
   HelpCircle,
   LogOut,
 };
@@ -37,6 +39,7 @@ export default {
   name: 'BsSidebarSystemZone',
   components: {
     Settings,
+    BarChart3,
     HelpCircle,
     LogOut,
   },
@@ -61,6 +64,10 @@ export default {
         // Settings is only for admins and group admins
         if (item.id === 'settings') {
           return canAccessSettings;
+        }
+        // An item that names a capability is shown to whoever holds it
+        if (item.capability) {
+          return this.can(item.capability);
         }
         // All other items (help, logout) are for everyone
         return true;
@@ -87,6 +94,9 @@ export default {
           this.$route.path.startsWith('/groups/') &&
           this.$route.path.includes('/settings')
         );
+      }
+      if (item.id === 'activity') {
+        return this.$route.path.startsWith('/activity');
       }
       return false;
     },

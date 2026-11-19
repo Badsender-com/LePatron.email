@@ -9,7 +9,7 @@
  *   ACTIVITY_TEST_MONGO_URI=mongodb://localhost:27017/lepatron-activity-test
  * and are skipped otherwise. The database is dropped before every test file
  * seeds it, so the name must say it is a test database: anything else is
- * refused.
+ * refused. Each Jest worker uses its own database (the name plus `-w<n>`).
  */
 
 const URI = process.env.ACTIVITY_TEST_MONGO_URI;
@@ -19,12 +19,16 @@ const describeOnMongo = URI ? describe : describe.skip;
 
 async function connect() {
   const mongoose = require('mongoose');
-  if (!/test/i.test(new URL(URI).pathname)) {
+  const url = new URL(URI);
+  if (!/test/i.test(url.pathname)) {
     throw new Error(
       'ACTIVITY_TEST_MONGO_URI must name a test database (its name holds "test"): the database is dropped.'
     );
   }
-  await mongoose.connect(URI, {
+  // Jest runs test files in parallel workers: one database per worker, so
+  // that a file dropping its database never drops another's.
+  url.pathname += `-w${process.env.JEST_WORKER_ID || 1}`;
+  await mongoose.connect(url.toString(), {
     useNewUrlParser: true,
     useUnifiedTopology: true,
     useCreateIndex: true,
@@ -51,10 +55,10 @@ async function seedFixture(mongoose, fixture) {
     }));
 
   await db
-    .collection('mailings')
+    .collection('creations')
     .insertMany(withIds(fixture.MAILINGS, ['_company', '_user', '_template']));
   await db
-    .collection('templates')
+    .collection('wireframes')
     .insertMany(withIds(fixture.TEMPLATES, ['_company']));
   await db
     .collection('personalizedblocks')
@@ -69,8 +73,31 @@ async function seedFixture(mongoose, fixture) {
   await mongoose.syncIndexes?.();
 }
 
+/**
+ * Builds the indexes a model's schema declares, one by one. `syncIndexes`
+ * stops at the first index that conflicts with another declaration of the
+ * same name (the `name` of a template is declared twice), which would leave
+ * the ones after it unbuilt; a conflict is skipped here, anything else fails.
+ */
+async function buildIndexes(model) {
+  const CONFLICTS = [85, 86]; // IndexOptionsConflict, IndexKeySpecsConflict
+  for (const [spec, options] of model.schema.indexes()) {
+    try {
+      await model.collection.createIndex(spec, options);
+    } catch (error) {
+      if (!CONFLICTS.includes(error.code)) throw error;
+    }
+  }
+}
+
 async function disconnect(mongoose) {
   await mongoose.disconnect();
 }
 
-module.exports = { describeOnMongo, connect, seedFixture, disconnect };
+module.exports = {
+  describeOnMongo,
+  connect,
+  seedFixture,
+  buildIndexes,
+  disconnect,
+};

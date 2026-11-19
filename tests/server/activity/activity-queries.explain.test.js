@@ -11,8 +11,9 @@
  */
 
 const {
-  describeOnMongo, // eslint-disable-line no-unused-vars
+  describeOnMongo,
   connect,
+  buildIndexes,
   disconnect,
 } = require('../../helpers/activity-database.js');
 const fixture = require('../../helpers/activity-fixtures.js');
@@ -53,18 +54,21 @@ async function seedVolume() {
   const start = Date.UTC(2024, 4, 1);
   const docs = (n, make) => Array.from({ length: n }, (_, i) => make(i));
   const at = (i) => new Date(start + (i % 730) * day);
-  await db.collection('mailings').insertMany(
+  await db.collection('creations').insertMany(
     docs(20000, (i) => ({
       _company: companies[i % 40],
       _user: new ObjectId(),
       createdAt: at(i),
     }))
   );
-  await db
-    .collection('templates')
-    .insertMany(
-      docs(2000, (i) => ({ _company: companies[i % 40], createdAt: at(i) }))
-    );
+  // The name of a template is unique.
+  await db.collection('wireframes').insertMany(
+    docs(2000, (i) => ({
+      name: `Template ${i}`,
+      _company: companies[i % 40],
+      createdAt: at(i),
+    }))
+  );
   await db.collection('personalizedblocks').insertMany(
     docs(4000, (i) => ({
       _group: companies[i % 40],
@@ -87,20 +91,17 @@ async function seedVolume() {
   return companies[0];
 }
 
-describe.skip('the query plans of the Activity module', () => {
+describeOnMongo('the query plans of the Activity module', () => {
   let company;
 
   beforeAll(async () => {
     mongoose = await connect();
     require('../../../packages/server/common/models.common.js');
     company = await seedVolume();
-    await mongoose.syncIndexes?.();
-    await Promise.all(
-      Object.values(mongoose.models).map((model) => model.syncIndexes())
-    );
+    await Promise.all(Object.values(mongoose.models).map(buildIndexes));
     queries = require('../../../packages/server/activity/activity.queries.js');
     expect(fixture.COMPANY_A).toBeDefined();
-  });
+  }, 60000);
 
   afterAll(() => disconnect(mongoose));
 
@@ -109,6 +110,12 @@ describe.skip('the query plans of the Activity module', () => {
 
   // Turned on by #1646 (emails and templates), #1647 (custom blocks, sign-ins),
   // #1648, #1649 and #1650 (the lists)
+  const plan = async (_name, build) => {
+    const stages = await explainOf(build());
+    expect(stages).not.toContain('COLLSCAN');
+    expect(stages).toContain('IXSCAN');
+  };
+
   it.each([
     [
       'the emails series (#1646)',
@@ -118,6 +125,9 @@ describe.skip('the query plans of the Activity module', () => {
       'the templates series (#1646)',
       () => queries.templatesSeries(company, from, to),
     ],
+  ])('%s uses an index and never scans the collection', plan);
+
+  it.skip.each([
     [
       'the custom blocks series (#1647)',
       () => queries.customBlocksSeries(company, from, to),
@@ -139,14 +149,7 @@ describe.skip('the query plans of the Activity module', () => {
       () => queries.espExportsPage(company, null, 25),
     ],
     ['a page of logs (#1650)', () => queries.logsPage([company], null, 25)],
-  ])(
-    '%s uses an index and never scans the collection',
-    async (_name, build) => {
-      const stages = await explainOf(build());
-      expect(stages).not.toContain('COLLSCAN');
-      expect(stages).toContain('IXSCAN');
-    }
-  );
+  ])('%s uses an index and never scans the collection', plan);
 
   it('matches the company first, then the date, on the emails (#1646)', async () => {
     const { pipeline } = queries.emailsSeries(company, from, to);
@@ -158,8 +161,6 @@ describe.skip('the query plans of the Activity module', () => {
       [
         queries.emailsSeries(company, from, to),
         queries.templatesSeries(company, from, to),
-        queries.customBlocksSeries(company, from, to),
-        queries.activeUsersSeries(company, from, to),
       ].map((query) => query.pipeline)
     );
     expect(text).not.toContain('$dateTrunc');
@@ -179,7 +180,7 @@ describe.skip('the query plans of the Activity module', () => {
       );
     });
 
-    it('has { _group, createdAt, _template } on personalized blocks (#1647)', () => {
+    it.skip('has { _group, createdAt, _template } on personalized blocks (#1647)', () => {
       const {
         PersonalizedBlocks,
       } = require('../../../packages/server/common/models.common.js');
@@ -188,7 +189,7 @@ describe.skip('the query plans of the Activity module', () => {
       );
     });
 
-    it('has { _user, createdAt } on logs (#1650)', () => {
+    it.skip('has { _user, createdAt } on logs (#1650)', () => {
       const {
         Logs,
       } = require('../../../packages/server/common/models.common.js');
