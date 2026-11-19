@@ -1,8 +1,28 @@
 'use strict';
 
 const logger = require('../utils/logger.js');
-const { Users } = require('../common/models.common.js');
+const { Users, SignInEvents } = require('../common/models.common.js');
 const { isBootstrapAccount } = require('./bootstrap-account.js');
+
+/**
+ * Writes the sign-in event of a user (ADR 0030). Not awaited and never
+ * throwing: a slow or failing journal must neither delay nor fail a sign-in.
+ * @param {Object} userRecord - The user document
+ */
+function recordSignInEvent(userRecord) {
+  try {
+    Promise.resolve(
+      SignInEvents.create({
+        _user: userRecord._id,
+        _company: userRecord._company,
+      })
+    ).catch((error) => {
+      logger.error('Error writing the sign-in event:', error);
+    });
+  } catch (error) {
+    logger.error('Error writing the sign-in event:', error);
+  }
+}
 
 /**
  * Updates session tracking information for a user after login
@@ -37,6 +57,8 @@ async function updateSessionTracking(req, user) {
     };
     userRecord.lastActivity = new Date();
     await userRecord.save();
+
+    recordSignInEvent(userRecord);
 
     // Log only when a session is replaced (security audit)
     if (oldSessionId && oldSessionId !== newSessionId) {

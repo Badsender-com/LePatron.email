@@ -33,6 +33,7 @@ const AIPlaygroundScenarioSchema = require('../ai-playground/models/ai-playgroun
 const AIPlaygroundRunSchema = require('../ai-playground/models/ai-playground-run.schema.js');
 const TaxonomyItemSchema = require('../taxonomy/taxonomy.schema.js');
 const SecurityEventSchema = require('../two-factor/security-event.schema.js');
+const SignInEventSchema = require('../activity/sign-in-event.schema.js');
 
 /// ///
 // EXPORTS
@@ -108,6 +109,10 @@ const SecurityEvents = mongoose.model(
   modelNames.SecurityEventModel,
   SecurityEventSchema
 );
+const SignInEvents = mongoose.model(
+  modelNames.SignInEventModel,
+  SignInEventSchema
+);
 
 module.exports = {
   mongoose,
@@ -139,4 +144,5 @@ module.exports = {
   AIPlaygroundRuns,
   TaxonomyItems,
   SecurityEvents,
+  SignInEvents,
 };
