@@ -203,35 +203,44 @@ export default {
     cursor: default;
   }
 
-  // The detail of a month: indented under its row, tied to it by a rule in
-  // the colour of the emails.
-  ::v-deep tr.v-data-table__expanded__content {
-    box-shadow: none;
-  }
-
-  // More specific than the cell rules of the data table, which also use
-  // !important: the indent must survive.
-  ::v-deep tbody td.activity-summary__nested {
-    height: auto !important;
-    padding: 8px 16px 16px 40px !important;
-    background: var(--surface-muted);
-    border-left: 3px solid var(--v-accent-base);
-  }
-
-  // Nothing under an open month is a link: no pointer, no hover tint.
-  ::v-deep tr.v-data-table__expanded__content,
-  ::v-deep tr.v-data-table__expanded__content tr {
-    cursor: default;
-  }
-
-  ::v-deep tr.v-data-table__expanded__content tbody tr:hover {
-    background: transparent !important;
-  }
-
-  @media (max-width: 600px) {
-    ::v-deep tbody td.activity-summary__nested {
-      padding-left: 12px !important;
+  // The detail of a month goes on under its row: a light tint is the only
+  // cue, no margin, frame or rail. Under the class of the table, to be more
+  // specific than the rules of the data table, which also use !important.
+  &__table {
+    ::v-deep tr.v-data-table__expanded__content,
+    ::v-deep tr.v-data-table__expanded__content:hover {
+      box-shadow: none;
+      background: var(--surface-muted) !important;
     }
+
+    ::v-deep tbody td.activity-summary__nested {
+      height: auto !important;
+      padding: 0 !important;
+    }
+
+    // The open month: a quiet tint, and a focus outline instead of a grey
+    // fill.
+    ::v-deep tbody tr.v-data-table__selected {
+      background: var(--surface-muted) !important;
+    }
+
+    ::v-deep tr.v-data-table__expanded__content,
+    ::v-deep tr.v-data-table__expanded__content tr {
+      cursor: default;
+    }
+
+    ::v-deep tr.v-data-table__expanded__content tbody tr:hover {
+      background: transparent !important;
+    }
+  }
+
+  ::v-deep .activity-summary__month:focus-visible::before {
+    opacity: 0;
+  }
+
+  ::v-deep .activity-summary__month:focus-visible {
+    outline: 2px solid var(--v-primary-base);
+    outline-offset: 0;
   }
 
   // The chevron turns down while the month is open.

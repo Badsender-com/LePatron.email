@@ -6,6 +6,8 @@ import { METRICS, formatCount, latestOf, totalOf } from '~/helpers/activity.js';
 // the period, the users active in the current month (not a sum: a user active
 // in three months is one user) and the templates available now (a super admin
 // adds them: no period).
+const NOTE_ID = 'activity-kpis-note';
+
 export default {
   name: 'ActivityKpis',
   components: { ActivityMetricIcon },
@@ -30,9 +32,14 @@ export default {
     periodLabel() {
       return this.$t('activity.kpiPeriod', { count: this.period });
     },
+    // Since when sign-ins are recorded: under the cards, so that no card is
+    // taller than the others. Nothing while the figures are not there.
+    footnote() {
+      return this.error || this.loading ? '' : this.activeUsersNote;
+    },
     cards() {
       // The two key figures first, then the secondary ones: the DOM order is
-      // the reading order.
+      // the reading order, and the four cards are the same size.
       return [
         {
           key: 'emails',
@@ -50,7 +57,6 @@ export default {
           key: 'activeUsers',
           label: this.$t('activity.activeUsers'),
           caption: this.$t('activity.kpiLastMonth'),
-          note: this.activeUsersNote,
           figure: latestOf,
         },
         {
@@ -59,10 +65,11 @@ export default {
           caption: this.$t('activity.kpiNow'),
           figure: () => this.templatesAvailable,
         },
-      ].map(({ figure, caption, note, ...card }) => ({
+      ].map(({ figure, caption, ...card }) => ({
         ...card,
+        describedby:
+          card.key === 'activeUsers' && this.footnote ? NOTE_ID : null,
         caption: caption || this.periodLabel,
-        note: this.error || this.loading ? '' : note,
         style: {
           borderTopColor: `var(--v-${METRICS[card.key].color}-base)`,
         },
@@ -77,60 +84,78 @@ export default {
 
 <template>
   <div class="activity-kpis">
-    <v-card
-      v-for="card in cards"
-      :key="card.key"
-      outlined
-      class="activity-kpi"
-      :class="{ 'activity-kpi--primary': card.primary }"
-      :style="card.style"
-    >
-      <v-skeleton-loader v-if="loading" type="heading, text" />
-      <dl v-else class="activity-kpi__body">
-        <dt class="activity-kpi__label">
-          <activity-metric-icon
-            :metric="card.key"
-            :size="card.primary ? 44 : 32"
-          />
-          <span>{{ card.label }}</span>
-        </dt>
-        <dd class="activity-kpi__value">
-          <span :aria-label="valueLabel">{{ card.value }}</span>
-        </dd>
-        <dd class="activity-kpi__caption">{{ card.caption }}</dd>
-        <dd v-if="card.note" class="activity-kpi__note">
-          <v-icon x-small class="mr-1" v-text="'mdi-information-outline'" />
-          <span>{{ card.note }}</span>
-        </dd>
-      </dl>
-    </v-card>
+    <div class="activity-kpis__grid">
+      <v-card
+        v-for="card in cards"
+        :key="card.key"
+        outlined
+        class="activity-kpi"
+        :class="{ 'activity-kpi--primary': card.primary }"
+        :style="card.style"
+        :aria-describedby="card.describedby"
+      >
+        <v-skeleton-loader v-if="loading" type="heading, text" />
+        <dl v-else class="activity-kpi__body">
+          <dt class="activity-kpi__label">
+            <activity-metric-icon :metric="card.key" :size="32" />
+            <span>{{ card.label }}</span>
+          </dt>
+          <dd class="activity-kpi__value">
+            <span :aria-label="valueLabel">{{ card.value }}</span>
+          </dd>
+          <dd class="activity-kpi__caption">{{ card.caption }}</dd>
+        </dl>
+      </v-card>
+    </div>
+    <p v-if="footnote" id="activity-kpis-note" class="activity-kpis__note">
+      <v-icon x-small class="mr-1" v-text="'mdi-information-outline'" />
+      <span>{{ footnote }}</span>
+    </p>
   </div>
 </template>
 
 <style lang="scss" scoped>
 .activity-kpis {
-  display: grid;
-  // Two columns, down to the phone: the two key figures on the first row,
-  // the secondary ones under them.
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
   margin-bottom: 24px;
+
+  // Four equal columns on one row: each card is as tall as its content, and
+  // the row as tall as the tallest, so none is padded with emptiness.
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  &__note {
+    display: flex;
+    align-items: center;
+    margin: 12px 0 0;
+    font-size: 0.75rem;
+    color: var(--gray-800);
+  }
+}
+
+// Tablet: two by two.
+@media (max-width: 1263px) {
+  .activity-kpis__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 600px) {
-  .activity-kpis {
+  .activity-kpis__grid {
     grid-template-columns: 1fr;
   }
 }
 
 .activity-kpi {
-  height: 100%;
   border-radius: 10px;
   border-top: 4px solid;
 
   &__body {
     margin: 0;
-    padding: 20px;
+    padding: 16px 20px;
   }
 
   &__label {
@@ -145,33 +170,15 @@ export default {
 
   &__value {
     margin: 8px 0 4px;
-    font-size: 1.5rem;
+    font-size: 2rem;
     font-weight: 600;
     line-height: 1.2;
     color: var(--gray-900);
   }
 
-  // The key figures: a bigger figure, a stronger rule on top.
-  &--primary {
-    border-top-width: 6px;
-
-    .activity-kpi__value {
-      font-size: 2.75rem;
-    }
-
-    .activity-kpi__label {
-      font-size: 1rem;
-    }
-  }
-
-  &__note {
-    display: flex;
-    align-items: center;
-    margin: 12px 0 0;
-    padding-top: 12px;
-    border-top: 1px solid var(--gray-200);
-    font-size: 0.75rem;
-    color: var(--gray-800);
+  // The key figures: the same card, a bolder figure.
+  &--primary &__value {
+    font-weight: 700;
   }
 
   &__caption {
