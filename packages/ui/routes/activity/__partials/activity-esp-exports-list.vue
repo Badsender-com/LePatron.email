@@ -1,4 +1,5 @@
 <script>
+import ActivityEmailLink from '~/components/activity/activity-email-link.vue';
 import ActivityCursorList from './activity-cursor-list.vue';
 import { activityCompanyEspExports } from '~/helpers/api-routes.js';
 import { espTypeLabel, formatMonth } from '~/helpers/activity.js';
@@ -8,7 +9,7 @@ import { espTypeLabel, formatMonth } from '~/helpers/activity.js';
 // holds none, so the month shown is the one the email was created in.
 export default {
   name: 'ActivityEspExportsList',
-  components: { ActivityCursorList },
+  components: { ActivityCursorList, ActivityEmailLink },
   props: {
     // A super admin names the company; anyone else is scoped by the server.
     companyId: { type: String, default: '' },
@@ -58,17 +59,10 @@ export default {
       <span class="text--secondary">{{ item.campaign || '–' }}</span>
     </template>
     <template #item.email="{ item }">
-      <span class="activity-name">{{ item.email }}</span>
+      <activity-email-link :id="item.mailingId" :name="item.email" />
     </template>
     <template #item.createdMonth="{ item }">
       <span class="text--secondary">{{ monthOf(item) }}</span>
     </template>
   </activity-cursor-list>
 </template>
-
-<style lang="scss" scoped>
-.activity-name {
-  font-weight: 500;
-  color: var(--gray-900);
-}
-</style>

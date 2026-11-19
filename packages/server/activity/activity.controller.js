@@ -215,6 +215,7 @@ async function getCompanyCustomBlocks(req, res) {
  * @apiParam {Number{1-100}} [limit=25] the page size, in emails
  * @apiSuccess {Object[]} items newest email first
  * @apiSuccess {String} items.id
+ * @apiSuccess {String} items.mailingId the id of the email, to open it
  * @apiSuccess {String} items.espType
  * @apiSuccess {String} items.profile
  * @apiSuccess {String} items.campaign

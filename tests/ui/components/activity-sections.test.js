@@ -874,3 +874,39 @@ describe.skip('the Platform view', () => {
     expect(source).toMatch(/status:\s*'active'/);
   });
 });
+
+describe('the name of an email opens it in the builder', () => {
+  const link = () => read('components/activity/activity-email-link.vue');
+
+  it('is a real link to /editor/<id>, a full page load like the email listing', () => {
+    expect(link()).toMatch(/<a v-if="href" :href="href"/);
+    expect(link()).toMatch(/`\/editor\/\$\{encodeURIComponent\(this\.id\)\}`/);
+    expect(link()).not.toMatch(/nuxt-link|router-link/);
+  });
+
+  it('is plain text when the email has no id, instead of a broken link', () => {
+    expect(link()).toMatch(/<span v-else/);
+    expect(link()).toMatch(/this\.id \? /);
+  });
+
+  it('does not fold the month it sits in when clicked', () => {
+    expect(link()).toMatch(/<a [^>]*@click\.stop/);
+  });
+
+  it('stays bold, underlines on hover and shows the accent outline of the app on focus', () => {
+    expect(link()).toMatch(/font-weight:\s*500/);
+    expect(link()).toMatch(/text-decoration:\s*underline/);
+    expect(link()).toMatch(
+      /&:focus-visible\s*\{\s*outline:\s*2px solid var\(--v-accent-base\);\s*outline-offset:\s*1px/
+    );
+  });
+
+  it('is used by the emails of a month (also nested in the months table) and by the ESP exports', () => {
+    expect(read(SECTIONS.emails)).toMatch(
+      /<activity-email-link :id="item\.id" :name="item\.name"/
+    );
+    expect(read(SECTIONS.exports)).toMatch(
+      /<activity-email-link :id="item\.mailingId" :name="item\.email"/
+    );
+  });
+});
