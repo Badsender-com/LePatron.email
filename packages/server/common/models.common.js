@@ -41,6 +41,7 @@ const McpCallLogSchema = require('../mcp/mcp-call-log.schema.js');
 const McpClientSchema = require('../mcp/mcp-client.schema.js');
 const McpConnectionSchema = require('../mcp/mcp-connection.schema.js');
 const McpRetexSchema = require('../mcp/mcp-retex.schema.js');
+const SignInEventSchema = require('../activity/sign-in-event.schema.js');
 
 /// ///
 // EXPORTS
@@ -142,6 +143,10 @@ const McpConnections = mongoose.model(
   McpConnectionSchema
 );
 const McpRetexes = mongoose.model(modelNames.McpRetexModel, McpRetexSchema);
+const SignInEvents = mongoose.model(
+  modelNames.SignInEventModel,
+  SignInEventSchema
+);
 
 module.exports = {
   mongoose,
@@ -181,4 +186,5 @@ module.exports = {
   McpClients,
   McpConnections,
   McpRetexes,
+  SignInEvents,
 };

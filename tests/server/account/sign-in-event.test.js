@@ -64,7 +64,7 @@ beforeEach(() => {
 });
 
 // Turned on by #1645 (sign-in events: journal written at sign-in)
-describe.skip('a sign-in writes a sign-in event', () => {
+describe('a sign-in writes a sign-in event', () => {
   it('writes one event with the user and the company', async () => {
     await updateSessionTracking(loginRequest(), actor(DAVE));
 
@@ -103,7 +103,7 @@ describe.skip('a sign-in writes a sign-in event', () => {
 });
 
 // Turned on by #1645
-describe.skip('a sign-in event never breaks a sign-in', () => {
+describe('a sign-in event never breaks a sign-in', () => {
   it('resolves when the write fails, and still records the session', async () => {
     SignInEvents.create.mockRejectedValueOnce(new Error('journal is down'));
 
@@ -138,7 +138,7 @@ describe.skip('a sign-in event never breaks a sign-in', () => {
 });
 
 // Turned on by #1645
-describe.skip('the sign-in event collection', () => {
+describe('the sign-in event collection', () => {
   let schema;
 
   beforeAll(() => {
@@ -161,7 +161,7 @@ describe.skip('the sign-in event collection', () => {
 
   it('holds ids and a date only', () => {
     expect(Object.keys(schema.paths).sort()).toEqual(
-      ['__v', '_company', '_id', '_user', 'createdAt'].sort()
+      ['_company', '_id', '_user', 'createdAt'].sort()
     );
   });
 });
