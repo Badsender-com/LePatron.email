@@ -1031,3 +1031,34 @@ describe('the filters of the Platform view (#1652)', () => {
     );
   });
 });
+
+describe('what the Platform view says of its figures (#1652)', () => {
+  const source = () => read(SECTIONS.platform);
+
+  it('says since when the rollups are up to date, in plain words, with a quiet refresh', () => {
+    expect(source()).toMatch(/activity\.computedAt/);
+    expect(source()).toMatch(/activity\.computedHint/);
+    expect(source()).toMatch(/<v-btn\s+text\s+small/);
+  });
+
+  it('says so when no figure was ever calculated, and offers to calculate them', () => {
+    expect(source()).toMatch(/activity\.neverComputed\b/);
+    expect(source()).toMatch(/activity\.compute\b/);
+  });
+
+  it('warns that the older months are not calculated yet, instead of showing them as zeros', () => {
+    expect(source()).toMatch(/historyComplete/);
+    expect(source()).toMatch(/activity\.historyIncomplete/);
+    ['fr', 'en'].forEach((locale) => {
+      const {
+        activity,
+      } = require(`../../../packages/ui/helpers/locales/${locale}.js`).default;
+      [
+        'computedHint',
+        'historyIncomplete',
+        'neverComputedHint',
+        'compute',
+      ].forEach((key) => expect(activity).toHaveProperty(key));
+    });
+  });
+});

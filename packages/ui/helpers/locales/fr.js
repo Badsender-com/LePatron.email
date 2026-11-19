@@ -1241,11 +1241,16 @@ export default {
     filterStatus: 'Statut',
     statusFilterHint:
       'Seules les entreprises actives sont affichées. Cochez d’autres statuts pour les ajouter.',
-    computedAt: 'Chiffres calculés le {date}',
+    computedAt: 'Chiffres à jour au {date}',
+    computedHint:
+      'Recalculés chaque nuit. Actualisez pour les mettre à jour maintenant.',
+    historyIncomplete:
+      'L’historique plus ancien n’est pas encore calculé : les chiffres commencent en {month}.',
     neverComputed: 'Les chiffres n’ont pas encore été calculés.',
-    rollupsHint:
-      'Cette vue lit des chiffres calculés à l’avance, chaque nuit : ils peuvent avoir jusqu’à un jour de retard. Actualisez-les pour vérifier un changement tout de suite.',
-    refresh: 'Actualiser les chiffres',
+    neverComputedHint:
+      'Cette vue affiche des chiffres calculés à l’avance, chaque nuit. Calculez-les une première fois pour la remplir.',
+    compute: 'Calculer les chiffres',
+    refresh: 'Actualiser',
     refreshing: 'Actualisation…',
     refreshFailed: 'Les chiffres n’ont pas pu être actualisés.',
     comparisonTitle: 'Comparaison entre entreprises',
