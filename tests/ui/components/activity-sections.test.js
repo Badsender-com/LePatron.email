@@ -768,6 +768,40 @@ describe('the emails of a month read as a continuation of the table', () => {
   });
 });
 
+describe('the months table looks like the other tables of the app', () => {
+  const summary = () => read(SECTIONS.summary);
+  const list = () => read(SECTIONS.cursorList);
+
+  it('takes the header, row height, hover and selected tint of the data table, and adds none of its own', () => {
+    expect(summary()).not.toMatch(/accent-tint|surface-muted/);
+    expect(summary()).not.toMatch(/tbody tr\.v-data-table__selected/);
+    // The nested header is the data table header, not a lighter one.
+    expect(list()).not.toMatch(/thead th/);
+  });
+
+  it('shows no shadow and no grey slab around the open month', () => {
+    expect(summary()).toMatch(/box-shadow:\s*none\s*!important/);
+    expect(summary()).toMatch(
+      /tr\.v-data-table__expanded__content[\s\S]*background:\s*transparent\s*!important/
+    );
+  });
+
+  it('right-aligns the figures, header and cells alike, in tabular digits', () => {
+    expect(summary()).toMatch(/align:\s*'right'/);
+    expect(summary()).toMatch(/tabular-nums/);
+    expect(summary()).toMatch(/text-align:\s*right/);
+  });
+
+  it('shows the month toggle as a plain text button, with a quiet focus', () => {
+    const template = templateOf(summary());
+    const toggle = /<v-btn[^>]*class="activity-summary__month"[^>]*>/.exec(
+      template
+    )[0];
+    expect(toggle).not.toMatch(/color=/);
+    expect(summary()).toMatch(/:focus::before/);
+  });
+});
+
 describe('the key figures come first', () => {
   const keys = () =>
     [...read(SECTIONS.kpis).matchAll(/key: '(\w+)'/g)].map((m) => m[1]);

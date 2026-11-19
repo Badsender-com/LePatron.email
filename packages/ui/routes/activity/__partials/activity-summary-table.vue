@@ -48,7 +48,11 @@ export default {
     },
     headers() {
       return [
-        { text: this.$t('activity.month'), value: 'month', sortable: false },
+        {
+          text: this.$t('activity.month'),
+          value: 'month',
+          sortable: false,
+        },
         {
           text: this.$t('activity.emailsCreated'),
           value: 'emails',
@@ -137,7 +141,6 @@ export default {
           :id="`activity-month-${item.month}`"
           text
           small
-          color="primary"
           class="activity-summary__month"
           :aria-label="$t('activity.viewEmails', { month: monthText(item) })"
           :aria-expanded="String(item.month === selectedMonth)"
@@ -203,44 +206,35 @@ export default {
     cursor: default;
   }
 
-  // The detail of a month goes on under its row: a light tint is the only
-  // cue, no margin, frame or rail. Under the class of the table, to be more
-  // specific than the rules of the data table, which also use !important.
+  // The detail of a month goes on under its row, as the rows of the table do:
+  // no shadow, no slab, no frame. The look of the rows, the header and the
+  // open month is the one of the data table. Under the class of the table, to
+  // be more specific than the rules of Vuetify and of the data table.
   &__table {
     ::v-deep tr.v-data-table__expanded__content,
     ::v-deep tr.v-data-table__expanded__content:hover {
-      box-shadow: none;
-      background: var(--surface-muted) !important;
+      box-shadow: none !important;
+      background: transparent !important;
     }
 
     ::v-deep tbody td.activity-summary__nested {
       height: auto !important;
       padding: 0 !important;
+      box-shadow: none !important;
     }
 
-    // The open month: a quiet tint, and a focus outline instead of a grey
-    // fill.
-    ::v-deep tbody tr.v-data-table__selected {
-      background: var(--surface-muted) !important;
-    }
-
+    // Nothing under an open month is a link.
     ::v-deep tr.v-data-table__expanded__content,
     ::v-deep tr.v-data-table__expanded__content tr {
       cursor: default;
     }
 
-    ::v-deep tr.v-data-table__expanded__content tbody tr:hover {
-      background: transparent !important;
+    // The figures line up under their header, digit under digit.
+    ::v-deep th.text-right,
+    ::v-deep td.text-right {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
     }
-  }
-
-  ::v-deep .activity-summary__month:focus-visible::before {
-    opacity: 0;
-  }
-
-  ::v-deep .activity-summary__month:focus-visible {
-    outline: 2px solid var(--v-primary-base);
-    outline-offset: 0;
   }
 
   // The chevron turns down while the month is open.
@@ -248,11 +242,29 @@ export default {
     transform: rotate(90deg);
   }
 
+  // A plain text button: the chevron and the month. Quiet at rest and open,
+  // a clear outline for the keyboard only. Under the class of the table, to
+  // win over the overlay rules of Vuetify whatever the order of the sheets.
   &__month {
     margin-left: -13px;
     text-transform: none;
     letter-spacing: normal;
     font-weight: 500;
+  }
+
+  &__table ::v-deep .activity-summary__month {
+    &:focus::before {
+      opacity: 0;
+    }
+
+    &:hover::before {
+      opacity: 0.06;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--gray-900);
+      outline-offset: 1px;
+    }
   }
 
   &__message {

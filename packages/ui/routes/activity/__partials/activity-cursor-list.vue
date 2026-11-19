@@ -188,8 +188,8 @@ export default {
 <style lang="scss" scoped>
 .activity-list {
   // Inside a month row: the rows of the table go on under the month, with no
-  // frame of their own. The columns keep the horizontal padding of the table
-  // above, the first one is indented, the thin dividers are the table's.
+  // frame of their own. The header, rows and dividers are the table's; the
+  // columns keep its horizontal padding, the first one is indented.
   &--nested {
     padding: 0;
 
@@ -198,17 +198,6 @@ export default {
       border-radius: 0;
       box-shadow: none;
       background: transparent;
-    }
-
-    // A light header: the names of the columns, no band.
-    ::v-deep .bs-data-table-wrapper .bs-data-table thead th {
-      height: 32px !important;
-      padding-top: 4px !important;
-      padding-bottom: 4px !important;
-      background: transparent !important;
-      font-weight: 500 !important;
-      text-transform: none !important;
-      letter-spacing: normal !important;
     }
 
     ::v-deep .bs-data-table-wrapper .bs-data-table tr > :first-child {
