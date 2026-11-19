@@ -1,0 +1,115 @@
+'use strict';
+
+/**
+ * The series of a company, through the service, on a real MongoDB seeded
+ * with the shared fixture (epic #1642, ADR 0030). Expected figures are the
+ * ones counted by hand in tests/helpers/activity-fixtures.js.
+ *
+ * Runs only with ACTIVITY_TEST_MONGO_URI set (tests/helpers/activity-database.js);
+ * the ticket that turns a block on changes `describe.skip` into
+ * `describeOnMongo`.
+ */
+
+const {
+  describeOnMongo, // eslint-disable-line no-unused-vars
+  connect,
+  seedFixture,
+  disconnect,
+} = require('../../helpers/activity-database.js');
+const fixture = require('../../helpers/activity-fixtures.js');
+
+const FIXED_NOW = new Date('2026-04-15T12:00:00Z');
+let mongoose;
+let getCompanySummary;
+
+const byMonth = (summary, metric) =>
+  Object.fromEntries(summary.months.map((row) => [row.month, row[metric]]));
+
+// Turned on by #1646 (emails and templates), #1647 (custom blocks, active users)
+describe.skip('the series of a company', () => {
+  beforeAll(async () => {
+    mongoose = await connect();
+    await seedFixture(mongoose, fixture);
+    ({
+      getCompanySummary,
+    } = require('../../../packages/server/activity/activity.service.js'));
+  });
+
+  afterAll(() => disconnect(mongoose));
+
+  const summaryOf = (companyId) =>
+    getCompanySummary({ companyId, months: 4, now: FIXED_NOW });
+
+  it('returns one row per month of the period, empty months included', async () => {
+    const summary = await summaryOf(fixture.COMPANY_A);
+    expect(summary.months.map((row) => row.month)).toEqual([
+      '2026-01',
+      '2026-02',
+      '2026-03',
+      '2026-04',
+    ]);
+  });
+
+  it('counts the emails created in each month, in Paris months', async () => {
+    // m2 (23:30 UTC on 28 February) is March; m4 (22:30 UTC on 31 March) is April.
+    const summary = await summaryOf(fixture.COMPANY_A);
+    expect(byMonth(summary, 'emails')).toEqual(fixture.EXPECTED_A.emails);
+  });
+
+  it('counts the templates created in each month', async () => {
+    const summary = await summaryOf(fixture.COMPANY_A);
+    expect(byMonth(summary, 'templates')).toEqual(fixture.EXPECTED_A.templates);
+  });
+
+  it('counts the custom blocks created in each month (#1647)', async () => {
+    const summary = await summaryOf(fixture.COMPANY_A);
+    expect(byMonth(summary, 'customBlocks')).toEqual(
+      fixture.EXPECTED_A.customBlocks
+    );
+  });
+
+  it('counts a user once however many times they signed in the month (#1647)', async () => {
+    // A1 signed in three times in March, A2 once, A3 at 23:30 UTC on 28 February.
+    const summary = await summaryOf(fixture.COMPANY_A);
+    expect(byMonth(summary, 'activeUsers')).toEqual(
+      fixture.EXPECTED_A.activeUsers
+    );
+  });
+
+  it('counts the figures of the company asked, not of another, and ignores the mailings without a company', async () => {
+    const summary = await summaryOf(fixture.COMPANY_B);
+    expect(byMonth(summary, 'emails')['2026-03']).toBe(
+      fixture.EXPECTED_B.emails['2026-03']
+    );
+    expect(byMonth(summary, 'customBlocks')['2026-03']).toBe(1);
+  });
+
+  it('says on which day the sign-in history starts (#1647)', async () => {
+    const summary = await summaryOf(fixture.COMPANY_A);
+    expect(summary.activeUsersHistoryStartsOn).toEqual(
+      new Date('2026-02-28T23:30:00Z')
+    );
+  });
+
+  it('says there is no history when the company has no sign-in event (#1647)', async () => {
+    const summary = await summaryOf('507f1f77bcf86cd799439c01');
+    expect(summary.activeUsersHistoryStartsOn).toBeNull();
+    expect(summary.months.every((row) => row.activeUsers === 0)).toBe(true);
+  });
+
+  it('refuses a company id that is not a string', async () => {
+    await expect(
+      getCompanySummary({ companyId: { $ne: null }, months: 4, now: FIXED_NOW })
+    ).rejects.toThrow();
+  });
+
+  it('refuses a period above 24 months', async () => {
+    await expect(
+      getCompanySummary({
+        companyId: fixture.COMPANY_A,
+        months: 25,
+        now: FIXED_NOW,
+      })
+    ).rejects.toThrow();
+  });
+});

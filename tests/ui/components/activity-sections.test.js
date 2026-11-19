@@ -1,0 +1,253 @@
+'use strict';
+
+// The sections of the Activity page (epic #1642, ADR 0030): the helpers they
+// read their text and figures from, and what each section's source declares.
+//
+// The project has no @vue/test-utils (see mailings-search-table.test.js and
+// two-factor.test.js): what a section shows comes from a pure helper, tested
+// here on values, and the .vue files are read for the structure that must not
+// be lost (design-system components, no raw colour, translated strings,
+// loading, empty and error states).
+
+const fs = require('fs');
+const path = require('path');
+
+const UI = path.join(__dirname, '../../../packages/ui');
+const read = (file) => fs.readFileSync(path.join(UI, file), 'utf8');
+const templateOf = (source) =>
+  /<template>([\s\S]*)<\/template>/.exec(source)[1];
+
+const SECTIONS = {
+  page: 'routes/activity/index.vue',
+  kpis: 'routes/activity/__partials/activity-kpis.vue',
+  chart: 'routes/activity/__partials/activity-monthly-chart.vue',
+  summary: 'routes/activity/__partials/activity-summary-table.vue',
+  emails: 'routes/activity/__partials/activity-emails-list.vue',
+  blocks: 'routes/activity/__partials/activity-custom-blocks-list.vue',
+  exports: 'routes/activity/__partials/activity-esp-exports-list.vue',
+  logs: 'routes/activity/__partials/activity-logs-list.vue',
+  platform: 'routes/activity/__partials/activity-platform-view.vue',
+};
+
+// Turned on by #1646 (page, KPIs and one chart), #1647 (all KPIs and charts)
+describe.skip('the figures a section shows', () => {
+  let helpers;
+
+  beforeAll(() => {
+    helpers = require('../../../packages/ui/helpers/activity.js');
+  });
+
+  it('names a month in the language of the viewer', () => {
+    expect(helpers.formatMonth('2026-03', 'fr')).toBe('mars 2026');
+    expect(helpers.formatMonth('2026-03', 'en')).toBe('March 2026');
+  });
+
+  it('writes a number in the language of the viewer', () => {
+    expect(helpers.formatCount(12345, 'en')).toBe('12,345');
+    expect(helpers.formatCount(12345, 'fr').replace(/\s/g, ' ')).toBe('12 345');
+  });
+
+  it('adds up a metric over the period for a KPI', () => {
+    const months = [
+      { month: '2026-01', emails: 1 },
+      { month: '2026-02', emails: 0 },
+      { month: '2026-03', emails: 2 },
+    ];
+    expect(helpers.totalOf(months, 'emails')).toBe(3);
+  });
+
+  it('takes the active users of the last month, not their sum, for the KPI (#1647)', () => {
+    // The same user active in three months is not three active users.
+    const months = [
+      { month: '2026-02', activeUsers: 4 },
+      { month: '2026-03', activeUsers: 3 },
+    ];
+    expect(helpers.latestOf(months, 'activeUsers')).toBe(3);
+  });
+
+  it('offers periods of 3, 6, 12 and 24 months, 24 at most', () => {
+    expect(helpers.PERIOD_OPTIONS).toEqual([3, 6, 12, 24]);
+    expect(Math.max(...helpers.PERIOD_OPTIONS)).toBe(24);
+  });
+
+  it('tells that the sign-in history starts on a day, in the viewer language (#1647)', () => {
+    const startsOn = new Date('2026-02-28T23:30:00Z');
+    expect(helpers.historyNote(startsOn, 'en')).toMatch(/March 1, 2026/);
+    expect(helpers.historyNote(startsOn, 'fr')).toMatch(/1 mars 2026/);
+  });
+
+  it('writes no history note when no sign-in was recorded yet (#1647)', () => {
+    expect(helpers.historyNote(null, 'en')).toBeNull();
+  });
+
+  it('describes a chart in words, for those who cannot see it', () => {
+    const text = helpers.chartAlternative({
+      metricLabel: 'Emails created',
+      months: [
+        { month: '2026-01', value: 1 },
+        { month: '2026-02', value: 0 },
+        { month: '2026-03', value: 2 },
+      ],
+      locale: 'en',
+    });
+    expect(text).toContain('Emails created');
+    expect(text).toContain('January 2026: 1');
+    expect(text).toContain('March 2026: 2');
+  });
+
+  it('shows the state of a section: loading, empty, error or loaded', () => {
+    expect(helpers.sectionState({ loading: true })).toBe('loading');
+    expect(helpers.sectionState({ error: new Error('x') })).toBe('error');
+    expect(helpers.sectionState({ items: [] })).toBe('empty');
+    expect(helpers.sectionState({ items: [{ id: 1 }] })).toBe('loaded');
+  });
+
+  it('is empty, not failed, when every month of the period is zero', () => {
+    const months = [{ month: '2026-03', emails: 0 }];
+    expect(helpers.isEmptySeries(months, ['emails'])).toBe(true);
+  });
+});
+
+// Turned on by #1646
+describe.skip('every section of the page', () => {
+  it.each(Object.entries(SECTIONS))(
+    '%s exists and carries no raw colour (white-label CSS variables)',
+    (name, file) => {
+      if (['page', 'kpis', 'chart'].includes(name)) {
+        // The tracer sections ship with #1646; the others with their ticket.
+      }
+      const source = read(file);
+      expect(source).not.toMatch(/#[0-9a-fA-F]{3,8}\b(?![^<]*<\/script>)/);
+    }
+  );
+
+  it('page: has no left sidebar and uses the module navigation entry', () => {
+    const source = read(SECTIONS.page);
+    expect(source).toMatch(/layout:\s*'(centered|default)'|layout:/);
+    expect(source).not.toMatch(/bs-sidebar/);
+    expect(read('components/module-sidebar.vue')).toMatch(/ACTIVITY_READ/);
+  });
+
+  it('page: opens on the access rule of its capability, not a role', () => {
+    const source = read(SECTIONS.page);
+    expect(source).toMatch(
+      /acl:\s*\[?\s*(ACL_ACTIVITY_READ|acls\.ACL_ACTIVITY_READ)/
+    );
+    expect(source).not.toMatch(/role\s*===/);
+  });
+
+  it('page: loads the chart code on this route only, never in the main bundle', () => {
+    const wrapper = read('components/activity/activity-chart.vue');
+    expect(wrapper).toMatch(
+      /import\(\s*\/\*[^*]*\*\/\s*'chart\.js|import\(\s*'chart\.js/
+    );
+    expect(wrapper).not.toMatch(/^import .* from 'chart\.js/m);
+    // Only bars, lines and doughnuts are registered.
+    expect(wrapper).toMatch(/BarController/);
+    expect(wrapper).toMatch(/LineController/);
+    expect(wrapper).toMatch(/DoughnutController/);
+    expect(wrapper).not.toMatch(/chart\.js\/auto/);
+  });
+
+  it('every visible string goes through the translations', () => {
+    Object.values(SECTIONS).forEach((file) => {
+      const template = templateOf(read(file));
+      // No literal text between tags (an interpolation or an element is fine).
+      const literal = template
+        .replace(/<[^>]*>/g, '\n')
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line) => line && !/^\{\{.*\}\}$/.test(line));
+      expect(literal).toEqual([]);
+    });
+  });
+
+  it('has its keys in both locale files', () => {
+    const fr = require('../../../packages/ui/helpers/locales/fr.js').default;
+    const en = require('../../../packages/ui/helpers/locales/en.js').default;
+    ['title', 'viewCompany', 'viewPlatform', 'empty', 'error', 'retry'].forEach(
+      (key) => {
+        expect(fr.activity).toHaveProperty(key);
+        expect(en.activity).toHaveProperty(key);
+      }
+    );
+  });
+});
+
+// Turned on by #1646 (loading, empty and error states), #1647 (chart alternative)
+describe.skip('the states and accessibility of a section', () => {
+  it('chart: shows a skeleton while loading, an empty state, and an error state with a retry', () => {
+    const template = templateOf(read(SECTIONS.chart));
+    expect(template).toMatch(/v-skeleton-loader|skeleton/);
+    expect(template).toMatch(/activity\.empty/);
+    expect(template).toMatch(/activity\.error/);
+    expect(template).toMatch(/@click="(\$emit\('retry'\)|retry)"/);
+  });
+
+  it('chart: carries a text alternative and does not rely on colour alone', () => {
+    const wrapper = read('components/activity/activity-chart.vue');
+    expect(wrapper).toMatch(/role="img"/);
+    expect(wrapper).toMatch(/:aria-label="alternative"|aria-label/);
+    // A pattern or a data table, besides the colour (WCAG 1.4.1).
+    expect(wrapper).toMatch(/pattern|<table|v-simple-table|dataTable/i);
+  });
+
+  it('chart: draws the Company view in the accent colour and the Platform view in the generic palette (#1652)', () => {
+    expect(read('components/activity/activity-chart.vue')).toMatch(
+      /var\(--[a-z-]*accent|getComputedStyle/
+    );
+    expect(read(SECTIONS.platform)).toMatch(/palette/i);
+  });
+});
+
+// Turned on by #1648 (emails), #1649 (blocks, exports), #1650 (logs)
+describe.skip('the lists', () => {
+  it.each(['emails', 'blocks', 'exports', 'logs'])(
+    '%s: asks the server for its next page by cursor, never loads everything',
+    (name) => {
+      const source = read(SECTIONS[name]);
+      expect(source).toMatch(/cursor/);
+      expect(source).toMatch(/nextCursor/);
+      expect(source).not.toMatch(/items-per-page="-1"/);
+    }
+  );
+
+  it('emails: opens for a month picked in the summary table', () => {
+    const summary = templateOf(read(SECTIONS.summary));
+    expect(summary).toMatch(/@click[^>]*(open|select)[A-Za-z]*\(/);
+    expect(read(SECTIONS.emails)).toMatch(/props:[\s\S]*month/);
+  });
+
+  it('blocks: filters by template', () => {
+    expect(read(SECTIONS.blocks)).toMatch(/templateId/);
+  });
+
+  it('exports: shows no export date column', () => {
+    const source = read(SECTIONS.exports);
+    expect(source).not.toMatch(/exportedAt|exportDate|sentAt/);
+  });
+
+  it('logs: shows a status and a truncated body, never a raw response', () => {
+    const source = read(SECTIONS.logs);
+    expect(source).toMatch(/status/);
+    expect(source).not.toMatch(/\.response\b/);
+  });
+
+  it('platform: hides the users list from everyone but a super admin (#1652)', () => {
+    expect(read(SECTIONS.platform)).toMatch(/ACTIVITY_READ_PLATFORM/);
+  });
+});
+
+// Turned on by #1652 (Platform view)
+describe.skip('the Platform view', () => {
+  it('shows when the rollups were computed and offers a refresh', () => {
+    const source = read(SECTIONS.platform);
+    expect(source).toMatch(/computedAt/);
+    expect(source).toMatch(/rollups\/refresh/);
+  });
+
+  it('hides the inactive companies until the status filter asks for them', () => {
+    const source = read(SECTIONS.platform);
+    expect(source).toMatch(/status:\s*'active'/);
+  });
+});
