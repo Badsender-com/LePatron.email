@@ -49,9 +49,7 @@ const EXPECTED = {
   [ROLES.REVIEWER]: [LOGIN, LOGIN],
 };
 
-// Turned on by #1644 (capabilities and role matrix: a page can name the
-// capability in its access rule)
-describe.skip('the access rule of the Activity page', () => {
+describe('the access rule of the Activity page', () => {
   let acls;
 
   beforeAll(() => {

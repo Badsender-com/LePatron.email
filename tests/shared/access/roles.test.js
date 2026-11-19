@@ -50,6 +50,10 @@ const MATRIX = {
   [CAPABILITIES.FOLDER_DELETE]: AUTHORS,
   [CAPABILITIES.GALLERY_MANAGE]: EVERY_ROLE,
   [CAPABILITIES.BLOCK_LIBRARY_ADD]: AUTHORS,
+  // The Activity page (ADR 0030): the company view for the admins, the
+  // platform view for the super admin alone.
+  [CAPABILITIES.ACTIVITY_READ]: [SUPER_ADMIN, GROUP_ADMIN_TECH, GROUP_ADMIN],
+  [CAPABILITIES.ACTIVITY_READ_PLATFORM]: [SUPER_ADMIN],
 };
 
 describe('the rights matrix', () => {
