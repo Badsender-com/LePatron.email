@@ -124,8 +124,8 @@ describeOnMongo('the query plans of the Activity module', () => {
       () => queries.emailsSeries(company, from, to),
     ],
     [
-      'the templates series (#1646)',
-      () => queries.templatesSeries(company, from, to),
+      'the templates available (#1647)',
+      () => queries.templatesAvailable(company),
     ],
   ])('%s uses an index and never scans the collection', plan);
 
@@ -177,7 +177,6 @@ describeOnMongo('the query plans of the Activity module', () => {
     const text = JSON.stringify(
       [
         queries.emailsSeries(company, from, to),
-        queries.templatesSeries(company, from, to),
         queries.customBlocksSeries(company, from, to),
         queries.activeUsersSeries(company, from, to),
       ].map((query) => query.pipeline)
@@ -223,7 +222,8 @@ describeOnMongo('the query plans of the Activity module', () => {
     await Promise.all(
       [
         queries.emailsSeries(company, from, to),
-        queries.templatesSeries(company, from, to),
+        queries.customBlocksSeries(company, from, to),
+        queries.activeUsersSeries(company, from, to),
       ].map(({ model, pipeline }) => model.aggregate(pipeline))
     );
     expect(Date.now() - started).toBeLessThan(800);

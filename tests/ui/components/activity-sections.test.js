@@ -240,6 +240,19 @@ describe('the states and accessibility of a section', () => {
     });
   });
 
+  it('kpis: the templates are the ones available now, not created over the period (#1647)', () => {
+    const source = read(SECTIONS.kpis);
+    expect(source).toMatch(/templatesAvailable/);
+    expect(source).not.toMatch(/templatesCreated/);
+    ['fr', 'en'].forEach((locale) => {
+      const {
+        activity,
+      } = require(`../../../packages/ui/helpers/locales/${locale}.js`).default;
+      expect(activity).toHaveProperty('templatesAvailable');
+      expect(activity).not.toHaveProperty('templatesCreated');
+    });
+  });
+
   it('kpis: shows active users, templates, emails and custom blocks, the first one not summed (#1647)', () => {
     const source = read(SECTIONS.kpis);
     ['activeUsers', 'templates', 'emails', 'customBlocks'].forEach((key) =>

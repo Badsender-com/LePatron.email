@@ -31,6 +31,7 @@ export default {
     months: [],
     // The sign-in history starts on this day (a date string), or never.
     historyStartsOn: null,
+    templatesAvailable: 0,
     templateOptions: [],
     // The template the custom blocks are narrowed to, '' for all.
     templateId: '',
@@ -123,6 +124,7 @@ export default {
         }
         this.months = summary.months;
         this.historyStartsOn = summary.activeUsersHistoryStartsOn || null;
+        this.templatesAvailable = summary.templatesAvailable || 0;
         this.templateOptions = summary.templateOptions || [];
       } catch (error) {
         if (request !== this.requestCount) return;
@@ -175,6 +177,7 @@ export default {
           :period="period"
           :loading="loading"
           :error="failed"
+          :templates-available="templatesAvailable"
           :active-users-note="activeUsersNote"
         />
         <div class="activity-charts">

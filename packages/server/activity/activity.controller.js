@@ -82,7 +82,7 @@ function templateIdOf({ templateId }) {
  * @apiSuccess {Object[]} months one row per month, oldest first
  * @apiSuccess {String} months.month `YYYY-MM`
  * @apiSuccess {Number} months.emails emails created in the month
- * @apiSuccess {Number} months.templates templates created in the month
+ * @apiSuccess {Number} templatesAvailable templates available to the company now
  * @apiSuccess {Number} months.customBlocks custom blocks created in the month
  * @apiSuccess {Number} months.activeUsers users with a sign-in in the month
  * @apiSuccess {Date} activeUsersHistoryStartsOn first sign-in event, or null

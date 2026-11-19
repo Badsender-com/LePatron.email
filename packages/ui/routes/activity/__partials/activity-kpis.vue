@@ -1,9 +1,10 @@
 <script>
 import { formatCount, latestOf, totalOf } from '~/helpers/activity.js';
 
-// The four KPIs of the Company view: what was created over the period, and
-// the users active in the current month (not a sum: a user active in three
-// months is one user).
+// The four KPIs of the Company view: the emails and custom blocks created over
+// the period, the users active in the current month (not a sum: a user active
+// in three months is one user) and the templates available now (a super admin
+// adds them: no period).
 export default {
   name: 'ActivityKpis',
   props: {
@@ -11,6 +12,8 @@ export default {
     period: { type: Number, required: true },
     loading: { type: Boolean, default: false },
     error: { type: Boolean, default: false },
+    // The templates available to the company now.
+    templatesAvailable: { type: Number, default: 0 },
     // Under the active users: since when sign-ins are recorded.
     activeUsersNote: { type: String, default: '' },
   },
@@ -37,9 +40,10 @@ export default {
         },
         {
           key: 'templates',
-          label: this.$t('activity.templatesCreated'),
+          label: this.$t('activity.templatesAvailable'),
+          caption: this.$t('activity.kpiNow'),
           color: 'secondary',
-          figure: totalOf,
+          figure: () => this.templatesAvailable,
         },
         {
           key: 'emails',

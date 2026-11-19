@@ -52,9 +52,14 @@ function monthlyCount(model, companyField, companyId, from, to, extra = {}) {
 const emailsSeries = (companyId, from, to) =>
   monthlyCount(Mailings, '_company', companyId, from, to);
 
-// Index: Template `{ _company, createdAt }`.
-const templatesSeries = (companyId, from, to) =>
-  monthlyCount(Templates, '_company', companyId, from, to);
+// The templates available to the company: the ones that belong to it, which
+// is also what the app lists for it (a super admin adds them; the schema has no
+// deleted or archived state). A count of now, no period. Index: Template
+// `{ _company, createdAt }`, its first key.
+const templatesAvailable = (companyId) => ({
+  model: Templates,
+  filter: { _company: toObjectId(companyId) },
+});
 
 // Index: PersonalizedBlock `{ _group, createdAt, _template }` (`_group` is the
 // company). A template narrows the blocks: it is matched after the date, the
@@ -122,7 +127,7 @@ const templateOptions = (companyId) => ({
 
 module.exports = {
   emailsSeries,
-  templatesSeries,
+  templatesAvailable,
   customBlocksSeries,
   activeUsersSeries,
   firstSignInEvent,
