@@ -1193,13 +1193,10 @@ export default {
     noCompany: 'Sélectionnez une entreprise pour voir son activité.',
     summaryTitle: 'Mois par mois',
     summaryHint:
-      'Les chiffres de chaque mois. Choisissez un mois pour lister les emails créés pendant ce mois.',
+      'Les chiffres de chaque mois. Ouvrez un mois pour lister les emails créés pendant ce mois, du plus récent au plus ancien. Un mois se termine à minuit, heure de Paris. Les emails supprimés depuis ne sont pas listés.',
     summaryCaption: 'Activité par mois',
     viewEmails: '{month} : voir les emails de ce mois',
     emailsTitle: 'Emails créés en {month}',
-    emailsHint:
-      'Du plus récent au plus ancien. Un mois se termine à minuit, heure de Paris. Les emails supprimés depuis ne sont pas listés.',
-    emailsClose: 'Fermer la liste',
     emailName: 'Nom',
     emailAuthor: 'Auteur',
     emailTemplate: 'Template',

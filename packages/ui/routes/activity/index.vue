@@ -17,7 +17,6 @@ import BsSelect from '~/components/form/bs-select.vue';
 import ActivityKpis from './__partials/activity-kpis.vue';
 import ActivityMonthlyChart from './__partials/activity-monthly-chart.vue';
 import ActivitySummaryTable from './__partials/activity-summary-table.vue';
-import ActivityEmailsList from './__partials/activity-emails-list.vue';
 import ActivityCustomBlocksList from './__partials/activity-custom-blocks-list.vue';
 import ActivityEspExportsList from './__partials/activity-esp-exports-list.vue';
 import ActivityLogsList from './__partials/activity-logs-list.vue';
@@ -34,7 +33,6 @@ export default {
     ActivityKpis,
     ActivityMonthlyChart,
     ActivitySummaryTable,
-    ActivityEmailsList,
     ActivityCustomBlocksList,
     ActivityEspExportsList,
     ActivityLogsList,
@@ -128,44 +126,29 @@ export default {
   },
   methods: {
     // The chart and the table pick a month the same way: a month with emails
-    // opens its list, the same month again puts it away.
+    // opens in its row, the same month again closes it.
     selectMonth(month) {
       const picked = toggleMonth(this.selectedMonth, month, this.months);
       if (picked === this.selectedMonth) return;
-      if (!picked) {
-        this.selectedMonth = '';
-        return;
-      }
       this.selectedMonth = picked;
-      // The list opens below the table: bring it, and its title, into view.
+      if (!picked) return;
+      // The row is the toggle's: bring it into view, unless it already is
+      // (comparing bars must not throw the chart away), and give it the focus.
       this.$nextTick(() => {
-        const title = document.getElementById('activity-emails-title');
-        if (title) {
-          const reduced =
-            window.matchMedia &&
-            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-          // Comparing months by their bars: do not throw the chart out of
-          // view when the list is already on screen.
-          const { top, bottom } = title.getBoundingClientRect();
-          if (!(top >= 0 && window.innerHeight >= bottom)) {
-            title.scrollIntoView({
-              block: 'start',
-              behavior: reduced ? 'auto' : 'smooth',
-            });
-          }
-          title.setAttribute('tabindex', '-1');
-          title.focus({ preventScroll: true });
+        const toggle = document.getElementById(`activity-month-${picked}`);
+        if (!toggle) return;
+        const reduced =
+          window.matchMedia &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const { top, bottom } = toggle.getBoundingClientRect();
+        if (!(top >= 0 && window.innerHeight >= bottom)) {
+          toggle.scrollIntoView({
+            block: 'start',
+            behavior: reduced ? 'auto' : 'smooth',
+          });
         }
+        toggle.focus({ preventScroll: true });
       });
-    },
-    closeEmails() {
-      // The list goes, and the focus with it: give it back to the month
-      // that opened it.
-      const button = document.querySelector(
-        '.activity-summary__month[aria-current="true"]'
-      );
-      this.selectedMonth = '';
-      this.$nextTick(() => button && button.focus());
     },
     async load() {
       if (this.needsCompany) {
@@ -258,6 +241,8 @@ export default {
             :caption="$t('activity.tableCaption')"
             metric="emails"
             :selected-month="selectedMonth"
+            :company-id="companyId || ''"
+            :template-id="templateId"
             :loading="loading"
             :error="failed"
             @select="selectMonth"
@@ -268,18 +253,12 @@ export default {
           <activity-summary-table
             :months="months"
             :selected-month="selectedMonth"
+            :company-id="companyId || ''"
+            :template-id="templateId"
             :loading="loading"
             :error="failed"
             @select="selectMonth"
             @retry="load"
-          />
-          <activity-emails-list
-            v-if="selectedMonth"
-            :key="selectedMonth"
-            :month="selectedMonth"
-            :company-id="companyId || ''"
-            :template-id="templateId"
-            @close="closeEmails"
           />
           <activity-custom-blocks-list
             :company-id="companyId || ''"

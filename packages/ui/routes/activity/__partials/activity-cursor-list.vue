@@ -23,9 +23,14 @@ export default {
     // into view and give it the focus.
     title: { type: String, required: true },
     hint: { type: String, default: '' },
-    titleId: { type: String, required: true },
+    titleId: { type: String, default: '' },
     // The metric the list is about: its icon opens the title.
     metric: { type: String, default: '' },
+    // Inside a row of a table: no heading of its own, the region is named by
+    // the title and the row names the rest.
+    nested: { type: Boolean, default: false },
+    // The id of the region, for the control that opens it.
+    regionId: { type: String, default: '' },
   },
   data: () => ({
     items: [],
@@ -112,11 +117,14 @@ export default {
 
 <template>
   <section
+    :id="regionId || null"
     class="activity-list"
-    :aria-labelledby="titleId"
+    :class="{ 'activity-list--nested': nested }"
+    :aria-label="nested ? title : null"
+    :aria-labelledby="nested ? null : titleId"
     :aria-busy="String(state === 'loading')"
   >
-    <header class="activity-list__header">
+    <header v-if="!nested" class="activity-list__header">
       <div class="activity-list__heading">
         <activity-metric-icon v-if="metric" :metric="metric" :size="32" />
         <div>
@@ -179,6 +187,10 @@ export default {
 
 <style lang="scss" scoped>
 .activity-list {
+  &--nested {
+    padding: 4px 0 8px;
+  }
+
   &__header {
     display: flex;
     flex-wrap: wrap;

@@ -1,5 +1,6 @@
 <script>
 import BsDataTable from '~/components/data-table/bs-data-table.vue';
+import ActivityEmailsList from './activity-emails-list.vue';
 import {
   formatCount,
   formatMonth,
@@ -9,13 +10,18 @@ import {
 
 // The summary table: one row per month of the period, newest first, with the
 // figures of the summary. A month with emails opens the list of the emails
-// created in it, by its button (reachable with the keyboard) or by its row.
+// created in it, in place under the row, by its button (reachable with the
+// keyboard) or by the row. One month is open at a time.
 export default {
   name: 'ActivitySummaryTable',
-  components: { BsDataTable },
+  components: { BsDataTable, ActivityEmailsList },
   props: {
     months: { type: Array, default: () => [] },
     selectedMonth: { type: String, default: '' },
+    // What the emails under a month are asked: the company a super admin
+    // reads, and the template filter of the page.
+    companyId: { type: String, default: '' },
+    templateId: { type: String, default: '' },
     loading: { type: Boolean, default: false },
     error: { type: Boolean, default: false },
   },
@@ -35,6 +41,10 @@ export default {
         ...row,
         id: row.month,
       }));
+    },
+    // The row that is open: the one of the picked month.
+    expanded() {
+      return this.rows.filter(({ month }) => month === this.selectedMonth);
     },
     headers() {
       return [
@@ -71,12 +81,17 @@ export default {
     // it is the one picked. The button stops its click: the row would pick the
     // month a second time.
     toggleMonth(row) {
-      if (!row || !row.emails) return;
+      if (!row || !this.canToggle(row)) return;
       this.$emit('select', row.month);
+    },
+    // A month with no email opens nothing, but one the template filter has
+    // emptied while it was open can still be closed.
+    canToggle(row) {
+      return !!row.emails || row.month === this.selectedMonth;
     },
     rowClass(row) {
       if (row.month === this.selectedMonth) return 'v-data-table__selected';
-      return row.emails ? '' : 'activity-summary__row--idle';
+      return this.canToggle(row) ? '' : 'activity-summary__row--idle';
     },
   },
 };
@@ -107,6 +122,8 @@ export default {
       :items-per-page="rows.length || 12"
       :mobile-breakpoint="0"
       :pagination-threshold="1000"
+      single-expand
+      :expanded="expanded"
       :item-class="rowClass"
       :empty-message="$t('activity.empty')"
       clickable
@@ -116,19 +133,37 @@ export default {
     >
       <template #item.month="{ item }">
         <v-btn
-          v-if="item.emails"
+          v-if="canToggle(item)"
+          :id="`activity-month-${item.month}`"
           text
           small
           color="primary"
           class="activity-summary__month"
           :aria-label="$t('activity.viewEmails', { month: monthText(item) })"
-          :aria-current="item.month === selectedMonth ? 'true' : null"
           :aria-expanded="String(item.month === selectedMonth)"
+          :aria-controls="`activity-month-region-${item.month}`"
           @click.stop="toggleMonth(item)"
         >
+          <v-icon
+            small
+            left
+            aria-hidden="true"
+            class="activity-summary__chevron"
+            v-text="'mdi-chevron-right'"
+          />
           {{ monthText(item) }}
         </v-btn>
         <span v-else class="text--secondary">{{ monthText(item) }}</span>
+      </template>
+      <!-- The emails of the month, in place, as a child of its row. -->
+      <template #expanded-item="{ headers: columns, item }">
+        <td :colspan="columns.length" class="activity-summary__nested">
+          <activity-emails-list
+            :month="item.month"
+            :company-id="companyId"
+            :template-id="templateId"
+          />
+        </td>
       </template>
       <template #item.emails="{ item }">
         {{ formatValue(item.emails) }}
@@ -166,6 +201,42 @@ export default {
   // A month with no email opens nothing: no pointer.
   ::v-deep tbody tr.activity-summary__row--idle {
     cursor: default;
+  }
+
+  // The detail of a month: indented under its row, tied to it by a rule in
+  // the colour of the emails.
+  ::v-deep tr.v-data-table__expanded__content {
+    box-shadow: none;
+  }
+
+  // More specific than the cell rules of the data table, which also use
+  // !important: the indent must survive.
+  ::v-deep tbody td.activity-summary__nested {
+    height: auto !important;
+    padding: 8px 16px 16px 40px !important;
+    background: var(--surface-muted);
+    border-left: 3px solid var(--v-accent-base);
+  }
+
+  // Nothing under an open month is a link: no pointer, no hover tint.
+  ::v-deep tr.v-data-table__expanded__content,
+  ::v-deep tr.v-data-table__expanded__content tr {
+    cursor: default;
+  }
+
+  ::v-deep tr.v-data-table__expanded__content tbody tr:hover {
+    background: transparent !important;
+  }
+
+  @media (max-width: 600px) {
+    ::v-deep tbody td.activity-summary__nested {
+      padding-left: 12px !important;
+    }
+  }
+
+  // The chevron turns down while the month is open.
+  &__month[aria-expanded='true'] &__chevron {
+    transform: rotate(90deg);
   }
 
   &__month {

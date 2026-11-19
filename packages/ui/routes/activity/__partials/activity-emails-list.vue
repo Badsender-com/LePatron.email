@@ -29,6 +29,10 @@ export default {
       if (this.templateId) params.templateId = this.templateId;
       return params;
     },
+    // The id the toggle of the month points to.
+    regionId() {
+      return `activity-month-region-${this.month}`;
+    },
     monthLabel() {
       return formatMonth(this.month, this.locale);
     },
@@ -61,14 +65,9 @@ export default {
     :headers="headers"
     :empty-message="$t('activity.noEmails')"
     :title="$t('activity.emailsTitle', { month: monthLabel })"
-    :hint="$t('activity.emailsHint')"
-    title-id="activity-emails-title"
+    :region-id="regionId"
+    nested
   >
-    <template #actions>
-      <v-btn outlined color="primary" @click="$emit('close')">
-        {{ $t('activity.emailsClose') }}
-      </v-btn>
-    </template>
     <template #item.name="{ item }">
       <span class="activity-name">{{ item.name }}</span>
     </template>

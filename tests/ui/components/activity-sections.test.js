@@ -376,7 +376,13 @@ describe('the summary table and the emails of a month', () => {
     const summary = templateOf(read(SECTIONS.summary));
     expect(summary).toMatch(/@click[^>]*(open|select|toggle)[A-Za-z]*\(/);
     expect(read(SECTIONS.emails)).toMatch(/props:[\s\S]*month/);
-    expect(templateOf(read(SECTIONS.page))).toMatch(/<activity-emails-list/);
+    // The emails open inside the row of their month, not in a block of their own.
+    expect(templateOf(read(SECTIONS.summary))).toMatch(
+      /#expanded-item[\s\S]*<activity-emails-list/
+    );
+    expect(templateOf(read(SECTIONS.page))).not.toMatch(
+      /<activity-emails-list/
+    );
   });
 
   it('emails: follows the template filter, so that its rows are the ones the table counts', () => {
@@ -663,8 +669,11 @@ describe('picking a month, on the chart or in the table', () => {
     expect(template).toMatch(
       /<activity-summary-table[\s\S]*?:selected-month="selectedMonth"/
     );
-    expect(template).toMatch(
+    expect(templateOf(read(SECTIONS.summary))).toMatch(
       /<activity-emails-list[\s\S]*?:template-id="templateId"/
+    );
+    expect(template).toMatch(
+      /<activity-summary-table[\s\S]*?:template-id="templateId"/
     );
     expect(read(SECTIONS.page)).toMatch(/toggleMonth/);
   });
@@ -677,9 +686,88 @@ describe('picking a month, on the chart or in the table', () => {
 
   it('summary: the month button says whether its list is open, and the row is highlighted', () => {
     const template = templateOf(read(SECTIONS.summary));
-    expect(template).toMatch(/:aria-current=/);
+    expect(template).toMatch(/:aria-controls=/);
     expect(template).toMatch(/:aria-expanded=/);
     expect(read(SECTIONS.summary)).toMatch(/v-data-table__selected/);
+  });
+});
+
+// The months are one listing: a month opens in place, its emails under it.
+describe('the emails nested in the month rows', () => {
+  const summary = () => read(SECTIONS.summary);
+
+  it('opens one month at a time, in the row, with the table expansion of the design system', () => {
+    expect(summary()).toMatch(/single-expand/);
+    expect(summary()).toMatch(/:expanded=/);
+    expect(templateOf(summary())).toMatch(/#expanded-item="/);
+    expect(templateOf(summary())).toMatch(/<activity-emails-list/);
+  });
+
+  it('the toggle of a row is a button that names the region it opens', () => {
+    const template = templateOf(summary());
+    expect(template).toMatch(/:aria-expanded=/);
+    expect(template).toMatch(/:aria-controls=/);
+    expect(template).toMatch(/id="[^"]*"|:id="[^"]*"/);
+    // The region is labelled with the month, by the list itself.
+    expect(read(SECTIONS.emails)).toMatch(/emailsTitle/);
+  });
+
+  it('a month the template filter emptied can still be closed', () => {
+    expect(summary()).toMatch(/item\.month === (this\.)?selectedMonth/);
+  });
+
+  it('has no separate emails block, no close button, no dead strings', () => {
+    expect(templateOf(read(SECTIONS.page))).not.toMatch(/activity-emails-list/);
+    expect(read(SECTIONS.page)).not.toMatch(
+      /closeEmails|activity-emails-title/
+    );
+    expect(read(SECTIONS.emails)).not.toMatch(/emailsClose|\$emit\('close'\)/);
+    ['fr', 'en'].forEach((locale) => {
+      const {
+        activity,
+      } = require(`../../../packages/ui/helpers/locales/${locale}.js`).default;
+      expect(activity).not.toHaveProperty('emailsClose');
+      expect(activity).not.toHaveProperty('emailsHint');
+    });
+  });
+
+  it('the hint of the table says what the nested lists hold', () => {
+    const en = require('../../../packages/ui/helpers/locales/en.js').default;
+    expect(en.activity.summaryHint).toMatch(/Paris/);
+    expect(en.activity.summaryHint).toMatch(/newest first/i);
+  });
+
+  it('page: the chart picks the row, which is brought into view', () => {
+    expect(read(SECTIONS.page)).toMatch(/activity-month-/);
+    expect(read(SECTIONS.page)).toMatch(/prefers-reduced-motion/);
+  });
+});
+
+describe('the key figures come first', () => {
+  const keys = () =>
+    [...read(SECTIONS.kpis).matchAll(/key: '(\w+)'/g)].map((m) => m[1]);
+
+  it('puts the emails and custom blocks ahead of the active users and templates, in the DOM too', () => {
+    expect(keys()).toEqual([
+      'emails',
+      'customBlocks',
+      'activeUsers',
+      'templates',
+    ]);
+    // One v-for over the cards: the DOM order is the order of the list.
+    expect(
+      templateOf(read(SECTIONS.kpis)).match(/v-for="card in cards"/g)
+    ).toHaveLength(1);
+  });
+
+  it('emphasises the first two and keeps the others as secondary figures', () => {
+    const source = read(SECTIONS.kpis);
+    expect(source).toMatch(/primary: true/);
+    expect(source).toMatch(/activity-kpi--primary/);
+  });
+
+  it('keeps the history note on the active users card', () => {
+    expect(read(SECTIONS.kpis)).toMatch(/note: this\.activeUsersNote/);
   });
 });
 
