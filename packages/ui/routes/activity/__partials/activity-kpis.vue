@@ -16,6 +16,10 @@ export default {
     locale() {
       return this.$i18n.locale;
     },
+    // A failed load shows a dash: say "unavailable" to assistive tech.
+    valueLabel() {
+      return this.error ? this.$t('activity.unavailable') : null;
+    },
     periodLabel() {
       return this.$t('activity.kpiPeriod', { count: this.period });
     },
@@ -60,22 +64,62 @@ export default {
 </script>
 
 <template>
-  <v-row class="mb-2">
-    <v-col v-for="card in cards" :key="card.key" cols="12" sm="6" md="3">
-      <v-card outlined class="activity-kpi" :style="card.style">
-        <v-skeleton-loader v-if="loading" type="heading, text" />
-        <v-card-text v-else>
-          <div class="text-body-2 text--secondary">{{ card.label }}</div>
-          <div class="activity-kpi__value text-h4 my-1">{{ card.value }}</div>
-          <div class="text-caption text--secondary">{{ card.caption }}</div>
-        </v-card-text>
-      </v-card>
-    </v-col>
-  </v-row>
+  <div class="activity-kpis">
+    <v-card
+      v-for="card in cards"
+      :key="card.key"
+      outlined
+      class="activity-kpi"
+      :style="card.style"
+    >
+      <v-skeleton-loader v-if="loading" type="heading, text" />
+      <dl v-else class="activity-kpi__body">
+        <dt class="activity-kpi__label">{{ card.label }}</dt>
+        <dd class="activity-kpi__value">
+          <span :aria-label="valueLabel">{{ card.value }}</span>
+        </dd>
+        <dd class="activity-kpi__caption">{{ card.caption }}</dd>
+      </dl>
+    </v-card>
+  </div>
 </template>
 
-<style scoped>
+<style lang="scss" scoped>
+.activity-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
 .activity-kpi {
+  border-radius: 10px;
   border-top: 4px solid;
+
+  &__body {
+    margin: 0;
+    padding: 20px;
+  }
+
+  &__label {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--gray-800);
+  }
+
+  &__value {
+    margin: 8px 0 4px;
+    font-size: 2rem;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--gray-900);
+  }
+
+  &__caption {
+    margin: 0;
+    font-size: 0.75rem;
+    color: var(--gray-800);
+  }
 }
 </style>

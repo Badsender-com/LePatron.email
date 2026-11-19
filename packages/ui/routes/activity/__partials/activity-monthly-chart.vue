@@ -80,9 +80,14 @@ export default {
 
 <template>
   <v-card outlined class="activity-monthly-chart">
-    <v-card-title class="text-h6">{{ title }}</v-card-title>
-    <v-card-subtitle>{{ hint }}</v-card-subtitle>
-    <v-card-text :aria-busy="String(state === 'loading')">
+    <header class="activity-monthly-chart__header">
+      <h2 class="activity-monthly-chart__title">{{ title }}</h2>
+      <p v-if="hint" class="activity-monthly-chart__hint">{{ hint }}</p>
+    </header>
+    <div
+      class="activity-monthly-chart__body"
+      :aria-busy="String(state === 'loading')"
+    >
       <v-skeleton-loader v-if="state === 'loading'" type="image" height="320" />
       <div
         v-else-if="state === 'error'"
@@ -116,26 +121,58 @@ export default {
         :category-label="$t('activity.month')"
         :format-value="formatValue"
       />
-      <p
-        v-if="note"
-        class="activity-monthly-chart__note text-caption mt-3 mb-0"
-      >
-        {{ note }}
-      </p>
-    </v-card-text>
+    </div>
+    <footer v-if="note" class="activity-monthly-chart__note">
+      <v-icon small class="mr-2" v-text="'mdi-information-outline'" />
+      <span>{{ note }}</span>
+    </footer>
   </v-card>
 </template>
 
-<style scoped>
-.activity-monthly-chart__note {
-  color: var(--v-secondary-base);
-}
-.activity-monthly-chart__message {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 320px;
-  text-align: center;
+<style lang="scss" scoped>
+.activity-monthly-chart {
+  border-radius: 10px;
+
+  &__header {
+    padding: 20px 20px 0;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--gray-900);
+  }
+
+  &__hint {
+    margin: 4px 0 0;
+    font-size: 0.875rem;
+    color: var(--gray-700);
+  }
+
+  &__body {
+    padding: 20px;
+  }
+
+  &__message {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 320px;
+    text-align: center;
+    color: var(--gray-700);
+  }
+
+  &__note {
+    display: flex;
+    align-items: center;
+    padding: 12px 20px;
+    border-top: 1px solid var(--gray-200);
+    background: var(--gray-100);
+    font-size: 0.875rem;
+    color: var(--gray-800);
+  }
 }
 </style>
