@@ -168,6 +168,38 @@ describe('the Activity routes: who may call what', () => {
     });
   });
 
+  describe('the template filter of the summary (#1647)', () => {
+    const TEMPLATE = '507f1f77bcf86cd799439a21';
+    const summaryUrl = '/api/activity/company/summary';
+
+    it('passes the template to the service', async () => {
+      await request(appAs(requestUserOf(GROUP_ADMIN))).get(
+        `${summaryUrl}?templateId=${TEMPLATE}`
+      );
+      expect(service.getCompanySummary).toHaveBeenCalledWith(
+        expect.objectContaining({ templateId: TEMPLATE })
+      );
+    });
+
+    it('reads every template when none is named', async () => {
+      await request(appAs(requestUserOf(GROUP_ADMIN))).get(summaryUrl);
+      expect(service.getCompanySummary.mock.calls[0][0].templateId).toBe(
+        undefined
+      );
+    });
+
+    it.each(['templateId[$ne]=x', 'templateId=not-an-id'])(
+      'refuses a template that is not an object id (%s)',
+      async (query) => {
+        const res = await request(appAs(requestUserOf(GROUP_ADMIN))).get(
+          `${summaryUrl}?${query}`
+        );
+        expect(res.status).toBe(400);
+        expect(service.getCompanySummary).not.toHaveBeenCalled();
+      }
+    );
+  });
+
   describe('the bootstrap account', () => {
     it.skip('opens the platform view (#1652)', async () => {
       const res = await request(appAs(BOOTSTRAP_ACCOUNT)).get(

@@ -11,14 +11,19 @@
 
 const mongoose = require('mongoose');
 
-const { Mailings, Templates } = require('../common/models.common.js');
+const {
+  Mailings,
+  Templates,
+  PersonalizedBlocks,
+  SignInEvents,
+} = require('../common/models.common.js');
 const { ACTIVITY_TIMEZONE } = require('./activity.months.js');
 
 const toObjectId = (id) =>
   id instanceof mongoose.Types.ObjectId ? id : new mongoose.Types.ObjectId(id);
 
 // Counts the documents of a company created in [from, to), by Paris month.
-function monthlyCount(model, companyField, companyId, from, to) {
+function monthlyCount(model, companyField, companyId, from, to, extra = {}) {
   const inParis = (operator) => ({
     [operator]: { date: '$createdAt', timezone: ACTIVITY_TIMEZONE },
   });
@@ -29,6 +34,7 @@ function monthlyCount(model, companyField, companyId, from, to) {
         $match: {
           [companyField]: toObjectId(companyId),
           createdAt: { $gte: from, $lt: to },
+          ...extra,
         },
       },
       {
@@ -50,4 +56,75 @@ const emailsSeries = (companyId, from, to) =>
 const templatesSeries = (companyId, from, to) =>
   monthlyCount(Templates, '_company', companyId, from, to);
 
-module.exports = { emailsSeries, templatesSeries };
+// Index: PersonalizedBlock `{ _group, createdAt, _template }` (`_group` is the
+// company). A template narrows the blocks: it is matched after the date, the
+// third key of the same index, and with the company still matched, a template
+// of another company yields nothing.
+const customBlocksSeries = (companyId, from, to, templateId) =>
+  monthlyCount(
+    PersonalizedBlocks,
+    '_group',
+    companyId,
+    from,
+    to,
+    templateId ? { _template: toObjectId(templateId) } : {}
+  );
+
+// Index: SignInEvent `{ _company, createdAt }`. A user is counted once a
+// month: one group per user and month, then one per month.
+function activeUsersSeries(companyId, from, to) {
+  const inParis = (operator) => ({
+    [operator]: { date: '$createdAt', timezone: ACTIVITY_TIMEZONE },
+  });
+  return {
+    model: SignInEvents,
+    pipeline: [
+      {
+        $match: {
+          _company: toObjectId(companyId),
+          createdAt: { $gte: from, $lt: to },
+        },
+      },
+      {
+        $group: {
+          _id: {
+            year: inParis('$year'),
+            month: inParis('$month'),
+            user: '$_user',
+          },
+        },
+      },
+      {
+        $group: {
+          _id: { year: '$_id.year', month: '$_id.month' },
+          count: { $sum: 1 },
+        },
+      },
+    ],
+  };
+}
+
+// The oldest sign-in event of the company, whatever the period: the day the
+// history starts. Index: SignInEvent `{ _company, createdAt }`.
+const firstSignInEvent = (companyId) => ({
+  model: SignInEvents,
+  filter: { _company: toObjectId(companyId) },
+  sort: { createdAt: 1 },
+});
+
+// The templates of the company, to filter on. Index: Template
+// `{ _company, createdAt }`.
+const templateOptions = (companyId) => ({
+  model: Templates,
+  filter: { _company: toObjectId(companyId) },
+  sort: { createdAt: 1 },
+});
+
+module.exports = {
+  emailsSeries,
+  templatesSeries,
+  customBlocksSeries,
+  activeUsersSeries,
+  firstSignInEvent,
+  templateOptions,
+};

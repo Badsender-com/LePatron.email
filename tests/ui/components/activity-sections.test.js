@@ -56,7 +56,7 @@ describe('the figures a section shows', () => {
     expect(helpers.totalOf(months, 'emails')).toBe(3);
   });
 
-  it.skip('takes the active users of the last month, not their sum, for the KPI (#1647)', () => {
+  it('takes the active users of the last month, not their sum, for the KPI (#1647)', () => {
     // The same user active in three months is not three active users.
     const months = [
       { month: '2026-02', activeUsers: 4 },
@@ -70,13 +70,13 @@ describe('the figures a section shows', () => {
     expect(Math.max(...helpers.PERIOD_OPTIONS)).toBe(24);
   });
 
-  it.skip('tells that the sign-in history starts on a day, in the viewer language (#1647)', () => {
+  it('tells that the sign-in history starts on a day, in the viewer language (#1647)', () => {
     const startsOn = new Date('2026-02-28T23:30:00Z');
     expect(helpers.historyNote(startsOn, 'en')).toMatch(/March 1, 2026/);
     expect(helpers.historyNote(startsOn, 'fr')).toMatch(/1 mars 2026/);
   });
 
-  it.skip('writes no history note when no sign-in was recorded yet (#1647)', () => {
+  it('writes no history note when no sign-in was recorded yet (#1647)', () => {
     expect(helpers.historyNote(null, 'en')).toBeNull();
   });
 
@@ -173,6 +173,17 @@ describe('every section of the page', () => {
     });
   });
 
+  it('has the same activity keys in French and English, none empty', () => {
+    const fr = require('../../../packages/ui/helpers/locales/fr.js').default;
+    const en = require('../../../packages/ui/helpers/locales/en.js').default;
+    expect(Object.keys(fr.activity).sort()).toEqual(
+      Object.keys(en.activity).sort()
+    );
+    Object.values({ ...fr.activity, ...en.activity }).forEach((text) =>
+      expect(text).toBeTruthy()
+    );
+  });
+
   it('has its keys in both locale files', () => {
     const fr = require('../../../packages/ui/helpers/locales/fr.js').default;
     const en = require('../../../packages/ui/helpers/locales/en.js').default;
@@ -201,6 +212,23 @@ describe('the states and accessibility of a section', () => {
     expect(wrapper).toMatch(/:aria-label="alternative"|aria-label/);
     // A pattern or a data table, besides the colour (WCAG 1.4.1).
     expect(wrapper).toMatch(/pattern|<table|v-simple-table|dataTable/i);
+  });
+
+  it('page: draws the four charts of the company view with one chart section, and filters custom blocks by template (#1647)', () => {
+    const template = templateOf(read(SECTIONS.page));
+    expect(template.match(/<activity-monthly-chart/g)).toHaveLength(3);
+    expect(template).toMatch(/v-model="templateId"/);
+    expect(read(SECTIONS.page)).toMatch(/params\.templateId/);
+    // The history note sits with the active users chart.
+    expect(template).toMatch(/:note="activeUsersNote"/);
+  });
+
+  it('kpis: shows active users, templates, emails and custom blocks, the first one not summed (#1647)', () => {
+    const source = read(SECTIONS.kpis);
+    ['activeUsers', 'templates', 'emails', 'customBlocks'].forEach((key) =>
+      expect(source).toContain(`key: '${key}'`)
+    );
+    expect(source).toMatch(/figure: latestOf/);
   });
 
   it('chart: draws the Company view in the accent colour', () => {
