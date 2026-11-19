@@ -1,0 +1,224 @@
+<script>
+import BsDataTable from '~/components/data-table/bs-data-table.vue';
+import { sectionState } from '~/helpers/activity.js';
+
+const PAGE_SIZE = 25;
+
+// A list of the Activity page that the server pages by cursor (keyset): it
+// hands over the cursor of the next page, never a total or a page number, so
+// the list goes forward and back through the cursors it has seen, and never
+// loads everything. The emails, the custom blocks and the ESP exports are
+// this list with their own columns; the cells come in `item.<column>` slots.
+export default {
+  name: 'ActivityCursorList',
+  components: { BsDataTable },
+  props: {
+    // The route of the list, and what it is asked besides the cursor.
+    url: { type: String, required: true },
+    params: { type: Object, default: () => ({}) },
+    headers: { type: Array, required: true },
+    emptyMessage: { type: String, required: true },
+    // The title and the hint of the section; the id lets the page bring it
+    // into view and give it the focus.
+    title: { type: String, required: true },
+    hint: { type: String, default: '' },
+    titleId: { type: String, required: true },
+  },
+  data: () => ({
+    items: [],
+    // The cursor that opens each page seen so far: the first has none.
+    cursors: [undefined],
+    nextCursor: null,
+    loading: true,
+    failed: false,
+    // Answers of a request that is no longer the latest are dropped.
+    requestCount: 0,
+  }),
+  computed: {
+    pageNumber() {
+      return this.cursors.length;
+    },
+    state() {
+      return sectionState({
+        loading: this.loading,
+        error: this.failed,
+        items: this.items,
+      });
+    },
+    showPager() {
+      return !this.loading && (this.pageNumber > 1 || !!this.nextCursor);
+    },
+    // The cells the section fills: the columns, not the header actions.
+    cellSlots() {
+      return Object.keys(this.$scopedSlots).filter((name) =>
+        name.startsWith('item.')
+      );
+    },
+  },
+  watch: {
+    // Other parameters, another list: start again from the first page.
+    params: { handler: 'reset', deep: true },
+    url: 'reset',
+  },
+  mounted() {
+    this.load();
+  },
+  methods: {
+    reset() {
+      this.cursors = [undefined];
+      this.load();
+    },
+    async load() {
+      const request = ++this.requestCount;
+      this.loading = true;
+      this.failed = false;
+      try {
+        const params = { ...this.params, limit: PAGE_SIZE };
+        const cursor = this.cursors[this.cursors.length - 1];
+        if (cursor) params.cursor = cursor;
+        const page = await this.$axios.$get(this.url, { params });
+        if (request !== this.requestCount) return;
+        // An answer that is not a page is a failure, not an empty list.
+        if (!page || !Array.isArray(page.items)) {
+          throw new Error('Unexpected page');
+        }
+        this.items = page.items;
+        this.nextCursor = page.nextCursor || null;
+      } catch (error) {
+        if (request !== this.requestCount) return;
+        this.failed = true;
+        this.items = [];
+        this.nextCursor = null;
+      } finally {
+        if (request === this.requestCount) this.loading = false;
+      }
+    },
+    next() {
+      if (!this.nextCursor || this.loading) return;
+      this.cursors = [...this.cursors, this.nextCursor];
+      this.load();
+    },
+    previous() {
+      if (this.pageNumber < 2 || this.loading) return;
+      this.cursors = this.cursors.slice(0, -1);
+      this.load();
+    },
+  },
+};
+</script>
+
+<template>
+  <section
+    class="activity-list"
+    :aria-labelledby="titleId"
+    :aria-busy="String(state === 'loading')"
+  >
+    <header class="activity-list__header">
+      <div>
+        <h2 :id="titleId" class="activity-list__title">{{ title }}</h2>
+        <p v-if="hint" class="activity-list__hint">{{ hint }}</p>
+      </div>
+      <slot name="actions" />
+    </header>
+
+    <div v-if="state === 'error'" class="activity-list__message" role="alert">
+      <v-icon color="error" class="mb-2" v-text="'mdi-alert-circle-outline'" />
+      <p class="mb-3">{{ $t('activity.error') }}</p>
+      <v-btn outlined color="primary" @click="load">
+        {{ $t('activity.retry') }}
+      </v-btn>
+    </div>
+    <template v-else>
+      <bs-data-table
+        :headers="headers"
+        :items="items"
+        :loading="loading"
+        :items-per-page="25"
+        :mobile-breakpoint="0"
+        :pagination-threshold="1000"
+        :empty-message="emptyMessage"
+        class="activity-list__table"
+      >
+        <template v-for="name in cellSlots" #[name]="slotProps">
+          <slot :name="name" v-bind="slotProps" />
+        </template>
+      </bs-data-table>
+
+      <!-- The footer of the listings, for a list the server pages by cursor:
+           no total and no page jump, only the neighbours. -->
+      <nav v-if="showPager" class="activity-list__pager" :aria-label="title">
+        <span class="activity-list__page" aria-live="polite">
+          {{ $t('activity.pageNumber', { page: pageNumber }) }}
+        </span>
+        <v-btn
+          icon
+          :disabled="pageNumber < 2"
+          :aria-label="$t('activity.previousPage')"
+          @click="previous"
+        >
+          <v-icon v-text="'mdi-chevron-left'" />
+        </v-btn>
+        <v-btn
+          icon
+          :disabled="!nextCursor"
+          :aria-label="$t('activity.nextPage')"
+          @click="next"
+        >
+          <v-icon v-text="'mdi-chevron-right'" />
+        </v-btn>
+      </nav>
+    </template>
+  </section>
+</template>
+
+<style lang="scss" scoped>
+.activity-list {
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--gray-900);
+  }
+
+  &__hint {
+    margin: 4px 0 0;
+    font-size: 0.875rem;
+    color: var(--gray-700);
+  }
+
+  &__pager {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    padding: 8px 4px 0;
+    font-size: 0.875rem;
+    color: var(--gray-700);
+  }
+
+  &__page {
+    margin-right: 12px;
+  }
+
+  &__message {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 48px 16px;
+    text-align: center;
+    color: var(--gray-700);
+    border: 1px solid var(--gray-300);
+    border-radius: 8px;
+  }
+}
+</style>

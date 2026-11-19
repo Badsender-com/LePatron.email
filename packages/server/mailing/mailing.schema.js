@@ -240,6 +240,20 @@ MailingSchema.index({ _company: 1, _wireframe: 1, createdAt: 1 });
 // `_id` cannot serve that sort, and MongoDB would read and sort the whole
 // month for each page. Created in production before the release.
 MailingSchema.index({ _company: 1, createdAt: -1, _id: -1 });
+// The emails exported to an ESP, newest first, for the Activity page (ADR
+// 0030). Partial: only the emails with an export are in it, a small share of
+// a company's emails, so that a page reads exported emails only. The query
+// must repeat the filter `'espIds.0': { $exists: true }` for MongoDB to use
+// it. MongoDB 4.0 holds one index per key pattern, whatever its options: the
+// trailing `name` (which the list shows) keeps the pattern apart from the
+// index above. Created in production before the release, in the background.
+MailingSchema.index(
+  { _company: 1, createdAt: -1, _id: -1, name: 1 },
+  {
+    name: 'activity_esp_exports',
+    partialFilterExpression: { 'espIds.0': { $exists: true } },
+  }
+);
 // The columns that tie (a name, a template, an author) end in `_id`: the
 // listings sort them with `_id` as a tie-break (findForApiWithPagination), and
 // an index that stops before it cannot serve that sort, so MongoDB would read

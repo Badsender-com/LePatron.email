@@ -12,8 +12,10 @@
  *   RegExp with its own flags), a bare RegExp, `$size` (an array of that
  *   length), `$or`, `$and`, `$nor`, and `$expr` of the expressions below. A
  *   dotted path reads an embedded document,
- *   and each element of an array on its way. Any other operator, a positional
- *   path (`versions.0`) or an embedded document as a value throws.
+ *   and each element of an array on its way; a last key that is an index
+ *   reads that element of an array (`'espIds.0'`). Any other operator, a
+ *   positional path that goes deeper (`versions.0.status`) or an embedded
+ *   document as a value throws.
  * - **Expressions** (`$expr`): a field path (`'$field'`, dotted or not), a
  *   value, `$literal`, `$or`, `$and`, `$gte` (a missing value or null below
  *   any other), `$ifNull`, and `$indexOfCP` (in code points; null of a
@@ -102,9 +104,14 @@ function matchesCondition(actual, condition, how) {
 }
 
 // What a dotted path reaches, as MongoDB walks it: into an embedded document,
-// and through an array into each of its elements.
+// and through an array into each of its elements; a last key that is an
+// index reads that element, as `{ 'espIds.0': { $exists: true } }` does.
 function valueAt(record, path) {
-  return path.split('.').reduce((value, key) => {
+  const keys = path.split('.');
+  return keys.reduce((value, key, position) => {
+    if (/^\d+$/.test(key) && position === keys.length - 1) {
+      return Array.isArray(value) ? value[Number(key)] : undefined;
+    }
     if (/^\d+$/.test(key)) {
       throw new Error(
         `fake models: the positional path ${path} is not supported`

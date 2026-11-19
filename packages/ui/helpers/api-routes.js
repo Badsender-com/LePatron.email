@@ -108,6 +108,14 @@ export function activityCompanyEmails() {
   return '/activity/company/emails';
 }
 
+export function activityCompanyCustomBlocks() {
+  return '/activity/company/custom-blocks';
+}
+
+export function activityCompanyEspExports() {
+  return '/activity/company/esp-exports';
+}
+
 export function users() {
   return '/users';
 }

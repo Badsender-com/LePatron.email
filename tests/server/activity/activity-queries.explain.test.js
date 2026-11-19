@@ -73,6 +73,11 @@ async function seedVolume() {
       _user: new ObjectId(),
       _wireframe: templates[i % 10],
       createdAt: at(i),
+      // One email in 200 was exported to an ESP.
+      espIds:
+        i % 200 === 0
+          ? [{ profileId: new ObjectId(), campaignId: `${i}` }]
+          : [],
     }))
   );
   // The name of a template is unique.
@@ -102,17 +107,31 @@ async function seedVolume() {
     .insertMany(
       docs(10000, (i) => ({ _user: new ObjectId(), createdAt: at(i) }))
     );
-  return { company: companies[0], template: templates[0] };
+  // The blocks of the company are on one template, to filter on.
+  const blockTemplate = new ObjectId();
+  await db.collection('personalizedblocks').insertMany(
+    docs(50, (i) => ({
+      _group: companies[0],
+      _template: blockTemplate,
+      createdAt: at(i),
+    }))
+  );
+  return {
+    company: companies[0],
+    template: templates[0],
+    blockTemplate,
+  };
 }
 
 describeOnMongo('the query plans of the Activity module', () => {
   let company;
   let template;
+  let blockTemplate;
 
   beforeAll(async () => {
     mongoose = await connect();
     require('../../../packages/server/common/models.common.js');
-    ({ company, template } = await seedVolume());
+    ({ company, template, blockTemplate } = await seedVolume());
     await Promise.all(Object.values(mongoose.models).map(buildIndexes));
     queries = require('../../../packages/server/activity/activity.queries.js');
     expect(fixture.COMPANY_A).toBeDefined();
@@ -208,17 +227,62 @@ describeOnMongo('the query plans of the Activity module', () => {
     }
   );
 
-  it.skip.each([
+  it.each([
     [
       'a page of custom blocks (#1649)',
       () => queries.customBlocksPage(company, null, null, 25),
     ],
     [
+      'the next page of custom blocks (#1649)',
+      () => queries.customBlocksPage(company, null, cursor, 25),
+    ],
+    [
+      'a page of the custom blocks of a template (#1649)',
+      () => queries.customBlocksPage(company, blockTemplate, null, 25),
+    ],
+    [
       'a page of ESP exports (#1649)',
       () => queries.espExportsPage(company, null, 25),
     ],
+    [
+      'the next page of ESP exports (#1649)',
+      () => queries.espExportsPage(company, cursor, 25),
+    ],
+  ])('%s uses an index and never scans the collection', plan);
+
+  it.skip.each([
     ['a page of logs (#1650)', () => queries.logsPage([company], null, 25)],
   ])('%s uses an index and never scans the collection', plan);
+
+  it('reads the ESP exports of a company from an index that holds the exported emails only, and examines no email without an export (#1649)', async () => {
+    const query = queries.espExportsPage(company, null, 25);
+    const [result] = [].concat(
+      await query.model
+        .find(query.filter)
+        .sort(query.sort)
+        .limit(query.limit)
+        .explain('executionStats')
+    );
+    expect(result.executionStats.totalDocsExamined).toBe(
+      result.executionStats.nReturned
+    );
+    expect(await explainOf(query)).not.toContain('SORT');
+    const names = (await winningPlansOf(query)).flatMap(indexNamesOf);
+    expect(names).toEqual(['activity_esp_exports']);
+  });
+
+  it('reads the custom blocks of a company without examining any block of another (#1649)', async () => {
+    const query = queries.customBlocksPage(company, null, null, 25);
+    const [result] = [].concat(
+      await query.model
+        .find(query.filter)
+        .sort(query.sort)
+        .limit(query.limit)
+        .explain('executionStats')
+    );
+    // 4000 blocks over 40 companies, plus the 50 of the template: the company's 150 at most.
+    expect(result.executionStats.totalDocsExamined).toBeLessThan(200);
+  });
 
   it('reads the emails of a template from an index that holds the template, and the others from the one of the company and the date (#1647)', async () => {
     const names = async (query) =>
@@ -269,6 +333,18 @@ describeOnMongo('the query plans of the Activity module', () => {
       expect(declared(PersonalizedBlocks)).toContain(
         JSON.stringify({ _group: 1, createdAt: 1, _template: 1 })
       );
+    });
+
+    it('has a partial index on the emails with an ESP export (#1649)', () => {
+      const {
+        Mailings,
+      } = require('../../../packages/server/common/models.common.js');
+      const [, options] = Mailings.schema
+        .indexes()
+        .find(([, opts]) => opts.name === 'activity_esp_exports');
+      expect(options.partialFilterExpression).toEqual({
+        'espIds.0': { $exists: true },
+      });
     });
 
     it.skip('has { _user, createdAt } on logs (#1650)', () => {

@@ -22,4 +22,16 @@ activityRouter.get(
   controller.getCompanyEmails
 );
 
+activityRouter.get(
+  '/company/custom-blocks',
+  GUARD_CAN(C.ACTIVITY_READ),
+  controller.getCompanyCustomBlocks
+);
+
+activityRouter.get(
+  '/company/esp-exports',
+  GUARD_CAN(C.ACTIVITY_READ),
+  controller.getCompanyEspExports
+);
+
 module.exports = { activityRouter };

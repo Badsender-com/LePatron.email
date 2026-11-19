@@ -14,6 +14,8 @@ const service = require('./activity.service.js');
 module.exports = {
   getCompanySummary: asyncHandler(getCompanySummary),
   getCompanyEmails: asyncHandler(getCompanyEmails),
+  getCompanyCustomBlocks: asyncHandler(getCompanyCustomBlocks),
+  getCompanyEspExports: asyncHandler(getCompanyEspExports),
 };
 
 /**
@@ -157,6 +159,71 @@ async function getCompanyEmails(req, res) {
     companyId,
     month: monthOf(query),
     templateId: templateIdOf(query),
+    cursor: cursorOf(query),
+    limit: limitOf(query),
+  });
+  res.json(page);
+}
+
+/**
+ * @api {get} /activity/company/custom-blocks the custom blocks of a company
+ * @apiPermission activity.read
+ * @apiName GetActivityCompanyCustomBlocks
+ * @apiGroup Activity
+ *
+ * @apiParam {String} [companyId] a super admin names the company; anyone else
+ *   reads their own, whatever is sent
+ * @apiParam {String} [templateId] narrows to a template of the company
+ * @apiParam {String} [cursor] the `nextCursor` of the previous page
+ * @apiParam {Number{1-100}} [limit=25] the page size
+ * @apiSuccess {Object[]} items newest first
+ * @apiSuccess {String} items.id
+ * @apiSuccess {String} items.name
+ * @apiSuccess {String} items.category
+ * @apiSuccess {String} items.template
+ * @apiSuccess {String} items.author
+ * @apiSuccess {Date} items.createdAt
+ * @apiSuccess {String} nextCursor null on the last page
+ */
+async function getCompanyCustomBlocks(req, res) {
+  const companyId = companyIdOf(req);
+  const { query } = req;
+  const page = await service.listCustomBlocks({
+    companyId,
+    templateId: templateIdOf(query),
+    cursor: cursorOf(query),
+    limit: limitOf(query),
+  });
+  res.json(page);
+}
+
+/**
+ * @api {get} /activity/company/esp-exports the emails exported to an ESP
+ * @apiPermission activity.read
+ * @apiName GetActivityCompanyEspExports
+ * @apiGroup Activity
+ *
+ * @apiDescription One row per export of an email. The stored reference holds
+ *   no date of export: none is sent.
+ *
+ * @apiParam {String} [companyId] a super admin names the company; anyone else
+ *   reads their own, whatever is sent
+ * @apiParam {String} [cursor] the `nextCursor` of the previous page
+ * @apiParam {Number{1-100}} [limit=25] the page size, in emails
+ * @apiSuccess {Object[]} items newest email first
+ * @apiSuccess {String} items.id
+ * @apiSuccess {String} items.espType
+ * @apiSuccess {String} items.profile
+ * @apiSuccess {String} items.campaign
+ * @apiSuccess {String} items.email
+ * @apiSuccess {String} items.createdMonth `YYYY-MM`, the creation of the email
+ * @apiSuccess {String} nextCursor null on the last page
+ */
+async function getCompanyEspExports(req, res) {
+  const companyId = companyIdOf(req);
+  const { query } = req;
+  const page = await service.listEspExports({
+    companyId,
     cursor: cursorOf(query),
     limit: limitOf(query),
   });
