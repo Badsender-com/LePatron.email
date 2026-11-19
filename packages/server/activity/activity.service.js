@@ -579,7 +579,7 @@ const MAX_PLATFORM_COMPANIES = 200;
  *   alone
  * @param {number} [params.months] 1 to 24 whole months, the current one last
  * @param {Date} [params.now]
- * @returns {Promise<{timezone: string, months: string[], computedAt: ?Date, companyOptions: Array<{id: string, name: string, status: string}>, companies: Array<Object>, totals: Object}>}
+ * @returns {Promise<{timezone: string, months: string[], computedAt: ?Date, historyFrom: ?string, historyComplete: boolean, companyOptions: Array<{id: string, name: string, status: string}>, companies: Array<Object>, totals: Object}>}
  */
 async function getPlatformSummary({
   companyIds,
@@ -654,10 +654,17 @@ async function getPlatformSummary({
   // The month of the figure kept for the metrics that are not summed.
   const keptMonth = new Map();
   let computedAt = null;
+  // The oldest month with an emails rollup among those read. A run writes a
+  // figure (a zero too) for every month it covers and every company, so a
+  // month with none was never computed: it is not a month without emails.
+  let historyFrom = null;
   rows.forEach((row) => {
     const company = byCompany.get(String(row._company));
     if (!company) return;
     if (!computedAt || row.computedAt > computedAt) computedAt = row.computedAt;
+    if (row.metric === 'emails' && (!historyFrom || row.month < historyFrom)) {
+      historyFrom = row.month;
+    }
     if (row.metric === 'emails' || row.metric === 'customBlocks') {
       company[row.metric] += row.value;
     } else {
@@ -675,6 +682,10 @@ async function getPlatformSummary({
     timezone: months.ACTIVITY_TIMEZONE,
     months: list,
     computedAt,
+    // Whether the rollups reach back to the first month asked: false when
+    // the older months were never computed (the backfill has not run).
+    historyFrom,
+    historyComplete: historyFrom !== null && historyFrom <= list[0],
     companyOptions: options,
     companies,
     totals: {

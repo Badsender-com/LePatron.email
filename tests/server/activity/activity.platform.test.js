@@ -149,6 +149,16 @@ describeOnMongo('the Platform view', () => {
     expect((await summary({})).computedAt).toEqual(RUN);
   });
 
+  it('says whether the rollups reach back to the first month asked', async () => {
+    // Three months: the oldest, February, has a rollup.
+    const covered = await summary({});
+    expect(covered.historyComplete).toBe(true);
+    // Six months start in November 2025: the oldest rollup is December's.
+    const short = await summary({ months: 6 });
+    expect(short.historyFrom).toBe('2025-12');
+    expect(short.historyComplete).toBe(false);
+  });
+
   it('refuses a company id that is not a string id and a status it does not know', async () => {
     await expect(summary({ companyIds: [{ $ne: 'x' }] })).rejects.toMatchObject(
       {
