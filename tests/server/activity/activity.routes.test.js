@@ -1,0 +1,410 @@
+'use strict';
+
+/**
+ * The HTTP routes of the Activity module (epic #1642, ADR 0030), the highest
+ * seam: called for every role (the six roles and the bootstrap account),
+ * asserting access, company scope and payload. The service layer is mocked,
+ * the guards and the capabilities are the real ones.
+ *
+ * Mounted at /api/activity. Routes:
+ *   GET  /company/summary      ?companyId&months      (activity.read)
+ *   GET  /company/emails       ?companyId&month&cursor&limit
+ *   GET  /company/custom-blocks ?companyId&templateId&cursor&limit
+ *   GET  /company/esp-exports  ?companyId&cursor&limit
+ *   GET  /company/logs         ?companyId&cursor&limit
+ *   GET  /platform/summary     ?companyIds&status&months (activity.read-platform)
+ *   GET  /platform/users       ?companyId             (activity.read-platform)
+ *   POST /platform/rollups/refresh                    (activity.read-platform)
+ */
+
+const SERVICE = '../../../packages/server/activity/activity.service';
+
+// `virtual`: the module does not exist until #1646 ships it.
+jest.mock(
+  '../../../packages/server/activity/activity.service',
+  () => ({
+    getCompanySummary: jest.fn(),
+    listEmails: jest.fn(),
+    listCustomBlocks: jest.fn(),
+    listEspExports: jest.fn(),
+    listLogs: jest.fn(),
+    getPlatformSummary: jest.fn(),
+    listCompanyUsers: jest.fn(),
+    refreshRollups: jest.fn(),
+  }),
+  { virtual: true }
+);
+
+const express = require('express');
+const request = require('../../helpers/local-request.js');
+const {
+  COMPANY_A,
+  COMPANY_B,
+  ROLES,
+  requestUserOf,
+  BOOTSTRAP_ACCOUNT,
+} = require('../../helpers/activity-fixtures.js');
+
+const {
+  SUPER_ADMIN,
+  GROUP_ADMIN_TECH,
+  GROUP_ADMIN,
+  REGULAR_USER,
+  WRITER,
+  REVIEWER,
+} = ROLES;
+
+const ADMINS_OF_A_COMPANY = [GROUP_ADMIN, GROUP_ADMIN_TECH];
+const REFUSED_ROLES = [REGULAR_USER, WRITER, REVIEWER];
+
+let service;
+let activityRouter;
+
+function appAs(user) {
+  const app = express();
+  app.use(express.json());
+  app.use((req, _res, next) => {
+    req.user = user;
+    next();
+  });
+  app.use('/api/activity', activityRouter);
+  app.use((err, _req, res, _next) => {
+    res.status(err.status || 500).json({ message: err.message });
+  });
+  return app;
+}
+
+// Turned on by #1646 (company view tracer), then #1648, #1649 and #1650 for
+// their routes, #1651 for the refresh and #1652 for the platform ones.
+describe.skip('the Activity routes: who may call what', () => {
+  beforeAll(() => {
+    // Required here, not at the top: the module ships with #1646.
+    service = require(SERVICE);
+    ({
+      activityRouter,
+    } = require('../../../packages/server/activity/activity.routes.js'));
+  });
+
+  beforeEach(() => {
+    jest.resetAllMocks();
+    service.getCompanySummary.mockResolvedValue({ months: [] });
+    service.listEmails.mockResolvedValue({ items: [], nextCursor: null });
+    service.listCustomBlocks.mockResolvedValue({ items: [], nextCursor: null });
+    service.listEspExports.mockResolvedValue({ items: [], nextCursor: null });
+    service.listLogs.mockResolvedValue({ items: [], nextCursor: null });
+    service.getPlatformSummary.mockResolvedValue({ companies: [] });
+    service.listCompanyUsers.mockResolvedValue({ items: [] });
+    service.refreshRollups.mockResolvedValue({ computedAt: new Date() });
+  });
+
+  const COMPANY_ROUTES = [
+    '/api/activity/company/summary',
+    '/api/activity/company/emails?month=2026-03',
+    '/api/activity/company/custom-blocks',
+    '/api/activity/company/esp-exports',
+    '/api/activity/company/logs',
+  ];
+  const PLATFORM_ROUTES = [
+    '/api/activity/platform/summary',
+    '/api/activity/platform/users?companyId=' + COMPANY_A,
+  ];
+
+  describe.each(COMPANY_ROUTES)('GET %s', (url) => {
+    it.each(ADMINS_OF_A_COMPANY)(
+      'is open to the %s of the company',
+      async (role) => {
+        const res = await request(appAs(requestUserOf(role))).get(url);
+        expect(res.status).toBe(200);
+      }
+    );
+
+    it('is open to a super admin who names a company', async () => {
+      const sep = url.includes('?') ? '&' : '?';
+      const res = await request(appAs(requestUserOf(SUPER_ADMIN))).get(
+        `${url}${sep}companyId=${COMPANY_B}`
+      );
+      expect(res.status).toBe(200);
+    });
+
+    it.each(REFUSED_ROLES)('is refused to a %s', async (role) => {
+      const res = await request(appAs(requestUserOf(role))).get(url);
+      expect(res.status).toBe(403);
+    });
+
+    it('is refused to a signed-out visitor', async () => {
+      const res = await request(appAs(undefined)).get(url);
+      expect([401, 403]).toContain(res.status);
+    });
+  });
+
+  describe.each(COMPANY_ROUTES)('GET %s, company scope', (url) => {
+    const sep = url.includes('?') ? '&' : '?';
+
+    it.each(ADMINS_OF_A_COMPANY)(
+      'never reads another company for a %s: the company is the own one, whatever the query says',
+      async (role) => {
+        await request(appAs(requestUserOf(role))).get(
+          `${url}${sep}companyId=${COMPANY_B}`
+        );
+        const calls = Object.values(service)
+          .filter((fn) => fn.mock)
+          .flatMap((fn) => fn.mock.calls);
+        expect(calls.length).toBe(1);
+        expect(JSON.stringify(calls[0])).toContain(COMPANY_A);
+        expect(JSON.stringify(calls[0])).not.toContain(COMPANY_B);
+      }
+    );
+
+    it('refuses a company id that is not a string (no operator injection)', async () => {
+      const res = await request(appAs(requestUserOf(SUPER_ADMIN))).get(
+        `${url}${sep}companyId[$ne]=x`
+      );
+      expect(res.status).toBe(400);
+      Object.values(service)
+        .filter((fn) => fn.mock)
+        .forEach((fn) => expect(fn).not.toHaveBeenCalled());
+    });
+
+    it('refuses a company id that is not an object id', async () => {
+      const res = await request(appAs(requestUserOf(SUPER_ADMIN))).get(
+        `${url}${sep}companyId=not-an-id`
+      );
+      expect(res.status).toBe(400);
+    });
+  });
+
+  describe('the bootstrap account', () => {
+    it('opens the platform view', async () => {
+      const res = await request(appAs(BOOTSTRAP_ACCOUNT)).get(
+        '/api/activity/platform/summary'
+      );
+      expect(res.status).toBe(200);
+    });
+
+    it('reads no company view without naming a company: it has none of its own', async () => {
+      const res = await request(appAs(BOOTSTRAP_ACCOUNT)).get(
+        '/api/activity/company/summary'
+      );
+      expect(res.status).toBe(400);
+    });
+  });
+
+  describe.each(PLATFORM_ROUTES)('GET %s', (url) => {
+    it('is open to a super admin', async () => {
+      const res = await request(appAs(requestUserOf(SUPER_ADMIN))).get(url);
+      expect(res.status).toBe(200);
+    });
+
+    it.each([...ADMINS_OF_A_COMPANY, ...REFUSED_ROLES])(
+      'is refused to a %s',
+      async (role) => {
+        const res = await request(appAs(requestUserOf(role))).get(url);
+        expect(res.status).toBe(403);
+        expect(service.getPlatformSummary).not.toHaveBeenCalled();
+        expect(service.listCompanyUsers).not.toHaveBeenCalled();
+      }
+    );
+  });
+
+  describe('POST /api/activity/platform/rollups/refresh', () => {
+    const URL = '/api/activity/platform/rollups/refresh';
+
+    it('refreshes the rollups for a super admin and answers when they were computed', async () => {
+      const res = await request(appAs(requestUserOf(SUPER_ADMIN))).post(URL);
+      expect(res.status).toBe(200);
+      expect(res.body.computedAt).toBeDefined();
+      expect(service.refreshRollups).toHaveBeenCalledTimes(1);
+    });
+
+    it('is open to the bootstrap account', async () => {
+      const res = await request(appAs(BOOTSTRAP_ACCOUNT)).post(URL);
+      expect(res.status).toBe(200);
+    });
+
+    it.each([...ADMINS_OF_A_COMPANY, ...REFUSED_ROLES])(
+      'is refused to a %s, and computes nothing',
+      async (role) => {
+        const res = await request(appAs(requestUserOf(role))).post(URL);
+        expect(res.status).toBe(403);
+        expect(service.refreshRollups).not.toHaveBeenCalled();
+      }
+    );
+
+    it('declares its capability, so the write-route walk covers it', () => {
+      const {
+        guardsOf,
+      } = require('../../helpers/express-router.js').routeInspector(
+        activityRouter
+      );
+      const capabilities = guardsOf(
+        'post',
+        '/platform/rollups/refresh'
+      ).flatMap((guard) => guard.access?.capabilities || []);
+      expect(capabilities).toEqual(['activity.read-platform']);
+    });
+  });
+
+  it('exposes no write route besides the refresh', () => {
+    const writes = activityRouter.stack
+      .filter((layer) => layer.route)
+      .flatMap((layer) =>
+        Object.keys(layer.route.methods)
+          .filter((method) => method !== 'get')
+          .map((method) => `${method.toUpperCase()} ${layer.route.path}`)
+      );
+    expect(writes).toEqual(['POST /platform/rollups/refresh']);
+  });
+});
+
+// Turned on by #1646 (summary payload), #1648 (emails), #1649 (blocks and
+// exports), #1650 (logs), #1652 (platform users).
+describe.skip('the Activity routes: what a response holds', () => {
+  beforeAll(() => {
+    service = require(SERVICE);
+    ({
+      activityRouter,
+    } = require('../../../packages/server/activity/activity.routes.js'));
+  });
+
+  beforeEach(() => jest.resetAllMocks());
+
+  it('passes the period, capped at 24 months, to the summary', async () => {
+    service.getCompanySummary.mockResolvedValue({ months: [] });
+    const res = await request(appAs(requestUserOf(GROUP_ADMIN))).get(
+      '/api/activity/company/summary?months=36'
+    );
+    expect(res.status).toBe(400);
+  });
+
+  it('answers the summary for a period of 12 months by default', async () => {
+    service.getCompanySummary.mockResolvedValue({ months: [] });
+    await request(appAs(requestUserOf(GROUP_ADMIN))).get(
+      '/api/activity/company/summary'
+    );
+    expect(service.getCompanySummary).toHaveBeenCalledWith(
+      expect.objectContaining({ companyId: COMPANY_A, months: 12 })
+    );
+  });
+
+  it('sends a log as a status and a truncated body, never the raw response', async () => {
+    // The service hands over what the model holds; the route sends the
+    // status and a truncated body only.
+    service.listLogs.mockResolvedValue({
+      items: [
+        {
+          id: 'l1',
+          response: 'x'.repeat(5000) + 'SECRET-PROVIDER-TOKEN',
+          status: 200,
+          query: 'POST /v1/campaigns',
+          createdAt: new Date('2026-03-10T09:00:00Z'),
+        },
+      ],
+      nextCursor: null,
+    });
+    const res = await request(appAs(requestUserOf(GROUP_ADMIN))).get(
+      '/api/activity/company/logs'
+    );
+    expect(res.status).toBe(200);
+    const [log] = res.body.items;
+    expect(log.status).toBe(200);
+    expect(log.body.length).toBeLessThanOrEqual(256);
+    expect(log).not.toHaveProperty('response');
+    expect(JSON.stringify(res.body)).not.toContain('SECRET-PROVIDER-TOKEN');
+  });
+
+  it('sends no export date with the ESP exports', async () => {
+    service.listEspExports.mockResolvedValue({
+      items: [
+        {
+          id: 'm3',
+          espType: 'ACTITO',
+          profile: 'Main',
+          campaign: 'Spring',
+          email: 'Mid March',
+          createdMonth: '2026-03',
+        },
+      ],
+      nextCursor: null,
+    });
+    const res = await request(appAs(requestUserOf(GROUP_ADMIN))).get(
+      '/api/activity/company/esp-exports'
+    );
+    const [row] = res.body.items;
+    expect(row).not.toHaveProperty('exportedAt');
+    expect(row).not.toHaveProperty('exportDate');
+    expect(row.createdMonth).toBe('2026-03');
+  });
+
+  it('keeps a page at 25 rows by default and at 100 at most', async () => {
+    service.listEmails.mockResolvedValue({ items: [], nextCursor: null });
+    await request(appAs(requestUserOf(GROUP_ADMIN))).get(
+      '/api/activity/company/emails?month=2026-03'
+    );
+    expect(service.listEmails).toHaveBeenLastCalledWith(
+      expect.objectContaining({ limit: 25 })
+    );
+    const res = await request(appAs(requestUserOf(GROUP_ADMIN))).get(
+      '/api/activity/company/emails?month=2026-03&limit=5000'
+    );
+    expect(res.status).toBe(400);
+  });
+
+  it('refuses a malformed month and a malformed cursor', async () => {
+    const admin = appAs(requestUserOf(GROUP_ADMIN));
+    expect(
+      (await request(admin).get('/api/activity/company/emails?month=2026-13'))
+        .status
+    ).toBe(400);
+    expect(
+      (
+        await request(admin).get(
+          '/api/activity/company/emails?month=2026-03&cursor=%7B%22$gt%22:1%7D'
+        )
+      ).status
+    ).toBe(400);
+  });
+
+  it('sends the users of a company, with role, last activity and deactivation, to a super admin only', async () => {
+    service.listCompanyUsers.mockResolvedValue({
+      items: [
+        {
+          id: 'u1',
+          name: 'A user',
+          role: 'company_admin',
+          lastActivity: new Date('2026-03-09T08:00:00Z'),
+          isDeactivated: false,
+        },
+      ],
+    });
+    const res = await request(appAs(requestUserOf(SUPER_ADMIN))).get(
+      `/api/activity/platform/users?companyId=${COMPANY_A}`
+    );
+    expect(Object.keys(res.body.items[0]).sort()).toEqual(
+      ['id', 'isDeactivated', 'lastActivity', 'name', 'role'].sort()
+    );
+  });
+
+  it('passes the platform filters to the summary: companies, status, period', async () => {
+    service.getPlatformSummary.mockResolvedValue({ companies: [] });
+    await request(appAs(requestUserOf(SUPER_ADMIN))).get(
+      `/api/activity/platform/summary?companyIds=${COMPANY_A}&status=inactive&months=6`
+    );
+    expect(service.getPlatformSummary).toHaveBeenCalledWith(
+      expect.objectContaining({
+        companyIds: [COMPANY_A],
+        status: 'inactive',
+        months: 6,
+      })
+    );
+  });
+
+  it('hides the inactive companies of the platform view by default', async () => {
+    service.getPlatformSummary.mockResolvedValue({ companies: [] });
+    await request(appAs(requestUserOf(SUPER_ADMIN))).get(
+      '/api/activity/platform/summary'
+    );
+    expect(service.getPlatformSummary).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'active' })
+    );
+  });
+});

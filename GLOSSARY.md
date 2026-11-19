@@ -98,6 +98,35 @@ _Avoid_: Disable two-factor, remove two-factor
 A record, kept a year, of an action on an account's two-factor authentication: who did it, to whom, when.
 _Avoid_: Audit log, activity log
 
+### Activity
+
+**Activity page**:
+The page that shows how a company uses the platform, by month: active users, templates, emails and custom blocks created. It reads the database live; the Metabase dashboards of the CRM module are another thing.
+_UI_: Activité
+_Avoid_: Dashboard, statistics page, analytics
+
+**Company view**:
+The Activity page of one company, which a company admin or a tech admin opens locked to their own company, and a super admin opens by narrowing to a company.
+_UI_: Vue entreprise
+
+**Platform view**:
+The Activity page across every company, with a comparison. A super admin sees it by default, whatever their selected company.
+_UI_: Vue plateforme
+_Avoid_: Global view, admin view
+
+**Active user**:
+A user with at least one sign-in in the month, counted from the sign-in events; history starts the day they began to be recorded.
+_UI_: Utilisateur actif
+_Avoid_: Last activity (that date says when a user was last seen, not which months they were active)
+
+**Sign-in event**:
+A record, kept two years, of one sign-in: which user, which company, when. It holds no other data.
+_Avoid_: Login log, session
+
+**Rollup**:
+The count of one metric for one company in one month, computed ahead of time so that the Platform view reads small documents instead of scanning every company's emails.
+_Avoid_: Aggregate, snapshot, cache
+
 ### Image gallery
 
 **Gallery**:
