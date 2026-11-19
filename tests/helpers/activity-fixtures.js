@@ -159,6 +159,8 @@ const SIGN_IN_EVENTS = [
 const EXPECTED_A = {
   emails: { '2026-01': 1, '2026-02': 0, '2026-03': 2, '2026-04': 2 },
   templates: { '2026-01': 1, '2026-02': 0, '2026-03': 1, '2026-04': 0 },
+  // Templates available now: Newsletter and Promo, whatever their date.
+  templatesAvailable: 2,
   customBlocks: { '2026-01': 0, '2026-02': 0, '2026-03': 2, '2026-04': 1 },
   // Distinct users with a sign-in in the month: March has A1, A2 and A3.
   activeUsers: { '2026-01': 0, '2026-02': 0, '2026-03': 3, '2026-04': 1 },
@@ -167,6 +169,7 @@ const EXPECTED_A = {
 const EXPECTED_B = {
   emails: { '2026-03': 1 },
   templates: { '2026-03': 1 },
+  templatesAvailable: 1,
   customBlocks: { '2026-03': 1 },
   activeUsers: { '2026-03': 1 },
 };

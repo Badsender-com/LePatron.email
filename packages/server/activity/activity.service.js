@@ -36,7 +36,7 @@ async function runCount({ model, pipeline }) {
  *   them, to one template of the company
  * @param {number} [params.months] 1 to 24 whole months, the current one last
  * @param {Date} [params.now]
- * @returns {Promise<{timezone: string, activeUsersHistoryStartsOn: ?Date, templateOptions: Array<{id: string, name: string}>, months: Array<{month: string, emails: number, templates: number, customBlocks: number, activeUsers: number}>}>}
+ * @returns {Promise<{timezone: string, activeUsersHistoryStartsOn: ?Date, templatesAvailable: number, templateOptions: Array<{id: string, name: string}>, months: Array<{month: string, emails: number, customBlocks: number, activeUsers: number}>}>}
  */
 async function getCompanySummary({
   companyId,
@@ -64,16 +64,17 @@ async function getCompanySummary({
 
   const first = queries.firstSignInEvent(companyId);
   const options = queries.templateOptions(companyId);
+  const available = queries.templatesAvailable(companyId);
   const [
     emails,
-    templates,
+    templatesCount,
     customBlocks,
     activeUsers,
     firstEvent,
     templateDocs,
   ] = await Promise.all([
     runCount(queries.emailsSeries(companyId, from, to)),
-    runCount(queries.templatesSeries(companyId, from, to)),
+    available.model.countDocuments(available.filter),
     runCount(queries.customBlocksSeries(companyId, from, to, templateId)),
     runCount(queries.activeUsersSeries(companyId, from, to)),
     first.model
@@ -88,6 +89,8 @@ async function getCompanySummary({
     timezone: months.ACTIVITY_TIMEZONE,
     // The day the sign-in history starts; null when none was recorded yet.
     activeUsersHistoryStartsOn: firstEvent ? firstEvent.createdAt : null,
+    // The templates available to the company now, whatever the period.
+    templatesAvailable: templatesCount,
     templateOptions: templateDocs.map(({ _id, name }) => ({
       id: String(_id),
       name,
@@ -95,7 +98,6 @@ async function getCompanySummary({
     months: list.map((month) => ({
       month,
       emails: emails[month] || 0,
-      templates: templates[month] || 0,
       customBlocks: customBlocks[month] || 0,
       activeUsers: activeUsers[month] || 0,
     })),

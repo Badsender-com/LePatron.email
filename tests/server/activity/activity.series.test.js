@@ -56,9 +56,29 @@ describeOnMongo('the series of a company', () => {
     expect(byMonth(summary, 'emails')).toEqual(fixture.EXPECTED_A.emails);
   });
 
-  it('counts the templates created in each month', async () => {
+  it('counts the templates available to the company, whatever the period', async () => {
     const summary = await summaryOf(fixture.COMPANY_A);
-    expect(byMonth(summary, 'templates')).toEqual(fixture.EXPECTED_A.templates);
+    expect(summary.templatesAvailable).toBe(
+      fixture.EXPECTED_A.templatesAvailable
+    );
+    // Another period does not change it: Promo was added in March, Newsletter
+    // in January.
+    const short = await getCompanySummary({
+      companyId: fixture.COMPANY_A,
+      months: 1,
+      now: FIXED_NOW,
+    });
+    expect(short.templatesAvailable).toBe(
+      fixture.EXPECTED_A.templatesAvailable
+    );
+    expect(short.months[0]).not.toHaveProperty('templates');
+  });
+
+  it('counts the templates of the company asked only', async () => {
+    const summary = await summaryOf(fixture.COMPANY_B);
+    expect(summary.templatesAvailable).toBe(
+      fixture.EXPECTED_B.templatesAvailable
+    );
   });
 
   it('counts the custom blocks created in each month (#1647)', async () => {
