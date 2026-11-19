@@ -1138,13 +1138,10 @@ export default {
     noCompany: 'Select a company to see its activity.',
     summaryTitle: 'Month by month',
     summaryHint:
-      'The figures of each month. Pick a month to list the emails created in it.',
+      'The figures of each month. Open a month to list the emails created in it, newest first. A month ends at midnight, Paris time. Emails deleted since are not listed.',
     summaryCaption: 'Activity by month',
     viewEmails: '{month}: view the emails of this month',
     emailsTitle: 'Emails created in {month}',
-    emailsHint:
-      'Newest first. A month ends at midnight, Paris time. Emails deleted since are not listed.',
-    emailsClose: 'Close the list',
     emailName: 'Name',
     emailAuthor: 'Author',
     emailTemplate: 'Template',

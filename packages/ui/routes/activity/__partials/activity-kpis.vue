@@ -31,7 +31,21 @@ export default {
       return this.$t('activity.kpiPeriod', { count: this.period });
     },
     cards() {
+      // The two key figures first, then the secondary ones: the DOM order is
+      // the reading order.
       return [
+        {
+          key: 'emails',
+          label: this.$t('activity.emailsCreated'),
+          primary: true,
+          figure: totalOf,
+        },
+        {
+          key: 'customBlocks',
+          label: this.$t('activity.customBlocksCreated'),
+          primary: true,
+          figure: totalOf,
+        },
         {
           key: 'activeUsers',
           label: this.$t('activity.activeUsers'),
@@ -44,16 +58,6 @@ export default {
           label: this.$t('activity.templatesAvailable'),
           caption: this.$t('activity.kpiNow'),
           figure: () => this.templatesAvailable,
-        },
-        {
-          key: 'emails',
-          label: this.$t('activity.emailsCreated'),
-          figure: totalOf,
-        },
-        {
-          key: 'customBlocks',
-          label: this.$t('activity.customBlocksCreated'),
-          figure: totalOf,
         },
       ].map(({ figure, caption, note, ...card }) => ({
         ...card,
@@ -78,12 +82,16 @@ export default {
       :key="card.key"
       outlined
       class="activity-kpi"
+      :class="{ 'activity-kpi--primary': card.primary }"
       :style="card.style"
     >
       <v-skeleton-loader v-if="loading" type="heading, text" />
       <dl v-else class="activity-kpi__body">
         <dt class="activity-kpi__label">
-          <activity-metric-icon :metric="card.key" />
+          <activity-metric-icon
+            :metric="card.key"
+            :size="card.primary ? 44 : 32"
+          />
           <span>{{ card.label }}</span>
         </dt>
         <dd class="activity-kpi__value">
@@ -102,9 +110,17 @@ export default {
 <style lang="scss" scoped>
 .activity-kpis {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  // Two columns, down to the phone: the two key figures on the first row,
+  // the secondary ones under them.
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
   margin-bottom: 24px;
+}
+
+@media (max-width: 600px) {
+  .activity-kpis {
+    grid-template-columns: 1fr;
+  }
 }
 
 .activity-kpi {
@@ -129,10 +145,23 @@ export default {
 
   &__value {
     margin: 8px 0 4px;
-    font-size: 2rem;
+    font-size: 1.5rem;
     font-weight: 600;
     line-height: 1.2;
     color: var(--gray-900);
+  }
+
+  // The key figures: a bigger figure, a stronger rule on top.
+  &--primary {
+    border-top-width: 6px;
+
+    .activity-kpi__value {
+      font-size: 2.75rem;
+    }
+
+    .activity-kpi__label {
+      font-size: 1rem;
+    }
   }
 
   &__note {
