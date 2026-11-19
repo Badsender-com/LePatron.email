@@ -88,7 +88,7 @@ describeOnMongo('the series of a company', () => {
     );
   });
 
-  it('narrows the custom blocks, and only them, to a template', async () => {
+  it('narrows the custom blocks and the emails to a template, not the sign-ins nor the templates', async () => {
     const summary = await getCompanySummary({
       companyId: fixture.COMPANY_A,
       templateId: fixture.TEMPLATE_A1,
@@ -102,8 +102,45 @@ describeOnMongo('the series of a company', () => {
       '2026-03': 1,
       '2026-04': 1,
     });
-    expect(byMonth(summary, 'emails')).toEqual(fixture.EXPECTED_A.emails);
+    expect(byMonth(summary, 'emails')).toEqual(
+      fixture.EXPECTED_A_BY_TEMPLATE[fixture.TEMPLATE_A1]
+    );
+    expect(byMonth(summary, 'activeUsers')).toEqual(
+      fixture.EXPECTED_A.activeUsers
+    );
+    expect(summary.templatesAvailable).toBe(
+      fixture.EXPECTED_A.templatesAvailable
+    );
   });
+
+  it('counts the emails of the other template when it is the one asked', async () => {
+    const summary = await getCompanySummary({
+      companyId: fixture.COMPANY_A,
+      templateId: fixture.TEMPLATE_A2,
+      months: 4,
+      now: FIXED_NOW,
+    });
+    expect(byMonth(summary, 'emails')).toEqual(
+      fixture.EXPECTED_A_BY_TEMPLATE[fixture.TEMPLATE_A2]
+    );
+  });
+
+  it.each([
+    ['of another company', fixture.TEMPLATE_B1],
+    ['that does not exist', '507f1f77bcf86cd799439c99'],
+  ])(
+    'refuses a template %s the same way, telling nothing about it',
+    async (_name, templateId) => {
+      const refused = await getCompanySummary({
+        companyId: fixture.COMPANY_A,
+        templateId,
+        months: 4,
+        now: FIXED_NOW,
+      }).catch((error) => error);
+      expect(refused.status).toBe(404);
+      expect(refused.message).toBe('TEMPLATE_NOT_FOUND');
+    }
+  );
 
   it('lists the templates of the company, to filter on', async () => {
     const summary = await summaryOf(fixture.COMPANY_A);

@@ -56,7 +56,7 @@ async function seedFixture(mongoose, fixture) {
 
   await db
     .collection('creations')
-    .insertMany(withIds(fixture.MAILINGS, ['_company', '_user', '_template']));
+    .insertMany(withIds(fixture.MAILINGS, ['_company', '_user', '_wireframe']));
   await db
     .collection('wireframes')
     .insertMany(withIds(fixture.TEMPLATES, ['_company']));

@@ -232,6 +232,9 @@ MailingSchema.index({ _company: 1, _workspace: 1, updatedAt: -1 });
 // direction suffices since Mongo can read an index in reverse.
 MailingSchema.index({ _company: 1, updatedAt: -1 });
 MailingSchema.index({ _company: 1, createdAt: -1 });
+// The Activity page counts the emails made from a template, by month (ADR
+// 0030). Created in production before the release.
+MailingSchema.index({ _company: 1, _wireframe: 1, createdAt: 1 });
 // The columns that tie (a name, a template, an author) end in `_id`: the
 // listings sort them with `_id` as a tie-break (findForApiWithPagination), and
 // an index that stops before it cannot serve that sort, so MongoDB would read

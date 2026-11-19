@@ -96,7 +96,11 @@ export default {
   watch: {
     period: 'load',
     templateId: 'load',
-    companyId: 'load',
+    // Another company has other templates: start again from all of them.
+    companyId() {
+      if (this.templateId) this.templateId = '';
+      else this.load();
+    },
   },
   mounted() {
     this.load();

@@ -29,21 +29,31 @@ function stagesOf(plan) {
   return [plan.stage, ...inner.flatMap(stagesOf)].filter(Boolean);
 }
 
-async function explainOf({ model, filter, sort, pipeline }) {
+// The names of the indexes the winning plan reads.
+function indexNamesOf(plan) {
+  if (!plan) return [];
+  const inner = [plan.inputStage, plan.queryPlan, ...(plan.inputStages || [])];
+  return [plan.indexName, ...inner.flatMap(indexNamesOf)].filter(Boolean);
+}
+
+async function winningPlansOf({ model, filter, sort, pipeline }) {
   if (pipeline) {
     const result = await model.aggregate(pipeline).explain('queryPlanner');
-    const plans = result.stages
+    return result.stages
       ? result.stages
           .map((stage) => stage.$cursor?.queryPlanner?.winningPlan)
           .filter(Boolean)
       : [result.queryPlanner.winningPlan];
-    return plans.flatMap(stagesOf);
   }
   const query = model.find(filter);
   if (sort) query.sort(sort);
   // Mongoose answers a `find` explain with an array of one result.
   const [result] = [].concat(await query.explain('queryPlanner'));
-  return stagesOf(result.queryPlanner.winningPlan);
+  return [result.queryPlanner.winningPlan];
+}
+
+async function explainOf(query) {
+  return (await winningPlansOf(query)).flatMap(stagesOf);
 }
 
 // A volume where an index matters: 20 000 mailings over 24 months and 40
@@ -52,6 +62,7 @@ async function seedVolume() {
   const db = mongoose.connection.db;
   const ObjectId = mongoose.Types.ObjectId;
   const companies = Array.from({ length: 40 }, () => new ObjectId());
+  const templates = Array.from({ length: 10 }, () => new ObjectId());
   const day = 24 * 60 * 60 * 1000;
   const start = Date.UTC(2024, 4, 1);
   const docs = (n, make) => Array.from({ length: n }, (_, i) => make(i));
@@ -60,6 +71,7 @@ async function seedVolume() {
     docs(20000, (i) => ({
       _company: companies[i % 40],
       _user: new ObjectId(),
+      _wireframe: templates[i % 10],
       createdAt: at(i),
     }))
   );
@@ -90,16 +102,17 @@ async function seedVolume() {
     .insertMany(
       docs(10000, (i) => ({ _user: new ObjectId(), createdAt: at(i) }))
     );
-  return companies[0];
+  return { company: companies[0], template: templates[0] };
 }
 
 describeOnMongo('the query plans of the Activity module', () => {
   let company;
+  let template;
 
   beforeAll(async () => {
     mongoose = await connect();
     require('../../../packages/server/common/models.common.js');
-    company = await seedVolume();
+    ({ company, template } = await seedVolume());
     await Promise.all(Object.values(mongoose.models).map(buildIndexes));
     queries = require('../../../packages/server/activity/activity.queries.js');
     expect(fixture.COMPANY_A).toBeDefined();
@@ -122,6 +135,10 @@ describeOnMongo('the query plans of the Activity module', () => {
     [
       'the emails series (#1646)',
       () => queries.emailsSeries(company, from, to),
+    ],
+    [
+      'the emails series of a template (#1647)',
+      () => queries.emailsSeries(company, from, to, template),
     ],
     [
       'the templates available (#1647)',
@@ -168,6 +185,17 @@ describeOnMongo('the query plans of the Activity module', () => {
     ['a page of logs (#1650)', () => queries.logsPage([company], null, 25)],
   ])('%s uses an index and never scans the collection', plan);
 
+  it('reads the emails of a template from an index that holds the template, and the others from the one of the company and the date (#1647)', async () => {
+    const names = async (query) =>
+      (await winningPlansOf(query)).flatMap(indexNamesOf);
+    expect(
+      await names(queries.emailsSeries(company, from, to, template))
+    ).toEqual(['_company_1__wireframe_1_createdAt_1']);
+    expect(await names(queries.emailsSeries(company, from, to))).toEqual([
+      '_company_1_createdAt_-1',
+    ]);
+  });
+
   it('matches the company first, then the date, on the emails (#1646)', async () => {
     const { pipeline } = queries.emailsSeries(company, from, to);
     expect(Object.keys(pipeline[0].$match)).toEqual(['_company', 'createdAt']);
@@ -177,6 +205,7 @@ describeOnMongo('the query plans of the Activity module', () => {
     const text = JSON.stringify(
       [
         queries.emailsSeries(company, from, to),
+        queries.emailsSeries(company, from, to, template),
         queries.customBlocksSeries(company, from, to),
         queries.activeUsersSeries(company, from, to),
       ].map((query) => query.pipeline)

@@ -34,7 +34,7 @@ const MAILINGS = [
     _id: 'm1',
     _company: COMPANY_A,
     _user: USER_A1,
-    _template: TEMPLATE_A1,
+    _wireframe: TEMPLATE_A1,
     name: 'January news',
     createdAt: d('2026-01-15T10:00:00Z'),
   },
@@ -43,7 +43,7 @@ const MAILINGS = [
     _id: 'm2',
     _company: COMPANY_A,
     _user: USER_A2,
-    _template: TEMPLATE_A1,
+    _wireframe: TEMPLATE_A1,
     name: 'Late February',
     createdAt: d('2026-02-28T23:30:00Z'),
   },
@@ -51,7 +51,7 @@ const MAILINGS = [
     _id: 'm3',
     _company: COMPANY_A,
     _user: USER_A1,
-    _template: TEMPLATE_A2,
+    _wireframe: TEMPLATE_A2,
     name: 'Mid March',
     createdAt: d('2026-03-10T09:00:00Z'),
   },
@@ -60,7 +60,7 @@ const MAILINGS = [
     _id: 'm4',
     _company: COMPANY_A,
     _user: USER_A1,
-    _template: TEMPLATE_A2,
+    _wireframe: TEMPLATE_A2,
     name: 'Early April',
     createdAt: d('2026-03-31T22:30:00Z'),
   },
@@ -68,7 +68,7 @@ const MAILINGS = [
     _id: 'm5',
     _company: COMPANY_A,
     _user: USER_A2,
-    _template: TEMPLATE_A1,
+    _wireframe: TEMPLATE_A1,
     name: 'April news',
     createdAt: d('2026-04-02T08:00:00Z'),
   },
@@ -76,7 +76,7 @@ const MAILINGS = [
     _id: 'm6',
     _company: COMPANY_B,
     _user: USER_B1,
-    _template: TEMPLATE_B1,
+    _wireframe: TEMPLATE_B1,
     name: 'Other company',
     createdAt: d('2026-03-12T11:00:00Z'),
   },
@@ -85,7 +85,7 @@ const MAILINGS = [
     _id: 'm7',
     _company: null,
     _user: null,
-    _template: null,
+    _wireframe: null,
     name: 'Orphan',
     createdAt: d('2026-03-12T11:00:00Z'),
   },
@@ -166,6 +166,12 @@ const EXPECTED_A = {
   activeUsers: { '2026-01': 0, '2026-02': 0, '2026-03': 3, '2026-04': 1 },
 };
 
+// The emails of company A made from each template, by Paris month.
+const EXPECTED_A_BY_TEMPLATE = {
+  [TEMPLATE_A1]: { '2026-01': 1, '2026-02': 0, '2026-03': 1, '2026-04': 1 },
+  [TEMPLATE_A2]: { '2026-01': 0, '2026-02': 0, '2026-03': 1, '2026-04': 1 },
+};
+
 const EXPECTED_B = {
   emails: { '2026-03': 1 },
   templates: { '2026-03': 1 },
@@ -213,6 +219,7 @@ module.exports = {
   CUSTOM_BLOCKS,
   SIGN_IN_EVENTS,
   EXPECTED_A,
+  EXPECTED_A_BY_TEMPLATE,
   EXPECTED_B,
   ROLES,
   requestUserOf,

@@ -11,6 +11,7 @@ const mongoose = require('mongoose');
 const ERROR_CODES = require('../constant/error-codes.js');
 const months = require('./activity.months.js');
 const queries = require('./activity.queries.js');
+const { Templates } = require('../common/models.common.js');
 
 // The rows of a monthly count as { 'YYYY-MM': count }.
 function countsByMonth(rows) {
@@ -32,8 +33,8 @@ async function runCount({ model, pipeline }) {
  *
  * @param {Object} params
  * @param {string} params.companyId a company id, as a string
- * @param {string} [params.templateId] narrows the custom blocks, and only
- *   them, to one template of the company
+ * @param {string} [params.templateId] narrows the emails and the custom
+ *   blocks to one template of the company (404 if it is not one of its own)
  * @param {number} [params.months] 1 to 24 whole months, the current one last
  * @param {Date} [params.now]
  * @returns {Promise<{timezone: string, activeUsersHistoryStartsOn: ?Date, templatesAvailable: number, templateOptions: Array<{id: string, name: string}>, months: Array<{month: string, emails: number, customBlocks: number, activeUsers: number}>}>}
@@ -62,6 +63,17 @@ async function getCompanySummary({
   const from = months.startOfMonth(list[0]);
   const to = months.startOfMonth(months.addMonths(list[list.length - 1]));
 
+  // The template must be one of the company: another company's template, or
+  // one that does not exist, is refused the same way, so that nothing is
+  // learnt about it.
+  if (templateId !== undefined) {
+    const owned = await Templates.exists({
+      _id: templateId,
+      _company: companyId,
+    });
+    if (!owned) throw new createError.NotFound(ERROR_CODES.TEMPLATE_NOT_FOUND);
+  }
+
   const first = queries.firstSignInEvent(companyId);
   const options = queries.templateOptions(companyId);
   const available = queries.templatesAvailable(companyId);
@@ -73,7 +85,7 @@ async function getCompanySummary({
     firstEvent,
     templateDocs,
   ] = await Promise.all([
-    runCount(queries.emailsSeries(companyId, from, to)),
+    runCount(queries.emailsSeries(companyId, from, to, templateId)),
     available.model.countDocuments(available.filter),
     runCount(queries.customBlocksSeries(companyId, from, to, templateId)),
     runCount(queries.activeUsersSeries(companyId, from, to)),
