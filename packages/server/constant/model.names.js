@@ -49,4 +49,5 @@ module.exports = Object.freeze({
   // The retex loop (ADR 0021)
   McpRetexModel: 'McpRetex',
   SignInEventModel: 'SignInEvent',
+  RollupModel: 'Rollup',
 });

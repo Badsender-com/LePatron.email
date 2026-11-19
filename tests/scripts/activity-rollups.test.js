@@ -40,7 +40,7 @@ const snapshot = async () =>
     .sort();
 
 // Turned on by #1651 (rollups: script, nightly run, backfill and refresh route)
-describe.skip('the nightly rollup script', () => {
+describeOnMongo('the nightly rollup script', () => {
   beforeEach(async () => {
     mongoose = await connect();
     await seedFixture(mongoose, fixture);
@@ -59,8 +59,16 @@ describe.skip('the nightly rollup script', () => {
     expect(await valueOf(fixture.COMPANY_A, 'emails', '2026-04')).toBe(
       fixture.EXPECTED_A.emails['2026-04']
     );
+    // Templates are a total available now, no period (ADR 0030): one value
+    // per company, stored on the month the script ran, none on the others.
+    expect(await valueOf(fixture.COMPANY_A, 'templates', '2026-04')).toBe(
+      fixture.EXPECTED_A.templatesAvailable
+    );
     expect(await valueOf(fixture.COMPANY_A, 'templates', '2026-03')).toBe(
-      fixture.EXPECTED_A.templates['2026-03']
+      undefined
+    );
+    expect(await valueOf(fixture.COMPANY_B, 'templates', '2026-04')).toBe(
+      fixture.EXPECTED_B.templatesAvailable
     );
     expect(await valueOf(fixture.COMPANY_A, 'customBlocks', '2026-03')).toBe(
       fixture.EXPECTED_A.customBlocks['2026-03']
@@ -84,17 +92,15 @@ describe.skip('the nightly rollup script', () => {
       now: NOW,
     });
     for (const row of live.months) {
-      for (const metric of [
-        'emails',
-        'templates',
-        'customBlocks',
-        'activeUsers',
-      ]) {
+      for (const metric of ['emails', 'customBlocks', 'activeUsers']) {
         expect(await valueOf(fixture.COMPANY_A, metric, row.month)).toBe(
           row[metric]
         );
       }
     }
+    expect(await valueOf(fixture.COMPANY_A, 'templates', '2026-04')).toBe(
+      live.templatesAvailable
+    );
   });
 
   it('changes nothing when it runs twice', async () => {
@@ -159,7 +165,7 @@ describe.skip('the nightly rollup script', () => {
 });
 
 // Turned on by #1651
-describe.skip('the backfill script', () => {
+describeOnMongo('the backfill script', () => {
   beforeEach(async () => {
     mongoose = await connect();
     await seedFixture(mongoose, fixture);
@@ -181,6 +187,11 @@ describe.skip('the backfill script', () => {
     );
   });
 
+  it('builds no templates rollup either: they are a total of now, with no past', async () => {
+    await backfillRollups({ from: '2026-01', to: '2026-04' });
+    expect(await Rollups.countDocuments({ metric: 'templates' })).toBe(0);
+  });
+
   it('builds no active-users rollup: the history starts with the sign-in events', async () => {
     await backfillRollups({ from: '2026-01', to: '2026-04' });
     expect(await Rollups.countDocuments({ metric: 'activeUsers' })).toBe(0);
@@ -196,6 +207,12 @@ describe.skip('the backfill script', () => {
   it('refuses a range beyond 24 months back', async () => {
     await expect(
       backfillRollups({ from: '2020-01', to: '2026-04' })
+    ).rejects.toThrow();
+  });
+
+  it('refuses a range that ends before it starts', async () => {
+    await expect(
+      backfillRollups({ from: '2026-04', to: '2026-01' })
     ).rejects.toThrow();
   });
 });

@@ -12,6 +12,7 @@ const ERROR_CODES = require('../constant/error-codes.js');
 const months = require('./activity.months.js');
 const queries = require('./activity.queries.js');
 const { logView } = require('./activity.logs.js');
+const rollups = require('./activity.rollups.js');
 const {
   Templates,
   Users,
@@ -560,7 +561,18 @@ async function listLogs({
   };
 }
 
+/**
+ * Recomputes the rollups of the last two months now, as the nightly script
+ * does (a super admin's forced refresh).
+ *
+ * @returns {Promise<{computedAt: Date}>} when the rollups were computed
+ */
+async function refreshRollups() {
+  return rollups.recomputeRecentRollups();
+}
+
 module.exports = {
+  refreshRollups,
   getCompanySummary,
   listLogs,
   listEmails,

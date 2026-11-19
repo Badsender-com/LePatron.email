@@ -42,6 +42,7 @@ const McpClientSchema = require('../mcp/mcp-client.schema.js');
 const McpConnectionSchema = require('../mcp/mcp-connection.schema.js');
 const McpRetexSchema = require('../mcp/mcp-retex.schema.js');
 const SignInEventSchema = require('../activity/sign-in-event.schema.js');
+const RollupSchema = require('../activity/rollup.schema.js');
 
 /// ///
 // EXPORTS
@@ -147,6 +148,7 @@ const SignInEvents = mongoose.model(
   modelNames.SignInEventModel,
   SignInEventSchema
 );
+const Rollups = mongoose.model(modelNames.RollupModel, RollupSchema);
 
 module.exports = {
   mongoose,
@@ -187,4 +189,5 @@ module.exports = {
   McpConnections,
   McpRetexes,
   SignInEvents,
+  Rollups,
 };

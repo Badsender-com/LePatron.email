@@ -246,7 +246,7 @@ describe('the Activity routes: who may call what', () => {
     );
   });
 
-  describe.skip('POST /api/activity/platform/rollups/refresh (#1651)', () => {
+  describe('POST /api/activity/platform/rollups/refresh (#1651)', () => {
     const URL = '/api/activity/platform/rollups/refresh';
 
     it('refreshes the rollups for a super admin and answers when they were computed', async () => {
@@ -284,7 +284,7 @@ describe('the Activity routes: who may call what', () => {
     });
   });
 
-  it.skip('exposes no write route besides the refresh (#1651)', () => {
+  it('exposes no write route besides the refresh (#1651)', () => {
     const writes = activityRouter.stack
       .filter((layer) => layer.route)
       .flatMap((layer) =>
