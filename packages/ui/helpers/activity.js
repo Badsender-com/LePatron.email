@@ -1,4 +1,5 @@
 import { CAPABILITIES } from '../../shared/access/roles.js';
+import { Status } from './constants/status.js';
 import en from './locales/en.js';
 import fr from './locales/fr.js';
 
@@ -309,9 +310,55 @@ export const COMPARISON_METRICS = [
   'templates',
 ];
 
-// The status filter's values (server: PLATFORM_STATUSES), the default first.
-export const PLATFORM_STATUS_OPTIONS = ['active', 'inactive', 'all'];
-export const DEFAULT_PLATFORM_STATUS = 'active';
+// The statuses a company can have (the model's, server: group/status.js),
+// the filter offers each of them, the default one first.
+export const PLATFORM_STATUS_OPTIONS = [
+  Status.ACTIVE,
+  Status.DEMO,
+  Status.INACTIVE,
+];
+// Shown until the filter adds others: the active companies alone.
+export const DEFAULT_PLATFORM_STATUSES = [Status.ACTIVE];
+
+/**
+ * The statuses a change of the filter selects: an empty selection is the
+ * default again, never every company.
+ *
+ * @param {string[]} next what the select holds
+ * @returns {string[]}
+ */
+export function selectStatuses(next) {
+  return next && next.length ? next : [...DEFAULT_PLATFORM_STATUSES];
+}
+
+// The first entry of the company filter, standing for every company. It is
+// not an id: it is never sent.
+export const ALL_COMPANIES = '__all__';
+
+/**
+ * The companies a change of the company filter selects. `All` is the default
+ * and holds alone: checking a company unchecks it and keeps the companies
+ * checked; checking it, or unchecking the last company, is `All` again. A
+ * select appends the entry just checked, so the last one says what the user
+ * did, whatever the selection was before.
+ *
+ * @param {string[]} next what the select holds
+ * @returns {string[]} `[ALL_COMPANIES]`, or company ids
+ */
+export function selectCompanies(next) {
+  const list = next || [];
+  if (list[list.length - 1] === ALL_COMPANIES) return [ALL_COMPANIES];
+  const ids = list.filter((id) => id !== ALL_COMPANIES);
+  return ids.length ? ids : [ALL_COMPANIES];
+}
+
+/**
+ * @param {string[]} selection from selectCompanies
+ * @returns {string[]} the ids to send; none for every company
+ */
+export function companyIdsOf(selection) {
+  return (selection || []).filter((id) => id !== ALL_COMPANIES);
+}
 
 // Companies in the comparison chart: more bars would not be readable.
 export const COMPARISON_SIZE = 10;

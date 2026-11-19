@@ -1470,11 +1470,8 @@ export default {
     filterCompanies: 'Entreprises',
     allCompanies: 'Toutes les entreprises',
     filterStatus: 'Statut',
-    statusActive: 'Actives et démo',
-    statusInactive: 'Inactives',
-    statusAll: 'Tous les statuts',
     statusFilterHint:
-      'Les entreprises inactives sont masquées tant que vous ne les demandez pas.',
+      'Seules les entreprises actives sont affichées. Cochez d’autres statuts pour les ajouter.',
     computedAt: 'Chiffres calculés le {date}',
     neverComputed: 'Les chiffres n’ont pas encore été calculés.',
     rollupsHint:

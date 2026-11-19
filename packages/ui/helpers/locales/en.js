@@ -1184,10 +1184,8 @@ export default {
     filterCompanies: 'Companies',
     allCompanies: 'All companies',
     filterStatus: 'Status',
-    statusActive: 'Active and demo',
-    statusInactive: 'Inactive',
-    statusAll: 'All statuses',
-    statusFilterHint: 'Inactive companies are hidden unless you ask for them.',
+    statusFilterHint:
+      'Only active companies are shown. Tick other statuses to add them.',
     computedAt: 'Figures computed on {date}',
     neverComputed: 'The figures have not been computed yet.',
     rollupsHint:

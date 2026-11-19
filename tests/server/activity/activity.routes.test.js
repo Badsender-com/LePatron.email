@@ -706,19 +706,44 @@ describe('the Activity routes: what a response holds', () => {
     expect(service.getPlatformSummary).toHaveBeenCalledWith(
       expect.objectContaining({
         companyIds: [COMPANY_A],
-        status: 'inactive',
+        statuses: ['inactive'],
         months: 6,
       })
     );
   });
 
-  it('hides the inactive companies of the platform view by default', async () => {
+  it('shows the active companies alone by default, demo ones included only when asked', async () => {
     service.getPlatformSummary.mockResolvedValue({ companies: [] });
     await request(appAs(requestUserOf(SUPER_ADMIN))).get(
       '/api/activity/platform/summary'
     );
     expect(service.getPlatformSummary).toHaveBeenCalledWith(
-      expect.objectContaining({ status: 'active' })
+      expect.objectContaining({ statuses: ['active'] })
     );
   });
+
+  it.each([
+    ['status=active,demo', ['active', 'demo']],
+    ['status=demo&status=inactive', ['demo', 'inactive']],
+    ['status=', ['active']],
+    ['status=,', ['active']],
+  ])('reads the statuses of %s as a list', async (query, expected) => {
+    await request(appAs(requestUserOf(SUPER_ADMIN))).get(
+      `/api/activity/platform/summary?${query}`
+    );
+    expect(service.getPlatformSummary).toHaveBeenCalledWith(
+      expect.objectContaining({ statuses: expected })
+    );
+  });
+
+  it.each(['status=all', 'status=active,everything', 'status[$ne]=x'])(
+    'refuses the status filter %s: only the statuses a company can have',
+    async (query) => {
+      const res = await request(appAs(requestUserOf(SUPER_ADMIN))).get(
+        `/api/activity/platform/summary?${query}`
+      );
+      expect(res.status).toBe(400);
+      expect(service.getPlatformSummary).not.toHaveBeenCalled();
+    }
+  );
 });

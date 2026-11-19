@@ -574,21 +574,29 @@ const MAX_PLATFORM_COMPANIES = 200;
  *
  * @param {Object} params
  * @param {string[]} [params.companyIds] narrows to some companies
- * @param {string} [params.status] `active` (the default, every company in
- *   use), `inactive` or `all`
+ * @param {string[]} [params.statuses] the statuses of the companies shown,
+ *   among the ones a company can have; none (or an empty list) is `active`
+ *   alone
  * @param {number} [params.months] 1 to 24 whole months, the current one last
  * @param {Date} [params.now]
  * @returns {Promise<{timezone: string, months: string[], computedAt: ?Date, companyOptions: Array<{id: string, name: string, status: string}>, companies: Array<Object>, totals: Object}>}
  */
 async function getPlatformSummary({
   companyIds,
-  status = queries.PLATFORM_STATUSES.ACTIVE,
+  statuses,
   months: period = months.DEFAULT_MONTHS,
   now = new Date(),
 }) {
-  if (!Object.values(queries.PLATFORM_STATUSES).includes(status)) {
+  if (
+    statuses !== undefined &&
+    (!Array.isArray(statuses) ||
+      !statuses.every((status) => queries.PLATFORM_STATUSES.includes(status)))
+  ) {
     throw new createError.BadRequest(ERROR_CODES.INVALID_ACTIVITY_STATUS);
   }
+  // An empty selection is the default, never every company.
+  const shownStatuses =
+    statuses && statuses.length ? statuses : queries.DEFAULT_PLATFORM_STATUSES;
   if (!Number.isInteger(period) || period < 1 || period > months.MAX_MONTHS) {
     throw new createError.BadRequest(ERROR_CODES.INVALID_ACTIVITY_PERIOD);
   }
@@ -603,7 +611,7 @@ async function getPlatformSummary({
   }
   const list = months.lastMonths(period, now);
 
-  const companiesQuery = queries.platformCompanies(status);
+  const companiesQuery = queries.platformCompanies(shownStatuses);
   const found = await companiesQuery.model
     .find(companiesQuery.filter)
     .sort(companiesQuery.sort)

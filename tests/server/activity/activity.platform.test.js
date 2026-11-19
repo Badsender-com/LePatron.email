@@ -113,19 +113,30 @@ describeOnMongo('the Platform view', () => {
 
   it('hides the closed companies by default, and shows them on demand', async () => {
     const byDefault = await summary({});
-    expect(byDefault.companies.map((row) => row.name)).toEqual([
+    expect(byDefault.companies.map((row) => row.name)).toEqual(['Alpha']);
+    const withDemo = await summary({ statuses: ['active', 'demo'] });
+    expect(withDemo.companies.map((row) => row.name)).toEqual([
       'Alpha',
       'Bravo',
     ]);
-    const closed = await summary({ status: 'inactive' });
+    const closed = await summary({ statuses: ['inactive'] });
     expect(closed.companies.map((row) => row.name)).toEqual(['Closed']);
     expect(rowOf(closed, CLOSED).emails).toBe(40);
-    const all = await summary({ status: 'all' });
+    const all = await summary({
+      statuses: ['active', 'demo', 'inactive'],
+    });
     expect(all.companies).toHaveLength(3);
+    // An empty selection is the default, not every company.
+    expect(
+      (await summary({ statuses: [] })).companies.map((r) => r.name)
+    ).toEqual(['Alpha']);
   });
 
   it('narrows to the companies named, and offers every company of the status as an option', async () => {
-    const result = await summary({ companyIds: [BRAVO] });
+    const result = await summary({
+      companyIds: [BRAVO],
+      statuses: ['active', 'demo'],
+    });
     expect(result.companies.map((row) => row.name)).toEqual(['Bravo']);
     expect(result.companyOptions.map((option) => option.name)).toEqual([
       'Alpha',
@@ -144,7 +155,7 @@ describeOnMongo('the Platform view', () => {
         status: 400,
       }
     );
-    await expect(summary({ status: 'everything' })).rejects.toMatchObject({
+    await expect(summary({ statuses: ['everything'] })).rejects.toMatchObject({
       status: 400,
     });
   });

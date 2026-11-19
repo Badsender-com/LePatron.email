@@ -14,14 +14,18 @@ import { CAPABILITIES } from '../../../../shared/access/roles.js';
 import {
   COMPARISON_METRICS,
   DEFAULT_PERIOD,
-  DEFAULT_PLATFORM_STATUS,
+  ALL_COMPANIES,
+  DEFAULT_PLATFORM_STATUSES,
   PERIOD_OPTIONS,
   PLATFORM_PALETTE,
   PLATFORM_STATUS_OPTIONS,
+  companyIdsOf,
   comparisonRows,
   formatCount,
   formatDateTime,
   sectionState,
+  selectCompanies,
+  selectStatuses,
   totalsAsMonths,
 } from '~/helpers/activity.js';
 import ActivityCursorList from './activity-cursor-list.vue';
@@ -47,8 +51,12 @@ export default {
   },
   data: () => ({
     period: DEFAULT_PERIOD,
-    // Inactive companies are hidden until the status filter asks for them.
-    filters: { status: DEFAULT_PLATFORM_STATUS, companyIds: [] },
+    // The active companies alone, until the status filter adds others; every
+    // company, until the company filter names some.
+    filters: {
+      statuses: [...DEFAULT_PLATFORM_STATUSES],
+      companies: [ALL_COMPANIES],
+    },
     metric: 'emails',
     companies: [],
     companyOptions: [],
@@ -88,16 +96,18 @@ export default {
     statusItems() {
       return PLATFORM_STATUS_OPTIONS.map((value) => ({
         value,
-        text: this.$t(
-          `activity.status${value[0].toUpperCase()}${value.slice(1)}`
-        ),
+        text: this.statusText(value),
       }));
     },
+    // `All` first: checked by default, it replaces checking every company.
     companyItems() {
-      return this.companyOptions.map(({ id, name }) => ({
-        value: id,
-        text: name,
-      }));
+      return [
+        { value: ALL_COMPANIES, text: this.$t('activity.allCompanies') },
+        ...this.companyOptions.map(({ id, name }) => ({
+          value: id,
+          text: name,
+        })),
+      ];
     },
     metricItems() {
       return COMPARISON_METRICS.map((value) => ({
@@ -191,6 +201,8 @@ export default {
     this.load();
   },
   methods: {
+    selectCompanies,
+    selectStatuses,
     metricLabelKey(metric) {
       return {
         emails: 'emailsCreated',
@@ -237,10 +249,12 @@ export default {
       this.loading = true;
       this.failed = false;
       try {
-        const params = { months: this.period, status: this.filters.status };
-        if (this.filters.companyIds.length) {
-          params.companyIds = this.filters.companyIds.join(',');
-        }
+        const params = {
+          months: this.period,
+          status: this.filters.statuses.join(','),
+        };
+        const companyIds = companyIdsOf(this.filters.companies);
+        if (companyIds.length) params.companyIds = companyIds.join(',');
         const summary = await this.$axios.$get(activityPlatformSummary(), {
           params,
         });
@@ -256,9 +270,10 @@ export default {
         // A status that no longer lists a company drops it from the filter and
         // from the users list.
         const known = new Set(this.companyOptions.map(({ id }) => id));
-        const kept = this.filters.companyIds.filter((id) => known.has(id));
-        if (kept.length !== this.filters.companyIds.length) {
-          this.filters.companyIds = kept;
+        const asked = companyIdsOf(this.filters.companies);
+        const kept = asked.filter((id) => known.has(id));
+        if (kept.length !== asked.length) {
+          this.filters.companies = selectCompanies(kept);
         }
         if (this.usersOf && !known.has(this.usersOf.id)) this.usersOf = null;
       } catch (error) {
@@ -296,25 +311,27 @@ export default {
          labels above the fields. -->
     <section class="activity-filters" :aria-label="$t('activity.filters')">
       <bs-select
-        v-model="filters.companyIds"
+        :value="filters.companies"
         :items="companyItems"
         :label="$t('activity.filterCompanies')"
-        :placeholder="$t('activity.allCompanies')"
         item-value="value"
         item-text="text"
         multiple
-        clearable
         small-chips
         dense
+        @input="filters.companies = selectCompanies($event)"
       />
       <bs-select
-        v-model="filters.status"
+        :value="filters.statuses"
         :items="statusItems"
         :label="$t('activity.filterStatus')"
         :hint="$t('activity.statusFilterHint')"
         item-value="value"
         item-text="text"
+        multiple
+        small-chips
         dense
+        @input="filters.statuses = selectStatuses($event)"
       />
       <bs-select
         v-model="period"

@@ -874,11 +874,11 @@ describe('the Platform view', () => {
 
   it('hides the inactive companies until the status filter asks for them', () => {
     const source = read(SECTIONS.platform);
-    expect(source).toMatch(/status:\s*DEFAULT_PLATFORM_STATUS/);
+    expect(source).toMatch(/statuses:\s*\[\.\.\.DEFAULT_PLATFORM_STATUSES\]/);
     expect(
       require('../../../packages/ui/helpers/activity.js')
-        .DEFAULT_PLATFORM_STATUS
-    ).toBe('active');
+        .DEFAULT_PLATFORM_STATUSES
+    ).toEqual(['active']);
   });
 });
 
@@ -969,10 +969,65 @@ describe('the comparison of the Platform view (#1652)', () => {
         'computedAt',
         'refresh',
         'comparisonTitle',
-        'statusInactive',
+        'companyStatusInactive',
         'usersTitle',
         'userDeactivated',
       ].forEach((key) => expect(activity).toHaveProperty(key));
     });
+  });
+});
+
+describe('the filters of the Platform view (#1652)', () => {
+  let helpers;
+
+  beforeAll(() => {
+    helpers = require('../../../packages/ui/helpers/activity.js');
+  });
+
+  const {
+    ALL_COMPANIES: ALL,
+  } = require('../../../packages/ui/helpers/activity.js');
+
+  it('offers the statuses a company can have, the active one first, and no "all"', () => {
+    expect(helpers.PLATFORM_STATUS_OPTIONS).toEqual([
+      'active',
+      'demo',
+      'inactive',
+    ]);
+  });
+
+  it('adds statuses one by one, and falls back to the active ones when none is left', () => {
+    expect(helpers.selectStatuses(['active', 'demo'])).toEqual([
+      'active',
+      'demo',
+    ]);
+    expect(helpers.selectStatuses([])).toEqual(['active']);
+  });
+
+  it('starts on every company: checking a company leaves "All" and keeps the companies checked', () => {
+    expect(helpers.selectCompanies([ALL, 'a'])).toEqual(['a']);
+    expect(helpers.selectCompanies(['a', 'b'])).toEqual(['a', 'b']);
+  });
+
+  it('goes back to every company by checking "All", or by unchecking the last company', () => {
+    expect(helpers.selectCompanies(['a', 'b', ALL])).toEqual([ALL]);
+    expect(helpers.selectCompanies([])).toEqual([ALL]);
+    expect(helpers.selectCompanies(undefined)).toEqual([ALL]);
+  });
+
+  it('gives the same answer when the select reports a change twice', () => {
+    const once = helpers.selectCompanies([ALL, 'a']);
+    expect(helpers.selectCompanies([ALL, 'a'])).toEqual(once);
+  });
+
+  it('sends no company id for every company, the ids otherwise', () => {
+    expect(helpers.companyIdsOf([ALL])).toEqual([]);
+    expect(helpers.companyIdsOf(['a', 'b'])).toEqual(['a', 'b']);
+  });
+
+  it('puts "All companies" first in the list of the company filter', () => {
+    expect(read(SECTIONS.platform)).toMatch(
+      /items = \[\s*\{ value: ALL_COMPANIES|return \[\s*\{ value: ALL_COMPANIES/
+    );
   });
 });
