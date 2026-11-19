@@ -11,13 +11,16 @@
 import MailingsPage from '~/routes/mailings/index.vue';
 import { USER, CAN, IS_BOOTSTRAP_ACCOUNT, MODULES_GROUP } from '~/store/user';
 import { CAPABILITIES } from '../../shared/access/roles.js';
+import { activityLandingRoute } from '~/helpers/activity.js';
 
 export default {
   ...MailingsPage,
   middleware({ store, redirect, query }) {
-    // The bootstrap account stays in the settings; a super admin lands on the
-    // modules of its selected group, like a company admin of that group
-    // (ADR 0002, amended).
+    // A super admin and the bootstrap account land on the Activity page (the
+    // Platform view, ADR 0030). The bootstrap account has no module to work in
+    // and goes to the settings, which hold that page, if it cannot read it.
+    const landing = activityLandingRoute(store.getters[`${USER}/${CAN}`]);
+    if (landing) return redirect(landing);
     if (store.getters[`${USER}/${IS_BOOTSTRAP_ACCOUNT}`]) {
       return redirect('/groups');
     }

@@ -249,9 +249,27 @@ export function espTypeLabel(type) {
  * @returns {{id: string, route: string}|null}
  */
 export function activityNavigationEntry(can) {
+  // The Platform view is the page of whoever holds `activity.read-platform`:
+  // its entry is in the super admin category, where a super admin finds it
+  // without a company selected. The Company view's is in General.
+  if (can(CAPABILITIES.ACTIVITY_READ_PLATFORM)) {
+    return { id: 'activity', route: '/activity', category: 'superAdmin' };
+  }
   return can(CAPABILITIES.ACTIVITY_READ)
-    ? { id: 'activity', route: '/activity' }
+    ? { id: 'activity', route: '/activity', category: 'general' }
     : null;
+}
+
+/**
+ * The page opened after signing in, when it is not the home page: the
+ * Platform view for whoever holds `activity.read-platform` (a super admin, the
+ * bootstrap account), none for anyone else, who keeps the home page.
+ *
+ * @param {function(string): boolean} can the store's `CAN`
+ * @returns {string|null}
+ */
+export function activityLandingRoute(can) {
+  return can(CAPABILITIES.ACTIVITY_READ_PLATFORM) ? '/activity' : null;
 }
 
 /**
