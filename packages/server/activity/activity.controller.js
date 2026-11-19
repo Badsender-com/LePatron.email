@@ -76,7 +76,7 @@ function templateIdOf({ templateId }) {
  *
  * @apiParam {String} [companyId] a super admin names the company; anyone else
  *   reads their own, whatever is sent
- * @apiParam {String} [templateId] narrows the custom blocks to a template
+ * @apiParam {String} [templateId] narrows the emails and the custom blocks to a template of the company
  * @apiParam {Number{1-24}} [months=12] the period, the current month last
  * @apiSuccess {String} timezone the timezone of the months (Europe/Paris)
  * @apiSuccess {Object[]} months one row per month, oldest first

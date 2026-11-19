@@ -188,6 +188,18 @@ describe('the Activity routes: who may call what', () => {
       );
     });
 
+    it("answers what the service answers when the template is not the company's, nothing more", async () => {
+      const createError = require('http-errors');
+      service.getCompanySummary.mockRejectedValue(
+        new createError.NotFound('TEMPLATE_NOT_FOUND')
+      );
+      const res = await request(appAs(requestUserOf(GROUP_ADMIN))).get(
+        `${summaryUrl}?templateId=${TEMPLATE}`
+      );
+      expect(res.status).toBe(404);
+      expect(res.body.message).toBe('TEMPLATE_NOT_FOUND');
+    });
+
     it.each(['templateId[$ne]=x', 'templateId=not-an-id'])(
       'refuses a template that is not an object id (%s)',
       async (query) => {

@@ -131,7 +131,7 @@ describe.skip('the emails of a month, paginated by keyset', () => {
         _id: `5f0000000000000000000${String(100 + i)}`,
         _company: fixture.COMPANY_A,
         _user: i % 2 ? fixture.USER_A1 : fixture.USER_A2,
-        _template: i % 3 ? fixture.TEMPLATE_A1 : fixture.TEMPLATE_A2,
+        _wireframe: i % 3 ? fixture.TEMPLATE_A1 : fixture.TEMPLATE_A2,
         name: `Email ${i}`,
         createdAt: new Date(Date.UTC(2026, 2, 10, i % 24, 0, 0)),
       })),
@@ -202,7 +202,7 @@ describe.skip('the emails of a month, paginated by keyset', () => {
       _id: '5f0000000000000000000999',
       _company: fixture.COMPANY_A,
       _user: fixture.USER_A1,
-      _template: fixture.TEMPLATE_A1,
+      _wireframe: fixture.TEMPLATE_A1,
       name: 'Boundary',
       createdAt: new Date('2026-02-28T23:30:00Z'),
     });

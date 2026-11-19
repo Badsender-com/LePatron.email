@@ -895,7 +895,8 @@ export default {
     kpiLastMonth: 'In the current month',
     template: 'Template',
     allTemplates: 'All templates',
-    templateFilterHint: 'Narrows the custom blocks figure only.',
+    templateFilterHint:
+      'Narrows the emails and the custom blocks. Active users and available templates are not affected.',
     historyNote: 'History starts on {date}',
     noHistory: 'No sign-in history yet.',
     unavailable: 'Unavailable',

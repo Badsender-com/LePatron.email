@@ -1176,7 +1176,8 @@ export default {
     kpiLastMonth: 'Sur le mois en cours',
     template: 'Template',
     allTemplates: 'Tous les templates',
-    templateFilterHint: 'Ne filtre que le chiffre des blocs personnalisés.',
+    templateFilterHint:
+      'Filtre les emails et les blocs personnalisés. Les utilisateurs actifs et les templates disponibles ne sont pas concernés.',
     historyNote: "L'historique commence le {date}",
     noHistory: "Pas encore d'historique de connexion.",
     unavailable: 'Indisponible',

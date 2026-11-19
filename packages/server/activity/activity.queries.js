@@ -47,10 +47,20 @@ function monthlyCount(model, companyField, companyId, from, to, extra = {}) {
   };
 }
 
-// Index: Mailing `{ _company, createdAt }`. A mailing with no company is
-// never matched: it is ignored by every figure.
-const emailsSeries = (companyId, from, to) =>
-  monthlyCount(Mailings, '_company', companyId, from, to);
+// Index: Mailing `{ _company, createdAt }`, or, for the emails made from a
+// template (`_wireframe`), `{ _company, _wireframe, createdAt }`. A mailing
+// with no company is never matched: it is ignored by every figure; one whose
+// template was deleted is counted when no template is asked, and by no
+// template.
+const emailsSeries = (companyId, from, to, templateId) =>
+  monthlyCount(
+    Mailings,
+    '_company',
+    companyId,
+    from,
+    to,
+    templateId ? { _wireframe: toObjectId(templateId) } : {}
+  );
 
 // The templates available to the company: the ones that belong to it, which
 // is also what the app lists for it (a super admin adds them; the schema has no
@@ -63,8 +73,7 @@ const templatesAvailable = (companyId) => ({
 
 // Index: PersonalizedBlock `{ _group, createdAt, _template }` (`_group` is the
 // company). A template narrows the blocks: it is matched after the date, the
-// third key of the same index, and with the company still matched, a template
-// of another company yields nothing.
+// third key of the same index.
 const customBlocksSeries = (companyId, from, to, templateId) =>
   monthlyCount(
     PersonalizedBlocks,

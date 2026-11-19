@@ -240,6 +240,15 @@ describe('the states and accessibility of a section', () => {
     });
   });
 
+  it('page: the template filter hint says what it filters and what it does not (#1647)', () => {
+    const en = require('../../../packages/ui/helpers/locales/en.js').default;
+    const fr = require('../../../packages/ui/helpers/locales/fr.js').default;
+    expect(en.activity.templateFilterHint).toMatch(/emails.*custom blocks/i);
+    expect(en.activity.templateFilterHint).toMatch(/not affected/);
+    expect(fr.activity.templateFilterHint).toMatch(/emails.*blocs/i);
+    expect(fr.activity.templateFilterHint).toMatch(/pas concern/);
+  });
+
   it('kpis: the templates are the ones available now, not created over the period (#1647)', () => {
     const source = read(SECTIONS.kpis);
     expect(source).toMatch(/templatesAvailable/);
