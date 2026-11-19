@@ -1,5 +1,6 @@
 <script>
 import BsDataTable from '~/components/data-table/bs-data-table.vue';
+import ActivityMetricIcon from '~/components/activity/activity-metric-icon.vue';
 import { sectionState } from '~/helpers/activity.js';
 
 const PAGE_SIZE = 25;
@@ -11,7 +12,7 @@ const PAGE_SIZE = 25;
 // this list with their own columns; the cells come in `item.<column>` slots.
 export default {
   name: 'ActivityCursorList',
-  components: { BsDataTable },
+  components: { BsDataTable, ActivityMetricIcon },
   props: {
     // The route of the list, and what it is asked besides the cursor.
     url: { type: String, required: true },
@@ -23,6 +24,8 @@ export default {
     title: { type: String, required: true },
     hint: { type: String, default: '' },
     titleId: { type: String, required: true },
+    // The metric the list is about: its icon opens the title.
+    metric: { type: String, default: '' },
   },
   data: () => ({
     items: [],
@@ -114,9 +117,12 @@ export default {
     :aria-busy="String(state === 'loading')"
   >
     <header class="activity-list__header">
-      <div>
-        <h2 :id="titleId" class="activity-list__title">{{ title }}</h2>
-        <p v-if="hint" class="activity-list__hint">{{ hint }}</p>
+      <div class="activity-list__heading">
+        <activity-metric-icon v-if="metric" :metric="metric" :size="32" />
+        <div>
+          <h2 :id="titleId" class="activity-list__title">{{ title }}</h2>
+          <p v-if="hint" class="activity-list__hint">{{ hint }}</p>
+        </div>
       </div>
       <slot name="actions" />
     </header>
@@ -180,6 +186,12 @@ export default {
     justify-content: space-between;
     gap: 16px;
     margin-bottom: 16px;
+  }
+
+  &__heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
   }
 
   &__title {

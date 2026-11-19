@@ -55,6 +55,7 @@ export default {
 
 <template>
   <activity-cursor-list
+    metric="emails"
     :url="url"
     :params="params"
     :headers="headers"

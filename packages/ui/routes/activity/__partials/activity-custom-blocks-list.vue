@@ -41,6 +41,7 @@ export default {
 
 <template>
   <activity-cursor-list
+    metric="customBlocks"
     :url="url"
     :params="params"
     :headers="headers"

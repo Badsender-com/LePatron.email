@@ -6,9 +6,11 @@ import { activityCompanySummary } from '~/helpers/api-routes.js';
 import { CAN, SELECTED_GROUP, USER } from '~/store/user.js';
 import {
   DEFAULT_PERIOD,
+  METRICS,
   PERIOD_OPTIONS,
   activityViewOf,
   historyNote,
+  toggleMonth,
 } from '~/helpers/activity.js';
 import BsPageHeader from '~/components/layout/bs-page-header.vue';
 import BsSelect from '~/components/form/bs-select.vue';
@@ -100,7 +102,7 @@ export default {
         {
           key: 'emails',
           label: this.$t('activity.emailsCreated'),
-          color: 'accent',
+          color: METRICS.emails.color,
         },
       ];
     },
@@ -125,13 +127,32 @@ export default {
     this.load();
   },
   methods: {
+    // The chart and the table pick a month the same way: a month with emails
+    // opens its list, the same month again puts it away.
     selectMonth(month) {
-      this.selectedMonth = month;
+      const picked = toggleMonth(this.selectedMonth, month, this.months);
+      if (picked === this.selectedMonth) return;
+      if (!picked) {
+        this.selectedMonth = '';
+        return;
+      }
+      this.selectedMonth = picked;
       // The list opens below the table: bring it, and its title, into view.
       this.$nextTick(() => {
         const title = document.getElementById('activity-emails-title');
         if (title) {
-          title.scrollIntoView({ block: 'start' });
+          const reduced =
+            window.matchMedia &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          // Comparing months by their bars: do not throw the chart out of
+          // view when the list is already on screen.
+          const { top, bottom } = title.getBoundingClientRect();
+          if (!(top >= 0 && window.innerHeight >= bottom)) {
+            title.scrollIntoView({
+              block: 'start',
+              behavior: reduced ? 'auto' : 'smooth',
+            });
+          }
           title.setAttribute('tabindex', '-1');
           title.focus({ preventScroll: true });
         }
@@ -235,8 +256,11 @@ export default {
             :title="$t('activity.chartTitle')"
             :hint="$t('activity.chartHint')"
             :caption="$t('activity.tableCaption')"
+            metric="emails"
+            :selected-month="selectedMonth"
             :loading="loading"
             :error="failed"
+            @select="selectMonth"
             @retry="load"
           />
         </div>

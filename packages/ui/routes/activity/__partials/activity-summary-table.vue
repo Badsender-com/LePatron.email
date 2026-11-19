@@ -67,10 +67,11 @@ export default {
     formatValue(value) {
       return formatCount(value, this.locale);
     },
-    openMonth(row) {
-      // The button sits in the row: one click reaches both, the second finds
-      // the month already picked.
-      if (!row || !row.emails || row.month === this.selectedMonth) return;
+    // The month of the row, for the page to pick it, or to put it away when
+    // it is the one picked. The button stops its click: the row would pick the
+    // month a second time.
+    toggleMonth(row) {
+      if (!row || !row.emails) return;
       this.$emit('select', row.month);
     },
     rowClass(row) {
@@ -111,7 +112,7 @@ export default {
       clickable
       :aria-label="$t('activity.summaryCaption')"
       class="activity-summary__table"
-      @click:row="openMonth($event)"
+      @click:row="toggleMonth($event)"
     >
       <template #item.month="{ item }">
         <v-btn
@@ -122,7 +123,8 @@ export default {
           class="activity-summary__month"
           :aria-label="$t('activity.viewEmails', { month: monthText(item) })"
           :aria-current="item.month === selectedMonth ? 'true' : null"
-          @click="openMonth(item)"
+          :aria-expanded="String(item.month === selectedMonth)"
+          @click.stop="toggleMonth(item)"
         >
           {{ monthText(item) }}
         </v-btn>
