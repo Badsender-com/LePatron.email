@@ -175,6 +175,23 @@ export function locationLabel(location) {
   return path || '–';
 }
 
+// The ESPs as the profile form names them: product names, not translated.
+const ESP_LABELS = {
+  SENDINBLUE: 'Brevo (ex-SendinBlue)',
+  ACTITO: 'Actito',
+  DSC: 'DSC',
+  ADOBE: 'Adobe Campaign',
+};
+
+/**
+ * @param {?string} type an ESP type of a profile
+ * @returns {string} its name, the type itself when it is not known, or a dash
+ */
+export function espTypeLabel(type) {
+  if (!type) return '–';
+  return ESP_LABELS[type] || type;
+}
+
 /**
  * Which view of the page a visitor opens first (ADR 0030): the Platform view
  * for whoever holds `activity.read-platform`, the Company view for whoever

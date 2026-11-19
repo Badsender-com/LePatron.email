@@ -9,7 +9,8 @@
  *   same array), `$in`, `$nin`, `$ne`, `$exists` (a stored `null` exists),
  *   `$gt`, `$gte`, `$lt`, `$lte`, `$regex` (a string with `$options`, or a
  *   RegExp with its own flags), a bare RegExp, `$or`, `$and`, `$nor`. Any other
- *   operator, a dotted path or an embedded document throws.
+ *   operator or an embedded document throws. A dotted path reads an
+ *   array element by its index (`'espIds.0'`) and nothing deeper.
  * - **Sort and projection**: objects or strings, as Mongoose takes them.
  */
 
@@ -107,15 +108,26 @@ function matchesCondition(actual, condition) {
   });
 }
 
+// `'name'`, or `'list.0'`: the element of an array at an index.
+function valueAt(record, key) {
+  if (!key.includes('.')) return record[key];
+  const [field, index, ...deeper] = key.split('.');
+  if (deeper.length || !/^\d+$/.test(index)) {
+    throw new Error(`fake models: ${key} is not supported`);
+  }
+  const list = record[field];
+  return Array.isArray(list) ? list[Number(index)] : undefined;
+}
+
 function matches(record, filter = {}) {
   return Object.entries(filter).every(([key, condition]) => {
     if (key === '$or') return condition.some((part) => matches(record, part));
     if (key === '$and') return condition.every((part) => matches(record, part));
     if (key === '$nor') return !condition.some((part) => matches(record, part));
-    if (key.startsWith('$') || key.includes('.')) {
+    if (key.startsWith('$')) {
       throw new Error(`fake models: ${key} is not supported`);
     }
-    return matchesCondition(record[key], condition);
+    return matchesCondition(valueAt(record, key), condition);
   });
 }
 

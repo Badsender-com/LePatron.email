@@ -22,6 +22,7 @@ const SECTIONS = {
   kpis: 'routes/activity/__partials/activity-kpis.vue',
   chart: 'routes/activity/__partials/activity-monthly-chart.vue',
   summary: 'routes/activity/__partials/activity-summary-table.vue',
+  cursorList: 'routes/activity/__partials/activity-cursor-list.vue',
   emails: 'routes/activity/__partials/activity-emails-list.vue',
   blocks: 'routes/activity/__partials/activity-custom-blocks-list.vue',
   exports: 'routes/activity/__partials/activity-esp-exports-list.vue',
@@ -102,6 +103,15 @@ describe('the figures a section shows', () => {
     expect(helpers.sectionState({ items: [{ id: 1 }] })).toBe('loaded');
   });
 
+  it('names an ESP the way the profile form does, and keeps a type it does not know (#1649)', () => {
+    expect(helpers.espTypeLabel('SENDINBLUE')).toBe('Brevo (ex-SendinBlue)');
+    expect(helpers.espTypeLabel('ACTITO')).toBe('Actito');
+    expect(helpers.espTypeLabel('DSC')).toBe('DSC');
+    expect(helpers.espTypeLabel('ADOBE')).toBe('Adobe Campaign');
+    expect(helpers.espTypeLabel('FUTURE')).toBe('FUTURE');
+    expect(helpers.espTypeLabel(null)).toBe('–');
+  });
+
   it('is empty, not failed, when every month of the period is zero', () => {
     const months = [{ month: '2026-03', emails: 0 }];
     expect(helpers.isEmptySeries(months, ['emails'])).toBe(true);
@@ -109,7 +119,16 @@ describe('the figures a section shows', () => {
 });
 
 // The sections that exist so far; the others join with their ticket.
-const TRACER_SECTIONS = ['page', 'kpis', 'chart', 'summary', 'emails'];
+const TRACER_SECTIONS = [
+  'page',
+  'kpis',
+  'chart',
+  'summary',
+  'cursorList',
+  'emails',
+  'blocks',
+  'exports',
+];
 const TRACER_FILES = [
   ...TRACER_SECTIONS.map((name) => SECTIONS[name]),
   'components/activity/activity-chart.vue',
@@ -341,7 +360,8 @@ describe('the summary table and the emails of a month', () => {
   });
 
   it('emails: asks the server for its next page by cursor, never loads everything', () => {
-    const source = read(SECTIONS.emails);
+    expect(templateOf(read(SECTIONS.emails))).toMatch(/<activity-cursor-list/);
+    const source = read(SECTIONS.cursorList);
     expect(source).toMatch(/cursor/);
     expect(source).toMatch(/nextCursor/);
     expect(source).not.toMatch(/items-per-page="-1"/);
@@ -366,38 +386,86 @@ describe('the summary table and the emails of a month', () => {
     ['name', 'author', 'template', 'location', 'createdAt'].forEach((key) =>
       expect(source).toContain(`value: '${key}'`)
     );
-    expect(source).toMatch(/activity\.error/);
     expect(source).toMatch(/activity\.noEmails/);
-    expect(templateOf(source)).toMatch(/@click="(retry|load)"/);
+    const list = read(SECTIONS.cursorList);
+    expect(list).toMatch(/activity\.error/);
+    expect(templateOf(list)).toMatch(/@click="(retry|load)"/);
   });
 
   it('emails: reads the first page again when the month, the company or the template changes', () => {
     const source = read(SECTIONS.emails);
     ['month', 'companyId', 'templateId'].forEach((prop) =>
-      expect(source).toMatch(new RegExp(`${prop}:\\s*'(reset|load)`))
+      expect(source).toMatch(new RegExp(`${prop}`))
     );
+    expect(templateOf(source)).toMatch(/:params="params"/);
+    // The list starts again from its first page when its parameters change.
+    expect(read(SECTIONS.cursorList)).toMatch(/(params|url):\s*'(reset|load)/);
   });
 });
 
-// Turned on by #1649 (blocks, exports), #1650 (logs)
-describe.skip('the lists', () => {
-  it.each(['blocks', 'exports', 'logs'])(
-    '%s: asks the server for its next page by cursor, never loads everything',
+// Turned on by #1649 (blocks, exports)
+describe('the lists of custom blocks and ESP exports', () => {
+  it.each(['blocks', 'exports'])(
+    '%s: pages through the shared list by cursor, never loads everything',
     (name) => {
-      const source = read(SECTIONS[name]);
-      expect(source).toMatch(/cursor/);
-      expect(source).toMatch(/nextCursor/);
-      expect(source).not.toMatch(/items-per-page="-1"/);
+      expect(templateOf(read(SECTIONS[name]))).toMatch(/<activity-cursor-list/);
+      expect(read(SECTIONS[name])).not.toMatch(/items-per-page="-1"/);
     }
   );
 
-  it('blocks: filters by template', () => {
+  it('blocks: filters by template, the one of the page', () => {
     expect(read(SECTIONS.blocks)).toMatch(/templateId/);
+    expect(templateOf(read(SECTIONS.page))).toMatch(
+      /<activity-custom-blocks-list[^>]*:template-id="templateId"/
+    );
   });
 
-  it('exports: shows no export date column', () => {
+  it('blocks: shows name, category, template, author and date', () => {
+    const source = read(SECTIONS.blocks);
+    ['name', 'category', 'template', 'author', 'createdAt'].forEach((key) =>
+      expect(source).toContain(`value: '${key}'`)
+    );
+  });
+
+  it('exports: shows ESP type, profile, campaign, email and creation month', () => {
+    const source = read(SECTIONS.exports);
+    ['espType', 'profile', 'campaign', 'email', 'createdMonth'].forEach((key) =>
+      expect(source).toContain(`value: '${key}'`)
+    );
+  });
+
+  it('exports: shows no export date column, and says why', () => {
     const source = read(SECTIONS.exports);
     expect(source).not.toMatch(/exportedAt|exportDate|sentAt/);
+    const en = require('../../../packages/ui/helpers/locales/en.js').default;
+    expect(en.activity.exportsHint).toMatch(/not recorded/i);
+  });
+
+  it('exports: ignores the template filter, which narrows emails and blocks only by creation', () => {
+    expect(templateOf(read(SECTIONS.page))).not.toMatch(
+      /<activity-esp-exports-list[^>]*template/
+    );
+  });
+
+  it('both lists have an empty state with neutral wording, in both languages', () => {
+    const fr = require('../../../packages/ui/helpers/locales/fr.js').default;
+    const en = require('../../../packages/ui/helpers/locales/en.js').default;
+    ['noBlocks', 'noExports'].forEach((key) => {
+      expect(fr.activity[key]).toBeTruthy();
+      expect(en.activity[key]).toBeTruthy();
+    });
+    expect(read(SECTIONS.blocks)).toMatch(/activity\.noBlocks/);
+    expect(read(SECTIONS.exports)).toMatch(/activity\.noExports/);
+  });
+});
+
+// Turned on by #1650 (logs)
+describe.skip('the lists of logs and the Platform view', () => {
+  it('logs: asks the server for its next page by cursor, never loads everything', () => {
+    const source = read(SECTIONS.logs);
+    expect(source).toMatch(/cursor/);
+    expect(source).toMatch(/nextCursor/);
+    expect(source).not.toMatch(/items-per-page="-1"/);
   });
 
   it('logs: shows a status and a truncated body, never a raw response', () => {

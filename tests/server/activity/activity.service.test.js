@@ -31,6 +31,38 @@ jest.mock('../../../packages/server/common/models.common.js', () => {
     );
     return { name, records, find, exists };
   };
+  // A model whose `find` also takes `sort`, `limit` and `select`, as the
+  // lists of blocks and profiles read it.
+  const listFinder = (name) => {
+    const { sortedBy } = require('../../helpers/fake-mongo-query.js');
+    const records = [];
+    const find = jest.fn((filter = {}) => {
+      let order;
+      let max;
+      const run = () => {
+        const sorted = sortedBy(
+          order,
+          records.filter((r) => matches(r, filter))
+        );
+        return max === undefined ? sorted : sorted.slice(0, max);
+      };
+      const chain = {
+        sort: (spec) => {
+          order = spec;
+          return chain;
+        },
+        limit: (count) => {
+          max = count;
+          return chain;
+        },
+        select: () => chain,
+        lean: () => Promise.resolve(run()),
+        then: (ok, ko) => Promise.resolve(run()).then(ok, ko),
+      };
+      return chain;
+    });
+    return { name, records, find };
+  };
   return {
     Mailings: store.Mailings,
     Workspaces: store.Workspaces,
@@ -38,6 +70,8 @@ jest.mock('../../../packages/server/common/models.common.js', () => {
     Users: finder('Users'),
     Templates: finder('Templates'),
     Logs: finder('Logs'),
+    PersonalizedBlocks: listFinder('PersonalizedBlocks'),
+    Profiles: listFinder('Profiles'),
     __store: store,
   };
 });
@@ -408,42 +442,384 @@ describe('the emails of a month, paginated by keyset', () => {
 });
 
 // Turned on by #1649 (custom blocks and ESP exports lists)
-describe.skip('the custom blocks and the ESP exports', () => {
+describe('the custom blocks and the ESP exports', () => {
   let service;
 
   beforeAll(() => {
     service = require('../../../packages/server/activity/activity.service.js');
   });
 
-  it('narrows the custom blocks to a template', async () => {
-    const page = await service.listCustomBlocks({
-      companyId: fixture.COMPANY_A,
-      templateId: fixture.TEMPLATE_A1,
-    });
-    expect(page.items.map((block) => block.name).sort()).toEqual([
-      'Banner',
-      'Hero',
-    ]);
-  });
+  const seedBlocks = (blocks = fixture.CUSTOM_BLOCKS) =>
+    models.PersonalizedBlocks.records.splice(
+      0,
+      Infinity,
+      ...blocks.map((block) => ({ ...block }))
+    );
 
-  it('lists the exports of the company with ESP type, profile, campaign, email and creation month', async () => {
-    const page = await service.listEspExports({
-      companyId: fixture.COMPANY_A,
-    });
-    page.items.forEach((row) =>
-      expect(Object.keys(row).sort()).toEqual(
-        ['campaign', 'createdMonth', 'email', 'espType', 'id', 'profile'].sort()
-      )
+  beforeEach(() => {
+    seedBlocks();
+    models.Users.records.splice(
+      0,
+      Infinity,
+      { _id: fixture.USER_A1, name: 'First author' },
+      { _id: fixture.USER_B1, name: 'Other company author' }
+    );
+    models.Templates.records.splice(
+      0,
+      Infinity,
+      ...fixture.TEMPLATES.map((template) => ({ ...template }))
     );
   });
 
-  it('invents no export date', async () => {
-    const page = await service.listEspExports({
-      companyId: fixture.COMPANY_A,
+  describe('custom blocks', () => {
+    it('lists the blocks of the company, newest first, and none of another company', async () => {
+      const page = await service.listCustomBlocks({
+        companyId: fixture.COMPANY_A,
+      });
+      expect(page.items.map((block) => block.name)).toEqual([
+        'Banner',
+        'Footer',
+        'Hero',
+      ]);
+      expect(page.nextCursor).toBeNull();
     });
-    page.items.forEach((row) => {
-      expect(row).not.toHaveProperty('exportedAt');
-      expect(row).not.toHaveProperty('sentAt');
+
+    it('narrows the custom blocks to a template', async () => {
+      const page = await service.listCustomBlocks({
+        companyId: fixture.COMPANY_A,
+        templateId: fixture.TEMPLATE_A1,
+      });
+      expect(page.items.map((block) => block.name).sort()).toEqual([
+        'Banner',
+        'Hero',
+      ]);
+    });
+
+    it('refuses the template of another company as one that does not exist', async () => {
+      await expect(
+        service.listCustomBlocks({
+          companyId: fixture.COMPANY_A,
+          templateId: fixture.TEMPLATE_B1,
+        })
+      ).rejects.toMatchObject({ status: 404, message: 'TEMPLATE_NOT_FOUND' });
+    });
+
+    it('shows the name, the category, the template, the author and the creation date of each block', async () => {
+      models.PersonalizedBlocks.records.push({
+        _id: 'b5',
+        _group: fixture.COMPANY_A,
+        _template: fixture.TEMPLATE_A2,
+        _user: fixture.USER_A1,
+        name: 'Newest',
+        category: 'Headers',
+        content: { secret: 'markup that must not be sent' },
+        createdAt: new Date('2026-05-01T10:00:00Z'),
+      });
+      const page = await service.listCustomBlocks({
+        companyId: fixture.COMPANY_A,
+        limit: 1,
+      });
+      expect(page.items).toEqual([
+        {
+          id: 'b5',
+          name: 'Newest',
+          category: 'Headers',
+          template: 'Promo',
+          author: 'First author',
+          createdAt: new Date('2026-05-01T10:00:00Z'),
+        },
+      ]);
+    });
+
+    it('walks all the blocks by pages with none twice and none missing, ties included', async () => {
+      const tied = new Date('2026-03-10T10:00:00Z');
+      seedBlocks(
+        Array.from({ length: 7 }, (_, i) => ({
+          _id: `5f00000000000000000002${String(10 + i)}`,
+          _group: fixture.COMPANY_A,
+          _template: fixture.TEMPLATE_A1,
+          name: `Block ${i}`,
+          createdAt: i < 5 ? tied : new Date(tied.getTime() - i * 1000),
+        }))
+      );
+      const seen = [];
+      let cursor;
+      do {
+        const page = await service.listCustomBlocks({
+          companyId: fixture.COMPANY_A,
+          cursor,
+          limit: 3,
+        });
+        seen.push(...page.items.map((block) => block.id));
+        cursor = page.nextCursor;
+      } while (cursor);
+      expect(seen).toHaveLength(7);
+      expect(new Set(seen).size).toBe(7);
+    });
+
+    it('rejects a cursor that was not issued by the service', async () => {
+      await expect(
+        service.listCustomBlocks({
+          companyId: fixture.COMPANY_A,
+          cursor: Buffer.from('{"$gt":""}').toString('base64'),
+        })
+      ).rejects.toThrow();
+    });
+
+    it('rejects a page size above 100 and a company or template that is not an id', async () => {
+      await expect(
+        service.listCustomBlocks({ companyId: fixture.COMPANY_A, limit: 101 })
+      ).rejects.toMatchObject({ status: 400 });
+      await expect(
+        service.listCustomBlocks({ companyId: { $ne: '' } })
+      ).rejects.toMatchObject({ status: 400 });
+      await expect(
+        service.listCustomBlocks({
+          companyId: fixture.COMPANY_A,
+          templateId: { $ne: '' },
+        })
+      ).rejects.toMatchObject({ status: 400 });
+    });
+  });
+
+  describe('ESP exports', () => {
+    const PROFILE_A1 = '507f1f77bcf86cd799439a31';
+    const PROFILE_A2 = '507f1f77bcf86cd799439a32';
+    const PROFILE_B1 = '507f1f77bcf86cd799439b31';
+
+    beforeEach(() => {
+      models.Profiles.records.splice(
+        0,
+        Infinity,
+        {
+          _id: PROFILE_A1,
+          _company: fixture.COMPANY_A,
+          name: 'Newsletter profile',
+          type: 'SENDINBLUE',
+        },
+        {
+          _id: PROFILE_A2,
+          _company: fixture.COMPANY_A,
+          name: 'Promo profile',
+          type: 'ACTITO',
+        },
+        {
+          _id: PROFILE_B1,
+          _company: fixture.COMPANY_B,
+          name: 'Other profile',
+          type: 'ADOBE',
+        }
+      );
+      models.__store.seed({
+        mailings: [
+          {
+            _id: '5f0000000000000000000301',
+            _company: fixture.COMPANY_A,
+            name: 'Exported once',
+            // 23:30 UTC on 28 February is March in Paris.
+            createdAt: new Date('2026-02-28T23:30:00Z'),
+            espIds: [{ profileId: PROFILE_A1, campaignId: '4512' }],
+          },
+          {
+            _id: '5f0000000000000000000302',
+            _company: fixture.COMPANY_A,
+            name: 'Exported twice',
+            createdAt: new Date('2026-04-02T08:00:00Z'),
+            espIds: [
+              { profileId: PROFILE_A1, campaignId: '77' },
+              { profileId: PROFILE_A2, campaignId: 'abc-9' },
+            ],
+          },
+          {
+            _id: '5f0000000000000000000303',
+            _company: fixture.COMPANY_A,
+            name: 'Never exported',
+            createdAt: new Date('2026-04-03T08:00:00Z'),
+            espIds: [],
+          },
+          {
+            _id: '5f0000000000000000000304',
+            _company: fixture.COMPANY_A,
+            name: 'Profile deleted',
+            createdAt: new Date('2026-01-03T08:00:00Z'),
+            espIds: [
+              { profileId: '507f1f77bcf86cd799439aff', campaignId: '5' },
+            ],
+          },
+          {
+            _id: '5f0000000000000000000305',
+            _company: fixture.COMPANY_B,
+            name: 'Other company export',
+            createdAt: new Date('2026-04-04T08:00:00Z'),
+            espIds: [{ profileId: PROFILE_B1, campaignId: '900' }],
+          },
+          {
+            // An export to a profile of another company is never named.
+            _id: '5f0000000000000000000306',
+            _company: fixture.COMPANY_A,
+            name: 'Foreign profile',
+            createdAt: new Date('2026-01-04T08:00:00Z'),
+            espIds: [{ profileId: PROFILE_B1, campaignId: '901' }],
+          },
+        ],
+      });
+    });
+
+    it('lists the exports of the company with ESP type, profile, campaign, email and creation month', async () => {
+      const page = await service.listEspExports({
+        companyId: fixture.COMPANY_A,
+      });
+      expect(page.items).toEqual([
+        {
+          id: '5f0000000000000000000302:0',
+          espType: 'SENDINBLUE',
+          profile: 'Newsletter profile',
+          campaign: '77',
+          email: 'Exported twice',
+          createdMonth: '2026-04',
+        },
+        {
+          id: '5f0000000000000000000302:1',
+          espType: 'ACTITO',
+          profile: 'Promo profile',
+          campaign: 'abc-9',
+          email: 'Exported twice',
+          createdMonth: '2026-04',
+        },
+        {
+          id: '5f0000000000000000000301:0',
+          espType: 'SENDINBLUE',
+          profile: 'Newsletter profile',
+          campaign: '4512',
+          email: 'Exported once',
+          // Paris, not UTC.
+          createdMonth: '2026-03',
+        },
+        {
+          id: '5f0000000000000000000306:0',
+          espType: null,
+          profile: null,
+          campaign: '901',
+          email: 'Foreign profile',
+          createdMonth: '2026-01',
+        },
+        {
+          id: '5f0000000000000000000304:0',
+          espType: null,
+          profile: null,
+          campaign: '5',
+          email: 'Profile deleted',
+          createdMonth: '2026-01',
+        },
+      ]);
+      expect(page.nextCursor).toBeNull();
+    });
+
+    it('lists the keys of an export and nothing else', async () => {
+      const page = await service.listEspExports({
+        companyId: fixture.COMPANY_A,
+      });
+      page.items.forEach((row) =>
+        expect(Object.keys(row).sort()).toEqual(
+          [
+            'campaign',
+            'createdMonth',
+            'email',
+            'espType',
+            'id',
+            'profile',
+          ].sort()
+        )
+      );
+    });
+
+    it('invents no export date', async () => {
+      const page = await service.listEspExports({
+        companyId: fixture.COMPANY_A,
+      });
+      page.items.forEach((row) => {
+        expect(row).not.toHaveProperty('exportedAt');
+        expect(row).not.toHaveProperty('sentAt');
+      });
+    });
+
+    it('never lists an export of another company', async () => {
+      const page = await service.listEspExports({
+        companyId: fixture.COMPANY_A,
+      });
+      expect(page.items.map((row) => row.email)).not.toContain(
+        'Other company export'
+      );
+    });
+
+    it('pages by email, newest first, and walks them all with none twice', async () => {
+      const seen = [];
+      let cursor;
+      do {
+        const page = await service.listEspExports({
+          companyId: fixture.COMPANY_A,
+          cursor,
+          limit: 2,
+        });
+        seen.push(...page.items.map((row) => row.id));
+        cursor = page.nextCursor;
+      } while (cursor);
+      expect(seen).toEqual([
+        '5f0000000000000000000302:0',
+        '5f0000000000000000000302:1',
+        '5f0000000000000000000301:0',
+        '5f0000000000000000000306:0',
+        '5f0000000000000000000304:0',
+      ]);
+    });
+
+    it('shows a malformed export reference as unknown instead of failing the page', async () => {
+      models.Profiles.find.mockClear();
+      models.__store.seed({
+        mailings: [
+          {
+            _id: '5f00000000000000000003aa',
+            _company: fixture.COMPANY_A,
+            name: 'Odd reference',
+            createdAt: new Date('2026-05-01T08:00:00Z'),
+            espIds: [
+              { profileId: { $ne: null }, campaignId: { nested: 'object' } },
+              { profileId: 'not-an-id', campaignId: 12 },
+              null,
+            ],
+          },
+        ],
+      });
+      const page = await service.listEspExports({
+        companyId: fixture.COMPANY_A,
+      });
+      expect(
+        page.items.map(({ profile, campaign }) => [profile, campaign])
+      ).toEqual([
+        [null, null],
+        [null, '12'],
+        [null, null],
+      ]);
+      // No profile was asked for: none of the references holds an id.
+      expect(models.Profiles.find).not.toHaveBeenCalled();
+    });
+
+    it('resolves the profiles of a page with one query', async () => {
+      models.Profiles.find.mockClear();
+      await service.listEspExports({ companyId: fixture.COMPANY_A });
+      expect(models.Profiles.find).toHaveBeenCalledTimes(1);
+    });
+
+    it('rejects a cursor that was not issued by the service and a page size out of bounds', async () => {
+      await expect(
+        service.listEspExports({
+          companyId: fixture.COMPANY_A,
+          cursor: Buffer.from('{"$gt":""}').toString('base64'),
+        })
+      ).rejects.toMatchObject({ status: 400 });
+      await expect(
+        service.listEspExports({ companyId: fixture.COMPANY_A, limit: 0 })
+      ).rejects.toMatchObject({ status: 400 });
     });
   });
 });

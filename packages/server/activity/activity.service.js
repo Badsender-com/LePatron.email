@@ -16,6 +16,7 @@ const {
   Users,
   Workspaces,
   Folders,
+  Profiles,
 } = require('../common/models.common.js');
 
 // The rows of a monthly count as { 'YYYY-MM': count }.
@@ -308,4 +309,167 @@ async function listEmails({
   };
 }
 
-module.exports = { getCompanySummary, listEmails };
+// What the lists of a company share: the ids, the page size and the cursor
+// are checked, the template must be one of the company.
+async function checkedPageArguments({ companyId, templateId, cursor, limit }) {
+  assertObjectId(companyId);
+  if (templateId !== undefined) assertObjectId(templateId);
+  if (!Number.isInteger(limit) || limit < 1 || limit > MAX_PAGE_SIZE) {
+    throw new createError.BadRequest(ERROR_CODES.INVALID_PAGE_SIZE);
+  }
+  const after = cursor === undefined ? null : decodeCursor(cursor);
+  await assertOwnTemplate(companyId, templateId);
+  return after;
+}
+
+// One more than asked: its presence says there is a next page.
+async function readPage(query) {
+  return query.model
+    .find(query.filter)
+    .sort(query.sort)
+    .limit(query.limit)
+    .select(query.select)
+    .lean();
+}
+
+/**
+ * One page of the custom blocks of a company, newest first, by keyset. The
+ * content of a block is never read.
+ *
+ * @param {Object} params
+ * @param {string} params.companyId a company id, as a string
+ * @param {string} [params.templateId] narrows to one template of the company
+ *   (404 if it is not one of its own)
+ * @param {string} [params.cursor] the `nextCursor` of the previous page
+ * @param {number} [params.limit=25] 1 to 100
+ * @returns {Promise<{items: Array<{id: string, name: string, category: ?string, template: ?string, author: ?string, createdAt: Date}>, nextCursor: ?string}>}
+ */
+async function listCustomBlocks({
+  companyId,
+  templateId,
+  cursor,
+  limit = DEFAULT_PAGE_SIZE,
+}) {
+  const after = await checkedPageArguments({
+    companyId,
+    templateId,
+    cursor,
+    limit,
+  });
+  const found = await readPage(
+    queries.customBlocksPage(companyId, templateId, after, limit + 1)
+  );
+  const rows = found.slice(0, limit);
+
+  const userIds = present(rows.map((row) => row._user));
+  const templateIds = present(rows.map((row) => row._template));
+  const [users, templates] = await Promise.all([
+    userIds.length ? Users.find({ _id: { $in: userIds } }, 'name').lean() : [],
+    templateIds.length
+      ? Templates.find(
+          { _id: { $in: templateIds }, _company: companyId },
+          'name'
+        ).lean()
+      : [],
+  ]);
+  const userById = byId(users);
+  const templateById = byId(templates);
+
+  return {
+    items: rows.map((row) => ({
+      id: String(row._id),
+      name: row.name,
+      category: row.category || null,
+      template: templateById.get(String(row._template))?.name || null,
+      author: userById.get(String(row._user))?.name || null,
+      createdAt: row.createdAt,
+    })),
+    nextCursor:
+      found.length > limit ? encodeCursor(rows[rows.length - 1]) : null,
+  };
+}
+
+// The id a stored reference holds, as a string, or none: the value is an id
+// as a 24-character hex string or as an ObjectId, nothing else.
+function storedIdOf(value) {
+  if (typeof value === 'string') return OBJECT_ID.test(value) ? value : null;
+  if (value instanceof mongoose.Types.ObjectId) return String(value);
+  return null;
+}
+
+const MAX_CAMPAIGN_LENGTH = 100;
+
+// A campaign is the provider's reference, a string or a number: any other
+// stored value is not shown.
+function campaignOf(value) {
+  const shown =
+    typeof value === 'string' || Number.isFinite(value) ? String(value) : null;
+  return shown ? shown.slice(0, MAX_CAMPAIGN_LENGTH) : null;
+}
+
+/**
+ * One page of the emails of a company exported to an ESP, newest first by
+ * creation, by keyset. A page holds `limit` emails and one row per export of
+ * each (an email sent to two profiles is two rows). No date of export: the
+ * stored reference holds none (ADR 0030), so the month shown is the creation
+ * month of the email.
+ *
+ * @param {Object} params
+ * @param {string} params.companyId a company id, as a string
+ * @param {string} [params.cursor] the `nextCursor` of the previous page
+ * @param {number} [params.limit=25] 1 to 100 emails
+ * @returns {Promise<{items: Array<{id: string, espType: ?string, profile: ?string, campaign: ?string, email: string, createdMonth: string}>, nextCursor: ?string}>}
+ */
+async function listEspExports({
+  companyId,
+  cursor,
+  limit = DEFAULT_PAGE_SIZE,
+}) {
+  const after = await checkedPageArguments({ companyId, cursor, limit });
+  const found = await readPage(
+    queries.espExportsPage(companyId, after, limit + 1)
+  );
+  const rows = found.slice(0, limit);
+
+  // `espIds` is an untyped array: only a real id is looked up, any other
+  // value stays an unknown profile instead of failing the page.
+  const profileIds = present(
+    rows.flatMap((row) =>
+      (row.espIds || []).map((esp) => storedIdOf(esp?.profileId))
+    )
+  );
+  // The company again: a profile is never read across companies.
+  const profiles = profileIds.length
+    ? await Profiles.find(
+        { _id: { $in: profileIds }, _company: companyId },
+        'name type'
+      ).lean()
+    : [];
+  const profileById = byId(profiles);
+
+  return {
+    items: rows.flatMap((row) =>
+      (row.espIds || []).map((esp, index) => {
+        const profile = profileById.get(String(storedIdOf(esp?.profileId)));
+        const campaign = campaignOf(esp?.campaignId);
+        return {
+          id: `${row._id}:${index}`,
+          espType: profile?.type || null,
+          profile: profile?.name || null,
+          campaign,
+          email: row.name,
+          createdMonth: months.monthOf(row.createdAt),
+        };
+      })
+    ),
+    nextCursor:
+      found.length > limit ? encodeCursor(rows[rows.length - 1]) : null,
+  };
+}
+
+module.exports = {
+  getCompanySummary,
+  listEmails,
+  listCustomBlocks,
+  listEspExports,
+};

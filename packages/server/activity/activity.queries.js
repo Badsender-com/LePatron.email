@@ -152,12 +152,7 @@ function emailsPage(companyId, month, cursor, limit, templateId) {
     createdAt: { $gte: from, $lt: to },
   };
   if (templateId) filter._wireframe = toObjectId(templateId);
-  if (cursor) {
-    filter.$or = [
-      { createdAt: { $lt: cursor.createdAt } },
-      { createdAt: cursor.createdAt, _id: { $lt: toObjectId(cursor.id) } },
-    ];
-  }
+  if (cursor) filter.$or = afterCursor(cursor);
   return {
     model: Mailings,
     filter,
@@ -167,7 +162,64 @@ function emailsPage(companyId, month, cursor, limit, templateId) {
   };
 }
 
+// Keyset condition shared by the lists newest first: what sorts after the
+// last row of the previous page.
+function afterCursor(cursor) {
+  return [
+    { createdAt: { $lt: cursor.createdAt } },
+    { createdAt: cursor.createdAt, _id: { $lt: toObjectId(cursor.id) } },
+  ];
+}
+
+// One page of the custom blocks of a company (`_group`), newest first, `_id`
+// breaking the ties. A template narrows them. The block's `content` is never
+// read: the list shows names, not markup. Index: PersonalizedBlock
+// `{ _group, createdAt, _template }` bounds the company and the keyset, the
+// template is matched on its third key. `_id` is not in that index, so the
+// sort is made in memory over the blocks of one company after the cursor: a
+// company has tens or hundreds of blocks, not thousands, and no index is
+// added for it.
+//
+// @param {?{createdAt: Date, id: string}} cursor the last row of the previous page
+function customBlocksPage(companyId, templateId, cursor, limit) {
+  const filter = { _group: toObjectId(companyId) };
+  if (templateId) filter._template = toObjectId(templateId);
+  if (cursor) filter.$or = afterCursor(cursor);
+  return {
+    model: PersonalizedBlocks,
+    filter,
+    sort: { createdAt: -1, _id: -1 },
+    limit,
+    select: 'name category _template _user createdAt',
+  };
+}
+
+// One page of the emails of a company that were exported to an ESP, newest
+// first (by creation: the export reference stores no date). An export is an
+// entry of the email's `espIds`: the page holds `limit` emails and a row per
+// entry. Index: Mailing `{ _company, createdAt, _id }` restricted to the
+// emails with an export (a partial index on `espIds.0`), so that the page
+// reads exported emails only, however many other emails the company has.
+//
+// @param {?{createdAt: Date, id: string}} cursor the last row of the previous page
+function espExportsPage(companyId, cursor, limit) {
+  const filter = {
+    _company: toObjectId(companyId),
+    'espIds.0': { $exists: true },
+  };
+  if (cursor) filter.$or = afterCursor(cursor);
+  return {
+    model: Mailings,
+    filter,
+    sort: { createdAt: -1, _id: -1 },
+    limit,
+    select: 'name espIds createdAt',
+  };
+}
+
 module.exports = {
+  customBlocksPage,
+  espExportsPage,
   emailsPage,
   emailsSeries,
   templatesAvailable,

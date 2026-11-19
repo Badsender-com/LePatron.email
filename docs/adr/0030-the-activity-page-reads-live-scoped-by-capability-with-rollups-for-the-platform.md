@@ -34,7 +34,7 @@ Out of scope of the first version: the CSV export, a previous-period comparison,
 
 ## Consequences
 
-- New indexes on `Template` (`_company`, `createdAt`), `PersonalizedBlocks` (`_group`, `createdAt`, `_template`), `Log` (`_user`, `createdAt`): a deployment step, built in the background on production, to describe in the pull request that ships each of them.
+- New indexes on `Template` (`_company`, `createdAt`), `PersonalizedBlocks` (`_group`, `createdAt`, `_template`), `Log` (`_user`, `createdAt`), and a partial index on `Mailing` (`_company`, `createdAt`, `_id`, `name`) holding only the emails with an ESP export (`espIds.0` exists), for the ESP exports list: a deployment step, built in the background on production, to describe in the pull request that ships each of them.
 - New collections: the sign-in events and the rollups. The hosting platform needs one nightly job for the rollup script.
 - Changing the roles matrix touches `tests/shared/access/roles.test.js` and the rights review; it will conflict with the other open changes of `roles.js`, so that ticket is rebased on them.
 - The two capabilities give a super admin another way of looking at companies than the selected company; ADR 0002's selected company is unchanged for every other screen.

@@ -93,13 +93,13 @@ describe('the Activity routes: who may call what', () => {
     service.refreshRollups.mockResolvedValue({ computedAt: new Date() });
   });
 
-  // The routes of the other company sections join the list with their ticket:
-  //   '/api/activity/company/custom-blocks' (#1649)
-  //   '/api/activity/company/esp-exports' (#1649)
+  // The route of the logs joins the list with its ticket:
   //   '/api/activity/company/logs' (#1650)
   const COMPANY_ROUTES = [
     '/api/activity/company/summary',
     '/api/activity/company/emails?month=2026-03',
+    '/api/activity/company/custom-blocks',
+    '/api/activity/company/esp-exports',
   ];
   const PLATFORM_ROUTES = [
     '/api/activity/platform/summary',
@@ -393,6 +393,131 @@ describe('the Activity routes: what a response holds', () => {
       );
       expect(res.body).toEqual({
         items: [{ id: 'e1', name: 'March news' }],
+        nextCursor: 'next',
+      });
+    });
+  });
+
+  describe('the custom blocks (#1649)', () => {
+    const URL = '/api/activity/company/custom-blocks';
+
+    beforeEach(() =>
+      service.listCustomBlocks.mockResolvedValue({
+        items: [],
+        nextCursor: null,
+      })
+    );
+
+    it('passes the company, the template, the cursor and the page size', async () => {
+      const TEMPLATE = '507f1f77bcf86cd799439a21';
+      await request(appAs(requestUserOf(GROUP_ADMIN))).get(
+        `${URL}?templateId=${TEMPLATE}&cursor=abc&limit=10`
+      );
+      expect(service.listCustomBlocks).toHaveBeenCalledWith({
+        companyId: COMPANY_A,
+        templateId: TEMPLATE,
+        cursor: 'abc',
+        limit: 10,
+      });
+    });
+
+    it('reads the company of the admin, whatever the query names', async () => {
+      await request(appAs(requestUserOf(GROUP_ADMIN))).get(
+        `${URL}?companyId=${COMPANY_B}`
+      );
+      expect(service.listCustomBlocks.mock.calls[0][0].companyId).toBe(
+        COMPANY_A
+      );
+    });
+
+    it('asks for the default page when no size is sent', async () => {
+      await request(appAs(requestUserOf(GROUP_ADMIN))).get(URL);
+      expect(service.listCustomBlocks.mock.calls[0][0].limit).toBe(25);
+    });
+
+    it.each([
+      '?limit=abc',
+      '?limit[$gt]=1',
+      '?cursor[$ne]=x',
+      '?templateId[$ne]=x',
+      '?templateId=not-an-id',
+    ])('refuses %s without reading anything', async (query) => {
+      const res = await request(appAs(requestUserOf(GROUP_ADMIN))).get(
+        `${URL}${query}`
+      );
+      expect(res.status).toBe(400);
+      expect(service.listCustomBlocks).not.toHaveBeenCalled();
+    });
+
+    it("answers what the service answers when the template is not the company's", async () => {
+      const createError = require('http-errors');
+      service.listCustomBlocks.mockRejectedValue(
+        new createError.NotFound('TEMPLATE_NOT_FOUND')
+      );
+      const res = await request(appAs(requestUserOf(GROUP_ADMIN))).get(
+        `${URL}?templateId=507f1f77bcf86cd799439b21`
+      );
+      expect(res.status).toBe(404);
+      expect(res.body.message).toBe('TEMPLATE_NOT_FOUND');
+    });
+
+    it('sends the page the service builds, with its cursor', async () => {
+      service.listCustomBlocks.mockResolvedValue({
+        items: [{ id: 'b1', name: 'Hero' }],
+        nextCursor: 'next',
+      });
+      const res = await request(appAs(requestUserOf(GROUP_ADMIN))).get(URL);
+      expect(res.body).toEqual({
+        items: [{ id: 'b1', name: 'Hero' }],
+        nextCursor: 'next',
+      });
+    });
+  });
+
+  describe('the ESP exports (#1649)', () => {
+    const URL = '/api/activity/company/esp-exports';
+
+    beforeEach(() =>
+      service.listEspExports.mockResolvedValue({ items: [], nextCursor: null })
+    );
+
+    it('passes the company, the cursor and the page size, and no template', async () => {
+      await request(appAs(requestUserOf(GROUP_ADMIN))).get(
+        `${URL}?cursor=abc&limit=10&templateId=507f1f77bcf86cd799439a21`
+      );
+      expect(service.listEspExports).toHaveBeenCalledWith({
+        companyId: COMPANY_A,
+        cursor: 'abc',
+        limit: 10,
+      });
+    });
+
+    it('reads the company of the admin, whatever the query names', async () => {
+      await request(appAs(requestUserOf(GROUP_ADMIN))).get(
+        `${URL}?companyId=${COMPANY_B}`
+      );
+      expect(service.listEspExports.mock.calls[0][0].companyId).toBe(COMPANY_A);
+    });
+
+    it.each(['?limit=abc', '?limit[$gt]=1', '?cursor[$ne]=x'])(
+      'refuses %s without reading anything',
+      async (query) => {
+        const res = await request(appAs(requestUserOf(GROUP_ADMIN))).get(
+          `${URL}${query}`
+        );
+        expect(res.status).toBe(400);
+        expect(service.listEspExports).not.toHaveBeenCalled();
+      }
+    );
+
+    it('sends the page the service builds, with its cursor', async () => {
+      service.listEspExports.mockResolvedValue({
+        items: [{ id: 'e1:0', email: 'March news' }],
+        nextCursor: 'next',
+      });
+      const res = await request(appAs(requestUserOf(GROUP_ADMIN))).get(URL);
+      expect(res.body).toEqual({
+        items: [{ id: 'e1:0', email: 'March news' }],
         nextCursor: 'next',
       });
     });
