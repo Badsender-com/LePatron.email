@@ -18,6 +18,7 @@ import ActivitySummaryTable from './__partials/activity-summary-table.vue';
 import ActivityEmailsList from './__partials/activity-emails-list.vue';
 import ActivityCustomBlocksList from './__partials/activity-custom-blocks-list.vue';
 import ActivityEspExportsList from './__partials/activity-esp-exports-list.vue';
+import ActivityLogsList from './__partials/activity-logs-list.vue';
 
 // The Activity page (epic #1642, ADR 0030). For now the Company view only:
 // the figures of one company, read live. A company admin and a tech admin
@@ -34,6 +35,7 @@ export default {
     ActivityEmailsList,
     ActivityCustomBlocksList,
     ActivityEspExportsList,
+    ActivityLogsList,
   },
   mixins: [mixinPageTitle],
   layout: 'default',
@@ -259,6 +261,7 @@ export default {
             :template-id="templateId"
           />
           <activity-esp-exports-list :company-id="companyId || ''" />
+          <activity-logs-list :company-id="companyId || ''" />
         </div>
       </template>
     </v-container>

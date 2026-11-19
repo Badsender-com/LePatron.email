@@ -945,6 +945,18 @@ export default {
     espEmail: 'Email',
     espCreatedMonth: 'Email created in',
     noExports: 'No exported email to list.',
+    logsTitle: 'API and ESP call log',
+    logsHint:
+      'Newest first. Calls to your ESPs and other providers, with the status they answered and the start of their response. The response is shortened and secrets are hidden: it is never shown in full.',
+    logDate: 'Date',
+    logStatus: 'Status',
+    logBody: 'Response (shortened)',
+    noLogs: 'No call to list.',
+    logsWithoutUser: 'Calls with no user (platform account)',
+    logStatusOk: 'Success',
+    logStatusClientError: 'Refused',
+    logStatusServerError: 'Provider error',
+    logStatusUnknown: 'Unknown',
   },
   crmIntelligence: {
     title: 'CRM Intelligence',

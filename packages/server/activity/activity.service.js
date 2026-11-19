@@ -11,6 +11,7 @@ const mongoose = require('mongoose');
 const ERROR_CODES = require('../constant/error-codes.js');
 const months = require('./activity.months.js');
 const queries = require('./activity.queries.js');
+const { logView } = require('./activity.logs.js');
 const {
   Templates,
   Users,
@@ -311,8 +312,14 @@ async function listEmails({
 
 // What the lists of a company share: the ids, the page size and the cursor
 // are checked, the template must be one of the company.
-async function checkedPageArguments({ companyId, templateId, cursor, limit }) {
-  assertObjectId(companyId);
+async function checkedPageArguments({
+  companyId,
+  templateId,
+  cursor,
+  limit,
+  withoutCompany = false,
+}) {
+  if (!withoutCompany) assertObjectId(companyId);
   if (templateId !== undefined) assertObjectId(templateId);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_PAGE_SIZE) {
     throw new createError.BadRequest(ERROR_CODES.INVALID_PAGE_SIZE);
@@ -467,8 +474,95 @@ async function listEspExports({
   };
 }
 
+// Newest first, `_id` breaking the ties: the order of the query, for rows
+// that come from several.
+function newestFirst(rows) {
+  return [...rows].sort(
+    (a, b) =>
+      b.createdAt - a.createdAt ||
+      (String(a._id) < String(b._id)
+        ? 1
+        : String(a._id) > String(b._id)
+        ? -1
+        : 0)
+  );
+}
+
+/**
+ * One page of the call log, newest first, by keyset. A company's logs are the
+ * ones of its users (a log holds no company): the ids of its users are read
+ * first, then the page by `$in` on them. The logs with no user are another
+ * scope, for the caller that is allowed them (the route decides).
+ *
+ * What comes back is the status and a redacted, shortened body: never the
+ * stored response or request (see activity.logs.js).
+ *
+ * @param {Object} params
+ * @param {string} [params.companyId] the company, as a string
+ * @param {boolean} [params.withoutUser] the logs with no user instead; not
+ *   with a company
+ * @param {string} [params.cursor] the `nextCursor` of the previous page
+ * @param {number} [params.limit=25] 1 to 100
+ * @returns {Promise<{items: Array<{id: string, status: ?number, body: string, createdAt: Date}>, nextCursor: ?string}>}
+ */
+async function listLogs({
+  companyId,
+  withoutUser,
+  cursor,
+  limit = DEFAULT_PAGE_SIZE,
+}) {
+  // One scope exactly: a company, or the logs with no user.
+  if (withoutUser !== undefined && withoutUser !== true) {
+    throw new createError.BadRequest(ERROR_CODES.INVALID_ACTIVITY_LOG_SCOPE);
+  }
+  if (
+    withoutUser === true ? companyId !== undefined : companyId === undefined
+  ) {
+    throw new createError.BadRequest(ERROR_CODES.INVALID_ACTIVITY_LOG_SCOPE);
+  }
+  const after = await checkedPageArguments({
+    companyId,
+    cursor,
+    limit,
+    withoutCompany: withoutUser === true,
+  });
+
+  let found;
+  if (withoutUser) {
+    found = await readPage(queries.logsWithoutUserPage(after, limit + 1));
+  } else {
+    const users = queries.companyUsers(companyId);
+    const userDocs = await users.model
+      .find(users.filter)
+      .select(users.select)
+      .limit(users.limit)
+      .lean();
+    // No user, no log: nothing to read.
+    if (!userDocs.length) return { items: [], nextCursor: null };
+    // A `$in` on many users is read in chunks (see the queries), each chunk
+    // gives its own newest rows and the best of all of them is the page.
+    const ids = userDocs.map((user) => String(user._id));
+    const chunks = [];
+    for (let i = 0; i < ids.length; i += queries.USERS_PER_LOG_QUERY) {
+      chunks.push(ids.slice(i, i + queries.USERS_PER_LOG_QUERY));
+    }
+    const pages = await Promise.all(
+      chunks.map((chunk) => readPage(queries.logsPage(chunk, after, limit + 1)))
+    );
+    found = newestFirst(pages.flat()).slice(0, limit + 1);
+  }
+  const rows = found.slice(0, limit);
+
+  return {
+    items: rows.map(logView),
+    nextCursor:
+      found.length > limit ? encodeCursor(rows[rows.length - 1]) : null,
+  };
+}
+
 module.exports = {
   getCompanySummary,
+  listLogs,
   listEmails,
   listCustomBlocks,
   listEspExports,

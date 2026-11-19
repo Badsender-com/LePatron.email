@@ -67,9 +67,9 @@ jest.mock('../../../packages/server/common/models.common.js', () => {
     Mailings: store.Mailings,
     Workspaces: store.Workspaces,
     Folders: store.Folders,
-    Users: finder('Users'),
+    Users: listFinder('Users'),
     Templates: finder('Templates'),
-    Logs: finder('Logs'),
+    Logs: listFinder('Logs'),
     PersonalizedBlocks: listFinder('PersonalizedBlocks'),
     Profiles: listFinder('Profiles'),
     __store: store,
@@ -825,7 +825,7 @@ describe('the custom blocks and the ESP exports', () => {
 });
 
 // Turned on by #1650 (API and ESP call log of the company)
-describe.skip('the call log of a company', () => {
+describe('the call log of a company', () => {
   let listLogs;
 
   beforeAll(() => {
@@ -835,6 +835,8 @@ describe.skip('the call log of a company', () => {
   });
 
   beforeEach(() => {
+    models.Users.find.mockClear();
+    models.Logs.find.mockClear();
     models.Users.records.splice(
       0,
       Infinity,
@@ -861,7 +863,7 @@ describe.skip('the call log of a company', () => {
         _id: 'l4',
         _user: fixture.USER_A1,
         responseStatus: 502,
-        response: 'e'.repeat(1000),
+        response: 'error '.repeat(200),
       }
     );
   });
@@ -887,5 +889,213 @@ describe.skip('the call log of a company', () => {
   it('keeps the logs without a user for the super admin', async () => {
     const page = await listLogs({ withoutUser: true });
     expect(page.items.map((log) => log.id)).toEqual(['l3']);
+  });
+
+  it('answers nothing for a company with no user, and reads no log', async () => {
+    models.Users.records.splice(0, Infinity);
+    const page = await listLogs({ companyId: fixture.COMPANY_A });
+    expect(page).toEqual({ items: [], nextCursor: null });
+    expect(models.Logs.find).not.toHaveBeenCalled();
+  });
+
+  it('never sends the stored request: it holds credentials and headers', async () => {
+    models.Logs.records.push({
+      _id: 'l5',
+      _user: fixture.USER_A1,
+      responseStatus: 401,
+      response: 'denied',
+      query: '{"headers":{"Authorization":"Bearer SECRET-HEADER"}}',
+    });
+    const page = await listLogs({ companyId: fixture.COMPANY_A });
+    expect(JSON.stringify(page)).not.toContain('SECRET-HEADER');
+    page.items.forEach((log) => expect(log).not.toHaveProperty('query'));
+  });
+
+  it('shows no secret of a response, even one cut by the truncation', async () => {
+    models.Logs.records.push({
+      _id: 'l6',
+      _user: fixture.USER_A1,
+      responseStatus: 400,
+      response: `${'x'.repeat(
+        240
+      )} {"access_token":"SECRET-ACCESS-TOKEN"} contact jane.doe@example.com`,
+    });
+    const page = await listLogs({ companyId: fixture.COMPANY_A });
+    const shown = page.items.find((log) => log.id === 'l6');
+    expect(shown.body).not.toContain('SECRET');
+    expect(JSON.stringify(page)).not.toContain('jane.doe');
+  });
+
+  it('looks the users up by company, nothing else', async () => {
+    await listLogs({ companyId: fixture.COMPANY_A });
+    const [filter] = models.Users.find.mock.calls[0];
+    expect(Object.keys(filter)).toEqual(['_company']);
+    expect(String(filter._company)).toBe(fixture.COMPANY_A);
+  });
+
+  it('refuses a company id that is not a string', async () => {
+    await expect(
+      listLogs({ companyId: { $ne: fixture.COMPANY_A } })
+    ).rejects.toMatchObject({ status: 400 });
+  });
+
+  it('asks for a company or for the logs without a user, never both nor neither', async () => {
+    await expect(listLogs({})).rejects.toMatchObject({ status: 400 });
+    await expect(
+      listLogs({ companyId: fixture.COMPANY_A, withoutUser: true })
+    ).rejects.toMatchObject({ status: 400 });
+  });
+
+  describe('a company with many users', () => {
+    // 250 users, three log queries of at most 100 users each.
+    const hex = (n) => n.toString(16).padStart(24, '0');
+
+    beforeEach(() => {
+      models.Users.records.splice(
+        0,
+        Infinity,
+        ...Array.from({ length: 250 }, (_, i) => ({
+          _id: hex(i + 1),
+          _company: fixture.COMPANY_A,
+        }))
+      );
+      models.Logs.records.splice(
+        0,
+        Infinity,
+        ...Array.from({ length: 250 }, (_, i) => ({
+          _id: hex(1000 + i),
+          _user: hex(i + 1),
+          responseStatus: 200,
+          response: `call ${i}`,
+          // The newest logs are the ones of the last users.
+          createdAt: new Date(Date.UTC(2026, 2, 10, 0, 0, i)),
+        }))
+      );
+    });
+
+    it('reads the logs by chunks of at most 100 users, so that MongoDB can merge them in index order', async () => {
+      await listLogs({ companyId: fixture.COMPANY_A, limit: 10 });
+      const filters = models.Logs.find.mock.calls.map(([filter]) => filter);
+      expect(filters).toHaveLength(3);
+      filters.forEach((filter) =>
+        expect(filter._user.$in.length).toBeLessThanOrEqual(100)
+      );
+    });
+
+    it('still answers the newest logs of the whole company, page after page', async () => {
+      const first = await listLogs({ companyId: fixture.COMPANY_A, limit: 10 });
+      expect(first.items.map((log) => log.body)).toEqual(
+        Array.from({ length: 10 }, (_, i) => `call ${249 - i}`)
+      );
+      const second = await listLogs({
+        companyId: fixture.COMPANY_A,
+        limit: 10,
+        cursor: first.nextCursor,
+      });
+      expect(second.items[0].body).toBe('call 239');
+    });
+  });
+
+  describe('paginated by keyset', () => {
+    beforeEach(() => {
+      models.Logs.records.splice(
+        0,
+        Infinity,
+        ...Array.from({ length: 60 }, (_, i) => ({
+          _id: `5f0000000000000000000${String(100 + i)}`,
+          _user: i % 2 ? fixture.USER_A1 : null,
+          responseStatus: 200,
+          response: `call ${i}`,
+          createdAt: new Date(Date.UTC(2026, 2, 10, 0, 0, Math.floor(i / 3))),
+        }))
+      );
+    });
+
+    it.each([
+      ['a company', { companyId: fixture.COMPANY_A }, 30],
+      ['the logs without a user', { withoutUser: true }, 30],
+    ])(
+      'walks the logs of %s with no row twice and none missing',
+      async (_n, scope, total) => {
+        const seen = [];
+        let cursor;
+        do {
+          const page = await listLogs({ ...scope, cursor, limit: 7 });
+          expect(page.items.length).toBeLessThanOrEqual(7);
+          seen.push(...page.items.map((log) => log.id));
+          cursor = page.nextCursor || undefined;
+        } while (cursor);
+        expect(new Set(seen).size).toBe(total);
+        expect(seen).toHaveLength(total);
+      }
+    );
+
+    it('returns 25 rows by default, newest first', async () => {
+      const page = await listLogs({ companyId: fixture.COMPANY_A });
+      expect(page.items).toHaveLength(25);
+      const dates = page.items.map((log) => +new Date(log.createdAt));
+      expect([...dates].sort((a, b) => b - a)).toEqual(dates);
+    });
+
+    it('refuses a forged cursor and a page size out of bounds', async () => {
+      await expect(
+        listLogs({
+          companyId: fixture.COMPANY_A,
+          cursor: Buffer.from('{"$gt":""}').toString('base64'),
+        })
+      ).rejects.toMatchObject({ status: 400 });
+      await expect(
+        listLogs({ companyId: fixture.COMPANY_A, limit: 101 })
+      ).rejects.toMatchObject({ status: 400 });
+    });
+  });
+});
+
+describe('what a log shows of a response', () => {
+  let logView;
+
+  beforeAll(() => {
+    ({
+      logView,
+    } = require('../../../packages/server/activity/activity.logs.js'));
+  });
+
+  it.each([
+    ['a bearer token', 'failed with Bearer abc.DEF-123_xyz done'],
+    ['a json secret', '{"password":"hunter2-value","ok":1}'],
+    ['a client secret', 'client_secret=hunter2-value&grant=x'],
+    ['an api key', '{"apiKey": "hunter2-value"}'],
+    ['an xml secret', '<token>hunter2-value</token>'],
+    ['an authorization header', 'Authorization: Bearer abc.DEF-123_xyz'],
+    ['a cookie header', 'Cookie: sid=hunter2-value; other=hunter2-two'],
+    ['a single-quoted pair', "{'password': 'hunter2-value'}"],
+    ['a value with an escaped quote', '{"password":"ab\\"hunter2-value"}'],
+    ['a key in free text', 'Invalid key sk_live_' + 'A1b2C3d4'.repeat(5)],
+    ['a private key field', '{"private_key":"hunter2-value"}'],
+  ])('hides %s', (_name, response) => {
+    const { body } = logView({ _id: 'x', responseStatus: 401, response });
+    expect(body).not.toMatch(/abc\.DEF|hunter2/);
+    expect(body).toContain('[hidden]');
+  });
+
+  it('stays fast on a body made to make the patterns backtrack', () => {
+    const started = Date.now();
+    for (let i = 0; i < 100; i++) {
+      logView({ _id: 'x', responseStatus: 500, response: 'token'.repeat(300) });
+    }
+    expect(Date.now() - started).toBeLessThan(500);
+  });
+
+  it('keeps an ordinary error message readable', () => {
+    const { body } = logView({
+      _id: 'x',
+      responseStatus: 500,
+      response: '{"message":"Campaign not found","code":404}',
+    });
+    expect(body).toBe('{"message":"Campaign not found","code":404}');
+  });
+
+  it('holds a missing response as an empty body', () => {
+    expect(logView({ _id: 'x', responseStatus: 500 }).body).toBe('');
   });
 });

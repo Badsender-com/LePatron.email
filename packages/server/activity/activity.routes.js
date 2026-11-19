@@ -34,4 +34,10 @@ activityRouter.get(
   controller.getCompanyEspExports
 );
 
+activityRouter.get(
+  '/company/logs',
+  GUARD_CAN(C.ACTIVITY_READ),
+  controller.getCompanyLogs
+);
+
 module.exports = { activityRouter };

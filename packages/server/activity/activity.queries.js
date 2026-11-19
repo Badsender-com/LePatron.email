@@ -16,6 +16,8 @@ const {
   Templates,
   PersonalizedBlocks,
   SignInEvents,
+  Users,
+  Logs,
 } = require('../common/models.common.js');
 const months = require('./activity.months.js');
 
@@ -217,7 +219,72 @@ function espExportsPage(companyId, cursor, limit) {
   };
 }
 
+// The most users read for one company. A company has tens, at most a few
+// hundred users (nothing in the app caps it): the bound keeps the `$in` of the
+// logs finite, and an account beyond it would have its oldest users' logs
+// missing from the list, not a failing page.
+const MAX_COMPANY_USERS = 2000;
+
+// The ids of the users of a company, deactivated ones included: their logs are
+// still the company's. Index: User `{ _company }`.
+const companyUsers = (companyId) => ({
+  model: Users,
+  filter: { _company: toObjectId(companyId) },
+  select: '_id',
+  limit: MAX_COMPANY_USERS,
+});
+
+// The users a single log query names. MongoDB merges the ordered scans of an
+// `$in` into one sorted stream only up to 200 of them (`internalQueryMaxScansToExplode`);
+// past that it sorts every log of those users in memory. A company with more
+// users is read in chunks of this size and the pages are merged by the
+// service: at most MAX_COMPANY_USERS / 100 = 20 small queries.
+const USERS_PER_LOG_QUERY = 100;
+
+const LOG_SELECT = 'responseStatus response createdAt';
+
+// One page of the call log of some users, newest first, `_id` breaking the
+// ties (keyset, as the other lists). The company is not on a log: it is read
+// through its users, so `userIds` are the ids of the users of one company and
+// nothing else. The stored `query` (the request, with its headers) is not
+// selected. Index: Log `{ _user, createdAt, _id }`: the `$in` is a merge of
+// ordered scans, one per user, so the page needs no sort in memory, for up to
+// USERS_PER_LOG_QUERY users: more are split by the caller.
+//
+// @param {string[]} userIds
+// @param {?{createdAt: Date, id: string}} cursor the last row of the previous page
+function logsPage(userIds, cursor, limit) {
+  const filter = { _user: { $in: userIds.map(toObjectId) } };
+  if (cursor) filter.$or = afterCursor(cursor);
+  return {
+    model: Logs,
+    filter,
+    sort: { createdAt: -1, _id: -1 },
+    limit,
+    select: LOG_SELECT,
+  };
+}
+
+// The same for the logs with no user: the ones the bootstrap account wrote.
+// Index: the same, `_user: null` is its first key.
+function logsWithoutUserPage(cursor, limit) {
+  const filter = { _user: null };
+  if (cursor) filter.$or = afterCursor(cursor);
+  return {
+    model: Logs,
+    filter,
+    sort: { createdAt: -1, _id: -1 },
+    limit,
+    select: LOG_SELECT,
+  };
+}
+
 module.exports = {
+  MAX_COMPANY_USERS,
+  USERS_PER_LOG_QUERY,
+  companyUsers,
+  logsPage,
+  logsWithoutUserPage,
   customBlocksPage,
   espExportsPage,
   emailsPage,

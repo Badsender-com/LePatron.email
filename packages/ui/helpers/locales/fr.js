@@ -1226,6 +1226,18 @@ export default {
     espEmail: 'Email',
     espCreatedMonth: 'Email créé en',
     noExports: 'Aucun email exporté à lister.',
+    logsTitle: 'Journal des appels API et ESP',
+    logsHint:
+      "Du plus récent au plus ancien. Les appels à vos ESP et à d'autres fournisseurs, avec le statut de leur réponse et le début de celle-ci. La réponse est raccourcie et les secrets sont masqués : elle n'est jamais affichée en entier.",
+    logDate: 'Date',
+    logStatus: 'Statut',
+    logBody: 'Réponse (raccourcie)',
+    noLogs: 'Aucun appel à lister.',
+    logsWithoutUser: 'Appels sans utilisateur (compte plateforme)',
+    logStatusOk: 'Succès',
+    logStatusClientError: 'Refusé',
+    logStatusServerError: 'Erreur du fournisseur',
+    logStatusUnknown: 'Inconnu',
   },
   crmIntelligence: {
     title: 'CRM Intelligence',

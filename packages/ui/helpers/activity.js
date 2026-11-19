@@ -205,3 +205,25 @@ export function activityViewOf(can) {
   if (can(CAPABILITIES.ACTIVITY_READ)) return 'company';
   return null;
 }
+
+/**
+ * How a log shows its HTTP status: a colour of the design system's chips and
+ * the key of the words that say what it means (the colour is never alone).
+ *
+ * @param {*} status what the server sends: a whole number, or null
+ * @returns {{color: string, key: string}} `key` is under `activity.`
+ */
+export function logStatusOf(status) {
+  if (Number.isInteger(status)) {
+    if (status >= 200 && status < 300) {
+      return { color: 'success', key: 'logStatusOk' };
+    }
+    if (status >= 400 && status < 500) {
+      return { color: 'warning', key: 'logStatusClientError' };
+    }
+    if (status >= 500 && status < 600) {
+      return { color: 'error', key: 'logStatusServerError' };
+    }
+  }
+  return { color: 'grey', key: 'logStatusUnknown' };
+}
