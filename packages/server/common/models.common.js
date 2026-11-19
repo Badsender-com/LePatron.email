@@ -34,6 +34,7 @@ const AIPlaygroundRunSchema = require('../ai-playground/models/ai-playground-run
 const TaxonomyItemSchema = require('../taxonomy/taxonomy.schema.js');
 const SecurityEventSchema = require('../two-factor/security-event.schema.js');
 const SignInEventSchema = require('../activity/sign-in-event.schema.js');
+const RollupSchema = require('../activity/rollup.schema.js');
 
 /// ///
 // EXPORTS
@@ -113,6 +114,7 @@ const SignInEvents = mongoose.model(
   modelNames.SignInEventModel,
   SignInEventSchema
 );
+const Rollups = mongoose.model(modelNames.RollupModel, RollupSchema);
 
 module.exports = {
   mongoose,
@@ -145,4 +147,5 @@ module.exports = {
   TaxonomyItems,
   SecurityEvents,
   SignInEvents,
+  Rollups,
 };

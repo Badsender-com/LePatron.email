@@ -40,4 +40,13 @@ activityRouter.get(
   controller.getCompanyLogs
 );
 
+// The only write route of the module: it recomputes figures, it changes no
+// company's data. A super admin's (the bootstrap account holds every
+// capability).
+activityRouter.post(
+  '/platform/rollups/refresh',
+  GUARD_CAN(C.ACTIVITY_READ_PLATFORM),
+  controller.refreshRollups
+);
+
 module.exports = { activityRouter };

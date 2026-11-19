@@ -18,6 +18,7 @@ module.exports = {
   getCompanyCustomBlocks: asyncHandler(getCompanyCustomBlocks),
   getCompanyEspExports: asyncHandler(getCompanyEspExports),
   getCompanyLogs: asyncHandler(getCompanyLogs),
+  refreshRollups: asyncHandler(refreshRollups),
 };
 
 /**
@@ -286,4 +287,20 @@ async function getCompanyLogs(req, res) {
   });
   // Whatever the service hands over, only the view leaves.
   res.json({ items: page.items.map(logView), nextCursor: page.nextCursor });
+}
+
+/**
+ * @api {post} /activity/platform/rollups/refresh recompute the rollups now
+ * @apiPermission activity.read-platform
+ * @apiName RefreshActivityRollups
+ * @apiGroup Activity
+ *
+ * Recomputes the last two months, as the nightly script does. It takes no
+ * input and is scoped to no company: the rollups are the platform's.
+ *
+ * @apiSuccess {Date} computedAt when the rollups were computed
+ */
+async function refreshRollups(req, res) {
+  const { computedAt } = await service.refreshRollups();
+  res.json({ computedAt });
 }

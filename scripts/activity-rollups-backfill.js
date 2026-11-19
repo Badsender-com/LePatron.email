@@ -1,0 +1,76 @@
+#!/usr/bin/env node
+'use strict';
+
+/**
+ * Builds the Activity rollups of the past (ADR 0030): the emails and the
+ * custom blocks created in each month of a range. Not the active users (the
+ * sign-in journal starts at deployment) nor the templates (a total of now).
+ * Idempotent: the rollups are upserted.
+ *
+ * Usage:
+ *   node scripts/activity-rollups-backfill.js [--from YYYY-MM] [--to YYYY-MM]
+ *
+ * `--to` defaults to the current month, `--from` to 23 months before it: the
+ * range is at most 24 months. Run it once, after the release, then the
+ * nightly script keeps the last two months fresh.
+ */
+
+const path = require('path');
+
+const SERVER = path.resolve(__dirname, '..', 'packages', 'server');
+
+/**
+ * @param {Object} params
+ * @param {string} params.from 'YYYY-MM'
+ * @param {string} params.to 'YYYY-MM', not before `from`, at most 24 months
+ *   from it; refused (rejects) otherwise
+ * @returns {Promise<{computedAt: Date, months: string[]}>}
+ *   Uses the open mongoose connection.
+ */
+async function backfillRollups({ from, to }) {
+  const rollups = require(path.join(SERVER, 'activity', 'activity.rollups.js'));
+  return rollups.backfillRollupRange({ from, to });
+}
+
+function optionOf(argv, name) {
+  const index = argv.indexOf(`--${name}`);
+  return index === -1 ? undefined : argv[index + 1];
+}
+
+/**
+ * @returns {Promise<number>} the exit code
+ */
+async function main({ argv = process.argv.slice(2), now = new Date() } = {}) {
+  const mongoose = require('mongoose');
+  const months = require(path.join(SERVER, 'activity', 'activity.months.js'));
+  const to = optionOf(argv, 'to') || months.monthOf(now);
+  const from =
+    optionOf(argv, 'from') || months.addMonths(to, -(months.MAX_MONTHS - 1));
+  const connected = mongoose.connection.readyState !== 0;
+  if (!connected) {
+    require('dotenv').config();
+    const config = require(path.join(SERVER, 'node.config.js'));
+    await mongoose.connect(config.database, {
+      useNewUrlParser: true,
+      useUnifiedTopology: true,
+    });
+  }
+  try {
+    const result = await backfillRollups({ from, to });
+    // eslint-disable-next-line no-console
+    console.log(`Rollups built for ${from} to ${to}`);
+    return result ? 0 : 1;
+  } catch (error) {
+    // eslint-disable-next-line no-console
+    console.error(error.message);
+    return 1;
+  } finally {
+    if (!connected) await mongoose.disconnect();
+  }
+}
+
+if (require.main === module) {
+  main().then((code) => process.exit(code));
+}
+
+module.exports = { backfillRollups, main };
