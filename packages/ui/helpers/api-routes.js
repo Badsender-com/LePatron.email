@@ -120,6 +120,18 @@ export function activityCompanyLogs() {
   return '/activity/company/logs';
 }
 
+export function activityPlatformSummary() {
+  return '/activity/platform/summary';
+}
+
+export function activityPlatformUsers() {
+  return '/activity/platform/users';
+}
+
+export function activityPlatformRollupsRefresh() {
+  return '/activity/platform/rollups/refresh';
+}
+
 export function users() {
   return '/users';
 }

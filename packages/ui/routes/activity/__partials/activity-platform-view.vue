@@ -1,0 +1,680 @@
+<script>
+import { mapGetters } from 'vuex';
+import ActivityChart from '~/components/activity/activity-chart.vue';
+import BsDataTable from '~/components/data-table/bs-data-table.vue';
+import BsSelect from '~/components/form/bs-select.vue';
+import { getRoleLabelKey } from '~/helpers/constants/roles.js';
+import {
+  activityPlatformRollupsRefresh,
+  activityPlatformSummary,
+  activityPlatformUsers,
+} from '~/helpers/api-routes.js';
+import { CAN, USER } from '~/store/user.js';
+import { CAPABILITIES } from '../../../../shared/access/roles.js';
+import {
+  COMPARISON_METRICS,
+  DEFAULT_PERIOD,
+  DEFAULT_PLATFORM_STATUS,
+  PERIOD_OPTIONS,
+  PLATFORM_PALETTE,
+  PLATFORM_STATUS_OPTIONS,
+  comparisonRows,
+  formatCount,
+  formatDateTime,
+  sectionState,
+  totalsAsMonths,
+} from '~/helpers/activity.js';
+import ActivityCursorList from './activity-cursor-list.vue';
+import ActivityKpis from './activity-kpis.vue';
+
+// The Platform view of the Activity page (epic #1642, ADR 0030): every company
+// from the rollups, never from the live collections, so it is as fresh as
+// `computedAt`. A super admin's page (and the bootstrap account's): the users
+// list is theirs alone and is hidden from anyone who does not hold
+// `activity.read-platform`, whatever the page does.
+//
+// One chart: the companies ranked on the metric chosen above it. A monthly
+// chart per company would be as many charts as companies; the months are the
+// Company view's, one click away on each row.
+export default {
+  name: 'ActivityPlatformView',
+  components: {
+    ActivityChart,
+    ActivityCursorList,
+    ActivityKpis,
+    BsDataTable,
+    BsSelect,
+  },
+  data: () => ({
+    period: DEFAULT_PERIOD,
+    // Inactive companies are hidden until the status filter asks for them.
+    filters: { status: DEFAULT_PLATFORM_STATUS, companyIds: [] },
+    metric: 'emails',
+    companies: [],
+    companyOptions: [],
+    totals: null,
+    computedAt: null,
+    // The company whose users are listed, or none.
+    usersOf: null,
+    loading: true,
+    failed: false,
+    refreshing: false,
+    refreshFailed: false,
+    // Answers of a request that is no longer the latest are dropped.
+    requestCount: 0,
+  }),
+  computed: {
+    ...mapGetters(USER, { can: CAN }),
+    locale() {
+      return this.$i18n.locale;
+    },
+    // The users of a company are a super admin's alone.
+    canSeeUsers() {
+      return this.can(CAPABILITIES.ACTIVITY_READ_PLATFORM);
+    },
+    state() {
+      return sectionState({
+        loading: this.loading,
+        error: this.failed,
+        items: this.companies,
+      });
+    },
+    periodItems() {
+      return PERIOD_OPTIONS.map((count) => ({
+        value: count,
+        text: this.$t('activity.periodMonths', { count }),
+      }));
+    },
+    statusItems() {
+      return PLATFORM_STATUS_OPTIONS.map((value) => ({
+        value,
+        text: this.$t(
+          `activity.status${value[0].toUpperCase()}${value.slice(1)}`
+        ),
+      }));
+    },
+    companyItems() {
+      return this.companyOptions.map(({ id, name }) => ({
+        value: id,
+        text: name,
+      }));
+    },
+    metricItems() {
+      return COMPARISON_METRICS.map((value) => ({
+        value,
+        text: this.$t(`activity.${this.metricLabelKey(value)}`),
+      }));
+    },
+    kpiMonths() {
+      return totalsAsMonths(this.totals);
+    },
+    // The ranked companies drawn in the chart.
+    ranked() {
+      return comparisonRows(this.companies, this.metric);
+    },
+    datasets() {
+      return [
+        {
+          label: this.$t(`activity.${this.metricLabelKey(this.metric)}`),
+          data: this.ranked.map((row) => row[this.metric]),
+          color: PLATFORM_PALETTE[this.metric],
+        },
+      ];
+    },
+    // The ranking in words: the chart's text alternative.
+    alternative() {
+      const label = this.$t(`activity.${this.metricLabelKey(this.metric)}`);
+      const parts = this.ranked.map(
+        (row) => `${row.name}: ${formatCount(row[this.metric], this.locale)}`
+      );
+      return `${label}. ${parts.join('; ')}`;
+    },
+    chartState() {
+      return sectionState({
+        loading: this.loading,
+        error: this.failed,
+        items: this.ranked,
+      });
+    },
+    computedAtText() {
+      return this.computedAt
+        ? this.$t('activity.computedAt', {
+            date: formatDateTime(this.computedAt, this.locale),
+          })
+        : this.$t('activity.neverComputed');
+    },
+    headers() {
+      return [
+        { text: this.$t('activity.companyName'), value: 'name' },
+        { text: this.$t('activity.companyStatus'), value: 'status' },
+        {
+          text: this.$t('activity.emailsCreated'),
+          value: 'emails',
+          align: 'right',
+        },
+        {
+          text: this.$t('activity.customBlocksCreated'),
+          value: 'customBlocks',
+          align: 'right',
+        },
+        {
+          text: this.$t('activity.activeUsers'),
+          value: 'activeUsers',
+          align: 'right',
+        },
+        {
+          text: this.$t('activity.templatesAvailable'),
+          value: 'templates',
+          align: 'right',
+        },
+        { text: '', value: 'actions', align: 'right', sortable: false },
+      ];
+    },
+    usersParams() {
+      return { companyId: this.usersOf ? this.usersOf.id : '' };
+    },
+    usersUrl: () => activityPlatformUsers(),
+    usersHeaders() {
+      return [
+        { text: this.$t('activity.userName'), value: 'name' },
+        { text: this.$t('activity.userRole'), value: 'role' },
+        { text: this.$t('activity.userLastActivity'), value: 'lastActivity' },
+        { text: this.$t('activity.userStatus'), value: 'isDeactivated' },
+      ].map((header) => ({ ...header, sortable: false }));
+    },
+  },
+  watch: {
+    period: 'load',
+    filters: { handler: 'load', deep: true },
+  },
+  mounted() {
+    this.load();
+  },
+  methods: {
+    metricLabelKey(metric) {
+      return {
+        emails: 'emailsCreated',
+        customBlocks: 'customBlocksCreated',
+        activeUsers: 'activeUsers',
+        templates: 'templatesAvailable',
+      }[metric];
+    },
+    formatValue(value) {
+      return formatCount(value, this.locale);
+    },
+    statusText(status) {
+      return this.$t(
+        `activity.companyStatus${status[0].toUpperCase()}${status.slice(1)}`
+      );
+    },
+    roleText(role) {
+      const key = getRoleLabelKey(role);
+      return key ? this.$t(key) : role;
+    },
+    dateOf(value) {
+      return formatDateTime(value, this.locale);
+    },
+    companyViewRoute(company) {
+      return { path: '/activity', query: { companyId: company.id } };
+    },
+    showUsers(company) {
+      this.usersOf = company;
+      this.$nextTick(() => {
+        const title = document.getElementById('activity-users-title');
+        if (title) {
+          title.scrollIntoView({ block: 'start' });
+          title.focus({ preventScroll: true });
+        }
+      });
+    },
+    // A click on a bar of the chart picks the company of that bar.
+    pick(index) {
+      const company = this.ranked[index];
+      if (company) this.showUsers(company);
+    },
+    async load() {
+      const request = ++this.requestCount;
+      this.loading = true;
+      this.failed = false;
+      try {
+        const params = { months: this.period, status: this.filters.status };
+        if (this.filters.companyIds.length) {
+          params.companyIds = this.filters.companyIds.join(',');
+        }
+        const summary = await this.$axios.$get(activityPlatformSummary(), {
+          params,
+        });
+        if (request !== this.requestCount) return;
+        // An answer that is not a summary is a failure, not an empty period.
+        if (!summary || !Array.isArray(summary.companies)) {
+          throw new Error('Unexpected summary');
+        }
+        this.companies = summary.companies;
+        this.companyOptions = summary.companyOptions || [];
+        this.totals = summary.totals || null;
+        this.computedAt = summary.computedAt || null;
+        // A status that no longer lists a company drops it from the filter and
+        // from the users list.
+        const known = new Set(this.companyOptions.map(({ id }) => id));
+        const kept = this.filters.companyIds.filter((id) => known.has(id));
+        if (kept.length !== this.filters.companyIds.length) {
+          this.filters.companyIds = kept;
+        }
+        if (this.usersOf && !known.has(this.usersOf.id)) this.usersOf = null;
+      } catch (error) {
+        if (request !== this.requestCount) return;
+        this.failed = true;
+      } finally {
+        if (request === this.requestCount) this.loading = false;
+      }
+    },
+    // Recomputes the rollups now (a super admin's), then reads them again.
+    async refresh() {
+      if (this.refreshing) return;
+      this.refreshing = true;
+      this.refreshFailed = false;
+      try {
+        await this.$axios.$post(activityPlatformRollupsRefresh());
+        await this.load();
+      } catch (error) {
+        this.refreshFailed = true;
+      } finally {
+        this.refreshing = false;
+      }
+    },
+  },
+};
+</script>
+
+<template>
+  <div class="activity-platform">
+    <p class="activity-platform__intro">
+      {{ $t('activity.platformSubtitle') }}
+    </p>
+
+    <!-- The look of the filters of the email listing: a bordered panel, the
+         labels above the fields. -->
+    <section class="activity-filters" :aria-label="$t('activity.filters')">
+      <bs-select
+        v-model="filters.companyIds"
+        :items="companyItems"
+        :label="$t('activity.filterCompanies')"
+        :placeholder="$t('activity.allCompanies')"
+        item-value="value"
+        item-text="text"
+        multiple
+        clearable
+        small-chips
+        dense
+      />
+      <bs-select
+        v-model="filters.status"
+        :items="statusItems"
+        :label="$t('activity.filterStatus')"
+        :hint="$t('activity.statusFilterHint')"
+        item-value="value"
+        item-text="text"
+        dense
+      />
+      <bs-select
+        v-model="period"
+        :items="periodItems"
+        :label="$t('activity.period')"
+        item-value="value"
+        item-text="text"
+        dense
+      />
+    </section>
+
+    <div class="activity-platform__fresh">
+      <p class="activity-platform__computed" aria-live="polite">
+        <v-icon small class="mr-1" v-text="'mdi-clock-outline'" />
+        <span>{{ computedAtText }}</span>
+      </p>
+      <v-btn
+        outlined
+        color="primary"
+        :loading="refreshing"
+        :disabled="refreshing"
+        @click="refresh"
+      >
+        <v-icon left v-text="'mdi-refresh'" />
+        {{ refreshing ? $t('activity.refreshing') : $t('activity.refresh') }}
+      </v-btn>
+    </div>
+    <p class="activity-platform__hint">{{ $t('activity.rollupsHint') }}</p>
+    <v-alert v-if="refreshFailed" type="error" outlined dense role="alert">
+      {{ $t('activity.refreshFailed') }}
+    </v-alert>
+
+    <activity-kpis
+      :months="kpiMonths"
+      :period="period"
+      :loading="loading"
+      :error="failed"
+      :templates-available="totals ? totals.templates : 0"
+    />
+
+    <!-- The one chart: the companies ranked on one figure. -->
+    <v-card outlined class="activity-platform__chart">
+      <header class="activity-platform__chart-header">
+        <div>
+          <h2 class="activity-platform__title">
+            {{ $t('activity.comparisonTitle') }}
+          </h2>
+          <p class="activity-platform__hint">
+            {{ $t('activity.comparisonHint') }}
+          </p>
+        </div>
+        <bs-select
+          v-model="metric"
+          class="activity-platform__metric"
+          :items="metricItems"
+          :label="$t('activity.compareOn')"
+          item-value="value"
+          item-text="text"
+          dense
+        />
+      </header>
+      <div class="activity-platform__chart-body" :aria-busy="String(loading)">
+        <v-skeleton-loader
+          v-if="chartState === 'loading'"
+          type="image"
+          height="320"
+        />
+        <div
+          v-else-if="chartState === 'error'"
+          class="activity-platform__message"
+          role="alert"
+        >
+          <v-icon
+            color="error"
+            class="mb-2"
+            v-text="'mdi-alert-circle-outline'"
+          />
+          <p class="mb-3">{{ $t('activity.error') }}</p>
+          <v-btn outlined color="primary" @click="load">
+            {{ $t('activity.retry') }}
+          </v-btn>
+        </div>
+        <div
+          v-else-if="chartState === 'empty'"
+          class="activity-platform__message"
+        >
+          <v-icon class="mb-2" v-text="'mdi-chart-bar'" />
+          <p class="mb-0">{{ $t('activity.empty') }}</p>
+        </div>
+        <activity-chart
+          v-else
+          :labels="ranked.map((row) => row.name)"
+          :datasets="datasets"
+          :alternative="alternative"
+          :caption="$t('activity.comparisonCaption')"
+          :category-label="$t('activity.companyName')"
+          :format-value="formatValue"
+          @select="pick"
+        />
+      </div>
+    </v-card>
+
+    <section
+      class="activity-platform__section"
+      :aria-busy="String(state === 'loading')"
+    >
+      <header class="activity-platform__section-header">
+        <h2 class="activity-platform__title">
+          {{ $t('activity.companiesTitle') }}
+        </h2>
+        <p class="activity-platform__hint">
+          {{ $t('activity.companiesHint') }}
+        </p>
+      </header>
+      <div
+        v-if="state === 'error'"
+        class="activity-platform__message"
+        role="alert"
+      >
+        <v-icon
+          color="error"
+          class="mb-2"
+          v-text="'mdi-alert-circle-outline'"
+        />
+        <p class="mb-3">{{ $t('activity.error') }}</p>
+        <v-btn outlined color="primary" @click="load">
+          {{ $t('activity.retry') }}
+        </v-btn>
+      </div>
+      <bs-data-table
+        v-else
+        :headers="headers"
+        :items="companies"
+        :loading="loading"
+        :items-per-page="25"
+        :mobile-breakpoint="0"
+        :empty-message="$t('activity.noCompanies')"
+        sort-by="emails"
+        :sort-desc="true"
+        :aria-label="$t('activity.companiesTitle')"
+        class="activity-platform__table"
+      >
+        <template #item.name="{ item }">
+          <span class="activity-platform__name">{{ item.name }}</span>
+        </template>
+        <template #item.status="{ item }">
+          <v-chip
+            small
+            label
+            :color="item.status === 'inactive' ? 'grey' : 'success'"
+            outlined
+          >
+            {{ statusText(item.status) }}
+          </v-chip>
+        </template>
+        <template #item.emails="{ item }">{{
+          formatValue(item.emails)
+        }}</template>
+        <template #item.customBlocks="{ item }">
+          {{ formatValue(item.customBlocks) }}
+        </template>
+        <template #item.activeUsers="{ item }">
+          {{ formatValue(item.activeUsers) }}
+        </template>
+        <template #item.templates="{ item }">
+          {{ formatValue(item.templates) }}
+        </template>
+        <template #item.actions="{ item }">
+          <v-btn
+            text
+            small
+            class="activity-platform__action"
+            :to="companyViewRoute(item)"
+            :aria-label="
+              $t('activity.openCompanyViewOf', { company: item.name })
+            "
+          >
+            {{ $t('activity.openCompanyView') }}
+          </v-btn>
+          <v-btn
+            v-if="canSeeUsers"
+            text
+            small
+            class="activity-platform__action"
+            :aria-label="$t('activity.showUsersOf', { company: item.name })"
+            @click="showUsers(item)"
+          >
+            {{ $t('activity.showUsers') }}
+          </v-btn>
+        </template>
+      </bs-data-table>
+    </section>
+
+    <activity-cursor-list
+      v-if="canSeeUsers && usersOf"
+      :key="usersOf.id"
+      class="activity-platform__section"
+      metric="activeUsers"
+      :url="usersUrl"
+      :params="usersParams"
+      :headers="usersHeaders"
+      :empty-message="$t('activity.noUsers')"
+      :title="$t('activity.usersTitle', { company: usersOf.name })"
+      :hint="$t('activity.usersHint')"
+      title-id="activity-users-title"
+    >
+      <template #actions>
+        <v-btn text small @click="usersOf = null">
+          {{ $t('activity.closeUsers') }}
+        </v-btn>
+      </template>
+      <template #item.name="{ item }">
+        <span class="activity-platform__name">{{ item.name }}</span>
+      </template>
+      <template #item.role="{ item }">
+        <span class="text--secondary">{{ roleText(item.role) }}</span>
+      </template>
+      <template #item.lastActivity="{ item }">
+        <span class="text--secondary">{{ dateOf(item.lastActivity) }}</span>
+      </template>
+      <template #item.isDeactivated="{ item }">
+        <v-chip
+          small
+          label
+          :color="item.isDeactivated ? 'warning' : 'success'"
+          outlined
+        >
+          {{
+            item.isDeactivated
+              ? $t('activity.userDeactivated')
+              : $t('activity.userActive')
+          }}
+        </v-chip>
+      </template>
+    </activity-cursor-list>
+  </div>
+</template>
+
+<style lang="scss" scoped>
+.activity-platform {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+
+  &__intro,
+  &__hint {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--gray-700);
+  }
+
+  &__fresh {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: -12px;
+  }
+
+  &__computed {
+    display: flex;
+    align-items: center;
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--gray-900);
+  }
+
+  &__chart {
+    border-radius: 10px;
+    box-shadow: none;
+  }
+
+  &__chart-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 20px 0;
+  }
+
+  &__metric {
+    min-width: 260px;
+  }
+
+  &__chart-body {
+    padding: 20px;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--gray-900);
+  }
+
+  &__section-header {
+    margin-bottom: 16px;
+  }
+
+  &__message {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 200px;
+    padding: 24px 16px;
+    text-align: center;
+    color: var(--gray-700);
+  }
+
+  &__section > &__message {
+    border: 1px solid var(--gray-300);
+    border-radius: 8px;
+  }
+
+  &__name {
+    font-weight: 500;
+    color: var(--gray-900);
+  }
+
+  // The figures line up under their header, digit under digit.
+  &__table {
+    ::v-deep th.text-right,
+    ::v-deep td.text-right {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  &__action {
+    text-transform: none;
+    letter-spacing: normal;
+
+    &:focus-visible {
+      // As the row actions menu (bs-row-actions.vue).
+      outline: 2px solid var(--v-accent-base);
+      outline-offset: 1px;
+    }
+  }
+}
+
+// The panel of the email listing's filters (mailings-filters.vue).
+.activity-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 360px));
+  gap: 0 16px;
+  align-items: start;
+  padding: 16px 16px 0;
+  background: rgba(0, 0, 0, 0.02);
+  border: 1px solid var(--gray-300);
+  border-radius: 10px;
+}
+
+@media (max-width: 960px) {
+  .activity-filters {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

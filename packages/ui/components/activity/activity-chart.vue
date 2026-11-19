@@ -99,7 +99,10 @@ export default {
   },
   methods: {
     // The value of a theme colour, `--v-<name>-base`, as the page shows it.
+    // A colour that is not a theme name (`#rrggbb`) is used as it is: the
+    // Platform view's generic palette.
     themeColor(name) {
+      if (/^#[0-9a-f]{6}$/i.test(name)) return name;
       return getComputedStyle(this.$el)
         .getPropertyValue(`--v-${name}-base`)
         .trim();

@@ -300,7 +300,7 @@ describe('the states and accessibility of a section', () => {
     );
   });
 
-  it.skip('chart: draws the Platform view in the generic palette (#1652)', () => {
+  it('chart: draws the Platform view in the generic palette (#1652)', () => {
     expect(read(SECTIONS.platform)).toMatch(/palette/i);
   });
 });
@@ -855,23 +855,30 @@ describe('the key figures come first', () => {
 });
 
 // Turned on by #1652 (the users list)
-describe.skip('the Platform view users list', () => {
+describe('the Platform view users list', () => {
   it('platform: hides the users list from everyone but a super admin (#1652)', () => {
     expect(read(SECTIONS.platform)).toMatch(/ACTIVITY_READ_PLATFORM/);
   });
 });
 
 // Turned on by #1652 (Platform view)
-describe.skip('the Platform view', () => {
+describe('the Platform view', () => {
   it('shows when the rollups were computed and offers a refresh', () => {
     const source = read(SECTIONS.platform);
     expect(source).toMatch(/computedAt/);
-    expect(source).toMatch(/rollups\/refresh/);
+    expect(source).toMatch(/activityPlatformRollupsRefresh\(\)/);
+    expect(
+      require('../../../packages/ui/helpers/api-routes.js').activityPlatformRollupsRefresh()
+    ).toBe('/activity/platform/rollups/refresh');
   });
 
   it('hides the inactive companies until the status filter asks for them', () => {
     const source = read(SECTIONS.platform);
-    expect(source).toMatch(/status:\s*'active'/);
+    expect(source).toMatch(/status:\s*DEFAULT_PLATFORM_STATUS/);
+    expect(
+      require('../../../packages/ui/helpers/activity.js')
+        .DEFAULT_PLATFORM_STATUS
+    ).toBe('active');
   });
 });
 
@@ -908,5 +915,64 @@ describe('the name of an email opens it in the builder', () => {
     expect(read(SECTIONS.exports)).toMatch(
       /<activity-email-link :id="item\.mailingId" :name="item\.email"/
     );
+  });
+});
+
+describe('the comparison of the Platform view (#1652)', () => {
+  let helpers;
+
+  beforeAll(() => {
+    helpers = require('../../../packages/ui/helpers/activity.js');
+  });
+
+  const companies = [
+    { name: 'Bravo', emails: 5, templates: 0 },
+    { name: 'Alpha', emails: 5, templates: 2 },
+    { name: 'Charlie', emails: 12, templates: 0 },
+    { name: 'Delta', emails: 0, templates: 9 },
+  ];
+
+  it('ranks the companies on the metric, the highest first, ties by name', () => {
+    expect(
+      helpers.comparisonRows(companies, 'emails').map((row) => row.name)
+    ).toEqual(['Charlie', 'Alpha', 'Bravo']);
+  });
+
+  it('leaves out a company with nothing on the metric: a bar of zero compares nothing', () => {
+    expect(
+      helpers.comparisonRows(companies, 'templates').map((row) => row.name)
+    ).toEqual(['Delta', 'Alpha']);
+  });
+
+  it('keeps the ten first', () => {
+    const many = Array.from({ length: 30 }, (_, i) => ({
+      name: `C${i}`,
+      emails: i + 1,
+    }));
+    expect(helpers.comparisonRows(many, 'emails')).toHaveLength(10);
+  });
+
+  it('hands the totals to the KPI cards as a one-row summary', () => {
+    const totals = { emails: 7, customBlocks: 3, activeUsers: 4, templates: 9 };
+    const months = helpers.totalsAsMonths(totals);
+    expect(helpers.totalOf(months, 'emails')).toBe(7);
+    expect(helpers.latestOf(months, 'activeUsers')).toBe(4);
+    expect(helpers.totalsAsMonths(null)).toEqual([]);
+  });
+
+  it('has every string of the view in both languages', () => {
+    ['fr', 'en'].forEach((locale) => {
+      const {
+        activity,
+      } = require(`../../../packages/ui/helpers/locales/${locale}.js`).default;
+      [
+        'computedAt',
+        'refresh',
+        'comparisonTitle',
+        'statusInactive',
+        'usersTitle',
+        'userDeactivated',
+      ].forEach((key) => expect(activity).toHaveProperty(key));
+    });
   });
 });

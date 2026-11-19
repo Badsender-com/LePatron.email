@@ -288,3 +288,61 @@ export function logStatusOf(status) {
   }
   return { color: 'grey', key: 'logStatusUnknown' };
 }
+
+/**
+ * The generic palette of the Platform view's chart, one colour per metric. It
+ * does not follow the white-label colours of the company: the operator reads
+ * every company side by side, whatever the one they work in.
+ */
+export const PLATFORM_PALETTE = {
+  emails: '#2e6fbf',
+  customBlocks: '#7a5bb5',
+  activeUsers: '#1f8a70',
+  templates: '#b7791f',
+};
+
+// What the comparison can rank the companies on, in the order of the KPIs.
+export const COMPARISON_METRICS = [
+  'emails',
+  'customBlocks',
+  'activeUsers',
+  'templates',
+];
+
+// The status filter's values (server: PLATFORM_STATUSES), the default first.
+export const PLATFORM_STATUS_OPTIONS = ['active', 'inactive', 'all'];
+export const DEFAULT_PLATFORM_STATUS = 'active';
+
+// Companies in the comparison chart: more bars would not be readable.
+export const COMPARISON_SIZE = 10;
+
+/**
+ * The companies to draw in the comparison, the highest first. A company with
+ * nothing on the metric is left out: a bar of zero compares nothing.
+ *
+ * @param {Array<Object>} companies rows of the platform summary
+ * @param {string} metric one of COMPARISON_METRICS
+ * @param {number} [limit]
+ * @returns {Array<Object>}
+ */
+export function comparisonRows(companies, metric, limit = COMPARISON_SIZE) {
+  return companies
+    .filter((company) => (company[metric] || 0) > 0)
+    .sort(
+      (a, b) =>
+        b[metric] - a[metric] || String(a.name).localeCompare(String(b.name))
+    )
+    .slice(0, limit);
+}
+
+/**
+ * The totals row of the Platform view as the one-month summary the KPI cards
+ * read: they take the total of the emails and custom blocks, and the last
+ * figure of the active users.
+ *
+ * @param {?Object} totals `totals` of the platform summary
+ * @returns {Array<Object>}
+ */
+export function totalsAsMonths(totals) {
+  return totals ? [{ month: '', ...totals }] : [];
+}
