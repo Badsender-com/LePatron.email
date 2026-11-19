@@ -138,6 +138,53 @@ export function summaryRows(months) {
   return [...months].reverse();
 }
 
+/**
+ * The icon and the theme colour of each metric, the same on its KPI, on the
+ * chart and on the title of its list, so that a metric reads the same
+ * everywhere. `neutral` is a metric of the integrations with no KPI.
+ */
+export const METRICS = {
+  activeUsers: { icon: 'mdi-account-multiple-outline', color: 'primary' },
+  templates: { icon: 'mdi-view-dashboard-outline', color: 'secondary' },
+  emails: { icon: 'mdi-email-outline', color: 'accent' },
+  customBlocks: { icon: 'mdi-view-grid-plus-outline', color: 'info' },
+  espExports: { icon: 'mdi-send-outline', color: 'accent' },
+  apiLogs: { icon: 'mdi-api', color: 'neutral' },
+};
+
+/**
+ * The month a click on the chart or on the table picks: a month with emails
+ * opens its list, the one already picked closes it, any other is ignored.
+ *
+ * @param {string} selected the month picked now, or ''
+ * @param {string} month the month clicked, 'YYYY-MM'
+ * @param {Array<Object>} months rows of the summary
+ * @returns {string} the month to pick, or '' for none
+ */
+export function toggleMonth(selected, month, months) {
+  if (month && month === selected) return '';
+  const row = months.find((item) => item.month === month);
+  return row && row.emails ? month : selected;
+}
+
+/**
+ * @param {Array<Object>} months rows of the summary, oldest first
+ * @param {string} month the picked month, or ''
+ * @returns {number} the position of its bar on the chart, -1 for none
+ */
+export function selectedIndexOf(months, month) {
+  return month ? months.findIndex((row) => row.month === month) : -1;
+}
+
+/**
+ * @param {Array<Object>} months rows of the summary, oldest first
+ * @param {number} index the position of a bar on the chart
+ * @returns {string} its month, or '' when there is no such bar
+ */
+export function monthAt(months, index) {
+  return (months[index] && months[index].month) || '';
+}
+
 const DATE_TIME_OPTIONS = {
   year: 'numeric',
   month: '2-digit',

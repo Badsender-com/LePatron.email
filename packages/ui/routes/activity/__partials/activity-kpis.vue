@@ -1,5 +1,6 @@
 <script>
-import { formatCount, latestOf, totalOf } from '~/helpers/activity.js';
+import ActivityMetricIcon from '~/components/activity/activity-metric-icon.vue';
+import { METRICS, formatCount, latestOf, totalOf } from '~/helpers/activity.js';
 
 // The four KPIs of the Company view: the emails and custom blocks created over
 // the period, the users active in the current month (not a sum: a user active
@@ -7,6 +8,7 @@ import { formatCount, latestOf, totalOf } from '~/helpers/activity.js';
 // adds them: no period).
 export default {
   name: 'ActivityKpis',
+  components: { ActivityMetricIcon },
   props: {
     months: { type: Array, default: () => [] },
     period: { type: Number, required: true },
@@ -35,33 +37,31 @@ export default {
           label: this.$t('activity.activeUsers'),
           caption: this.$t('activity.kpiLastMonth'),
           note: this.activeUsersNote,
-          color: 'primary',
           figure: latestOf,
         },
         {
           key: 'templates',
           label: this.$t('activity.templatesAvailable'),
           caption: this.$t('activity.kpiNow'),
-          color: 'secondary',
           figure: () => this.templatesAvailable,
         },
         {
           key: 'emails',
           label: this.$t('activity.emailsCreated'),
-          color: 'accent',
           figure: totalOf,
         },
         {
           key: 'customBlocks',
           label: this.$t('activity.customBlocksCreated'),
-          color: 'info',
           figure: totalOf,
         },
       ].map(({ figure, caption, note, ...card }) => ({
         ...card,
         caption: caption || this.periodLabel,
         note: this.error || this.loading ? '' : note,
-        style: { borderTopColor: `var(--v-${card.color}-base)` },
+        style: {
+          borderTopColor: `var(--v-${METRICS[card.key].color}-base)`,
+        },
         value: this.error
           ? '–'
           : formatCount(figure(this.months, card.key), this.locale),
@@ -82,7 +82,10 @@ export default {
     >
       <v-skeleton-loader v-if="loading" type="heading, text" />
       <dl v-else class="activity-kpi__body">
-        <dt class="activity-kpi__label">{{ card.label }}</dt>
+        <dt class="activity-kpi__label">
+          <activity-metric-icon :metric="card.key" />
+          <span>{{ card.label }}</span>
+        </dt>
         <dd class="activity-kpi__value">
           <span :aria-label="valueLabel">{{ card.value }}</span>
         </dd>
@@ -115,6 +118,9 @@ export default {
   }
 
   &__label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
     margin: 0;
     font-size: 0.875rem;
     font-weight: 500;

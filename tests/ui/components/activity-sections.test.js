@@ -360,8 +360,8 @@ describe('the summary table and the emails of a month', () => {
 
   it('summary: opens the emails of a month by a button, reachable with the keyboard, as well as by the row', () => {
     const template = templateOf(read(SECTIONS.summary));
-    expect(template).toMatch(/<v-btn[^>]*@click="openMonth\(/);
-    expect(template).toMatch(/@click:row="openMonth\(/);
+    expect(template).toMatch(/<v-btn[^>]*@click\.stop="toggleMonth\(/);
+    expect(template).toMatch(/@click:row="toggleMonth\(/);
   });
 
   it('emails: asks the server for its next page by cursor, never loads everything', () => {
@@ -374,7 +374,7 @@ describe('the summary table and the emails of a month', () => {
 
   it('emails: opens for a month picked in the summary table', () => {
     const summary = templateOf(read(SECTIONS.summary));
-    expect(summary).toMatch(/@click[^>]*(open|select)[A-Za-z]*\(/);
+    expect(summary).toMatch(/@click[^>]*(open|select|toggle)[A-Za-z]*\(/);
     expect(read(SECTIONS.emails)).toMatch(/props:[\s\S]*month/);
     expect(templateOf(read(SECTIONS.page))).toMatch(/<activity-emails-list/);
   });
@@ -553,6 +553,134 @@ describe('the status of a log', () => {
       expect(logStatusOf(status).color).toBe('grey');
     }
   );
+});
+
+// The metrics read the same everywhere: the same icon and accent colour on
+// the KPI, on the chart and on the title of the list of that metric.
+describe('the icon and colour of a metric', () => {
+  let helpers;
+
+  beforeAll(() => {
+    helpers = require('../../../packages/ui/helpers/activity.js');
+  });
+
+  const KEYS = [
+    'activeUsers',
+    'templates',
+    'emails',
+    'customBlocks',
+    'espExports',
+    'apiLogs',
+  ];
+
+  it('gives every metric its own Material Design icon', () => {
+    const icons = KEYS.map((key) => helpers.METRICS[key].icon);
+    icons.forEach((icon) => expect(icon).toMatch(/^mdi-[a-z0-9-]+$/));
+    expect(new Set(icons).size).toBe(KEYS.length);
+  });
+
+  it('keeps the colours of the four KPIs, and the emails in the accent of the chart', () => {
+    expect(helpers.METRICS.emails.color).toBe('accent');
+    expect(helpers.METRICS.activeUsers.color).toBe('primary');
+    expect(helpers.METRICS.templates.color).toBe('secondary');
+    expect(helpers.METRICS.customBlocks.color).toBe('info');
+  });
+
+  it('kpis, chart and lists take their icon and colour from the same place', () => {
+    const kpis = read(SECTIONS.kpis);
+    expect(kpis).toMatch(/METRICS/);
+    expect(kpis).not.toMatch(/color: '(primary|secondary|accent|info)'/);
+    expect(read(SECTIONS.page)).toMatch(/METRICS/);
+    expect(templateOf(read(SECTIONS.page))).toMatch(/metric="emails"/);
+    expect(templateOf(read(SECTIONS.blocks))).toMatch(/metric="customBlocks"/);
+    expect(templateOf(read(SECTIONS.emails))).toMatch(/metric="emails"/);
+    expect(templateOf(read(SECTIONS.exports))).toMatch(/metric="espExports"/);
+    expect(templateOf(read(SECTIONS.logs))).toMatch(/metric="apiLogs"/);
+  });
+
+  it('the icon is decorative: hidden from assistive technology, the label stays the name', () => {
+    const icon = read('components/activity/activity-metric-icon.vue');
+    expect(icon).toMatch(/aria-hidden="true"/);
+    expect(icon).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/);
+  });
+});
+
+describe('picking a month, on the chart or in the table', () => {
+  let helpers;
+
+  beforeAll(() => {
+    helpers = require('../../../packages/ui/helpers/activity.js');
+  });
+
+  const months = [
+    { month: '2026-01', emails: 3 },
+    { month: '2026-02', emails: 0 },
+    { month: '2026-03', emails: 2 },
+  ];
+
+  it('picks a month with emails', () => {
+    expect(helpers.toggleMonth('', '2026-03', months)).toBe('2026-03');
+    expect(helpers.toggleMonth('2026-01', '2026-03', months)).toBe('2026-03');
+  });
+
+  it('picking the month again puts it away', () => {
+    expect(helpers.toggleMonth('2026-03', '2026-03', months)).toBe('');
+  });
+
+  it('a month with no email, or outside the period, opens nothing and keeps the pick', () => {
+    expect(helpers.toggleMonth('2026-01', '2026-02', months)).toBe('2026-01');
+    expect(helpers.toggleMonth('', '2025-12', months)).toBe('');
+  });
+
+  it('finds the bar of the picked month, none when no month is picked', () => {
+    expect(helpers.selectedIndexOf(months, '2026-03')).toBe(2);
+    expect(helpers.selectedIndexOf(months, '')).toBe(-1);
+    expect(helpers.selectedIndexOf(months, '2025-12')).toBe(-1);
+  });
+
+  it('finds the month of a clicked bar', () => {
+    expect(helpers.monthAt(months, 0)).toBe('2026-01');
+    expect(helpers.monthAt(months, 7)).toBe('');
+    expect(helpers.monthAt(months, -1)).toBe('');
+  });
+
+  it('chart: a click on a bar is passed up by the one wrapper, which marks the picked bar', () => {
+    const wrapper = read('components/activity/activity-chart.vue');
+    expect(wrapper).toMatch(/onClick/);
+    expect(wrapper).toMatch(/\$emit\('select'/);
+    expect(wrapper).toMatch(/selectedIndex/);
+    expect(read(SECTIONS.chart)).toMatch(/selectedIndex/);
+    expect(read(SECTIONS.chart)).toMatch(/@select="/);
+    // Still one chart code path, loaded with the route only.
+    expect(read(SECTIONS.chart)).not.toMatch(/chart\.js/);
+  });
+
+  it('page: the chart and the table share one picked month, and the list follows it', () => {
+    const template = templateOf(read(SECTIONS.page));
+    expect(template).toMatch(
+      /<activity-monthly-chart[\s\S]*?:selected-month="selectedMonth"/
+    );
+    expect(template).toMatch(
+      /<activity-summary-table[\s\S]*?:selected-month="selectedMonth"/
+    );
+    expect(template).toMatch(
+      /<activity-emails-list[\s\S]*?:template-id="templateId"/
+    );
+    expect(read(SECTIONS.page)).toMatch(/toggleMonth/);
+  });
+
+  it('page: scrolls to the list smoothly, unless the viewer asks for less motion', () => {
+    const page = read(SECTIONS.page);
+    expect(page).toMatch(/prefers-reduced-motion/);
+    expect(page).toMatch(/behavior:/);
+  });
+
+  it('summary: the month button says whether its list is open, and the row is highlighted', () => {
+    const template = templateOf(read(SECTIONS.summary));
+    expect(template).toMatch(/:aria-current=/);
+    expect(template).toMatch(/:aria-expanded=/);
+    expect(read(SECTIONS.summary)).toMatch(/v-data-table__selected/);
+  });
 });
 
 // Turned on by #1652 (the users list)

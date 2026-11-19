@@ -1,10 +1,13 @@
 <script>
 import ActivityChart from '~/components/activity/activity-chart.vue';
+import ActivityMetricIcon from '~/components/activity/activity-metric-icon.vue';
 import {
   chartAlternative,
   formatCount,
   formatMonthShort,
   isEmptySeries,
+  monthAt,
+  selectedIndexOf,
   sectionState,
 } from '~/helpers/activity.js';
 
@@ -13,7 +16,7 @@ import {
 // same states, text alternative and data table.
 export default {
   name: 'ActivityMonthlyChart',
-  components: { ActivityChart },
+  components: { ActivityChart, ActivityMetricIcon },
   props: {
     months: { type: Array, default: () => [] },
     // [{ key, label, color }]: a key of the summary rows and its theme colour.
@@ -22,6 +25,10 @@ export default {
     hint: { type: String, default: '' },
     caption: { type: String, required: true },
     type: { type: String, default: 'bar' },
+    // The metric of the chart, for the icon of its title.
+    metric: { type: String, default: '' },
+    // The month picked on the page: its bar stands out.
+    selectedMonth: { type: String, default: '' },
     loading: { type: Boolean, default: false },
     error: { type: Boolean, default: false },
   },
@@ -39,6 +46,9 @@ export default {
         error: this.error,
         items: empty ? [] : this.months,
       });
+    },
+    selectedIndex() {
+      return selectedIndexOf(this.months, this.selectedMonth);
     },
     labels() {
       return this.months.map(({ month }) =>
@@ -69,6 +79,9 @@ export default {
     },
   },
   methods: {
+    pick(index) {
+      this.$emit('select', monthAt(this.months, index));
+    },
     formatValue(value) {
       return formatCount(value, this.locale);
     },
@@ -79,7 +92,10 @@ export default {
 <template>
   <v-card outlined class="activity-monthly-chart">
     <header class="activity-monthly-chart__header">
-      <h2 class="activity-monthly-chart__title">{{ title }}</h2>
+      <h2 class="activity-monthly-chart__title">
+        <activity-metric-icon v-if="metric" :metric="metric" :size="32" />
+        <span>{{ title }}</span>
+      </h2>
       <p v-if="hint" class="activity-monthly-chart__hint">{{ hint }}</p>
     </header>
     <div
@@ -118,6 +134,8 @@ export default {
         :caption="caption"
         :category-label="$t('activity.month')"
         :format-value="formatValue"
+        :selected-index="selectedIndex"
+        @select="pick"
       />
     </div>
   </v-card>
@@ -132,6 +150,9 @@ export default {
   }
 
   &__title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
     margin: 0;
     font-size: 1.125rem;
     font-weight: 600;

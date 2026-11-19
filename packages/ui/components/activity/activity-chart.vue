@@ -63,6 +63,9 @@ export default {
     caption: { type: String, default: '' },
     categoryLabel: { type: String, default: '' },
     height: { type: Number, default: 320 },
+    // The bar of the picked category, -1 for none: the others fade. A click on
+    // a bar says its category by `select`; the keyboard picks in the table.
+    selectedIndex: { type: Number, default: -1 },
     // Formats a value for the data table and the tooltips.
     formatValue: { type: Function, default: (value) => String(value) },
   },
@@ -78,6 +81,7 @@ export default {
   watch: {
     labels: 'refresh',
     datasets: { handler: 'refresh', deep: true },
+    selectedIndex: 'highlight',
   },
   created() {
     this.uid = `activity-chart-${this._uid}`;
@@ -100,6 +104,39 @@ export default {
         .getPropertyValue(`--v-${name}-base`)
         .trim();
     },
+    // A theme colour as `rgba()`, to fade the bars that are not picked.
+    fade(color, alpha) {
+      const hex = /^#([0-9a-f]{6})$/i.exec(color);
+      if (!hex) return color;
+      const [r, g, b] = [0, 2, 4].map((at) =>
+        parseInt(hex[1].slice(at, at + 2), 16)
+      );
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    },
+    // One colour per bar: the picked one in full, the rest faded.
+    barColors(set) {
+      const color = this.themeColor(set.color || 'accent');
+      if (this.type !== 'bar' || this.selectedIndex < 0) return color;
+      return set.data.map((_, index) =>
+        index === this.selectedIndex ? color : this.fade(color, 0.55)
+      );
+    },
+    highlight() {
+      if (!this.chart) return;
+      this.chart.data.datasets.forEach((dataset, index) => {
+        dataset.backgroundColor = this.barColors(this.datasets[index]);
+      });
+      this.chart.update('none');
+    },
+    pick(event, elements, chart) {
+      const hit = chart.getElementsAtEventForMode(
+        event,
+        'index',
+        { intersect: false },
+        false
+      );
+      if (hit.length) this.$emit('select', hit[0].index);
+    },
     config() {
       const style = getComputedStyle(this.$el);
       const textColor = style.color;
@@ -112,7 +149,7 @@ export default {
           datasets: this.datasets.map((set) => ({
             label: set.label,
             data: set.data,
-            backgroundColor: this.themeColor(set.color || 'accent'),
+            backgroundColor: this.barColors(set),
             borderColor: this.themeColor(set.color || 'accent'),
             borderRadius: this.type === 'bar' ? 4 : 0,
           })),
@@ -121,12 +158,28 @@ export default {
           responsive: true,
           maintainAspectRatio: false,
           animation: { duration: 200 },
+          onClick: (event, elements, chart) =>
+            this.pick(event, elements, chart),
+          onHover: (event, elements, chart) => {
+            chart.canvas.style.cursor =
+              this.type === 'bar' && elements.length ? 'pointer' : '';
+          },
           font: { family: style.fontFamily },
           color: textColor,
           plugins: {
             legend: {
               position: 'bottom',
               labels: {
+                // A picked bar must not turn the swatch into its faded colour.
+                generateLabels: (chart) =>
+                  chart.constructor.defaults.plugins.legend.labels
+                    .generateLabels(chart)
+                    .map((label) => ({
+                      ...label,
+                      fillStyle: this.themeColor(
+                        this.datasets[label.datasetIndex].color || 'accent'
+                      ),
+                    })),
                 color: textColor,
                 padding: 20,
                 boxWidth: 12,

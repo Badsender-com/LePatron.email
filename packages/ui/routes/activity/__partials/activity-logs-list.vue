@@ -54,6 +54,7 @@ export default {
 
 <template>
   <activity-cursor-list
+    metric="apiLogs"
     :url="url"
     :params="params"
     :headers="headers"

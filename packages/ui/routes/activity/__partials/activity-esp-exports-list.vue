@@ -39,6 +39,7 @@ export default {
 
 <template>
   <activity-cursor-list
+    metric="espExports"
     :url="url"
     :params="params"
     :headers="headers"
