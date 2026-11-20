@@ -411,3 +411,25 @@ export function comparisonRows(companies, metric, limit = COMPARISON_SIZE) {
 export function totalsAsMonths(totals) {
   return totals ? [{ month: '', ...totals }] : [];
 }
+
+// What a list sends to ask for a page; a download is the whole list.
+const PAGING_PARAMS = ['cursor', 'limit'];
+
+/**
+ * The address of the CSV download of a list: its route and the filters the
+ * list is read with (never the paging), what is empty left out.
+ *
+ * @param {string} route the route of the download
+ * @param {Object} [params] the filters of the list
+ * @returns {string}
+ */
+export function activityExportHref(route, params = {}) {
+  const query = new URLSearchParams();
+  Object.entries(params).forEach(([name, value]) => {
+    if (PAGING_PARAMS.includes(name)) return;
+    if (value === undefined || value === null || value === '') return;
+    query.append(name, String(value));
+  });
+  const text = query.toString();
+  return text ? `${route}?${text}` : route;
+}

@@ -1,7 +1,10 @@
 <script>
 import ActivityEmailLink from '~/components/activity/activity-email-link.vue';
 import ActivityCursorList from './activity-cursor-list.vue';
-import { activityCompanyEmails } from '~/helpers/api-routes.js';
+import {
+  activityCompanyEmails,
+  activityCompanyEmailsCsv,
+} from '~/helpers/api-routes.js';
 import {
   formatDateTime,
   formatMonth,
@@ -23,6 +26,7 @@ export default {
     locale() {
       return this.$i18n.locale;
     },
+    exportRoute: () => activityCompanyEmailsCsv(),
     url: () => activityCompanyEmails(),
     params() {
       const params = { month: this.month };
@@ -63,6 +67,7 @@ export default {
     metric="emails"
     :url="url"
     :params="params"
+    :export-route="exportRoute"
     :headers="headers"
     :empty-message="$t('activity.noEmails')"
     :title="$t('activity.emailsTitle', { month: monthLabel })"

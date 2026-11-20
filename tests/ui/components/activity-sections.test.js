@@ -1062,3 +1062,143 @@ describe('what the Platform view says of its figures (#1652)', () => {
     });
   });
 });
+
+// Turned on by #1653 (CSV export of the lists)
+describe('the CSV export of the lists (#1653)', () => {
+  const LISTS = [
+    ['emails', 'activity-emails-list.vue', 'activityCompanyEmailsCsv'],
+    [
+      'blocks',
+      'activity-custom-blocks-list.vue',
+      'activityCompanyCustomBlocksCsv',
+    ],
+    [
+      'exports',
+      'activity-esp-exports-list.vue',
+      'activityCompanyEspExportsCsv',
+    ],
+    ['logs', 'activity-logs-list.vue', 'activityCompanyLogsCsv'],
+  ];
+  const partial = (file) => read(`routes/activity/__partials/${file}`);
+  const exportLink = () => read('components/activity/activity-export-link.vue');
+
+  describe('the address of a download', () => {
+    let activityExportHref;
+
+    beforeAll(() => {
+      ({
+        activityExportHref,
+      } = require('../../../packages/ui/helpers/activity.js'));
+    });
+
+    it('carries the filters of the list', () => {
+      expect(
+        activityExportHref('/api/activity/company/emails.csv', {
+          month: '2026-03',
+          templateId: '507f1f77bcf86cd799439a21',
+        })
+      ).toBe(
+        '/api/activity/company/emails.csv?month=2026-03&templateId=507f1f77bcf86cd799439a21'
+      );
+    });
+
+    it('leaves out what is empty, and the paging: a download is the whole list', () => {
+      expect(
+        activityExportHref('/api/activity/company/custom-blocks.csv', {
+          companyId: '',
+          templateId: undefined,
+          cursor: 'abc',
+          limit: 25,
+        })
+      ).toBe('/api/activity/company/custom-blocks.csv');
+    });
+
+    it('encodes what it carries', () => {
+      expect(activityExportHref('/x.csv', { status: 'active,demo' })).toBe(
+        '/x.csv?status=active%2Cdemo'
+      );
+    });
+  });
+
+  describe('the routes', () => {
+    it.each([
+      ['activityCompanyEmailsCsv', '/activity/company/emails.csv'],
+      ['activityCompanyCustomBlocksCsv', '/activity/company/custom-blocks.csv'],
+      ['activityCompanyEspExportsCsv', '/activity/company/esp-exports.csv'],
+      ['activityCompanyLogsCsv', '/activity/company/logs.csv'],
+      ['activityPlatformSummaryCsv', '/activity/platform/summary.csv'],
+      ['activityPlatformUsersCsv', '/activity/platform/users.csv'],
+    ])('%s is the download of its list', (name, suffix) => {
+      const routes = require('../../../packages/ui/helpers/api-routes.js');
+      expect(routes[name]().endsWith(suffix)).toBe(true);
+    });
+  });
+
+  describe('the link', () => {
+    it('is a plain link that downloads, so the browser carries the session and the filters', () => {
+      const html = templateOf(exportLink());
+      expect(html).toMatch(/<a\b[^>]*:href="href"/);
+      expect(html).toMatch(/\bdownload\b/);
+    });
+
+    it('is discreet: an icon of the app, text from the locales, no shadow', () => {
+      expect(exportLink()).toMatch(/from 'lucide-vue'/);
+      expect(templateOf(exportLink())).toMatch(/\$t\('activity\.exportCsv'\)/);
+      expect(exportLink()).not.toMatch(/box-shadow\s*:\s*(?!none\b)\S/);
+      expect(exportLink()).not.toMatch(/#[0-9a-fA-F]{3,6}\b/);
+    });
+
+    it('shows the focus as the other row actions do', () => {
+      expect(exportLink()).toMatch(
+        /&:focus-visible\s*\{\s*outline:\s*2px solid var\(--v-accent-base\);\s*outline-offset:\s*1px/
+      );
+    });
+
+    it('names the list it exports for a screen reader', () => {
+      expect(templateOf(exportLink())).toMatch(/\$t\('activity\.exportCsvOf'/);
+    });
+  });
+
+  describe('where it sits', () => {
+    it('is in the header of every list, and in the nested one of a month', () => {
+      const cursorList = read(
+        'routes/activity/__partials/activity-cursor-list.vue'
+      );
+      expect(cursorList).toMatch(/exportRoute:\s*\{\s*type:\s*String/);
+      expect(cursorList).toMatch(/<activity-export-link/);
+    });
+
+    it.each(LISTS)(
+      'the %s list says which route it exports',
+      (_name, file, route) => {
+        expect(partial(file)).toMatch(/:export-route="exportRoute"/);
+        expect(partial(file)).toContain(route);
+      }
+    );
+
+    it('the companies table and the users list of the Platform view export too', () => {
+      const view = partial('activity-platform-view.vue');
+      expect(view).toContain('activityPlatformSummaryCsv');
+      expect(view).toContain('activityPlatformUsersCsv');
+      expect(view).toMatch(/<activity-export-link/);
+    });
+
+    it('the companies table exports the filters it shows', () => {
+      const view = partial('activity-platform-view.vue');
+      expect(view).toMatch(/exportParams/);
+      expect(view).toMatch(/status:\s*this\.filters\.statuses\.join\(','\)/);
+    });
+  });
+
+  it('is written in English and in French', () => {
+    ['fr', 'en'].forEach((locale) => {
+      const {
+        activity,
+      } = require(`../../../packages/ui/helpers/locales/${locale}.js`).default;
+      expect(activity.exportCsv).toBeTruthy();
+      expect(activity.exportCsvOf).toContain('{list}');
+    });
+    const fr = require('../../../packages/ui/helpers/locales/fr.js').default;
+    expect(fr.activity.exportCsv).toBe('Exporter en CSV');
+  });
+});

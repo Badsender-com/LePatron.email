@@ -1190,6 +1190,8 @@ export default {
     filters: 'Filtres',
     error: "Les chiffres n'ont pas pu être chargés.",
     retry: 'Réessayer',
+    exportCsv: 'Exporter en CSV',
+    exportCsvOf: 'Exporter en CSV : {list}',
     summaryTitle: 'Mois par mois',
     summaryHint:
       'Les chiffres de chaque mois. Ouvrez un mois pour lister les emails créés pendant ce mois, du plus récent au plus ancien. Un mois se termine à minuit, heure de Paris. Les emails supprimés depuis ne sont pas listés.',

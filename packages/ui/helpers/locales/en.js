@@ -909,6 +909,8 @@ export default {
     filters: 'Filters',
     error: 'The figures could not be loaded.',
     retry: 'Retry',
+    exportCsv: 'Export CSV',
+    exportCsvOf: 'Export as CSV: {list}',
     summaryTitle: 'Month by month',
     summaryHint:
       'The figures of each month. Open a month to list the emails created in it, newest first. A month ends at midnight, Paris time. Emails deleted since are not listed.',

@@ -128,6 +128,32 @@ export function activityPlatformUsers() {
   return '/activity/platform/users';
 }
 
+// The CSV downloads of the lists (#1653): plain links, so the browser carries
+// the session itself; the prefix is the one axios adds to the routes above.
+export function activityCompanyEmailsCsv() {
+  return `${API_PREFIX}/activity/company/emails.csv`;
+}
+
+export function activityCompanyCustomBlocksCsv() {
+  return `${API_PREFIX}/activity/company/custom-blocks.csv`;
+}
+
+export function activityCompanyEspExportsCsv() {
+  return `${API_PREFIX}/activity/company/esp-exports.csv`;
+}
+
+export function activityCompanyLogsCsv() {
+  return `${API_PREFIX}/activity/company/logs.csv`;
+}
+
+export function activityPlatformSummaryCsv() {
+  return `${API_PREFIX}/activity/platform/summary.csv`;
+}
+
+export function activityPlatformUsersCsv() {
+  return `${API_PREFIX}/activity/platform/users.csv`;
+}
+
 export function activityPlatformRollupsRefresh() {
   return '/activity/platform/rollups/refresh';
 }

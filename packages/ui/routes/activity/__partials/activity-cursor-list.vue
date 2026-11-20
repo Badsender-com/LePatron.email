@@ -1,6 +1,7 @@
 <script>
 import BsDataTable from '~/components/data-table/bs-data-table.vue';
 import ActivityMetricIcon from '~/components/activity/activity-metric-icon.vue';
+import ActivityExportLink from '~/components/activity/activity-export-link.vue';
 import { sectionState } from '~/helpers/activity.js';
 
 const PAGE_SIZE = 25;
@@ -12,7 +13,7 @@ const PAGE_SIZE = 25;
 // this list with their own columns; the cells come in `item.<column>` slots.
 export default {
   name: 'ActivityCursorList',
-  components: { BsDataTable, ActivityMetricIcon },
+  components: { BsDataTable, ActivityMetricIcon, ActivityExportLink },
   props: {
     // The route of the list, and what it is asked besides the cursor.
     url: { type: String, required: true },
@@ -31,6 +32,9 @@ export default {
     nested: { type: Boolean, default: false },
     // The id of the region, for the control that opens it.
     regionId: { type: String, default: '' },
+    // The route of the CSV download of this list (ticket 1653), read with the same
+    // params; none, no link.
+    exportRoute: { type: String, default: '' },
   },
   data: () => ({
     items: [],
@@ -132,8 +136,26 @@ export default {
           <p v-if="hint" class="activity-list__hint">{{ hint }}</p>
         </div>
       </div>
-      <slot name="actions" />
+      <div
+        v-if="exportRoute || $scopedSlots.actions"
+        class="activity-list__actions"
+      >
+        <activity-export-link
+          v-if="exportRoute"
+          :route="exportRoute"
+          :params="params"
+          :list="title"
+        />
+        <slot name="actions" />
+      </div>
     </header>
+    <div v-else-if="exportRoute" class="activity-list__nested-actions">
+      <activity-export-link
+        :route="exportRoute"
+        :params="params"
+        :list="title"
+      />
+    </div>
 
     <div v-if="state === 'error'" class="activity-list__message" role="alert">
       <v-icon color="error" class="mb-2" v-text="'mdi-alert-circle-outline'" />
@@ -230,6 +252,20 @@ export default {
     justify-content: space-between;
     gap: 16px;
     margin-bottom: 16px;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+  }
+
+  &__nested-actions {
+    display: flex;
+    justify-content: flex-end;
+    padding: 4px 16px;
+    border-top: 1px solid var(--gray-300);
   }
 
   &__heading {

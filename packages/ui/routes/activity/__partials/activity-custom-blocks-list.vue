@@ -1,6 +1,9 @@
 <script>
 import ActivityCursorList from './activity-cursor-list.vue';
-import { activityCompanyCustomBlocks } from '~/helpers/api-routes.js';
+import {
+  activityCompanyCustomBlocks,
+  activityCompanyCustomBlocksCsv,
+} from '~/helpers/api-routes.js';
 import { formatDateTime } from '~/helpers/activity.js';
 
 // The custom blocks of the company, narrowed by the template filter of the
@@ -14,6 +17,7 @@ export default {
     templateId: { type: String, default: '' },
   },
   computed: {
+    exportRoute: () => activityCompanyCustomBlocksCsv(),
     url: () => activityCompanyCustomBlocks(),
     params() {
       const params = {};
@@ -44,6 +48,7 @@ export default {
     metric="customBlocks"
     :url="url"
     :params="params"
+    :export-route="exportRoute"
     :headers="headers"
     :empty-message="$t('activity.noBlocks')"
     :title="$t('activity.blocksTitle')"
