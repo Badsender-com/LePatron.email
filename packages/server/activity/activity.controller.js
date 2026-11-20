@@ -15,6 +15,11 @@ const {
   DEFAULT_PLATFORM_STATUSES: DEFAULT_STATUSES,
 } = require('./activity.queries.js');
 const { logView } = require('./activity.logs.js');
+const {
+  EXPORT_PAGE_SIZE,
+  rowsOfPages,
+  streamCsv,
+} = require('./activity.csv.js');
 
 module.exports = {
   getCompanySummary: asyncHandler(getCompanySummary),
@@ -25,6 +30,12 @@ module.exports = {
   getPlatformSummary: asyncHandler(getPlatformSummary),
   getPlatformUsers: asyncHandler(getPlatformUsers),
   refreshRollups: asyncHandler(refreshRollups),
+  exportCompanyEmails: asyncHandler(exportCompanyEmails),
+  exportCompanyCustomBlocks: asyncHandler(exportCompanyCustomBlocks),
+  exportCompanyEspExports: asyncHandler(exportCompanyEspExports),
+  exportCompanyLogs: asyncHandler(exportCompanyLogs),
+  exportPlatformSummary: asyncHandler(exportPlatformSummary),
+  exportPlatformUsers: asyncHandler(exportPlatformUsers),
 };
 
 /**
@@ -276,6 +287,19 @@ function withoutUserOf({ withoutUser }) {
  * @apiSuccess {String} nextCursor null on the last page
  */
 async function getCompanyLogs(req, res) {
+  const { query } = req;
+  const page = await service.listLogs({
+    ...logScopeOf(req),
+    cursor: cursorOf(query),
+    limit: limitOf(query),
+  });
+  // Whatever the service hands over, only the view leaves.
+  res.json({ items: page.items.map(logView), nextCursor: page.nextCursor });
+}
+
+// What the logs of a request are the logs of: a company, or (a super admin's)
+// the ones with no user.
+function logScopeOf(req) {
   const { query, user } = req;
   const withoutUser = withoutUserOf(query);
   // The logs with no user are the platform's, not any company's.
@@ -285,16 +309,7 @@ async function getCompanyLogs(req, res) {
   ) {
     throw new createError.Forbidden(ERROR_CODES.FORBIDDEN_RESOURCE_OR_ACTION);
   }
-  const scope = withoutUser
-    ? { withoutUser: true }
-    : { companyId: companyIdOf(req) };
-  const page = await service.listLogs({
-    ...scope,
-    cursor: cursorOf(query),
-    limit: limitOf(query),
-  });
-  // Whatever the service hands over, only the view leaves.
-  res.json({ items: page.items.map(logView), nextCursor: page.nextCursor });
+  return withoutUser ? { withoutUser: true } : { companyId: companyIdOf(req) };
 }
 
 // `status` lists statuses a company can have: separated by commas, or the
@@ -355,13 +370,16 @@ function companyIdsOf({ companyIds }) {
  * @apiSuccess {Object} totals the sums of the rows
  */
 async function getPlatformSummary(req, res) {
-  const { query } = req;
-  const summary = await service.getPlatformSummary({
+  const summary = await service.getPlatformSummary(platformFiltersOf(req));
+  res.json(summary);
+}
+
+function platformFiltersOf({ query }) {
+  return {
     companyIds: companyIdsOf(query),
     statuses: statusesOf(query),
     months: periodOf(query) || DEFAULT_MONTHS,
-  });
-  res.json(summary);
+  };
 }
 
 /**
@@ -378,7 +396,17 @@ async function getPlatformSummary(req, res) {
  * @apiSuccess {String} nextCursor null on the last page
  */
 async function getPlatformUsers(req, res) {
-  const { query, user } = req;
+  const { query } = req;
+  const page = await service.listCompanyUsers({
+    companyId: usersCompanyIdOf(req),
+    cursor: cursorOf(query),
+    limit: limitOf(query),
+  });
+  res.json({ items: page.items, nextCursor: page.nextCursor });
+}
+
+// The company whose users are listed: named, an id, one the caller may reach.
+function usersCompanyIdOf({ query, user }) {
   const { companyId } = query;
   if (typeof companyId !== 'string' || !mongoose.isValidObjectId(companyId)) {
     throw new createError.BadRequest(ERROR_CODES.INVALID_OBJECT_ID);
@@ -386,12 +414,7 @@ async function getPlatformUsers(req, res) {
   if (!permissions.canAccessGroup(user, companyId)) {
     throw new createError.Forbidden(ERROR_CODES.FORBIDDEN_RESOURCE_OR_ACTION);
   }
-  const page = await service.listCompanyUsers({
-    companyId,
-    cursor: cursorOf(query),
-    limit: limitOf(query),
-  });
-  res.json({ items: page.items, nextCursor: page.nextCursor });
+  return companyId;
 }
 
 /**
@@ -408,4 +431,224 @@ async function getPlatformUsers(req, res) {
 async function refreshRollups(req, res) {
   const { computedAt } = await service.refreshRollups();
   res.json({ computedAt });
+}
+
+/*
+ * The CSV exports (#1653). Each one answers what the list of the same name
+ * answers, for the same capability (the route's), the same scope and the same
+ * filters (read by the same functions), the same fields (one column per
+ * column of the list, no id and nothing the list does not show), and reads it
+ * through the same service function, a page of EXPORT_PAGE_SIZE at a time,
+ * written to the response as it comes (see activity.csv.js). Arguments are all
+ * checked before the first byte, so a refusal is the JSON error of the list.
+ */
+
+const today = () => new Date().toISOString().slice(0, 10);
+const filenameOf = (list) => `activity-${list}-${today()}.csv`;
+
+// What a list leaves empty is an empty cell, never a dash.
+const textOf = (value) => (value === null || value === undefined ? '' : value);
+
+function exportPages(res, { list, header, fetchPage, toRow }) {
+  return streamCsv(res, {
+    filename: filenameOf(list),
+    header,
+    rows: rowsOfPages(fetchPage, toRow),
+  });
+}
+
+/**
+ * @api {get} /activity/company/emails.csv the emails created in a month, as CSV
+ * @apiPermission activity.read
+ * @apiName ExportActivityCompanyEmails
+ * @apiGroup Activity
+ *
+ * @apiDescription The whole list of `/activity/company/emails` for the same
+ *   `companyId`, `month` and `templateId`, as a download. Columns: name,
+ *   author, template, workspace, folder, subfolder, created_at (UTC, ISO 8601).
+ */
+async function exportCompanyEmails(req, res) {
+  const companyId = companyIdOf(req);
+  const { query } = req;
+  const month = monthOf(query);
+  const templateId = templateIdOf(query);
+  await exportPages(res, {
+    list: `emails-${month}`,
+    header: [
+      'name',
+      'author',
+      'template',
+      'workspace',
+      'folder',
+      'subfolder',
+      'created_at',
+    ],
+    fetchPage: (cursor) =>
+      service.listEmails({
+        companyId,
+        month,
+        templateId,
+        cursor,
+        limit: EXPORT_PAGE_SIZE,
+      }),
+    toRow: (item) => [
+      item.name,
+      textOf(item.author),
+      textOf(item.template),
+      textOf(item.location?.workspace),
+      textOf(item.location?.folder),
+      textOf(item.location?.subfolder),
+      item.createdAt,
+    ],
+  });
+}
+
+/**
+ * @api {get} /activity/company/custom-blocks.csv the custom blocks, as CSV
+ * @apiPermission activity.read
+ * @apiName ExportActivityCompanyCustomBlocks
+ * @apiGroup Activity
+ *
+ * @apiDescription The whole list of `/activity/company/custom-blocks`.
+ *   Columns: name, category, template, author, created_at.
+ */
+async function exportCompanyCustomBlocks(req, res) {
+  const companyId = companyIdOf(req);
+  const templateId = templateIdOf(req.query);
+  await exportPages(res, {
+    list: 'custom-blocks',
+    header: ['name', 'category', 'template', 'author', 'created_at'],
+    fetchPage: (cursor) =>
+      service.listCustomBlocks({
+        companyId,
+        templateId,
+        cursor,
+        limit: EXPORT_PAGE_SIZE,
+      }),
+    toRow: (item) => [
+      item.name,
+      textOf(item.category),
+      textOf(item.template),
+      textOf(item.author),
+      item.createdAt,
+    ],
+  });
+}
+
+/**
+ * @api {get} /activity/company/esp-exports.csv the ESP exports, as CSV
+ * @apiPermission activity.read
+ * @apiName ExportActivityCompanyEspExports
+ * @apiGroup Activity
+ *
+ * @apiDescription The whole list of `/activity/company/esp-exports`. Columns:
+ *   esp, profile, campaign, email, created_month. No date of export: none is
+ *   stored.
+ */
+async function exportCompanyEspExports(req, res) {
+  const companyId = companyIdOf(req);
+  await exportPages(res, {
+    list: 'esp-exports',
+    header: ['esp', 'profile', 'campaign', 'email', 'created_month'],
+    fetchPage: (cursor) =>
+      service.listEspExports({ companyId, cursor, limit: EXPORT_PAGE_SIZE }),
+    toRow: (item) => [
+      textOf(item.espType),
+      textOf(item.profile),
+      textOf(item.campaign),
+      item.email,
+      item.createdMonth,
+    ],
+  });
+}
+
+/**
+ * @api {get} /activity/company/logs.csv the API and ESP call log, as CSV
+ * @apiPermission activity.read
+ * @apiName ExportActivityCompanyLogs
+ * @apiGroup Activity
+ *
+ * @apiDescription The whole list of `/activity/company/logs`, with the same
+ *   `withoutUser` rule (a super admin's). Columns: created_at, status, body:
+ *   the shortened, redacted body, as in the list, never the stored request or
+ *   response.
+ */
+async function exportCompanyLogs(req, res) {
+  const scope = logScopeOf(req);
+  await exportPages(res, {
+    list: 'logs',
+    header: ['created_at', 'status', 'body'],
+    fetchPage: async (cursor) => {
+      const page = await service.listLogs({
+        ...scope,
+        cursor,
+        limit: EXPORT_PAGE_SIZE,
+      });
+      // Whatever the service hands over, only the view leaves.
+      return { items: page.items.map(logView), nextCursor: page.nextCursor };
+    },
+    toRow: (item) => [item.createdAt, textOf(item.status), textOf(item.body)],
+  });
+}
+
+/**
+ * @api {get} /activity/platform/summary.csv the companies table, as CSV
+ * @apiPermission activity.read-platform
+ * @apiName ExportActivityPlatformSummary
+ * @apiGroup Activity
+ *
+ * @apiDescription One line per company of `/activity/platform/summary` for the
+ *   same `companyIds`, `status` and `months`, from the rollups. Columns:
+ *   company, status, emails, custom_blocks, active_users, templates. The
+ *   summary is one bounded read (one row per company, at most a few hundred),
+ *   not a paged list: its rows are written one by one all the same.
+ */
+async function exportPlatformSummary(req, res) {
+  const { companies } = await service.getPlatformSummary(
+    platformFiltersOf(req)
+  );
+  await streamCsv(res, {
+    filename: filenameOf('platform-companies'),
+    header: [
+      'company',
+      'status',
+      'emails',
+      'custom_blocks',
+      'active_users',
+      'templates',
+    ],
+    rows: companies.map((company) => [
+      company.name,
+      company.status,
+      company.emails,
+      company.customBlocks,
+      company.activeUsers,
+      company.templates,
+    ]),
+  });
+}
+
+/**
+ * @api {get} /activity/platform/users.csv the users of a company, as CSV
+ * @apiPermission activity.read-platform
+ * @apiName ExportActivityPlatformUsers
+ * @apiGroup Activity
+ *
+ * @apiDescription The whole list of `/activity/platform/users`. Columns: name,
+ *   role, last_activity, status (`active` or `deactivated`).
+ */
+async function exportPlatformUsers(req, res) {
+  const companyId = usersCompanyIdOf(req);
+  await exportPages(res, {
+    list: 'platform-users',
+    header: ['name', 'role', 'last_activity', 'status'],
+    fetchPage: (cursor) =>
+      service.listCompanyUsers({ companyId, cursor, limit: EXPORT_PAGE_SIZE }),
+    toRow: (item) => [
+      item.name,
+      item.role,
+      textOf(item.lastActivity),
+      item.isDeactivated ? 'deactivated' : 'active',
+    ],
+  });
 }

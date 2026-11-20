@@ -40,6 +40,45 @@ activityRouter.get(
   controller.getCompanyLogs
 );
 
+// The CSV exports of the lists (#1653): the same capability, scope and filters
+// as the list each one exports, no other.
+
+activityRouter.get(
+  '/company/emails.csv',
+  GUARD_CAN(C.ACTIVITY_READ),
+  controller.exportCompanyEmails
+);
+
+activityRouter.get(
+  '/company/custom-blocks.csv',
+  GUARD_CAN(C.ACTIVITY_READ),
+  controller.exportCompanyCustomBlocks
+);
+
+activityRouter.get(
+  '/company/esp-exports.csv',
+  GUARD_CAN(C.ACTIVITY_READ),
+  controller.exportCompanyEspExports
+);
+
+activityRouter.get(
+  '/company/logs.csv',
+  GUARD_CAN(C.ACTIVITY_READ),
+  controller.exportCompanyLogs
+);
+
+activityRouter.get(
+  '/platform/summary.csv',
+  GUARD_CAN(C.ACTIVITY_READ_PLATFORM),
+  controller.exportPlatformSummary
+);
+
+activityRouter.get(
+  '/platform/users.csv',
+  GUARD_CAN(C.ACTIVITY_READ_PLATFORM),
+  controller.exportPlatformUsers
+);
+
 // The Platform view: every company, from the rollups. A super admin's (the
 // bootstrap account holds every capability); the users list is theirs alone.
 activityRouter.get(

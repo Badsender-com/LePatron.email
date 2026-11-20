@@ -747,3 +747,593 @@ describe('the Activity routes: what a response holds', () => {
     }
   );
 });
+
+// Turned on by #1653 (CSV export of the lists). Same guards, same scope, same
+// filters and same fields as the lists they export; the service is mocked, so
+// a list is a chain of pages, as the service hands them over.
+describe('the CSV exports of the Activity lists (#1653)', () => {
+  const BOM = '﻿';
+  const TEMPLATE = '507f1f77bcf86cd799439a21';
+  const DISPOSITION = (name) =>
+    new RegExp(`^attachment; filename="${name}-\\d{4}-\\d{2}-\\d{2}\\.csv"$`);
+
+  const COMPANY_EXPORTS = [
+    [
+      '/api/activity/company/emails.csv?month=2026-03',
+      'activity-emails-2026-03',
+    ],
+    ['/api/activity/company/custom-blocks.csv', 'activity-custom-blocks'],
+    ['/api/activity/company/esp-exports.csv', 'activity-esp-exports'],
+    ['/api/activity/company/logs.csv', 'activity-logs'],
+  ];
+  const PLATFORM_EXPORTS = [
+    ['/api/activity/platform/summary.csv', 'activity-platform-companies'],
+    [
+      `/api/activity/platform/users.csv?companyId=${COMPANY_A}`,
+      'activity-platform-users',
+    ],
+  ];
+  const SERVICES = [
+    'listEmails',
+    'listCustomBlocks',
+    'listEspExports',
+    'listLogs',
+    'getPlatformSummary',
+    'listCompanyUsers',
+  ];
+
+  beforeAll(() => {
+    service = require(SERVICE);
+    ({
+      activityRouter,
+    } = require('../../../packages/server/activity/activity.routes.js'));
+  });
+
+  beforeEach(() => {
+    jest.resetAllMocks();
+    service.listEmails.mockResolvedValue({ items: [], nextCursor: null });
+    service.listCustomBlocks.mockResolvedValue({ items: [], nextCursor: null });
+    service.listEspExports.mockResolvedValue({ items: [], nextCursor: null });
+    service.listLogs.mockResolvedValue({ items: [], nextCursor: null });
+    service.getPlatformSummary.mockResolvedValue({ companies: [] });
+    service.listCompanyUsers.mockResolvedValue({ items: [], nextCursor: null });
+  });
+
+  const readAnything = () =>
+    SERVICES.some((name) => service[name].mock.calls.length > 0);
+
+  describe.each([...COMPANY_EXPORTS, ...PLATFORM_EXPORTS])(
+    'GET %s: the headers of a download',
+    (url, name) => {
+      it('answers a UTF-8 CSV to download, named after the list and the date, starting with the byte order mark', async () => {
+        const named = url.includes('companyId=') || url.includes('platform');
+        const res = await request(appAs(requestUserOf(SUPER_ADMIN))).get(
+          named
+            ? url
+            : `${url}${url.includes('?') ? '&' : '?'}companyId=${COMPANY_A}`
+        );
+        expect(res.status).toBe(200);
+        expect(res.headers['content-type']).toBe('text/csv; charset=utf-8');
+        expect(res.headers['content-disposition']).toMatch(DISPOSITION(name));
+        expect(res.headers['cache-control']).toBe('no-store');
+        expect(res.text.charCodeAt(0)).toBe(0xfeff);
+      });
+    }
+  );
+
+  describe.each(COMPANY_EXPORTS)('GET %s', (url) => {
+    const sep = url.includes('?') ? '&' : '?';
+
+    it.each(ADMINS_OF_A_COMPANY)(
+      'is open to the %s of the company',
+      async (role) => {
+        const res = await request(appAs(requestUserOf(role))).get(url);
+        expect(res.status).toBe(200);
+      }
+    );
+
+    it('is open to a super admin who names a company', async () => {
+      const res = await request(appAs(requestUserOf(SUPER_ADMIN))).get(
+        `${url}${sep}companyId=${COMPANY_B}`
+      );
+      expect(res.status).toBe(200);
+      expect(
+        JSON.stringify(SERVICES.flatMap((n) => service[n].mock.calls))
+      ).toContain(COMPANY_B);
+    });
+
+    it.each(REFUSED_ROLES)(
+      'is refused to a %s, and reads nothing',
+      async (role) => {
+        const res = await request(appAs(requestUserOf(role))).get(url);
+        expect(res.status).toBe(403);
+        expect(readAnything()).toBe(false);
+      }
+    );
+
+    it('is refused to a signed-out visitor', async () => {
+      const res = await request(appAs(undefined)).get(url);
+      expect([401, 403]).toContain(res.status);
+      expect(readAnything()).toBe(false);
+    });
+
+    it.each(ADMINS_OF_A_COMPANY)(
+      'never exports another company for a %s: the company is the own one, whatever the query says',
+      async (role) => {
+        await request(appAs(requestUserOf(role))).get(
+          `${url}${sep}companyId=${COMPANY_B}`
+        );
+        const calls = SERVICES.flatMap((n) => service[n].mock.calls);
+        expect(calls.length).toBeGreaterThan(0);
+        expect(JSON.stringify(calls)).toContain(COMPANY_A);
+        expect(JSON.stringify(calls)).not.toContain(COMPANY_B);
+      }
+    );
+
+    it('refuses a company id that is not a string or not an id, before reading anything', async () => {
+      const bad = ['companyId[$ne]=x', 'companyId=not-an-id'];
+      for (const query of bad) {
+        const res = await request(appAs(requestUserOf(SUPER_ADMIN))).get(
+          `${url}${sep}${query}`
+        );
+        expect(res.status).toBe(400);
+      }
+      expect(readAnything()).toBe(false);
+    });
+  });
+
+  describe.each(PLATFORM_EXPORTS)('GET %s', (url) => {
+    it('is open to a super admin', async () => {
+      const res = await request(appAs(requestUserOf(SUPER_ADMIN))).get(url);
+      expect(res.status).toBe(200);
+    });
+
+    it('is open to the bootstrap account', async () => {
+      const res = await request(appAs(BOOTSTRAP_ACCOUNT)).get(url);
+      expect(res.status).toBe(200);
+    });
+
+    it.each([...ADMINS_OF_A_COMPANY, ...REFUSED_ROLES])(
+      'is refused to a %s, and reads nothing',
+      async (role) => {
+        const res = await request(appAs(requestUserOf(role))).get(url);
+        expect(res.status).toBe(403);
+        expect(readAnything()).toBe(false);
+      }
+    );
+  });
+
+  it('adds no capability: each export declares the one of the list it exports', () => {
+    const {
+      guardsOf,
+    } = require('../../helpers/express-router.js').routeInspector(
+      activityRouter
+    );
+    const capabilitiesOf = (path) =>
+      guardsOf('get', path).flatMap(
+        (guard) => guard.access?.capabilities || []
+      );
+    [
+      '/company/emails.csv',
+      '/company/custom-blocks.csv',
+      '/company/esp-exports.csv',
+      '/company/logs.csv',
+    ].forEach((path) => {
+      expect(capabilitiesOf(path)).toEqual(['activity.read']);
+    });
+    ['/platform/summary.csv', '/platform/users.csv'].forEach((path) => {
+      expect(capabilitiesOf(path)).toEqual(['activity.read-platform']);
+    });
+  });
+
+  describe('the same filters as the list', () => {
+    it('exports the emails of the month and the template asked for', async () => {
+      await request(appAs(requestUserOf(GROUP_ADMIN))).get(
+        `/api/activity/company/emails.csv?month=2026-03&templateId=${TEMPLATE}`
+      );
+      expect(service.listEmails).toHaveBeenCalledWith(
+        expect.objectContaining({
+          companyId: COMPANY_A,
+          month: '2026-03',
+          templateId: TEMPLATE,
+        })
+      );
+    });
+
+    it('exports the custom blocks of the template asked for', async () => {
+      await request(appAs(requestUserOf(GROUP_ADMIN))).get(
+        `/api/activity/company/custom-blocks.csv?templateId=${TEMPLATE}`
+      );
+      expect(service.listCustomBlocks).toHaveBeenCalledWith(
+        expect.objectContaining({ companyId: COMPANY_A, templateId: TEMPLATE })
+      );
+    });
+
+    it.each([['', '?month=2026-3', '?month[$ne]=x']])(
+      'refuses an export of emails with %s as the month',
+      async (...queries) => {
+        for (const query of queries) {
+          const res = await request(appAs(requestUserOf(GROUP_ADMIN))).get(
+            `/api/activity/company/emails.csv${query}`
+          );
+          expect(res.status).toBe(400);
+        }
+        expect(service.listEmails).not.toHaveBeenCalled();
+      }
+    );
+
+    it.each(['templateId[$ne]=x', 'templateId=not-an-id'])(
+      'refuses the template filter %s',
+      async (query) => {
+        const res = await request(appAs(requestUserOf(GROUP_ADMIN))).get(
+          `/api/activity/company/custom-blocks.csv?${query}`
+        );
+        expect(res.status).toBe(400);
+        expect(service.listCustomBlocks).not.toHaveBeenCalled();
+      }
+    );
+
+    it("answers what the service answers when the template is not the company's, as a JSON error and no file", async () => {
+      const createError = require('http-errors');
+      service.listEmails.mockRejectedValue(
+        new createError.NotFound('TEMPLATE_NOT_FOUND')
+      );
+      const res = await request(appAs(requestUserOf(GROUP_ADMIN))).get(
+        `/api/activity/company/emails.csv?month=2026-03&templateId=${TEMPLATE}`
+      );
+      expect(res.status).toBe(404);
+      expect(res.headers['content-type']).toMatch(/json/);
+      expect(res.headers['content-disposition']).toBeUndefined();
+      expect(res.body.message).toBe('TEMPLATE_NOT_FOUND');
+    });
+
+    it('exports the logs with no user to a super admin only, and ignores the company', async () => {
+      const res = await request(appAs(requestUserOf(SUPER_ADMIN))).get(
+        `/api/activity/company/logs.csv?withoutUser=true&companyId=${COMPANY_B}`
+      );
+      expect(res.status).toBe(200);
+      expect(service.listLogs).toHaveBeenCalledWith(
+        expect.objectContaining({ withoutUser: true })
+      );
+      expect(JSON.stringify(service.listLogs.mock.calls)).not.toContain(
+        COMPANY_B
+      );
+    });
+
+    it.each(ADMINS_OF_A_COMPANY)(
+      'refuses the logs with no user to a %s',
+      async (role) => {
+        const res = await request(appAs(requestUserOf(role))).get(
+          '/api/activity/company/logs.csv?withoutUser=true'
+        );
+        expect(res.status).toBe(403);
+        expect(service.listLogs).not.toHaveBeenCalled();
+      }
+    );
+
+    it('passes the statuses, the companies and the period to the companies table', async () => {
+      await request(appAs(requestUserOf(SUPER_ADMIN))).get(
+        `/api/activity/platform/summary.csv?status=active,demo&companyIds=${COMPANY_A}&months=6`
+      );
+      expect(service.getPlatformSummary).toHaveBeenCalledWith(
+        expect.objectContaining({
+          statuses: ['active', 'demo'],
+          companyIds: [COMPANY_A],
+          months: 6,
+        })
+      );
+    });
+
+    it('refuses a period beyond 24 months and a status a company cannot have', async () => {
+      for (const query of ['months=36', 'status=everything']) {
+        const res = await request(appAs(requestUserOf(SUPER_ADMIN))).get(
+          `/api/activity/platform/summary.csv?${query}`
+        );
+        expect(res.status).toBe(400);
+      }
+      expect(service.getPlatformSummary).not.toHaveBeenCalled();
+    });
+
+    it('needs the company of the users list, and checks it is an id', async () => {
+      for (const query of ['', '?companyId=not-an-id', '?companyId[$ne]=x']) {
+        const res = await request(appAs(requestUserOf(SUPER_ADMIN))).get(
+          `/api/activity/platform/users.csv${query}`
+        );
+        expect(res.status).toBe(400);
+      }
+      expect(service.listCompanyUsers).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('the same fields as the list', () => {
+    const get = (user, url) => request(appAs(user)).get(url);
+
+    it('exports the emails as the list shows them', async () => {
+      service.listEmails.mockResolvedValue({
+        items: [
+          {
+            id: 'e1',
+            name: 'March news',
+            author: 'Ada Admin',
+            template: 'Newsletter',
+            location: {
+              workspace: 'Marketing',
+              folder: 'Spring',
+              subfolder: 'FR',
+            },
+            createdAt: new Date('2026-03-10T09:00:00Z'),
+          },
+          {
+            id: 'e2',
+            name: 'Plain',
+            author: null,
+            template: null,
+            location: {},
+            createdAt: new Date('2026-03-01T08:00:00Z'),
+          },
+        ],
+        nextCursor: null,
+      });
+      const res = await get(
+        requestUserOf(GROUP_ADMIN),
+        '/api/activity/company/emails.csv?month=2026-03'
+      );
+      expect(res.text).toBe(
+        `${BOM}name,author,template,workspace,folder,subfolder,created_at\r\n` +
+          'March news,Ada Admin,Newsletter,Marketing,Spring,FR,2026-03-10T09:00:00.000Z\r\n' +
+          'Plain,,,,,,2026-03-01T08:00:00.000Z\r\n'
+      );
+    });
+
+    it('exports the custom blocks as the list shows them', async () => {
+      service.listCustomBlocks.mockResolvedValue({
+        items: [
+          {
+            id: 'b1',
+            name: 'Hero, large',
+            category: 'Headers',
+            template: 'Newsletter',
+            author: 'Ada Admin',
+            createdAt: new Date('2026-02-02T10:00:00Z'),
+          },
+        ],
+        nextCursor: null,
+      });
+      const res = await get(
+        requestUserOf(GROUP_ADMIN),
+        '/api/activity/company/custom-blocks.csv'
+      );
+      expect(res.text).toBe(
+        `${BOM}name,category,template,author,created_at\r\n` +
+          '"Hero, large",Headers,Newsletter,Ada Admin,2026-02-02T10:00:00.000Z\r\n'
+      );
+    });
+
+    it('exports the ESP exports as the list shows them, with no date of export', async () => {
+      service.listEspExports.mockResolvedValue({
+        items: [
+          {
+            id: 'm1:0',
+            mailingId: 'm1',
+            espType: 'ACTITO',
+            profile: 'Main account',
+            campaign: '4521',
+            email: 'March news',
+            createdMonth: '2026-03',
+          },
+        ],
+        nextCursor: null,
+      });
+      const res = await get(
+        requestUserOf(GROUP_ADMIN),
+        '/api/activity/company/esp-exports.csv'
+      );
+      expect(res.text).toBe(
+        `${BOM}esp,profile,campaign,email,created_month\r\n` +
+          'ACTITO,Main account,4521,March news,2026-03\r\n'
+      );
+    });
+
+    it('exports the status and the redacted body of a log, nothing of what is stored', async () => {
+      service.listLogs.mockResolvedValue({
+        items: [
+          {
+            _id: 'l1',
+            status: 502,
+            body: '{"error":"bad gateway"}',
+            request: 'Authorization: Bearer abc123',
+            Authorization: 'Bearer abc123',
+            createdAt: new Date('2026-03-10T09:00:00Z'),
+          },
+        ],
+        nextCursor: null,
+      });
+      const res = await get(
+        requestUserOf(GROUP_ADMIN),
+        '/api/activity/company/logs.csv'
+      );
+      expect(res.text).toBe(
+        `${BOM}created_at,status,body\r\n` +
+          '2026-03-10T09:00:00.000Z,502,"{""error"":""bad gateway""}"\r\n'
+      );
+      expect(res.text).not.toMatch(/abc123|Authorization/);
+    });
+
+    it('exports the companies table as the Platform view shows it', async () => {
+      service.getPlatformSummary.mockResolvedValue({
+        companies: [
+          {
+            id: COMPANY_A,
+            name: 'Company A',
+            status: 'active',
+            emails: 12,
+            customBlocks: 3,
+            activeUsers: 5,
+            templates: 7,
+          },
+          {
+            id: COMPANY_B,
+            name: 'Company, "B"',
+            status: 'inactive',
+            emails: 0,
+            customBlocks: 0,
+            activeUsers: 0,
+            templates: 0,
+          },
+        ],
+        totals: { emails: 12 },
+        companyOptions: [{ id: COMPANY_A, name: 'Company A' }],
+      });
+      const res = await get(
+        requestUserOf(SUPER_ADMIN),
+        '/api/activity/platform/summary.csv'
+      );
+      expect(res.text).toBe(
+        `${BOM}company,status,emails,custom_blocks,active_users,templates\r\n` +
+          'Company A,active,12,3,5,7\r\n' +
+          '"Company, ""B""",inactive,0,0,0,0\r\n'
+      );
+    });
+
+    it('exports the users list as the Platform view shows it', async () => {
+      service.listCompanyUsers.mockResolvedValue({
+        items: [
+          {
+            id: 'u1',
+            name: 'Ada Admin',
+            role: 'group_admin',
+            lastActivity: new Date('2026-03-10T09:00:00Z'),
+            isDeactivated: false,
+          },
+          {
+            id: 'u2',
+            name: 'Bob',
+            role: 'regular_user',
+            lastActivity: null,
+            isDeactivated: true,
+          },
+        ],
+        nextCursor: null,
+      });
+      const res = await get(
+        requestUserOf(SUPER_ADMIN),
+        `/api/activity/platform/users.csv?companyId=${COMPANY_A}`
+      );
+      expect(res.text).toBe(
+        `${BOM}name,role,last_activity,status\r\n` +
+          'Ada Admin,group_admin,2026-03-10T09:00:00.000Z,active\r\n' +
+          'Bob,regular_user,,deactivated\r\n'
+      );
+    });
+
+    it('neutralizes a cell a user typed that a spreadsheet would run as a formula', async () => {
+      service.listCustomBlocks.mockResolvedValue({
+        items: [
+          {
+            id: 'b1',
+            name: '=HYPERLINK("http://evil.example","click")',
+            category: '+1',
+            template: '@SUM(A1)',
+            author: '-cmd',
+            createdAt: new Date('2026-02-02T10:00:00Z'),
+          },
+        ],
+        nextCursor: null,
+      });
+      const res = await get(
+        requestUserOf(GROUP_ADMIN),
+        '/api/activity/company/custom-blocks.csv'
+      );
+      const [, row] = res.text.split('\r\n');
+      expect(row).toBe(
+        '"\'=HYPERLINK(""http://evil.example"",""click"")",\'+1,\'@SUM(A1),\'-cmd,2026-02-02T10:00:00.000Z'
+      );
+    });
+  });
+
+  it('redacts and shortens a stored response a service would let through, as the list does', async () => {
+    service.listLogs.mockResolvedValue({
+      items: [
+        {
+          _id: 'l1',
+          status: 200,
+          response: `token=abc123 ${'x'.repeat(1000)}`,
+          createdAt: new Date('2026-03-10T09:00:00Z'),
+        },
+      ],
+      nextCursor: null,
+    });
+    const res = await request(appAs(requestUserOf(GROUP_ADMIN))).get(
+      '/api/activity/company/logs.csv'
+    );
+    expect(res.text).not.toContain('abc123');
+    expect(res.text.split('\r\n')[1].length).toBeLessThan(400);
+  });
+
+  describe('a list longer than a page', () => {
+    it('walks the pages by cursor and exports every row, a hundred at a time', async () => {
+      const row = (n) => ({
+        id: `b${n}`,
+        name: `Block ${n}`,
+        category: null,
+        template: null,
+        author: null,
+        createdAt: new Date('2026-02-02T10:00:00Z'),
+      });
+      service.listCustomBlocks
+        .mockResolvedValueOnce({ items: [row(1), row(2)], nextCursor: 'c1' })
+        .mockResolvedValueOnce({ items: [row(3)], nextCursor: 'c2' })
+        .mockResolvedValueOnce({ items: [row(4)], nextCursor: null });
+      const res = await request(appAs(requestUserOf(GROUP_ADMIN))).get(
+        '/api/activity/company/custom-blocks.csv'
+      );
+      const lines = res.text.trimEnd().split('\r\n');
+      expect(lines.slice(1).map((line) => line.split(',')[0])).toEqual([
+        'Block 1',
+        'Block 2',
+        'Block 3',
+        'Block 4',
+      ]);
+      expect(
+        service.listCustomBlocks.mock.calls.map(([a]) => a.cursor)
+      ).toEqual([undefined, 'c1', 'c2']);
+      service.listCustomBlocks.mock.calls.forEach(([args]) => {
+        expect(args.limit).toBe(100);
+        expect(args.companyId).toBe(COMPANY_A);
+      });
+    });
+
+    it('does not read page two before the rows of page one went out', async () => {
+      const seen = [];
+      service.listCustomBlocks.mockImplementation(async ({ cursor }) => {
+        seen.push(cursor);
+        return cursor === undefined
+          ? {
+              items: [
+                {
+                  id: 'b1',
+                  name: 'One',
+                  createdAt: new Date('2026-02-02T10:00:00Z'),
+                },
+              ],
+              nextCursor: 'c1',
+            }
+          : { items: [], nextCursor: null };
+      });
+      const res = await request(appAs(requestUserOf(GROUP_ADMIN))).get(
+        '/api/activity/company/custom-blocks.csv'
+      );
+      expect(res.status).toBe(200);
+      expect(seen).toEqual([undefined, 'c1']);
+    });
+  });
+
+  it('exposes no write route: the exports are reads', () => {
+    const writes = activityRouter.stack
+      .filter((layer) => layer.route)
+      .flatMap((layer) =>
+        Object.keys(layer.route.methods).filter((method) => method !== 'get')
+      );
+    expect(writes).toEqual(['post']);
+  });
+});
