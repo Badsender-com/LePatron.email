@@ -1,7 +1,10 @@
 <script>
 import { mapGetters } from 'vuex';
 import ActivityCursorList from './activity-cursor-list.vue';
-import { activityCompanyLogs } from '~/helpers/api-routes.js';
+import {
+  activityCompanyLogs,
+  activityCompanyLogsCsv,
+} from '~/helpers/api-routes.js';
 import { formatDateTime, logStatusOf } from '~/helpers/activity.js';
 import { CAN, USER } from '~/store/user.js';
 import { CAPABILITIES } from '../../../../shared/access/roles.js';
@@ -22,6 +25,7 @@ export default {
   data: () => ({ withoutUser: false }),
   computed: {
     ...mapGetters(USER, { can: CAN }),
+    exportRoute: () => activityCompanyLogsCsv(),
     url: () => activityCompanyLogs(),
     canReadWithoutUser() {
       return this.can(CAPABILITIES.ACTIVITY_READ_PLATFORM);
@@ -57,6 +61,7 @@ export default {
     metric="apiLogs"
     :url="url"
     :params="params"
+    :export-route="exportRoute"
     :headers="headers"
     :empty-message="$t('activity.noLogs')"
     :title="$t('activity.logsTitle')"

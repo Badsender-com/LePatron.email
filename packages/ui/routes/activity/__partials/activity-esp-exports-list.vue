@@ -1,7 +1,10 @@
 <script>
 import ActivityEmailLink from '~/components/activity/activity-email-link.vue';
 import ActivityCursorList from './activity-cursor-list.vue';
-import { activityCompanyEspExports } from '~/helpers/api-routes.js';
+import {
+  activityCompanyEspExports,
+  activityCompanyEspExportsCsv,
+} from '~/helpers/api-routes.js';
 import { espTypeLabel, formatMonth } from '~/helpers/activity.js';
 
 // The emails of the company exported to an ESP: the shared cursor list with
@@ -15,6 +18,7 @@ export default {
     companyId: { type: String, default: '' },
   },
   computed: {
+    exportRoute: () => activityCompanyEspExportsCsv(),
     url: () => activityCompanyEspExports(),
     params() {
       return this.companyId ? { companyId: this.companyId } : {};
@@ -43,6 +47,7 @@ export default {
     metric="espExports"
     :url="url"
     :params="params"
+    :export-route="exportRoute"
     :headers="headers"
     :empty-message="$t('activity.noExports')"
     :title="$t('activity.exportsTitle')"

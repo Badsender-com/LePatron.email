@@ -1,13 +1,16 @@
 <script>
 import { mapGetters } from 'vuex';
 import ActivityChart from '~/components/activity/activity-chart.vue';
+import ActivityExportLink from '~/components/activity/activity-export-link.vue';
 import BsDataTable from '~/components/data-table/bs-data-table.vue';
 import BsSelect from '~/components/form/bs-select.vue';
 import { getRoleLabelKey } from '~/helpers/constants/roles.js';
 import {
   activityPlatformRollupsRefresh,
   activityPlatformSummary,
+  activityPlatformSummaryCsv,
   activityPlatformUsers,
+  activityPlatformUsersCsv,
 } from '~/helpers/api-routes.js';
 import { CAN, USER } from '~/store/user.js';
 import { CAPABILITIES } from '../../../../shared/access/roles.js';
@@ -44,6 +47,7 @@ import ActivityKpis from './activity-kpis.vue';
 export default {
   name: 'ActivityPlatformView',
   components: {
+    ActivityExportLink,
     ActivityChart,
     ActivityCursorList,
     ActivityKpis,
@@ -196,6 +200,19 @@ export default {
         { text: '', value: 'actions', align: 'right', sortable: false },
       ];
     },
+    // The filters of the companies table: what it is read with, and what the
+    // CSV download of it carries (the same rows).
+    exportParams() {
+      const params = {
+        months: this.period,
+        status: this.filters.statuses.join(','),
+      };
+      const companyIds = companyIdsOf(this.filters.companies);
+      if (companyIds.length) params.companyIds = companyIds.join(',');
+      return params;
+    },
+    summaryCsv: () => activityPlatformSummaryCsv(),
+    usersCsv: () => activityPlatformUsersCsv(),
     usersParams() {
       return { companyId: this.usersOf ? this.usersOf.id : '' };
     },
@@ -265,12 +282,7 @@ export default {
       this.loading = true;
       this.failed = false;
       try {
-        const params = {
-          months: this.period,
-          status: this.filters.statuses.join(','),
-        };
-        const companyIds = companyIdsOf(this.filters.companies);
-        if (companyIds.length) params.companyIds = companyIds.join(',');
+        const params = this.exportParams;
         const summary = await this.$axios.$get(activityPlatformSummary(), {
           params,
         });
@@ -496,6 +508,12 @@ export default {
         <p class="activity-platform__hint">
           {{ $t('activity.companiesHint') }}
         </p>
+        <activity-export-link
+          class="activity-platform__export"
+          :route="summaryCsv"
+          :params="exportParams"
+          :list="$t('activity.companiesTitle')"
+        />
       </header>
       <div
         v-if="state === 'error'"
@@ -583,6 +601,7 @@ export default {
       metric="activeUsers"
       :url="usersUrl"
       :params="usersParams"
+      :export-route="usersCsv"
       :headers="usersHeaders"
       :empty-message="$t('activity.noUsers')"
       :title="$t('activity.usersTitle', { company: usersOf.name })"
@@ -709,6 +728,10 @@ export default {
 
   &__section-header {
     margin-bottom: 16px;
+  }
+
+  &__export {
+    margin: 8px 0 0 -8px;
   }
 
   &__message {
