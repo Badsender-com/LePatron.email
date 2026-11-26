@@ -25,10 +25,12 @@ const { installRightPanel } = require('./right-panel.js');
  * Adds collaborative commenting functionality on blocks
  */
 // What the user is told when the server refuses a new comment: an approval
-// over an open blocking comment, or by someone who may not approve, says why.
+// over an open blocking comment, or by someone who may not approve, or a reply
+// to an approval, says why.
 const CREATE_ERROR_KEYS = {
   COMMENT_APPROVAL_BLOCKED: 'comments-approve-blocked',
   COMMENT_APPROVAL_FORBIDDEN: 'comments-approve-forbidden',
+  COMMENT_APPROVAL_NO_REPLY: 'comments-approval-no-reply',
 };
 
 // What the user is told when the server refuses a change: an approval whose

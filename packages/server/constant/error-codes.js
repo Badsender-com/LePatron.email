@@ -173,10 +173,11 @@ module.exports = {
   COMMENT_INVALID_DECISION: 'COMMENT_INVALID_DECISION',
   // Approving an email (ADR 0020): without mailing.approve; over an open
   // blocking comment; changing the type or priority of an approval, resolving
-  // or reopening it.
+  // or reopening it; replying to it.
   COMMENT_APPROVAL_FORBIDDEN: 'COMMENT_APPROVAL_FORBIDDEN',
   COMMENT_APPROVAL_BLOCKED: 'COMMENT_APPROVAL_BLOCKED',
   COMMENT_APPROVAL_FIXED: 'COMMENT_APPROVAL_FIXED',
+  COMMENT_APPROVAL_NO_REPLY: 'COMMENT_APPROVAL_NO_REPLY',
   MENTION_USER_NOT_IN_GROUP: 'MENTION_USER_NOT_IN_GROUP',
 
   // INTEGRATIONS

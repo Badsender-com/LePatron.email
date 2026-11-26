@@ -101,6 +101,7 @@ describe('approving over an open blocking comment', () => {
   it.each([
     ['COMMENT_APPROVAL_BLOCKED', 'comments-approve-blocked'],
     ['COMMENT_APPROVAL_FORBIDDEN', 'comments-approve-forbidden'],
+    ['COMMENT_APPROVAL_NO_REPLY', 'comments-approval-no-reply'],
     ['SOMETHING_ELSE', 'comments-create-error'],
   ])('says why the server refused it: %s', (code, key) => {
     const vm = editorFor('reviewer');
@@ -177,5 +178,20 @@ describe('editing an approval', () => {
     vm.editCommentText('Bon pour envoi');
     vm.saveEditComment();
     expect(vm.notifier.error).toHaveBeenCalledWith(key);
+  });
+});
+
+describe('replying to an approval', () => {
+  it('is not offered by the panel', () => {
+    const toolbox = fs.readFileSync(
+      path.join(
+        __dirname,
+        '../../../packages/editor/src/tmpl-badsender/toolbox.tmpl.html'
+      ),
+      'utf8'
+    );
+    expect(toolbox).toMatch(
+      /ko if: !resolved && \$data\.decision !== 'approved' -->\s*<button[^>]*startReply/
+    );
   });
 });

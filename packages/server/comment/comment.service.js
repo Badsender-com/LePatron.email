@@ -140,6 +140,7 @@ async function createComment({
     ) {
       throw new BadRequest(ERROR_CODES.COMMENT_INVALID_PARENT);
     }
+    approval.assertTakesReply(parentComment);
   }
 
   // Validate mentions belong to the mailing's company
