@@ -4,8 +4,11 @@ Référence de conception pour la refonte des trois panneaux de droite : Comment
 
 - `png/` : les 17 planches, à regarder en premier.
 - `html/` : leur source. Les valeurs de couleur, de taille et d'espacement y sont en clair. Elles reprennent les jetons de l'éditeur (`--primary`, `--accent`, `--gray-*`, `--error`, `--success`) : à l'implémentation, on utilise les jetons, jamais les hex.
+- Les sources HTML chargent `./support.js`, qui n'est pas dans le dépôt : elles ne s'affichent pas telles quelles, on les lit pour leurs valeurs. Seuls les PNG s'affichent.
 
 Les maquettes fixent la structure, la hiérarchie, les libellés et les états. Ce ne sont pas des spécifications au pixel près.
+
+L'ADR 0020 prime sur la note d'une planche : en cas d'écart, c'est l'ADR qui fait foi.
 
 ## Planches
 
