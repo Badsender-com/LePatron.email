@@ -50,7 +50,8 @@ async function assertNoOpenBlocking(mailingId) {
 }
 
 /**
- * An approval's text only changes, by someone who may still approve.
+ * An approval's text only changes, by someone who may still approve. Its type
+ * and priority sent back as stored are no change.
  *
  * @param {Object} comment the stored comment
  * @param {Object} user the request user
@@ -59,7 +60,9 @@ async function assertNoOpenBlocking(mailingId) {
  */
 function assertApprovalUpdate(comment, user, updates) {
   if (!isApproval(comment.decision)) return;
-  if (updates.category !== undefined || updates.severity !== undefined) {
+  const changes = (field) =>
+    updates[field] !== undefined && updates[field] !== comment[field];
+  if (changes('category') || changes('severity')) {
     throw new BadRequest(ERROR_CODES.COMMENT_APPROVAL_FIXED);
   }
   assertCanApprove(user);
