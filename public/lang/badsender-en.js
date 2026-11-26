@@ -1029,7 +1029,7 @@ module.exports = {
   'text-generation-empty-email':
     'The email has no text yet: add content before asking for proposals.',
   'text-generation-error-disabled':
-    'Text generation is not enabled for your company.',
+    "Text generation is not enabled for this email's company.",
   'text-generation-error-forbidden':
     'You can no longer edit this email, so the AI tools are unavailable. Reload the page, or ask an administrator for access.',
   'text-generation-error-unavailable':
