@@ -166,13 +166,13 @@ _UI_: Poussé vers l'ESP
 _Avoid_: Sent, exported (a ZIP download is also called an export)
 
 **Scheduled**:
-An approved mailing with a planned send date, whichever day it is, not pushed to an ESP. It says nothing about delivery either.
+An approved email (see Approved email) with a planned send date, whichever day it is, not pushed to an ESP. It says nothing about delivery either.
 _Avoid_: Planned (a draft may be planned too), sent
 
 **Approved**:
-A mailing whose latest top-level comment, not deleted, is an approval: any comment posted after it withdraws it, a reply does not. As a status, an approved mailing with no planned send date, not pushed to an ESP.
-_UI_: Approuvé
-_Avoid_: Validated
+As a status, an approved email (see Approved email, under Comments) with no planned send date, not pushed to an ESP.
+_UI_: Validé
+_Avoid_: Validated, Approuvé (in UI text)
 
 **Draft mailing**:
 A mailing not approved yet, with a planned send date or not, and not pushed to an ESP. Draft is a status of the mailing itself, whereas a draft version is a version of a skill or an expertise kept apart from the one in use.
@@ -353,7 +353,7 @@ _Avoid_: Panel rail (the rail of the panel buttons)
 ### Comments
 
 **Comment**:
-A remark posted on an email, on the whole email or on one of its blocks, with a type and a priority; it is resolved once dealt with. A reply belongs to a root comment and has no type, priority or reply of its own.
+A remark posted on an email, on the whole email or on one of its blocks, with a type and a priority; it is resolved once dealt with. A reply belongs to a root comment and has no reply of its own; its type and priority, if sent, are ignored on a reply.
 _UI_: Commentaire
 _Avoid_: Note, annotation
 
@@ -363,18 +363,18 @@ _UI_: « Sur : Tout l'email », « Sur : <bloc> »
 _Avoid_: Selected block, filter
 
 **Blocking comment**:
-A root comment of priority "blocking", not resolved. While one is open, the email cannot be approved. Not to be confused with a blocking rule of the quality control (see Check state), which stops the export.
+A root comment of priority "blocking", not resolved. While one is open, the email cannot be approved. Not to be confused with a blocking rule of the quality control (see Rule state), which stops the export.
 _UI_: Bloquant
 
 **Approval**:
-The event by which someone allowed to approve says an email may be sent. It shows in the thread of comments but is not a comment to resolve: it has no type, priority or block, and counts in no counter of unresolved comments. Its author, or a moderator of the comments, withdraws it by deleting it; editing the email does not withdraw it.
+The event by which someone allowed to approve says an email may be sent. It shows in the thread of comments but is not a comment to resolve: it has no type, priority or block, and counts in no counter of unresolved comments. Nobody replies to it, and only its author, while they still may approve, edits its text. Its author, or a moderator of the comments, withdraws it by deleting it; a later root comment lifts it (see Approved email); editing the email does neither.
 _UI_: « Approuver l'email » ; « Bon pour envoi »
 _Avoid_: Validation (for the event), sign-off
 
 **Approved email**:
-An email whose last root comment is an approval and that has no blocking comment open. A new root comment lifts it, even once resolved: only deleting that comment restores the approval.
+An email whose latest root comment, not deleted, is an approval, and that has no blocking comment open: the one rule the email list, the editor, the mailing status and the assistants read. A reply changes nothing. A later root comment lifts the approval, even once resolved: deleting that comment brings the approval back. Deleting the approval itself withdraws it, and the email is then approved only if the root comment before it is another approval. A blocking comment posted or reopened lifts the approval for as long as it stays open. Editing the email lifts nothing.
 _UI_: Validé
-_Avoid_: Validated, signed off
+_Avoid_: Validated, signed off, Approuvé (in UI text)
 
 ### Quality control
 
