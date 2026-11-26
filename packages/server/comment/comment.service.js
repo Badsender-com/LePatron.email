@@ -124,8 +124,8 @@ async function createComment({
   // Validate mailing exists and user has access
   const mailing = await verifyMailingAccess(mailingId, user);
 
-  const isApproval = approval.isApproval(decision);
-  if (isApproval) {
+  const approving = approval.isApproval(decision);
+  if (approving) {
     approval.assertCanApprove(user);
     await approval.assertNoOpenBlocking(mailingId);
   }
@@ -149,7 +149,7 @@ async function createComment({
 
   // An approval is an event of the thread (ADR 0020): no type, no priority,
   // no block, whatever the request says.
-  const targetBlockId = isApproval ? null : blockId;
+  const targetBlockId = approving ? null : blockId;
 
   // Capture block snapshot if blockId provided
   let blockSnapshot = null;
@@ -163,8 +163,8 @@ async function createComment({
     blockId: targetBlockId,
     blockSnapshot,
     text,
-    category: (!isApproval && category) || COMMENT_CATEGORIES.GENERAL,
-    severity: (!isApproval && severity) || COMMENT_SEVERITIES.INFO,
+    category: (!approving && category) || COMMENT_CATEGORIES.GENERAL,
+    severity: (!approving && severity) || COMMENT_SEVERITIES.INFO,
     decision: decision || null,
     _author: user._id || user.id,
     authorName: user.name,
