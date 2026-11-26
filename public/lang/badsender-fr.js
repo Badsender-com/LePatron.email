@@ -357,6 +357,8 @@ module.exports = {
     "Un commentaire bloquant est ouvert. Il doit être résolu avant d'approuver l'email.",
   'comments-approve-forbidden':
     "Vous n'avez pas le droit d'approuver cet email.",
+  'comments-approval-edit-forbidden':
+    "Vous n'avez plus le droit d'approuver : cette approbation ne peut plus être modifiée.",
   'comments-decision-approved': 'Validé',
   'comments-decision-changes-requested': 'Changements demandés',
   'toolbox-readonly-all':

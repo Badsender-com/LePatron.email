@@ -31,9 +31,23 @@ const CREATE_ERROR_KEYS = {
   COMMENT_APPROVAL_FORBIDDEN: 'comments-approve-forbidden',
 };
 
-function createErrorKey(xhr) {
+// What the user is told when the server refuses a change: an approval whose
+// author may no longer approve keeps its text (ADR 0020).
+const UPDATE_ERROR_KEYS = {
+  COMMENT_APPROVAL_FORBIDDEN: 'comments-approval-edit-forbidden',
+};
+
+function errorKey(xhr, keys, fallback) {
   const code = xhr && xhr.responseJSON && xhr.responseJSON.message;
-  return CREATE_ERROR_KEYS[code] || 'comments-create-error';
+  return keys[code] || fallback;
+}
+
+function createErrorKey(xhr) {
+  return errorKey(xhr, CREATE_ERROR_KEYS, 'comments-create-error');
+}
+
+function updateErrorKey(xhr) {
+  return errorKey(xhr, UPDATE_ERROR_KEYS, 'comments-update-error');
 }
 
 function commentsLoader(opts) {
@@ -658,8 +672,8 @@ function commentsLoader(opts) {
           viewModel.cancelEditComment();
           viewModel.notifier.success(viewModel.t('comments-updated'));
         },
-        error: function () {
-          viewModel.notifier.error(viewModel.t('comments-update-error'));
+        error: function (xhr) {
+          viewModel.notifier.error(viewModel.t(updateErrorKey(xhr)));
         },
       });
     };
@@ -892,6 +906,15 @@ function commentsLoader(opts) {
           : comment._author;
       const currentUserId = currentUser.id || currentUser._id;
       return currentUserId === authorId;
+    };
+
+    /**
+     * Its author edits a comment; an approval, only while they may still
+     * approve: one posted before mailing.approve keeps its text (ADR 0020).
+     */
+    viewModel.canEditComment = function (comment) {
+      if (!viewModel.isCommentAuthor(comment)) return false;
+      return comment.decision !== 'approved' || viewModel.canPostDecision();
     };
 
     /**

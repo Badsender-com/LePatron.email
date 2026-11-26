@@ -8,6 +8,8 @@
 // user, mailing.approve (ADR 0020): the reviewer and the admins, never from
 // the role, and not from mailing.comment, which every role holds.
 
+const fs = require('fs');
+const path = require('path');
 const $ = require('jquery');
 const ko = require('knockout');
 const commentsLoader = require('../../../packages/editor/src/js/ext/badsender-comments.js');
@@ -111,6 +113,69 @@ describe('approving over an open blocking comment', () => {
       return $.Deferred().promise();
     });
     vm.createComment('approved');
+    expect(vm.notifier.error).toHaveBeenCalledWith(key);
+  });
+});
+
+describe('editing an approval', () => {
+  const editorOf = (role) => {
+    const vm = editorFor(role);
+    vm.currentUser({ id: 'u1', capabilities: capabilitiesOfRole(role) });
+    return vm;
+  };
+  const approval = { _id: 'a1', _author: 'u1', decision: 'approved' };
+  const comment = { _id: 'c1', _author: 'u1', decision: null };
+
+  it.each(['reviewer', 'company_admin', 'company_admin_tech', 'super_admin'])(
+    'is offered to its author, a %s',
+    (role) => {
+      expect(editorOf(role).canEditComment(approval)).toBe(true);
+    }
+  );
+
+  it.each(['writer', 'regular_user'])(
+    'is not offered to its author, a %s who may no longer approve',
+    (role) => {
+      const vm = editorOf(role);
+      expect(vm.canEditComment(approval)).toBe(false);
+      expect(vm.canEditComment(comment)).toBe(true);
+    }
+  );
+
+  it('decides the edit pencil of the panel', () => {
+    const toolbox = fs.readFileSync(
+      path.join(
+        __dirname,
+        '../../../packages/editor/src/tmpl-badsender/toolbox.tmpl.html'
+      ),
+      'utf8'
+    );
+    expect(toolbox).toMatch(
+      /ko if: \$root\.canEditComment\(\$data\) -->\s*<button[^>]*startEditComment/
+    );
+  });
+
+  it('is offered to its author only', () => {
+    const vm = editorOf('reviewer');
+    expect(vm.canEditComment({ ...approval, _author: 'u2' })).toBe(false);
+  });
+
+  it.each([
+    ['COMMENT_APPROVAL_FORBIDDEN', 'comments-approval-edit-forbidden'],
+    ['SOMETHING_ELSE', 'comments-update-error'],
+  ])('says why the server refused the change: %s', (code, key) => {
+    const vm = editorOf('reviewer');
+    vm.t = (k) => k;
+    vm.notifier = { error: jest.fn(), success: jest.fn() };
+    $.ajax.mockImplementation((options) => {
+      if (options.method === 'PATCH') {
+        options.error({ responseJSON: { message: code } });
+      }
+      return $.Deferred().promise();
+    });
+    vm.startEditComment(approval);
+    vm.editCommentText('Bon pour envoi');
+    vm.saveEditComment();
     expect(vm.notifier.error).toHaveBeenCalledWith(key);
   });
 });
