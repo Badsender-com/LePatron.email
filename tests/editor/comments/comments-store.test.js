@@ -104,10 +104,12 @@ describe.skip('the comments store (ADR 0020, P5)', () => {
       isOpen(true);
       await settle();
       api.counts.mockClear();
+      api.unresolvedCount.mockClear();
       jest.advanceTimersByTime(REFRESH_MS);
       await settle();
       expect(api.list).toHaveBeenCalledTimes(2);
       expect(api.counts).not.toHaveBeenCalled();
+      expect(api.unresolvedCount).not.toHaveBeenCalled();
     });
 
     it('waits while the tab is hidden, and stops once the panel is closed', async () => {

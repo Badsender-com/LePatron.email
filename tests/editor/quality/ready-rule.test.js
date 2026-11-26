@@ -88,7 +88,10 @@ describe.skip('the ready rule (ADR 0020)', () => {
 
     it('is shown while a check did not run, with no point to fix', async () => {
       app = await mountBanner({ status: 'done', ready: false, issueCount: 0 });
-      expect(app.$el.querySelector('.qc-notice')).not.toBeNull();
+      // Its own message, not "0 errors": the analysis is to run again.
+      expect(app.$el.querySelector('.qc-notice__text').textContent.trim()).toBe(
+        'A check could not run: run the analysis again before sending'
+      );
     });
 
     it('is gone once the email is ready, infos left or not', async () => {
