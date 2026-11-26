@@ -21,12 +21,13 @@ describe('errorKey', () => {
   });
 
   it.each([
-    ['without the right to edit the content', 'FORBIDDEN'],
+    ['without the right to edit the content', ERROR_CODES.FORBIDDEN_CAPABILITY],
     [
       'without the right to write where the email lives',
-      'MAILING_ACCESS_DENIED',
+      ERROR_CODES.FORBIDDEN_RESOURCE_OR_ACTION,
     ],
     ['without a code', undefined],
+    ['with a code it does not know, by the status', 'SOME_UNKNOWN_CODE'],
   ])('says the user may not edit the email %s', (_label, message) => {
     expect(errorKey(failure(403, message))).toBe(
       'text-generation-error-forbidden'
