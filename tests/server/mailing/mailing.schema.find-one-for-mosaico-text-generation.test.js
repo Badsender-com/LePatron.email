@@ -6,10 +6,10 @@
  *
  * Seam: `findOneForMosaico`, which configures the editor. It tells the editor,
  * once and before it starts, whether this user may use text generation on this
- * email: the feature on for the company, the capability to edit the content,
- * and the right to write where the email lives, the rule of the text
- * generation routes. `hasTextGenerationFeature` keeps meaning "on for the
- * company".
+ * email: the feature on for the company billed, the capability to edit the
+ * content, the right to write where the email lives, and not the bootstrap
+ * account, the rule of the text generation routes. The skills it sends are
+ * those of the company billed too.
  *
  * Turned on by the PR of the `canUseTextGeneration` flag.
  */
@@ -33,6 +33,7 @@ jest.mock('../../../packages/server/common/models.common.js', () => ({
 }));
 
 const mongoose = require('mongoose');
+const config = require('../../../packages/server/node.config.js');
 const aiFeatureService = require('../../../packages/server/ai-feature/ai-feature.service');
 const mailingService = require('../../../packages/server/mailing/mailing.service.js');
 const MailingSchema = require('../../../packages/server/mailing/mailing.schema');
@@ -41,19 +42,28 @@ const COMPANY = mongoose.Types.ObjectId('507f1f77bcf86cd799439a01');
 
 const OTHER_COMPANY = mongoose.Types.ObjectId('507f1f77bcf86cd799439b01');
 
+const TEMPLATE_SKILLS = ['redaction.objet'];
+const EMAIL_SKILLS = ['redaction.objet', 'redaction.correction'];
+
+const flagsOf = (feature, skills) => ({
+  hasTranslationFeature: false,
+  hasTextGenerationFeature: feature,
+  textGenerationSkills: feature ? skills : [],
+});
+
 function metadataFor({
   role,
   feature = true,
   canWrite = true,
   emailCompany = COMPANY,
   emailCompanyFeature = feature,
+  userId = mongoose.Types.ObjectId(),
 }) {
   aiFeatureService.getEditorFeatureFlags.mockImplementation(
-    async ({ groupId }) => ({
-      hasTranslationFeature: false,
-      hasTextGenerationFeature:
-        String(groupId) === String(COMPANY) ? feature : emailCompanyFeature,
-    })
+    async ({ groupId }) =>
+      String(groupId) === String(COMPANY)
+        ? flagsOf(feature, TEMPLATE_SKILLS)
+        : flagsOf(emailCompanyFeature, EMAIL_SKILLS)
   );
   mailingService.userCanEditMailing.mockResolvedValue(canWrite);
   const mailing = {
@@ -83,24 +93,35 @@ function metadataFor({
     },
     Comment: null,
   };
-  const user = { _id: mongoose.Types.ObjectId(), role, _company: COMPANY };
+  const user = { _id: userId, id: String(userId), role, _company: COMPANY };
   return MailingSchema.statics.findOneForMosaico
     .call(model, user, {})
     .then((result) => result.metadata);
 }
 
 describe('findOneForMosaico — canUseTextGeneration (ADR 0020)', () => {
-  it.each(['writer', 'regular_user', 'company_admin', 'super_admin'])(
-    'is true for a %s who may write where the email lives',
-    async (role) => {
-      expect((await metadataFor({ role })).canUseTextGeneration).toBe(true);
-    }
-  );
+  it.each([
+    'writer',
+    'regular_user',
+    'company_admin',
+    'company_admin_tech',
+    'super_admin',
+  ])('is true for a %s who may write where the email lives', async (role) => {
+    expect((await metadataFor({ role })).canUseTextGeneration).toBe(true);
+  });
 
   it('is false for a reviewer, the feature on for the company', async () => {
     const metadata = await metadataFor({ role: 'reviewer' });
     expect(metadata.canUseTextGeneration).toBe(false);
-    expect(metadata.hasTextGenerationFeature).toBe(true);
+    expect(metadata.textGenerationSkills).toEqual(TEMPLATE_SKILLS);
+  });
+
+  it('is false for the bootstrap account, which the routes refuse', async () => {
+    const metadata = await metadataFor({
+      role: 'super_admin',
+      userId: config.admin.id,
+    });
+    expect(metadata.canUseTextGeneration).toBe(false);
   });
 
   it('is false without the right to write where the email lives', async () => {
@@ -108,21 +129,26 @@ describe('findOneForMosaico — canUseTextGeneration (ADR 0020)', () => {
     expect(metadata.canUseTextGeneration).toBe(false);
   });
 
-  it('reads the feature of the company billed, the email’s, not its template’s', async () => {
-    const off = await metadataFor({
-      role: 'super_admin',
-      emailCompany: OTHER_COMPANY,
-      emailCompanyFeature: false,
-    });
-    expect(off.canUseTextGeneration).toBe(false);
-    expect(off.hasTextGenerationFeature).toBe(true);
-    const on = await metadataFor({
+  it('reads the company billed, the email’s, when its template’s has no text generation', async () => {
+    const metadata = await metadataFor({
       role: 'super_admin',
       feature: false,
       emailCompany: OTHER_COMPANY,
       emailCompanyFeature: true,
     });
-    expect(on.canUseTextGeneration).toBe(true);
+    expect(metadata.canUseTextGeneration).toBe(true);
+    expect(metadata.textGenerationSkills).toEqual(EMAIL_SKILLS);
+  });
+
+  it('reads the company billed, the email’s, when only its template’s has text generation', async () => {
+    const metadata = await metadataFor({
+      role: 'super_admin',
+      emailCompany: OTHER_COMPANY,
+      emailCompanyFeature: false,
+    });
+    expect(metadata.canUseTextGeneration).toBe(false);
+    expect(metadata.textGenerationSkills).toEqual([]);
+    expect(metadata).not.toHaveProperty('hasTextGenerationFeature');
   });
 
   it('is false when the company has no text generation', async () => {
