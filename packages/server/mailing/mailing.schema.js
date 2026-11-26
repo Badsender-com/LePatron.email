@@ -2,8 +2,6 @@
 
 const _ = require('lodash');
 const { isBootstrapAccount } = require('../account/bootstrap-account.js');
-const permissions = require('../account/permissions.js');
-const { CAPABILITIES } = require('../../shared/access/roles.js');
 const mongoose = require('mongoose');
 const mongoosePaginate = require('mongoose-paginate-v2');
 const config = require('../node.config.js');
@@ -610,11 +608,11 @@ MailingSchema.statics.findOneForMosaico = async function findOneForMosaico(
   // Which AI features the editor offers: each needs to be on, with an active
   // integration. Lazy require to avoid a circular dependency.
   const aiFeatureService = require('../ai-feature/ai-feature.service');
-  const {
-    hasTranslationFeature,
-    hasTextGenerationFeature,
-    textGenerationSkills,
-  } = await aiFeatureService.getEditorFeatureFlags({ groupId, group });
+  const templateFlags = await aiFeatureService.getEditorFeatureFlags({
+    groupId,
+    group,
+  });
+  const { hasTranslationFeature } = templateFlags;
 
   // Editorial metadata for the editor's email-settings section, when the company
   // opted in. The policy — which company the typology list is scoped to, what to
@@ -635,25 +633,22 @@ MailingSchema.statics.findOneForMosaico = async function findOneForMosaico(
   const mailingService = require('./mailing.service.js');
   const canWrite = await mailingService.userCanEditMailing(user, mailing);
 
-  // Whether this user may use the AI tools on this email: the rule of the text
-  // generation routes (the feature, the capability, where the email lives),
-  // known before the editor starts so that every way in is hidden at once
-  // (ADR 0020). The routes read the feature of the company billed, the
-  // email's, which may not be its template's (invocation-context.js).
-  const billedGroupId = (mailing._company && mailing._company._id) || groupId;
-  const billedHasTextGeneration =
-    String(billedGroupId) === String(groupId)
-      ? hasTextGenerationFeature
-      : (
-          await aiFeatureService.getEditorFeatureFlags({
-            groupId: billedGroupId,
-          })
-        ).hasTextGenerationFeature;
-  const canUseTextGeneration = Boolean(
-    billedHasTextGeneration &&
-      canWrite &&
-      permissions.can(user, CAPABILITIES.MAILING_EDIT_CONTENT)
-  );
+  // Text generation as the routes judge it, for the company billed, which may
+  // not be the template's: known before the editor starts so that every way
+  // into the AI tools is hidden at once (ADR 0020). Lazy require, as above.
+  const {
+    textGenerationForEditor,
+  } = require('../text-generation/billed-company.js');
+  const {
+    textGenerationSkills,
+    canUseTextGeneration,
+  } = await textGenerationForEditor({
+    user,
+    mailing,
+    templateGroup: group,
+    templateFlags,
+    canWrite,
+  });
 
   // Lazy require like the services above: share-link.service reaches
   // models.common, which reaches back here.
@@ -689,13 +684,11 @@ MailingSchema.statics.findOneForMosaico = async function findOneForMosaico(
       hasHtmlPreview: !!mailing.previewHtml,
       canWrite,
       hasTranslationFeature,
-      // Text generation on for the template's company; the editor reads
-      // canUseTextGeneration below.
-      hasTextGenerationFeature,
-      // The skills of text generation that run for the company: each action
-      // of the editor is offered only while the skill it calls is there.
+      // The skills of text generation that run for the company billed: each
+      // action of the editor is offered only while the skill it calls is there.
       textGenerationSkills,
-      // The AI tools of the editor, for this user on this email.
+      // The AI tools of the editor, for this user on this email: their one
+      // condition in the editor.
       canUseTextGeneration,
       // Drive palette visibility of the two synthetic blocks only — their
       // definitions are always injected client-side. Independent of each other.
