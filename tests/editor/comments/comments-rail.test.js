@@ -78,10 +78,29 @@ describe.skip('the comment markers rail (ADR 0020, P4)', () => {
     ]);
   });
 
-  it('leaves out the comments on the whole email, and hides when only they remain', () => {
-    const { rail } = mount({ blocks: ['b1'], counts: { null: { count: 3 } } });
+  // The comments on the whole email never come under a block key: the server
+  // drops the group without a block, and the store counts them apart. When
+  // only they remain, the counts per block are empty.
+  it('hides when only comments on the whole email remain', () => {
+    const { rail, state } = mount({
+      blocks: ['b1'],
+      counts: { b1: { count: 1, maxSeverity: 'info' } },
+    });
+    expect(rail.visible()).toBe(true);
+    state.counts({});
     expect(rail.markers()).toEqual([]);
     expect(rail.visible()).toBe(false);
+  });
+
+  it('leaves out the count of a block no longer in the email', () => {
+    const { rail } = mount({
+      blocks: ['b1'],
+      counts: {
+        b1: { count: 1, maxSeverity: 'info' },
+        gone: { count: 2, maxSeverity: 'blocking' },
+      },
+    });
+    expect(rail.markers().map((m) => m.blockId)).toEqual(['b1']);
   });
 
   it('marks active the marker of the comment target, not of the filter', () => {
