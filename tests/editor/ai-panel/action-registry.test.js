@@ -437,12 +437,13 @@ describe('ai panel: the action registry', () => {
     });
   });
 
-  // The text editor's toolbar is built once, before the current user is
-  // known: it asks the registry with the company's data alone.
-  describe('what the company offers, before the user is known', () => {
+  // The text editor's toolbar is built once, when the editor starts: it asks
+  // the registry with what the server sent, the flag of this user on this
+  // email and the skills of the company billed (ADR 0020).
+  describe('what the server’s metadata offers, when the editor starts', () => {
     let companyOffersOn;
-    const metadata = (skills, feature = true) => ({
-      hasTextGenerationFeature: feature,
+    const metadata = (skills, canUse = true) => ({
+      canUseTextGeneration: canUse,
       textGenerationSkills: skills,
     });
 
@@ -465,7 +466,7 @@ describe('ai panel: the action registry', () => {
       ).toBe(false);
     });
 
-    it('offers none without the feature, nor without metadata', () => {
+    it('offers none when the server says no, nor without metadata', () => {
       expect(companyOffersOn(metadata(ON.skills, false), 'blockField')).toBe(
         false
       );

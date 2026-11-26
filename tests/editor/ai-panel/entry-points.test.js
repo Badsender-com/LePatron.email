@@ -73,7 +73,6 @@ function editorViewModel() {
   const vm = {
     metadata: {
       id: 'm1',
-      hasTextGenerationFeature: true,
       canUseTextGeneration: true,
       textGenerationSkills: [
         'redaction.objet',

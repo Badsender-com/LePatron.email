@@ -34,9 +34,6 @@ const api = {
 
 let app = null;
 let panel = null;
-// The view model the panel waits for the current user of: a template swapped
-// in the meantime mounts nothing for the one it left.
-let pending = null;
 let editor = null;
 let viewModel = null;
 
@@ -149,25 +146,13 @@ module.exports = {
   },
   init(vm) {
     if (!document.getElementById('ai-panel')) return;
-    // The rights come with the current user, loaded after the editor starts.
-    // Nothing to offer without an AI action for this user on this email: no
-    // panel, no work behind it.
-    pending = vm;
-    const mountIfAllowed = () => {
-      if (pending !== vm) return;
-      pending = null;
-      if (canUseTextGeneration(vm)) mount(vm);
-    };
-    if (typeof vm.whenCurrentUser === 'function') {
-      vm.whenCurrentUser(mountIfAllowed);
-    } else {
-      mountIfAllowed();
-    }
+    // Nothing to offer without an AI action for this user on this email, as
+    // the server said: no panel, no work behind it.
+    if (canUseTextGeneration(vm)) mount(vm);
   },
   // Called by the template loader when the editor swaps templates: the panel
   // lets go of the view model it subscribed to.
   dispose() {
-    pending = null;
     if (app) {
       app.$destroy();
       app = null;

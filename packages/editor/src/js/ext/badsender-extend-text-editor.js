@@ -84,13 +84,10 @@ module.exports = (opts) => {
     );
     // The AI button opens the field's actions: only for who may use text
     // generation on this email, as the server says before the editor starts
-    // (ADR 0020), and only when the company's text generation offers one on a
-    // field (#1257): the correction's skill may not run while the subject's
-    // does. Added to the toolbar the editor ends up with, a template's own
-    // included.
-    const offersOnFields =
-      Boolean(viewModel.metadata && viewModel.metadata.canUseTextGeneration) &&
-      companyOffersOn(viewModel.metadata, 'blockField');
+    // (ADR 0020), and only when the company's skills offer one on a field
+    // (#1257): the correction's skill may not run while the subject's does.
+    // Added to the toolbar the editor ends up with, a template's own included.
+    const offersOnFields = companyOffersOn(viewModel.metadata, 'blockField');
     const textEditorFullOptions = offersOnFields
       ? withAiActions(merged)
       : merged;
