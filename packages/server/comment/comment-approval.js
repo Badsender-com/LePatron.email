@@ -14,7 +14,7 @@ const { CAPABILITIES } = require('../../shared/access/roles.js');
 /**
  * The rules of an approval (ADR 0020): an event of the thread, by
  * mailing.approve, never over an open blocking comment, without type,
- * priority or block, neither resolved nor reopened.
+ * priority or block, neither resolved nor reopened, and takes no reply.
  */
 
 /** @param {?string} decision a comment's decision */
@@ -80,10 +80,23 @@ function assertNotApproval(comment) {
   }
 }
 
+/**
+ * An approval is an event of the thread: it takes no reply.
+ *
+ * @param {Object} parent the comment replied to
+ * @throws {BadRequest} COMMENT_APPROVAL_NO_REPLY
+ */
+function assertTakesReply(parent) {
+  if (isApproval(parent.decision)) {
+    throw new BadRequest(ERROR_CODES.COMMENT_APPROVAL_NO_REPLY);
+  }
+}
+
 module.exports = {
   isApproval,
   assertCanApprove,
   assertNoOpenBlocking,
   assertApprovalUpdate,
   assertNotApproval,
+  assertTakesReply,
 };

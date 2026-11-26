@@ -437,16 +437,14 @@
       <!-- Comment actions (icon buttons) -->
       <!-- ko if: !$root.editingComment() || $root.editingComment()._id !== _id -->
       <div class="comment-actions">
-        <!-- ko if: !resolved -->
+        <!-- An approval is an event: no reply, neither resolved nor reopened (ADR 0020). -->
+        <!-- ko if: !resolved && $data.decision !== 'approved' -->
         <button class="comments-btn-icon" data-bind="click: function() { $root.startReply($data); }, clickBubble: false, attr: { title: $root.t('comments-reply'), 'aria-label': $root.t('comments-reply') }">
           <span class="lucide lucide-reply"></span>
         </button>
-        <!-- An approval is an event, neither resolved nor reopened (ADR 0020). -->
-        <!-- ko if: $data.decision !== 'approved' -->
         <button class="comments-btn-icon btn-icon-success" data-bind="click: function() { $root.resolveComment($data); }, clickBubble: false, attr: { title: $root.t('comments-resolve'), 'aria-label': $root.t('comments-resolve') }">
           <span class="lucide lucide-check"></span>
         </button>
-        <!-- /ko -->
         <!-- /ko -->
         <!-- ko if: resolved && $data.decision !== 'approved' -->
         <button class="comments-btn-icon btn-icon-warning" data-bind="click: function() { $root.unresolveComment($data); }, clickBubble: false, attr: { title: $root.t('comments-unresolve'), 'aria-label': $root.t('comments-unresolve') }">

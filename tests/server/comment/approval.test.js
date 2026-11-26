@@ -304,6 +304,45 @@ describe('approving an email (ADR 0020)', () => {
     });
   });
 
+  describe('an approval takes no reply', () => {
+    const replyTo = (parent, role = 'reviewer') => {
+      Comments.findById.mockImplementationOnce(async () => ({
+        _id: id(),
+        _mailing: MAILING,
+        isDeleted: false,
+        ...parent,
+      }));
+      return commentService.createComment({
+        mailingId: MAILING.toString(),
+        user: userOf(role),
+        text: 'Merci',
+        parentCommentId: id().toString(),
+      });
+    };
+
+    it.each([
+      'reviewer',
+      'company_admin',
+      'company_admin_tech',
+      'super_admin',
+      'writer',
+      'regular_user',
+    ])('refuses a reply to an approval, from a %s', async (role) => {
+      await expect(
+        replyTo({ decision: COMMENT_DECISIONS.APPROVED }, role)
+      ).rejects.toMatchObject({
+        status: 400,
+        message: ERROR_CODES.COMMENT_APPROVAL_NO_REPLY,
+      });
+      expect(Comments.create).not.toHaveBeenCalled();
+    });
+
+    it('still takes a reply to a comment', async () => {
+      await replyTo({ decision: null });
+      expect(Comments.create).toHaveBeenCalled();
+    });
+  });
+
   describe('an approved email has no blocking comment open', () => {
     it('counts the open blocking root comments in the same aggregation', async () => {
       const aggregate = jest.fn().mockResolvedValue([]);
