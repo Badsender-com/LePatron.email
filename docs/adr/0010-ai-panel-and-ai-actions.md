@@ -4,6 +4,7 @@
 - Date: 2026-10-06
 - Epic: #1177
 - Amended: 2026-10-09 (#1192), before the first action on a block
+- Amended: 2026-11-05 (ADR 0020), on how the editor knows the AI is allowed
 - Amends: ADR 0016 (the preheader may be generated without a subject, and then carries the main point of the email)
 
 The AI tools of the editor are not part of designing an email: like comments and quality control, they help improve it, and can disappear when unused. So they live in a right-hand AI panel, at the place of those two, one of the three open at a time, behind a single "which right panel is open" state and one panel shell instead of three copies. The user reaches an AI action two ways: the "Outils IA" button opens the panel on the actions that need no target, with an invitation to select a block or a field; the AI icon of an element opens its action directly when it has only one, the list of its actions otherwise. Generating the subject and generating the preheader are two actions; the preheader builds on the current subject, and when there is none the panel urges to generate the subject first, without forbidding it. The steps of an action — instruction, proposals, pick, apply, undo — run in the panel; nothing is written into the email before "Appliquer", as ADR 0016 already requires.
@@ -35,3 +36,7 @@ The subject and the preheader held, but a third action would have copied them: a
 - **The panel's state lives outside the component**, as quality control's does: what it lists, the action under way, following the selection, opening a target.
 - **An action applied still counts as under way**: the panel keeps its confirmation and its undo when the selection moves, and only says another element with actions was selected.
 - **The subject and the preheader each have one accessor**, shared by quality control and the AI actions; the email metadata store is the subject's source of truth, so what is written is read back at once.
+
+## Amendment (ADR 0020): the editor knows the AI is allowed from the server
+
+The current user's capabilities reach the editor after it starts, so an "Outils IA" button decided from `mailing.edit-content` appeared late and shifted its neighbours. The server now tells the editor, once, whether this user may use text generation on this email (`canUseTextGeneration`), from the same rule as the text generation routes. The "Outils IA" button, the panel and the registry of AI actions follow only this flag, and never wait for the current user; every way into the AI tools still derives from the registry.
