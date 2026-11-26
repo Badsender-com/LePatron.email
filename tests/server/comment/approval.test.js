@@ -185,6 +185,33 @@ describe('approving an email (ADR 0020)', () => {
         expect(Comments.findByIdAndUpdate).not.toHaveBeenCalled();
       }
     );
+
+    it('accepts its stored type and priority sent back with its text', async () => {
+      const author = userOf('reviewer');
+      Comments.findById = jest.fn().mockResolvedValue({
+        _id: id(),
+        _author: author._id,
+        _mailing: MAILING,
+        category: 'general',
+        severity: 'info',
+        decision: COMMENT_DECISIONS.APPROVED,
+        isDeleted: false,
+      });
+      Comments.findByIdAndUpdate = jest.fn().mockReturnValue({
+        populate: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockResolvedValue({}),
+      });
+      await commentService.updateComment({
+        commentId: id().toString(),
+        user: author,
+        updates: {
+          text: 'Bon pour envoi',
+          category: 'general',
+          severity: 'info',
+        },
+      });
+      expect(Comments.findByIdAndUpdate).toHaveBeenCalled();
+    });
   });
 
   describe('an approval counts nowhere a comment counts', () => {
