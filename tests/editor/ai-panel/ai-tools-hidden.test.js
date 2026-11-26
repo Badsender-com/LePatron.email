@@ -5,14 +5,13 @@
 'use strict';
 
 // The AI tools are hidden from whoever may not edit the content (ADR 0020):
-// the editor reads `canUseTextGeneration`, computed by the server for this
-// user on this email, not `hasTextGenerationFeature`, which says the feature
-// is on for the company.
+// the editor reads `canUseTextGeneration` alone, computed by the server for
+// this user on this email, at once: no wait on the current user, no check of
+// its capabilities, which the server already made.
 
 const fs = require('fs');
 const path = require('path');
 const ko = require('knockout');
-const { CAPABILITIES } = require('../../../packages/shared/access/roles.js');
 const {
   canUseTextGeneration,
 } = require('../../../packages/editor/src/js/ext/ai-panel/text-generation-access.js');
@@ -28,9 +27,6 @@ const SKILLS = [
   'redaction.correction',
 ];
 
-const editingUser = () =>
-  ko.observable({ capabilities: [CAPABILITIES.MAILING_EDIT_CONTENT] });
-
 describe('the AI tools, for this user on this email', () => {
   it('shows the panel button from canUseTextGeneration', () => {
     const condition = /<!-- ko if: ([^>]*) -->\s*<button id="ai-toggle"/.exec(
@@ -40,33 +36,43 @@ describe('the AI tools, for this user on this email', () => {
     expect(condition).not.toContain('hasTextGenerationFeature');
   });
 
+  it('does not depend on the current user', () => {
+    const condition = /<!-- ko if: ([^>]*) -->\s*<button id="ai-toggle"/.exec(
+      MAIN
+    )[1];
+    expect(condition).not.toMatch(/currentUser|userCan/);
+    // Not known yet, or without the capability: the server's flag decides.
+    for (const currentUser of [undefined, ko.observable(null)]) {
+      const vm = { metadata: { canUseTextGeneration: true }, currentUser };
+      expect(canUseTextGeneration(vm)).toBe(true);
+    }
+  });
+
   it.each([
     ['the server says yes', true, true],
-    ['the server says no, the feature on for the company', false, false],
-  ])('follows the server: %s', (_label, canUse, allowed) => {
+    ['the server says no', false, false],
+  ])('follows the server alone: %s', (_label, canUse, allowed) => {
     const vm = {
       metadata: {
-        hasTextGenerationFeature: true,
         canUseTextGeneration: canUse,
       },
-      currentUser: editingUser(),
     };
     expect(canUseTextGeneration(vm)).toBe(allowed);
   });
 
   it.each([
-    ['a reviewer, the feature on for the company', false, false],
-    ['a writer', true, true],
-  ])('mounts the panel and its ways in for %s', (_label, canUse, mounted) => {
+    ['the server says no', false, false],
+    ['the server says yes', true, true],
+  ])('mounts the panel and its ways in when %s', (_label, canUse, mounted) => {
     jest.isolateModules(() => {
       const plugin = require('../../../packages/editor/src/js/vue/aiPanelPlugin.js');
       document.body.innerHTML = '<div id="ai-panel"></div>';
       const vm = {
         metadata: {
-          hasTextGenerationFeature: true,
           canUseTextGeneration: canUse,
         },
-        currentUser: editingUser(),
+        // The current user is not known yet: the panel mounts all the same.
+        currentUser: ko.observable(null),
         selectedBlock: ko.observable(null),
         selectedItem: ko.observable(null),
         t: (key) => key,
@@ -89,11 +95,9 @@ describe('the AI tools, for this user on this email', () => {
       } = require('../../../packages/editor/src/js/ext/ai-panel/editor-access.js');
       const vm = {
         metadata: {
-          hasTextGenerationFeature: true,
           canUseTextGeneration: canUse,
           textGenerationSkills: SKILLS,
         },
-        currentUser: editingUser(),
         content: ko.observable({}),
       };
       expect(createEditorAccess(vm).context().textGeneration).toBe(expected);
@@ -113,7 +117,6 @@ describe('the AI tools, for this user on this email', () => {
       const plugin = extend({ tinymce: {}, lang: 'en' });
       plugin.viewModel({
         metadata: {
-          hasTextGenerationFeature: true,
           canUseTextGeneration: canUse,
           textGenerationSkills: SKILLS,
         },

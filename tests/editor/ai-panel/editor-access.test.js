@@ -51,7 +51,6 @@ function editorOf() {
   const viewModel = {
     metadata: {
       id: 'm1',
-      hasTextGenerationFeature: true,
       canUseTextGeneration: true,
     },
     content,
