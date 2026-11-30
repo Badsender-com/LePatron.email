@@ -150,4 +150,23 @@ describe('the export menu, bound', () => {
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(trigger);
   });
+
+  // The menu closes on a profile chosen: the wait shows on the button.
+  it('spins on its button while the quality gate checks a profile', () => {
+    const { vm, trigger } = setUp();
+    const icon = trigger.querySelector('.lucide');
+    expect(trigger.getAttribute('aria-busy')).toBe('false');
+    expect(icon.classList.contains('lucide-chevron-down')).toBe(true);
+
+    vm.quality.gating(vm.profiles()[0]);
+
+    expect(trigger.getAttribute('aria-busy')).toBe('true');
+    expect(icon.classList.contains('lucide-spin')).toBe(true);
+    expect(icon.classList.contains('lucide-chevron-down')).toBe(false);
+
+    vm.quality.gating(null);
+
+    expect(trigger.getAttribute('aria-busy')).toBe('false');
+    expect(icon.classList.contains('lucide-chevron-down')).toBe(true);
+  });
 });

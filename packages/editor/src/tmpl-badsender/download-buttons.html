@@ -47,11 +47,20 @@
     data-bind="
       click: $root.exportMenu.toggle,
       clickBubble: false,
-      attr: { 'aria-expanded': $root.exportMenu.open() ? 'true' : 'false' }
+      attr: {
+        'aria-expanded': $root.exportMenu.open() ? 'true' : 'false',
+        'aria-busy': $root.quality && $root.quality.gating() ? 'true' : 'false'
+      }
     "
   >
+    <!-- The menu closes on a profile chosen: the button spins while the
+         quality gate checks the email for it. -->
     <span data-bind="text: $root.t('topbar-export')">Export</span
-    ><span class="lucide lucide-chevron-down" aria-hidden="true"></span>
+    ><span
+      class="lucide"
+      aria-hidden="true"
+      data-bind="css: $root.quality && $root.quality.gating() ? 'lucide-loader lucide-spin' : 'lucide-chevron-down'"
+    ></span>
   </button>
   <aside
     id="download-form-menu"
