@@ -3,8 +3,8 @@
 /**
  * The rollup scripts of the Activity page (epic #1642, ADR 0030): one small
  * document per company, metric and month, recomputed by an idempotent script
- * (last two months, upserts), plus a backfill of the past (everything but the
- * active users, whose history starts with the sign-in events).
+ * (last two months, upserts), plus a backfill of the past (the emails, the
+ * custom blocks and the active users, not the templates).
  *
  * Real MongoDB on the shared fixture (tests/helpers/activity-database.js).
  *
@@ -88,7 +88,8 @@ describeOnMongo('the nightly rollup script', () => {
     await recomputeRollups({ now: NOW });
     const live = await getCompanySummary({
       companyId: fixture.COMPANY_A,
-      months: 2,
+      from: '2026-03',
+      to: '2026-04',
       now: NOW,
     });
     for (const row of live.months) {
@@ -192,9 +193,18 @@ describeOnMongo('the backfill script', () => {
     expect(await Rollups.countDocuments({ metric: 'templates' })).toBe(0);
   });
 
-  it('builds no active-users rollup: the history starts with the sign-in events', async () => {
+  it('builds the active users of the past too: contributions give a history before the sign-in events', async () => {
     await backfillRollups({ from: '2026-01', to: '2026-04' });
-    expect(await Rollups.countDocuments({ metric: 'activeUsers' })).toBe(0);
+    // January and February hold no sign-in event: an email, a comment.
+    expect(await valueOf(fixture.COMPANY_A, 'activeUsers', '2026-01')).toBe(
+      fixture.EXPECTED_A.activeUsers['2026-01']
+    );
+    expect(await valueOf(fixture.COMPANY_A, 'activeUsers', '2026-02')).toBe(
+      fixture.EXPECTED_A.activeUsers['2026-02']
+    );
+    expect(await valueOf(fixture.COMPANY_A, 'activeUsers', '2026-04')).toBe(
+      fixture.EXPECTED_A.activeUsers['2026-04']
+    );
   });
 
   it('changes nothing when it runs twice', async () => {

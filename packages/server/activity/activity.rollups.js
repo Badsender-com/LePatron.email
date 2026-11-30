@@ -13,12 +13,14 @@
 
 const months = require('./activity.months.js');
 const queries = require('./activity.queries.js');
+const { activeUsersByMonth } = require('./activity.active-users.js');
 const { ROLLUP_METRICS: M } = require('./rollup.schema.js');
 const {
   Mailings,
   Templates,
   PersonalizedBlocks,
   SignInEvents,
+  Comments,
   Rollups,
 } = require('../common/models.common.js');
 
@@ -27,9 +29,10 @@ const {
 const RECOMPUTED_MONTHS = 2;
 
 const ALL_METRICS = [M.EMAILS, M.TEMPLATES, M.CUSTOM_BLOCKS, M.ACTIVE_USERS];
-// What the past can give: a template count is a total of now and the sign-in
-// journal starts at deployment.
-const BACKFILLABLE_METRICS = [M.EMAILS, M.CUSTOM_BLOCKS];
+// What the past can give: a template count is a total of now, nothing else.
+// The active users of the past come from what was created or written then
+// (and from the sign-in journal, for the months it holds).
+const BACKFILLABLE_METRICS = [M.EMAILS, M.CUSTOM_BLOCKS, M.ACTIVE_USERS];
 
 // The companies that own something to count. Each `distinct` reads the first
 // key of an index (`_company`, or `_group` for a block).
@@ -39,6 +42,7 @@ async function companyIds() {
     Templates.distinct('_company'),
     PersonalizedBlocks.distinct('_group'),
     SignInEvents.distinct('_company'),
+    Comments.distinct('_company'),
   ]);
   return [...new Set(lists.flat().filter(Boolean).map(String))].sort();
 }
@@ -97,9 +101,7 @@ async function computeRollups({
       );
     }
     if (metrics.includes(M.ACTIVE_USERS)) {
-      counts[M.ACTIVE_USERS] = await countByMonth(
-        queries.activeUsersSeries(company, from, to)
-      );
+      counts[M.ACTIVE_USERS] = await activeUsersByMonth(company, from, to);
     }
     for (const [metric, byMonth] of Object.entries(counts)) {
       for (const month of list)
