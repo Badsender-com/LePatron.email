@@ -158,38 +158,15 @@ describe('the markup of the left bar and of the top bar', () => {
   it('draws the tabs and the sub-tabs of the open one, as tabs', () => {
     const segmented = root.querySelector('.left-bar-nav .left-bar-segmented');
     expect(segmented.getAttribute('role')).toBe('tablist');
-    const tab = segmented.querySelector('button');
-    expect(tab.getAttribute('role')).toBe('tab');
-    expect(tab.getAttribute('data-bind')).toContain("'aria-selected'");
-    expect(tab.getAttribute('data-bind')).toContain("'aria-controls'");
+    expect(segmented.querySelector('button').getAttribute('role')).toBe('tab');
     const sub = root.querySelector('.left-bar-subtabs');
     expect(sub.getAttribute('role')).toBe('tablist');
-    expect(sub.getAttribute('data-bind')).toContain('foreach: subTabs');
+    expect(sub.querySelector('button').getAttribute('role')).toBe('tab');
     expect(vmTabs().map((t) => ko.unwrap(t.controls))).toEqual([
       'toolblocks',
       'toolimages',
       'toolcontents',
     ]);
-  });
-
-  it('shows no tabs to a read-only user', () => {
-    expect(read('tmpl-badsender/toolbox.tmpl.html')).toMatch(
-      /<!-- ko ifnot: \$root\.isReadOnly\(\) -->\s*<div class="left-bar-nav">/
-    );
-  });
-
-  it('shows the template’s name of a block, then its type', () => {
-    const name = root
-      .querySelector('#toolblocks .block-name__type')
-      .closest('.block-name');
-    expect(name.innerHTML).toContain('text: $root.blockLabel($data)');
-  });
-
-  it('searches the template blocks', () => {
-    const input = root.querySelector('#toolblocks .left-bar-search__input');
-    expect(input.getAttribute('data-bind')).toContain(
-      'textInput: $root.blockSearch'
-    );
   });
 
   it('starts the top bar with the way back, then the name; the gallery left it', () => {

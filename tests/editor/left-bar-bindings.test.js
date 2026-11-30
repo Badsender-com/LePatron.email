@@ -166,6 +166,56 @@ describe('the sub-tabs and their panels', () => {
   });
 });
 
+// A piece of the « Blocs » panel, bound alone: the cards need Mosaico.
+function boundSnippet(pattern, vm) {
+  const host = document.createElement('div');
+  host.innerHTML = pattern.exec(toolbox)[0];
+  document.body.appendChild(host);
+  ko.applyBindings(vm, host);
+  return host;
+}
+
+describe('the template blocks', () => {
+  const editor = () => {
+    const { vm } = bind();
+    vm.templateBlockNames = { heroBlock: 'Hero' };
+    vm.ut = (_category, key) => key;
+    return vm;
+  };
+
+  it('names a card by the template’s name, then its type', () => {
+    const vm = editor();
+    const nameOf = (type) =>
+      boundSnippet(
+        /<span class="block-name">[\s\S]*?\n {12}<\/span>/,
+        Object.assign(Object.create(vm), { type: type, $root: vm })
+      )
+        .textContent.replace(/\s+/g, ' ')
+        .trim();
+    expect(nameOf('heroBlock')).toBe('Hero (heroBlock)');
+    expect(nameOf('footerBlock')).toBe('footerBlock');
+  });
+
+  it('searches them, and says when none matches', () => {
+    const vm = editor();
+    vm.blockDefs([{ type: 'heroBlock' }]);
+    const host = boundSnippet(
+      /<label class="left-bar-search">[\s\S]*?<p class="left-bar-empty"[^>]*><\/p>/,
+      vm
+    );
+    const input = host.querySelector('input');
+    input.value = 'carousel';
+    input.dispatchEvent(new Event('input'));
+    expect(vm.blockSearch()).toBe('carousel');
+    expect(host.querySelector('[role="status"]').textContent).toBe(
+      'left-bar-block-search-empty'
+    );
+    input.value = 'hero';
+    input.dispatchEvent(new Event('input'));
+    expect(host.querySelector('[role="status"]').textContent).toBe('');
+  });
+});
+
 describe('the hidden lists the tabs drive', () => {
   const root = document.createElement('div');
   root.innerHTML = toolbox;
