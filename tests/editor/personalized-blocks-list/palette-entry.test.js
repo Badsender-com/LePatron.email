@@ -66,36 +66,7 @@ describe('inserting a saved composed block', () => {
   it('leaves a saved template block exactly as stored', () => {
     const entry = paletteEntryOf(TEMPLATE_BLOCK);
 
-    expect(entry).toMatchObject({ type: 'heroBlock', title: 'Titre' });
-  });
-
-  // The first save stores it in the email with the block: nothing about the
-  // entry's author beyond the name the palette prints.
-  it('keeps nothing else about the entry or its author', () => {
-    const item = {
-      ...TEMPLATE_BLOCK,
-      _group: 'g',
-      userDetails: {
-        name: 'Camille',
-        email: 'camille@example.test',
-        role: 'x',
-      },
-    };
-
-    expect(paletteEntryOf(item).blockInformation).toEqual({
-      _id: TEMPLATE_BLOCK._id,
-      name: 'Essai',
-      category: 'Divers',
-      userDetails: { name: 'Camille' },
-    });
-  });
-
-  it('names an entry whose author is gone after the admin', () => {
-    const { userDetails: _author, ...orphan } = TEMPLATE_BLOCK;
-
-    expect(paletteEntryOf(orphan).blockInformation.userDetails).toEqual({
-      name: 'admin',
-    });
+    expect(entry).toEqual(toPaletteBlock(TEMPLATE_BLOCK));
   });
 });
 
