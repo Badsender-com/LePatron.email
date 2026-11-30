@@ -6,10 +6,15 @@ const { authorOf } = require('../../../ext/comments/comments-thread');
 
 /**
  * An approval in the thread (ADR 0020, boards v3-comments-c4 and c6): an
- * event, not a comment to resolve. « X a approuvé l'email », its text, and
- * « Retirer l'approbation » for its author or a moderator of the comments.
- * When it no longer holds, it says why: the comment that lifted it, or a
- * blocking comment open since.
+ * event, not a comment to resolve, nor to reply to. « X a approuvé
+ * l'email », its text, « Modifier » for its author while they may still
+ * approve, and « Retirer l'approbation » for its author or a moderator of the
+ * comments. When it no longer holds, it says why: the comment that lifted it,
+ * or a blocking comment open since. A reply written under it before it became
+ * an event stays shown, and its author or a moderator may delete it.
+ *
+ * It only asks: each action is an event the panel carries out. The `edit`
+ * slot holds the panel's form while its text is edited.
  */
 const CommentApproval = Vue.component('CommentApproval', {
   components: { CommentText },
@@ -18,6 +23,10 @@ const CommentApproval = Vue.component('CommentApproval', {
     // { by: name } or { blocking: true } when it no longer holds, or null.
     lifted: { type: Object, default: null },
     canWithdraw: { type: Boolean, default: false },
+    // What the user may do: can('edit' | 'delete', comment).
+    can: { type: Function, default: () => false },
+    // Its text is being edited: the panel's form shows in the `edit` slot.
+    editing: { type: Boolean, default: false },
     // Replies written under the approval before it became an event.
     replies: { type: Array, default: () => [] },
     t: { type: Function, required: true },
@@ -26,6 +35,9 @@ const CommentApproval = Vue.component('CommentApproval', {
   computed: {
     author() {
       return this.authorOf(this.approval);
+    },
+    canEdit() {
+      return this.can('edit', this.approval);
     },
   },
   methods: {
@@ -46,17 +58,24 @@ const CommentApproval = Vue.component('CommentApproval', {
           <span v-if="lifted.blocking">{{ t('comments-approval-held') }}</span>
           <span v-else>{{ t('comments-approval-lifted', { name: lifted.by || t('comments-anonymous') }) }}</span>
         </p>
-        <comment-text v-else class="comment-approval__text" :text="approval.text"></comment-text>
+        <slot v-if="editing" name="edit"></slot>
+        <comment-text v-else-if="!lifted" class="comment-approval__text" :text="approval.text"></comment-text>
         <ul v-if="replies.length" class="comment-item__replies">
           <li v-for="reply in replies" :key="reply._id" class="comment-reply">
             <p class="comment-reply__head">
               <span class="comment-item__author">{{ authorOf(reply) }}</span>
               <span class="comment-item__date">{{ formatDate(reply.createdAt) }}</span>
+              <button v-if="can('delete', reply)" type="button" class="qc-icon-button comment-reply__delete" :aria-label="t('comments-delete')" :title="t('comments-delete')" @click="$emit('delete', reply)">
+                <span class="lucide lucide-trash-2" aria-hidden="true"></span>
+              </button>
             </p>
             <comment-text :text="reply.text"></comment-text>
           </li>
         </ul>
-        <button v-if="canWithdraw" type="button" class="qc-link-button comment-approval__withdraw" @click="$emit('withdraw', approval)">{{ t('comments-withdraw-approval') }}</button>
+        <p v-if="(canEdit && !editing) || canWithdraw" class="comment-approval__actions">
+          <button v-if="canEdit && !editing" type="button" class="qc-link-button comment-approval__edit" @click="$emit('edit', approval)">{{ t('comments-edit') }}</button>
+          <button v-if="canWithdraw" type="button" class="qc-link-button comment-approval__withdraw" @click="$emit('withdraw', approval)">{{ t('comments-withdraw-approval') }}</button>
+        </p>
       </div>
     </article>
   `,

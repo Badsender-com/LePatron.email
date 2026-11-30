@@ -8,15 +8,20 @@
 // user, mailing.approve (ADR 0020): the reviewer and the admins, never from
 // the role, and not from mailing.comment, which every role holds.
 
-const fs = require('fs');
-const path = require('path');
 const $ = require('jquery');
 const ko = require('knockout');
+const Vue = require('vue/dist/vue.common');
 const commentsLoader = require('../../../packages/editor/src/js/ext/badsender-comments.js');
 const {
   capabilitiesOfRole,
 } = require('../../../packages/shared/access/roles.js');
+const {
+  CommentsPanel,
+} = require('../../../packages/editor/src/js/vue/components/comments/comments-panel.js');
 const { fakeViewModel } = require('../quality/fake-view-model');
+
+Vue.config.productionTip = false;
+Vue.config.devtools = false;
 
 function editorFor(role) {
   jest.useFakeTimers();
@@ -30,7 +35,21 @@ function editorFor(role) {
   return vm;
 }
 
+// The comments panel, in Vue, over the editor's comments.
+async function panelOf(vm, comments) {
+  vm.t = (key) => key;
+  vm.commentsStore.comments(comments);
+  const el = document.createElement('div');
+  document.body.appendChild(el);
+  const app = new Vue({
+    render: (h) => h(CommentsPanel, { props: { vm } }),
+  }).$mount(el);
+  await Vue.nextTick();
+  return app.$el;
+}
+
 afterEach(() => {
+  document.body.innerHTML = '';
   jest.clearAllTimers();
   jest.useRealTimers();
   jest.restoreAllMocks();
@@ -148,18 +167,23 @@ describe('editing an approval', () => {
     }
   );
 
-  it('decides the edit pencil of the panel', () => {
-    const toolbox = fs.readFileSync(
-      path.join(
-        __dirname,
-        '../../../packages/editor/src/tmpl-badsender/toolbox.tmpl.html'
-      ),
-      'utf8'
-    );
-    expect(toolbox).toMatch(
-      /ko if: \$root\.canEditComment\(\$data\) -->\s*<button[^>]*startEditComment/
-    );
-  });
+  it.each([
+    ['reviewer', true],
+    ['company_admin', true],
+    ['company_admin_tech', true],
+    ['super_admin', true],
+    ['writer', false],
+    ['regular_user', false],
+  ])(
+    'decides « Modifier » on the approval in the panel: a %s',
+    async (role, offered) => {
+      const vm = editorOf(role);
+      const root = await panelOf(vm, [approval]);
+      expect(Boolean(root.querySelector('.comment-approval__edit'))).toBe(
+        offered
+      );
+    }
+  );
 
   it('is offered to its author only', () => {
     const vm = editorOf('reviewer');
@@ -185,16 +209,15 @@ describe('editing an approval', () => {
 });
 
 describe('replying to an approval', () => {
-  it('is not offered by the panel', () => {
-    const toolbox = fs.readFileSync(
-      path.join(
-        __dirname,
-        '../../../packages/editor/src/tmpl-badsender/toolbox.tmpl.html'
-      ),
-      'utf8'
-    );
-    expect(toolbox).toMatch(
-      /ko if: !resolved && \$data\.decision !== 'approved' -->\s*<button[^>]*startReply/
-    );
+  it('is not offered by the panel, nor resolving it', async () => {
+    const vm = editorFor('reviewer');
+    vm.currentUser({ id: 'u1', capabilities: capabilitiesOfRole('reviewer') });
+    const root = await panelOf(vm, [
+      { _id: 'a1', _author: 'u1', decision: 'approved', text: 'Ok' },
+    ]);
+    expect(root.querySelector('.comment-approval')).not.toBeNull();
+    expect(root.querySelector('[aria-label="comments-reply"]')).toBeNull();
+    expect(root.querySelector('[aria-label="comments-resolve"]')).toBeNull();
+    expect(root.querySelector('[aria-label="comments-unresolve"]')).toBeNull();
   });
 });
