@@ -26,8 +26,12 @@ const {
  *   is replying to or editing stays as it is until that input closes or the
  *   user shows the new ones. A refresh sent before one of the user's own
  *   changes, or before a load, is dropped.
- * - A load that fails, or a refresh refused, is said once (`loadFailed`,
- *   `onLoadError`): the list shown no longer updates.
+ * - A load that fails, or a refresh refused, sets `loadFailed`, which the
+ *   panel says: in place of the list when none loaded, above the list shown
+ *   when it no longer updates. A refused refresh stops refreshing until a
+ *   load succeeds. After a failed first load, the refresh retries in the
+ *   background: the panel stays on its error, only « Réessayer » shows that
+ *   it loads.
  * - The filter of the list only reads. The comment being written, and its
  *   target, are the draft's (comments-draft.js).
  */
@@ -43,8 +47,6 @@ const isRefusal = (error) => error && [401, 403].includes(error.status);
  * @param {Function} options.isOpen - observable, the panel is open
  * @param {Function} options.selection - observable, the selected block
  * @param {Function} [options.isPageHidden] - the browser tab is hidden
- * @param {Function} [options.onLoadError] - the list failed to load, or a
- *   refresh was refused: called once until a load succeeds
  * @param {Object} [options.timers] - every(fn, ms) / stop(id)
  */
 function createCommentsStore(
@@ -54,7 +56,6 @@ function createCommentsStore(
     isOpen,
     selection,
     isPageHidden = () => document.hidden,
-    onLoadError = () => {},
     // Not keyed `setInterval`: the build would name the arrow after its key
     // and call the browser's timer on another `this`, which it refuses.
     timers = {
@@ -124,9 +125,7 @@ function createCommentsStore(
 
   function failed(error) {
     if (isRefusal(error)) stopRefreshing();
-    if (loadFailed()) return;
     loadFailed(true);
-    onLoadError(error);
   }
 
   // The server's list over the comments shown, the protected ones kept.
@@ -148,23 +147,27 @@ function createCommentsStore(
     gone.forEach((id) => heldBack.delete(id));
   }
 
-  function load() {
+  // `background`: the refresh retrying a failed first load; the panel keeps
+  // its error, with « Réessayer » in place, rather than blink to loading.
+  function load({ background = false } = {}) {
     const sent = ++loads;
     const changesAtSend = changes;
     loading = true;
     // Reopened: the list shown stays while it reloads.
-    if (!listLoaded()) status('loading');
+    if (!listLoaded() && !background) status('loading');
     return api.list().then(
       (items) => {
         // Disposed, or overtaken by a newer load: that one answers.
         if (disposed || sent !== loads) return undefined;
         // The user changed something meanwhile: this list may miss it.
-        if (changesAtSend !== changes) return load();
+        if (changesAtSend !== changes) return load({ background });
         loading = false;
         merge(items || [], { showAll: true });
         listLoaded(true);
         loadFailed(false);
         status(comments().length);
+        // A refused refresh stopped refreshing: a load that succeeds resumes.
+        if (isOpen()) startRefreshing();
         return undefined;
       },
       (error) => {
@@ -183,7 +186,7 @@ function createCommentsStore(
       return Promise.resolve();
     }
     // Never loaded: nothing to hold new comments behind.
-    if (!listLoaded()) return load().catch(() => {});
+    if (!listLoaded()) return load({ background: true }).catch(() => {});
     const sent = changes;
     const sentLoads = loads;
     inFlight = true;
@@ -253,7 +256,9 @@ function createCommentsStore(
     replyingTo,
     editingComment,
     start,
-    load,
+    // By hand (« Réessayer », an opening): says it loads while no list is
+    // shown.
+    load: () => load(),
     refresh,
     // The held comments join the list, and what was held back of a comment
     // replied to or edited applies; the filter shows them all.

@@ -69,28 +69,47 @@ describe('the comments store, loading (ADR 0020, P5)', () => {
   });
 
   describe('a load that fails', () => {
-    it('says so, once, and never shows an empty list as loaded', async () => {
-      const onLoadError = jest.fn();
-      const { store, api, isOpen } = mount({ onLoadError });
+    it('is said by the panel alone, and never shows an empty list as loaded', async () => {
+      const { store, api, isOpen } = mount();
       api.list.mockRejectedValue({ status: 500 });
       isOpen(true);
       await settle();
-      expect(onLoadError).toHaveBeenCalledTimes(1);
       expect(store.loadFailed()).toBe(true);
       expect(store.status()).toBe('error');
+    });
 
-      // The refresh tries again; the user is not told twice.
+    it('retried in the background, stays in error and never shows loading', async () => {
+      const { store, api, isOpen } = mount();
+      api.list.mockRejectedValue({ status: 500 });
+      isOpen(true);
+      await settle();
+      const seen = [];
+      const sub = store.status.subscribe((value) => seen.push(value));
+
       jest.advanceTimersByTime(REFRESH_MS);
       await settle();
-      expect(onLoadError).toHaveBeenCalledTimes(1);
+      sub.dispose();
+
+      expect(api.list).toHaveBeenCalledTimes(2);
+      expect(seen).not.toContain('loading');
+      expect(store.status()).toBe('error');
+      expect(store.loadFailed()).toBe(true);
+    });
+
+    it('retried by hand, shows that it loads', async () => {
+      const { store, api, isOpen } = mount();
+      api.list.mockRejectedValueOnce({ status: 500 });
+      isOpen(true);
+      await settle();
+      const answer = store.load();
+      expect(store.status()).toBe('loading');
+      await answer;
+      expect(store.status()).toBe(0);
+      expect(store.loadFailed()).toBe(false);
     });
 
     it('says the list no longer updates once a refresh is refused', async () => {
-      const onLoadError = jest.fn();
-      const { store, api, isOpen } = mount({
-        items: [comment('c1')],
-        onLoadError,
-      });
+      const { store, api, isOpen } = mount({ items: [comment('c1')] });
       isOpen(true);
       await settle();
       expect(store.loadFailed()).toBe(false);
@@ -98,20 +117,43 @@ describe('the comments store, loading (ADR 0020, P5)', () => {
       api.list.mockRejectedValueOnce({ status: 403 });
       jest.advanceTimersByTime(REFRESH_MS);
       await settle();
-      expect(onLoadError).toHaveBeenCalledTimes(1);
       expect(store.loadFailed()).toBe(true);
+      expect(store.status()).toBe(1);
       expect(store.comments().map((c) => c._id)).toEqual(['c1']);
+
+      // Refused: nothing is asked again until the user retries.
+      jest.advanceTimersByTime(REFRESH_MS);
+      await settle();
+      expect(api.list).toHaveBeenCalledTimes(2);
+    });
+
+    it('retried by hand after a refusal, refreshes again', async () => {
+      const { store, api, isOpen, setItems } = mount({
+        items: [comment('c1')],
+      });
+      isOpen(true);
+      await settle();
+      api.list.mockRejectedValueOnce({ status: 401 });
+      jest.advanceTimersByTime(REFRESH_MS);
+      await settle();
+
+      await store.load();
+      expect(store.loadFailed()).toBe(false);
+      expect(store.status()).toBe(1);
+
+      setItems([comment('c1'), comment('c2')]);
+      jest.advanceTimersByTime(REFRESH_MS);
+      await settle();
+      expect(store.pendingCount()).toBe(1);
     });
 
     it('stays quiet when a refresh misses once for another reason', async () => {
-      const onLoadError = jest.fn();
-      const { store, api, isOpen } = mount({ onLoadError });
+      const { store, api, isOpen } = mount();
       isOpen(true);
       await settle();
       api.list.mockRejectedValueOnce({ status: 0 });
       jest.advanceTimersByTime(REFRESH_MS);
       await settle();
-      expect(onLoadError).not.toHaveBeenCalled();
       expect(store.loadFailed()).toBe(false);
     });
 

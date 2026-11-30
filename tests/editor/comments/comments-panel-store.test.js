@@ -45,7 +45,7 @@ afterEach(() => {
 });
 
 describe('a list that fails to load', () => {
-  it('says so, rather than show no comment', async () => {
+  it('says so in the panel, without a toast as well', async () => {
     const vm = editorWithComments((options) => {
       if (options.method === 'GET' && /\/comments$/.test(options.url)) {
         options.error({ status: 500 });
@@ -55,8 +55,9 @@ describe('a list that fails to load', () => {
     vm.showComments(true);
     // The rejection crosses the API's promise, then the store's.
     for (let tick = 0; tick < 5; tick += 1) await Promise.resolve();
-    expect(vm.notifier.error).toHaveBeenCalledWith('comments-load-error');
+    expect(vm.notifier.error).not.toHaveBeenCalled();
     expect(vm.commentsStore.loadFailed()).toBe(true);
+    expect(vm.commentsStore.status()).toBe('error');
   });
 });
 
