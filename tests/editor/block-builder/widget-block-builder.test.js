@@ -78,7 +78,7 @@ describe('block builder widget, by role', () => {
 
 // Composing is a capability of its own (ADR 0027), no longer read off the
 // right to edit a structure: a role may one day hold one without the other.
-describe('block builder entry points, by capability', () => {
+describe('composing is a capability of its own', () => {
   const {
     capabilitiesOfRole,
     CAPABILITIES,
