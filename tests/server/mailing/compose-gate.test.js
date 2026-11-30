@@ -128,7 +128,7 @@ describe('the server refuses a composition from whoever may not compose', () => 
 // longer stores (ADR 0027). The writer composed nothing, so the compose message
 // would name the wrong cause. The editor says whether every composed block it
 // sends is one it loaded; that claim only picks which refusal is answered.
-describe('a composed block changed by someone else since it was loaded', () => {
+describe('a composed block changed elsewhere since it was loaded', () => {
   const loaded = composed('Bonjour');
   const storedSince = dataWith(composed('Changé par une autre personne'));
 
@@ -170,7 +170,9 @@ describe('a composed block changed by someone else since it was loaded', () => {
   );
 
   // The claim comes from the request: it changes the message, never the
-  // outcome. A new composition claimed as loaded is refused all the same.
+  // outcome. The gate refuses first, then the claim picks the code, so a new
+  // composition claimed as loaded is refused as stale: a lying client only
+  // misleads itself.
   it('never lets a composition through on the claim', async () => {
     await expect(
       save({
@@ -178,7 +180,7 @@ describe('a composed block changed by someone else since it was loaded', () => {
         mayCompose: false,
         composedBlocksAsLoaded: true,
       })
-    ).rejects.toThrow();
+    ).rejects.toMatchObject({ status: 409, message: 'BLOCK_BUILDER_STALE' });
   });
 
   it('leaves whoever may compose unaffected', async () => {

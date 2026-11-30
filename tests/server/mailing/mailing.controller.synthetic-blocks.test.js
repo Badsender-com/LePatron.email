@@ -236,6 +236,8 @@ describe('PUT /mailings/:mailingId/mosaico — the right to compose', () => {
     expect(mailing.save).not.toHaveBeenCalled();
   });
 
+  // The claim only picks the code, once the refusal is decided: the writer is
+  // told the block is stale, and nothing is stored.
   it('stores nothing a writer claims as loaded but the email never held', async () => {
     const mailing = mockMailing(dataWith());
     mockFlags({ blockBuilderEnabled: true });
@@ -245,7 +247,10 @@ describe('PUT /mailings/:mailingId/mosaico — the right to compose', () => {
       { ...user, role: 'writer' }
     );
 
-    expect(error).not.toBeNull();
+    expect(error).toMatchObject({
+      status: 409,
+      message: 'BLOCK_BUILDER_STALE',
+    });
     expect(mailing.save).not.toHaveBeenCalled();
   });
 
