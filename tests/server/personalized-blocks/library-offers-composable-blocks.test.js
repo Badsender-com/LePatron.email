@@ -25,6 +25,7 @@ const {
 } = require('../../../packages/server/common/models.common.js');
 const personalizedBlockService = require('../../../packages/server/personalized-blocks/personalized-block-service.js');
 const controller = require('../../../packages/server/personalized-blocks/personalized-block-controller.js');
+const mongoose = require('mongoose');
 const { ROLES } = require('../../../packages/shared/access/roles.js');
 
 const GROUP = '507f1f77bcf86cd799439001';
@@ -119,11 +120,39 @@ describe('the library offers no composed block it would refuse', () => {
 
     await list();
 
-    expect(Templates.findOne).toHaveBeenCalledWith({
-      _id: TEMPLATE,
-      _company: GROUP,
-    });
+    const [[filter]] = Templates.findOne.mock.calls;
+    expect(filter._id).toBeInstanceOf(mongoose.Types.ObjectId);
+    expect(String(filter._id)).toBe(TEMPLATE);
+    expect(filter._company).toBeInstanceOf(mongoose.Types.ObjectId);
+    expect(String(filter._company)).toBe(GROUP);
   });
+
+  it.each([
+    ['not an id', 'modele'],
+    ['an object', { $ne: null }],
+  ])(
+    'answers 400 to a template id that is %s, and reads no template',
+    async (_label, templateId) => {
+      flagsAre({ blockBuilderEnabled: true });
+      const res = { json: jest.fn() };
+      const next = jest.fn();
+
+      await controller.listPersonalizedBlocks(
+        {
+          query: { groupId: GROUP, templateId },
+          user: { id: 'user-1', role: ROLES.REGULAR_USER },
+        },
+        res,
+        next
+      );
+
+      expect(next).toHaveBeenCalledWith(
+        expect.objectContaining({ status: 400 })
+      );
+      expect(res.json).not.toHaveBeenCalled();
+      expect(Templates.findOne).not.toHaveBeenCalled();
+    }
+  );
 
   it('reads no template when no composed block is saved', async () => {
     personalizedBlockService.getPersonalizedBlocks.mockResolvedValue([

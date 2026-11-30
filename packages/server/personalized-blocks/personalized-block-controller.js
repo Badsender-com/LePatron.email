@@ -4,6 +4,7 @@ const asyncHandler = require('express-async-handler');
 const ERROR_CODES = require('../constant/error-codes.js');
 const personalizedBlockService = require('./personalized-block-service');
 const createHttpError = require('http-errors');
+const mongoose = require('mongoose');
 const { Templates } = require('../common/models.common.js');
 const {
   TEMPLATE_FLAG_PROJECTION,
@@ -62,6 +63,21 @@ async function listPersonalizedBlocks(req, res, next) {
   });
 }
 
+/**
+ * An id from the request, as an ObjectId: the template is read with ids of
+ * that type only, whatever was checked before this.
+ *
+ * @param {*} id
+ * @returns {mongoose.Types.ObjectId}
+ * @throws {BadRequest} INVALID_OBJECT_ID
+ */
+function objectIdOf(id) {
+  if (typeof id !== 'string' || !mongoose.isValidObjectId(id)) {
+    throw new createHttpError.BadRequest(ERROR_CODES.INVALID_OBJECT_ID);
+  }
+  return mongoose.Types.ObjectId(id);
+}
+
 const isComposed = (block) =>
   Boolean(block.content) && block.content.type === BLOCK_BUILDER_BLOCK.type;
 
@@ -80,8 +96,8 @@ const isComposed = (block) =>
 async function offersComposedBlocks(user, groupId, templateId) {
   if (!can(user, CAPABILITIES.BLOCK_COMPOSE)) return false;
   const template = await Templates.findOne({
-    _id: templateId,
-    _company: groupId,
+    _id: objectIdOf(templateId),
+    _company: objectIdOf(groupId),
   })
     .select(TEMPLATE_FLAG_PROJECTION)
     .lean();
