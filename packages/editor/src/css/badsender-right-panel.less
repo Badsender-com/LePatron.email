@@ -36,7 +36,7 @@
   height: calc(100vh - var(--top-bar-height, 52px) - 2 * @panel-float-inset);
   overflow: hidden;
   background: var(--white);
-  border-radius: 12px;
+  border-radius: @qc-radius-float;
   box-shadow: var(--shadow-3);
   // Mosaico's slide of its drawers, left out.
   animation: none;
@@ -81,6 +81,9 @@
   padding-right: @right-panel-width + @right-panel-right + @panel-float-inset;
 }
 
+// Reduced motion: the panel appears and goes without fading nor travelling,
+// and the canvas makes room at once (badsender-comments.js places the
+// comment markers again without waiting for its transition).
 @media (prefers-reduced-motion: reduce) {
   #main-toolbox .slidebar.right-panel,
   #main-toolbox .slidebar.right-panel.hidden,
@@ -108,7 +111,7 @@
   width: @panel-rail-width;
   padding: 4px;
   border: 1px solid var(--gray-300);
-  border-radius: 12px;
+  border-radius: @qc-radius-float;
   background: var(--white);
   box-shadow: var(--shadow-2);
   box-sizing: border-box;
@@ -122,7 +125,7 @@
     height: 40px;
     padding: 0;
     border: 1px solid transparent;
-    border-radius: 9px;
+    border-radius: @qc-radius-rail-button;
     background: transparent;
     color: var(--gray-700);
     font-size: 19px;
@@ -141,6 +144,10 @@
       &:hover {
         background: color-mix(in srgb, var(--accent) 22%, var(--white));
       }
+
+      // Its count ringed in white, to stand off the tinted button, as the
+      // count of the block toolbar does on the accent.
+      .panel-rail__badge { box-shadow: 0 0 0 2px var(--white); }
     }
 
     &:focus-visible {
@@ -160,7 +167,7 @@
     min-width: 18px;
     height: 18px;
     padding: 0 5px;
-    border-radius: 9px;
+    border-radius: @qc-radius-pill;
     box-sizing: border-box;
     font-size: 10.5px;
     font-weight: 700;
@@ -171,7 +178,8 @@
     // Red counts what blocks, the accent a number (ADR 0020). After an edit,
     // a count keeps its colour and the re-run arrow, in the number's colour,
     // takes its place (decision A).
-    // White on the accent, as everywhere in the app.
+    // White on the accent, as everywhere in the app: below AA on the default
+    // accent (DEBT-021).
     &--volume { background: var(--accent); color: var(--white); }
     &--blocking { background: @qc-error; color: var(--white); }
     &--ready { background: @qc-success; color: var(--white); }

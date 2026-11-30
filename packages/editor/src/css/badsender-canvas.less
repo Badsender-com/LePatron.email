@@ -53,7 +53,8 @@
 
 // ===== The toolbar of the block =====
 // At the top right of the block, astride its edge: an accent card of white
-// icons, « Commenter » last and named.
+// icons, « Commenter » last and named. White on the default accent is about
+// 2.65:1, below the 3:1 of an icon (DEBT-021).
 #main-edit-area .tools {
   top: -17px;
   right: 8px;
@@ -61,8 +62,8 @@
   left: auto;
   gap: 1px;
   padding: 2px;
-  border-radius: 8px;
-  background: var(--v-accent-base);
+  border-radius: @qc-radius-group;
+  background: var(--accent);
   backdrop-filter: none;
   box-shadow: var(--shadow-2);
 
@@ -79,7 +80,7 @@
   min-width: @block-tool-size;
   height: @block-tool-size;
   min-height: @block-tool-size;
-  border-radius: 6px;
+  border-radius: @qc-radius-tool;
   color: var(--white);
   font-size: 15px;
 
@@ -89,6 +90,13 @@
   &.delete:hover {
     background-color: rgba(255, 255, 255, 0.18);
     color: var(--white);
+  }
+
+  // « Actions IA » and « Commenter » take the focus: a white ring inside the
+  // button, seen on the accent.
+  &:focus-visible {
+    outline: 2px solid var(--white);
+    outline-offset: -2px;
   }
 }
 
@@ -108,7 +116,7 @@
   padding: 0 8px;
   // The editor's type, not the email's it sits in.
   font-family: @font-family;
-  font-size: 12.5px;
+  font-size: @qc-font-sm;
   font-weight: 600;
   letter-spacing: normal;
   text-transform: none;
