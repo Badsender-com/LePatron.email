@@ -18,7 +18,10 @@ module.exports = asyncHandler(sendTestMail);
  * @apiParam (Body) {String} emailGroupId The id of the emails group
  * @apiParam (Body) {String} html the HTML output get in mosaico by `viewModel.exportHTML()`
  *
- * @apiSuccess {String} mailingList the emails to which the mailing has been sent
+ * @apiSuccess {String[]} result the addresses the email was sent to
+ * @apiSuccess {String[]} failed the addresses it could not be sent to
+ * @apiSuccess {String} subject the subject it was sent with
+ * @apiError (502) TEST_EMAIL_NOT_SENT it could be sent to no address
  *
  */
 
@@ -29,7 +32,7 @@ async function sendTestMail(req, res) {
   } = req;
   const { mailingId } = req.params;
 
-  const resultSendingTestMail = await sendTestMailService.sendTestMail({
+  const { result, failed, subject } = await sendTestMailService.sendTestMail({
     user,
     rcpt,
     htmlFromEditor,
@@ -37,5 +40,5 @@ async function sendTestMail(req, res) {
     mailingId,
   });
 
-  res.json({ result: resultSendingTestMail });
+  res.json({ result, failed, subject });
 }
