@@ -206,14 +206,20 @@
     list-style: none;
   }
 
+  // The link, said by who made it and until when, then its actions on the
+  // same line; what turning it off means below them. The panel is 360px wide:
+  // as four columns, each part wrapped word by word.
   &__item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: baseline;
+    column-gap: 12px;
+    row-gap: 2px;
     padding: 8px 0;
     border-top: 1px solid var(--gray-200);
     font-size: 12px;
+
+    > .qc-link-button { white-space: nowrap; }
   }
 
   &__meta {
@@ -221,15 +227,18 @@
   }
 
   // Expired while the tab was shown: said, nothing left to do with it.
-  &__item--expired &__meta {
+  &__item--expired .qc-share__meta {
     color: var(--gray-600);
   }
 }
 
-// Beside « Désactiver le lien »: it is for good (decision 5).
+// Under « Désactiver le lien », ending with it: it is for good (decision 5).
 .qc-share__definitive {
+  grid-column: 1 / span 3;
+  justify-self: end;
   font-size: 12px;
   color: var(--gray-700);
+  text-align: right;
 }
 
 .qc-share__title:focus {
