@@ -362,9 +362,9 @@ module.exports = {
   'comments-anonymous': 'Anonyme',
   'comments-whole-email': "Tout l'email",
   'comments-approval-lifted':
-    "Validation levée par le commentaire de __name__. L'email doit être approuvé à nouveau.",
+    "Approbation levée par le commentaire de __name__. L'email doit être approuvé à nouveau.",
   'comments-approval-held':
-    'Validation suspendue : un commentaire bloquant est ouvert.',
+    'Approbation suspendue : un commentaire bloquant est ouvert.',
   'comments-withdraw-approval': "Retirer l'approbation",
   'comments-retry': 'Réessayer',
   'comments-empty-block': 'Aucun commentaire sur ce bloc.',
