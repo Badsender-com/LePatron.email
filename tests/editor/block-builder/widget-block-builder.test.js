@@ -128,6 +128,75 @@ describe('block builder entry points, by capability', () => {
   });
 });
 
+// Saving to the library writes the library, not the email: a composed block
+// asks to compose there too, but not for the right to write the email.
+describe('saving a block to the library', () => {
+  const {
+    capabilitiesOfRole,
+    CAPABILITIES,
+  } = require('../../../packages/shared/access/roles.js');
+
+  const composed = {
+    type: 'blockBuilderBlock',
+    builderHtml: '<p>composed</p>',
+  };
+  const emptyComposed = { type: 'blockBuilderBlock', builderHtml: '' };
+  const templateBlock = { type: 'textBlock' };
+
+  const userWithout = (role, capability) => () => ({
+    role,
+    capabilities: capabilitiesOfRole(role).filter(
+      (held) => held !== capability
+    ),
+  });
+
+  it.each([
+    ['super_admin', true],
+    ['company_admin_tech', true],
+    ['company_admin', true],
+    ['regular_user', true],
+    ['writer', false],
+    ['reviewer', false],
+  ])('offers a composed block to a %s: %s', (role, offered) => {
+    const { vm } = renderPanel({ blockBuilderEnabled: true }, userOfRole(role));
+    expect(vm.offersSaveToLibrary(composed)).toBe(offered);
+  });
+
+  it('keeps a composed block from whoever may not compose', () => {
+    const { vm } = renderPanel(
+      { blockBuilderEnabled: true },
+      userWithout('regular_user', CAPABILITIES.BLOCK_COMPOSE)
+    );
+    expect(vm.offersSaveToLibrary(composed)).toBe(false);
+    expect(vm.offersSaveToLibrary(emptyComposed)).toBe(true);
+    expect(vm.offersSaveToLibrary(templateBlock)).toBe(true);
+  });
+
+  it('keeps a composed block when the template does not allow the builder', () => {
+    const { vm } = renderPanel({ blockBuilderEnabled: false });
+    expect(vm.offersSaveToLibrary(composed)).toBe(false);
+    expect(vm.offersSaveToLibrary(templateBlock)).toBe(true);
+  });
+
+  it('offers nothing without the right to add to the library', () => {
+    const { vm } = renderPanel(
+      { blockBuilderEnabled: true },
+      userWithout('regular_user', CAPABILITIES.BLOCK_LIBRARY_ADD)
+    );
+    expect(vm.offersSaveToLibrary(templateBlock)).toBe(false);
+    expect(vm.offersSaveToLibrary(composed)).toBe(false);
+  });
+
+  // The library is not this email: reading the email is enough to save from
+  // it, while composing in it needs the right to write it.
+  it('offers it in an email the user may only read', () => {
+    const { vm } = renderPanel({ blockBuilderEnabled: true });
+    vm.canWriteMailing = false;
+    expect(vm.offersSaveToLibrary(composed)).toBe(true);
+    expect(vm.canComposeBlocks()).toBe(false);
+  });
+});
+
 describe('block builder widget', () => {
   it('registers itself under the block builder widget name', () => {
     expect(widgetBlockBuilder().widget().widget).toBe('blockBuilder');
