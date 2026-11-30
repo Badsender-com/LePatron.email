@@ -81,9 +81,18 @@ const CommentsPanel = Vue.component('CommentsPanel', {
     this.mirror(store.draftCategory, (v) => (this.category = v));
     this.mirror(store.draftSeverity, (v) => (this.severity = v));
     this.mirror(vm.hasOpenBlocking, (v) => (this.openBlocking = v));
-    if (vm.commentsAnnouncement) {
-      this.mirror(vm.commentsAnnouncement, (v) => (this.announcement = v));
-    }
+    // Emptied first, written on the next tick: Knockout clears then fills it
+    // at once, which Vue would draw as no change, and the same words said
+    // twice (a second comment resolved) would be read once.
+    this.mirror(
+      vm.commentsAnnouncement,
+      (v) => {
+        this.announcement = '';
+        if (v) this.$nextTick(() => (this.announcement = v));
+      },
+      null,
+      { optional: true }
+    );
     this.mirror(vm.groupUsers, (v) => (this.users = frozen(v)));
     this.mirror(vm.selectedBlock, (block) => {
       const id = block && (typeof block.id === 'function' ? block.id() : block.id);
