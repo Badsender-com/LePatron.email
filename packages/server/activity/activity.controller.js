@@ -76,7 +76,7 @@ function companyIdOf(req) {
  * The period of a request: `from` and `to`, two months 'YYYY-MM' of Paris, both
  * included. Neither is the current month. One without the other, a malformed
  * month, a range that ends before it starts, that reaches into the future or
- * that holds more than 24 months is refused.
+ * that holds more than 240 months is refused.
  *
  * @param {Object} query
  * @returns {{from: string, to: string}}
@@ -116,7 +116,7 @@ function templateIdOf({ templateId }) {
  *   reads their own, whatever is sent
  * @apiParam {String} [templateId] narrows the emails and the custom blocks to a template of the company
  * @apiParam {String} [from] first month of the period, `YYYY-MM` (Paris); with
- *   `to`, at most 24 months, not in the future; none is the current month
+ *   `to`, at most 240 months, not in the future; none is the current month
  * @apiParam {String} [to] last month of the period, `YYYY-MM`, not before `from`
  * @apiSuccess {String} timezone the timezone of the months (Europe/Paris)
  * @apiSuccess {Object[]} days only when the period is a single month: the
@@ -382,7 +382,7 @@ function companyIdsOf({ companyIds }) {
  * @apiParam {String} [status=active] statuses to show, separated by commas:
  *   `active`, `demo`, `inactive`; none is `active` alone
  * @apiParam {String} [from] first month of the period, `YYYY-MM` (Paris); with
- *   `to`, at most 24 months, not in the future; none is the current month
+ *   `to`, at most 240 months, not in the future; none is the current month
  * @apiParam {String} [to] last month of the period, `YYYY-MM`, not before `from`
  * @apiSuccess {String} timezone
  * @apiSuccess {String[]} months the months of the period, oldest first

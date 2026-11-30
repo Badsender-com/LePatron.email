@@ -116,8 +116,9 @@ describe('months, in Europe/Paris', () => {
     ]);
   });
 
-  it('refuses a period above 24 months or below 1', () => {
-    expect(() => months.lastMonths(25, FIXED_NOW)).toThrow();
+  it('refuses a period above the safety limit or below 1', () => {
+    expect(months.lastMonths(240, FIXED_NOW)).toHaveLength(240);
+    expect(() => months.lastMonths(241, FIXED_NOW)).toThrow();
     expect(() => months.lastMonths(0, FIXED_NOW)).toThrow();
   });
 

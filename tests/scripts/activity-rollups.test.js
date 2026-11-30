@@ -214,10 +214,29 @@ describeOnMongo('the backfill script', () => {
     expect(await snapshot()).toEqual(first);
   });
 
-  it('refuses a range beyond 24 months back', async () => {
+  it('backfills a range of more than 24 months', async () => {
+    const { months } = await backfillRollups({
+      from: '2020-01',
+      to: '2026-04',
+    });
+    expect(months).toHaveLength(76);
+    expect(await valueOf(fixture.COMPANY_A, 'emails', '2020-01')).toBe(0);
+    expect(await valueOf(fixture.COMPANY_A, 'emails', '2026-01')).toBe(
+      fixture.EXPECTED_A.emails['2026-01']
+    );
+  });
+
+  it('refuses a range beyond the safety limit', async () => {
     await expect(
-      backfillRollups({ from: '2020-01', to: '2026-04' })
-    ).rejects.toThrow();
+      backfillRollups({ from: '2006-04', to: '2026-04' })
+    ).rejects.toThrow(/at most 240 months/);
+  });
+
+  it('starts, with no --from, at the first month that holds data', async () => {
+    const { main } = require('../../scripts/activity-rollups-backfill.js');
+    await expect(main({ argv: [], now: NOW })).resolves.toBe(0);
+    const months = await Rollups.distinct('month', { metric: 'emails' });
+    expect(months.sort()).toEqual(['2026-01', '2026-02', '2026-03', '2026-04']);
   });
 
   it('refuses a range that ends before it starts', async () => {

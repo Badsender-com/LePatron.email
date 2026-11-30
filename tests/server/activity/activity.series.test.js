@@ -210,11 +210,11 @@ describeOnMongo('the series of a company', () => {
     ).rejects.toThrow();
   });
 
-  it('refuses a period above 24 months, and one that ends before it starts or in the future', async () => {
+  it('refuses a period above the safety limit, and one that ends before it starts or in the future', async () => {
     await expect(
       getCompanySummary({
         companyId: fixture.COMPANY_A,
-        from: '2024-04',
+        from: '2006-04',
         to: '2026-04',
         now: FIXED_NOW,
       })
