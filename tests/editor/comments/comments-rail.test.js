@@ -33,7 +33,12 @@ function canvas(blocks) {
   return document.getElementById(SCROLLER_ID);
 }
 
-function mount({ counts = {}, blocks = [] } = {}) {
+function mount({
+  counts = {},
+  blocks = [],
+  labelOf = (blockId) => `Bloc ${blockId}`,
+  window: win,
+} = {}) {
   // Loaded inside each test: the module does not exist before P4.
   const {
     createCommentsRail,
@@ -49,8 +54,9 @@ function mount({ counts = {}, blocks = [] } = {}) {
     counts: state.counts,
     target: state.target,
     openForBlock: state.openForBlock,
-    labelOf: (blockId) => `Bloc ${blockId}`,
+    labelOf,
     scroller: () => scroller,
+    ...(win && { window: win }),
   });
   rail.update();
   mounted.push(rail);
@@ -156,21 +162,48 @@ describe('the comment markers rail in the editor (ADR 0020, P4)', () => {
   const commentsLoader = require('../../../packages/editor/src/js/ext/badsender-comments.js');
   const { fakeViewModel } = require('../quality/fake-view-model');
 
+  const plugins = [];
   afterEach(() => {
+    // The rail listens to the window: let go of it before the next test.
+    plugins.splice(0).forEach((plugin) => plugin.dispose());
     jest.clearAllTimers();
     jest.useRealTimers();
     jest.restoreAllMocks();
   });
 
-  function editor() {
+  function editor({ blocks = [{ id: 'b1', type: 'heroBlock' }] } = {}) {
     jest.useFakeTimers();
     jest.spyOn($, 'ajax').mockImplementation(() => $.Deferred().promise());
-    const vm = fakeViewModel({ blocks: [{ id: 'b1', type: 'heroBlock' }] });
+    const vm = fakeViewModel();
+    // One content model for the whole test, so blocks can be added to it.
+    const mainBlocks = ko.observable({
+      blocks: ko.observableArray(blocks.map((b) => ko.observable(b))),
+    });
+    vm.content = () => ({ mainBlocks });
     vm.selectedBlock = ko.observable(null);
+    vm.previewMode = ko.observable('desktop');
     const plugin = commentsLoader({ metadata: { id: 'm1', groupId: 'g1' } })(
       vm
     );
-    return { vm, plugin };
+    plugins.push(plugin);
+    return { vm, plugin, mainBlocks };
+  }
+
+  const comment = (id, blockId) => ({
+    _id: id,
+    blockId,
+    severity: 'important',
+    resolved: false,
+    _parentComment: null,
+  });
+
+  async function load(vm, items) {
+    $.ajax.mockImplementation((options) => {
+      if (/\/comments$/.test(options.url)) options.success({ items });
+      return $.Deferred().promise();
+    });
+    await vm.loadComments();
+    vm.commentsRail.update();
   }
 
   it('marks active the block of a new comment, and names the block', async () => {
@@ -209,6 +242,43 @@ describe('the comment markers rail in the editor (ADR 0020, P4)', () => {
     vm.commentsRail.update();
     plugin.dispose();
     expect(remove).toHaveBeenCalledWith('scroll', expect.any(Function));
+  });
+
+  // The rail is placed from the email shown, whose right edge the test moves.
+  function withEmail(right) {
+    const scroller = canvas(['b1']);
+    const email = document.createElement('replacedbody');
+    let emailRight = right;
+    email.getBoundingClientRect = () => ({ right: emailRight });
+    scroller.appendChild(email);
+    scroller.getBoundingClientRect = () => ({ left: 0 });
+    Object.defineProperty(scroller, 'clientWidth', { value: 2000 });
+    return (next) => {
+      emailRight = next;
+    };
+  }
+
+  it('is placed again when a right panel opens', async () => {
+    const moveEmail = withEmail(1100);
+    const { vm } = editor();
+    await load(vm, [comment('c1', 'b1')]);
+    expect(vm.commentsRail.left()).toBe(1108);
+    moveEmail(800);
+    vm.rightPanel.open('comments');
+    jest.advanceTimersByTime(249);
+    expect(vm.commentsRail.left()).toBe(1108);
+    jest.advanceTimersByTime(1);
+    expect(vm.commentsRail.left()).toBe(808);
+  });
+
+  it('is placed again when the preview switches', async () => {
+    const moveEmail = withEmail(1100);
+    const { vm } = editor();
+    await load(vm, [comment('c1', 'b1')]);
+    moveEmail(700);
+    vm.previewMode('mobile');
+    jest.advanceTimersByTime(250);
+    expect(vm.commentsRail.left()).toBe(708);
   });
 });
 
@@ -262,5 +332,166 @@ describe('the place of the rail (ADR 0020, P4)', () => {
     expect(remove).toHaveBeenCalledWith('resize', expect.any(Function));
     expect(remove).toHaveBeenCalledWith('transitionend', expect.any(Function));
     remove.mockRestore();
+  });
+});
+
+describe('the rail follows the email (ADR 0020, P4, after the review)', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    jest.clearAllTimers();
+    jest.useRealTimers();
+  });
+
+  // The blocks of the canvas inside the email, as the editor renders them.
+  function emailCanvas(ids) {
+    const scroller = canvas([]);
+    const email = document.createElement('replacedbody');
+    scroller.appendChild(email);
+    ids.forEach((id) => email.appendChild(block(id)));
+    return { scroller, email };
+  }
+
+  // A block whose place is read from its rank in the email.
+  function block(id) {
+    const element = document.createElement('div');
+    element.className = 'editable';
+    element.setAttribute('data-block-id', id);
+    element.getBoundingClientRect = () => {
+      const index = Array.from(element.parentNode.children).indexOf(element);
+      return { top: 100 + index * 200, height: 100 };
+    };
+    return element;
+  }
+
+  function mountIn(ids, counts, options = {}) {
+    const { scroller, email } = emailCanvas(ids);
+    const {
+      createCommentsRail,
+    } = require('../../../packages/editor/src/js/ext/comments/comments-rail.js');
+    const countsOf = ko.observable(counts);
+    const rail = createCommentsRail(ko, {
+      counts: countsOf,
+      target: ko.observable(null),
+      openForBlock: jest.fn(),
+      labelOf: (id) => id,
+      scroller: () => scroller,
+      ...options,
+    });
+    mounted.push(rail);
+    rail.update();
+    return { rail, email, scroller, counts: countsOf };
+  }
+
+  it('a moved block, its marker follows', async () => {
+    const { rail, email } = mountIn(['b1', 'b2'], { b2: { count: 1 } });
+    const before = rail.markers()[0].position;
+    // « Monter »: the block changes place, not size.
+    email.insertBefore(email.lastChild, email.firstChild);
+    // The mutation observer hears it at the next microtask.
+    await Promise.resolve();
+    jest.advanceTimersByTime(16);
+    expect(rail.markers()[0].position).toBeLessThan(before);
+  });
+
+  it('stops watching the email once disposed', async () => {
+    const { rail, email } = mountIn(['b1', 'b2'], { b2: { count: 1 } });
+    const before = rail.markers()[0].position;
+    rail.dispose();
+    email.insertBefore(email.lastChild, email.firstChild);
+    await Promise.resolve();
+    jest.advanceTimersByTime(16);
+    expect(rail.markers()[0].position).toBe(before);
+  });
+
+  it('places itself again when the canvas has slid, not on any transition', () => {
+    const { rail, email, scroller } = mountIn(['b1'], { b1: { count: 1 } });
+    const area = document.createElement('div');
+    area.id = 'main-edit-area';
+    document.body.appendChild(area);
+    email.getBoundingClientRect = () => ({ right: 1100 });
+    scroller.getBoundingClientRect = () => ({ left: 0 });
+    Object.defineProperty(scroller, 'clientWidth', { value: 2000 });
+    const left = rail.left();
+    const transitionEnd = () =>
+      new window.Event('transitionend', { bubbles: true });
+    email.firstChild.dispatchEvent(transitionEnd());
+    jest.advanceTimersByTime(16);
+    expect(rail.left()).toBe(left);
+    area.dispatchEvent(transitionEnd());
+    jest.advanceTimersByTime(16);
+    expect(rail.left()).toBe(1108);
+  });
+
+  function fakeWindow(ResizeObserver) {
+    return {
+      document,
+      innerHeight: window.innerHeight,
+      getComputedStyle: (el) => window.getComputedStyle(el),
+      setTimeout: (...args) => window.setTimeout(...args),
+      clearTimeout: (id) => window.clearTimeout(id),
+      addEventListener: (...args) => window.addEventListener(...args),
+      removeEventListener: (...args) => window.removeEventListener(...args),
+      MutationObserver: window.MutationObserver,
+      ResizeObserver,
+    };
+  }
+
+  function fakeResizeObserver() {
+    const observers = [];
+    class FakeResizeObserver {
+      constructor(callback) {
+        this.callback = callback;
+        this.observed = [];
+        this.disconnect = jest.fn(() => {
+          this.observed = [];
+        });
+        observers.push(this);
+      }
+
+      observe(element) {
+        this.observed.push(element);
+      }
+
+      unobserve(element) {
+        this.observed = this.observed.filter((el) => el !== element);
+      }
+    }
+    return { FakeResizeObserver, observers };
+  }
+
+  it('places itself again when the email changes size', () => {
+    const { FakeResizeObserver, observers } = fakeResizeObserver();
+    const { rail, email } = mountIn(
+      ['b1'],
+      { b1: { count: 1 } },
+      { window: fakeWindow(FakeResizeObserver) }
+    );
+    expect(observers).toHaveLength(1);
+    expect(observers[0].observed).toHaveLength(1);
+    expect(observers[0].observed[0]).toBe(email);
+    const before = rail.markers()[0].position;
+    email.firstChild.getBoundingClientRect = () => ({ top: 400, height: 100 });
+    observers[0].callback();
+    jest.advanceTimersByTime(16);
+    expect(rail.markers()[0].position).not.toBe(before);
+    rail.dispose();
+    expect(observers[0].disconnect).toHaveBeenCalled();
+  });
+
+  it('watches the email drawn again, not the one it replaced', () => {
+    const { FakeResizeObserver, observers } = fakeResizeObserver();
+    const { rail, email, scroller } = mountIn(
+      ['b1'],
+      { b1: { count: 1 } },
+      { window: fakeWindow(FakeResizeObserver) }
+    );
+    const redrawn = document.createElement('replacedbody');
+    redrawn.appendChild(block('b1'));
+    scroller.replaceChild(redrawn, email);
+    rail.update();
+    const watched = observers.flatMap((observer) => observer.observed);
+    // Compared by identity: two empty emails are equal nodes.
+    expect(watched).toHaveLength(1);
+    expect(watched[0]).toBe(redrawn);
   });
 });
