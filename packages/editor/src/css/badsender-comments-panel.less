@@ -81,7 +81,8 @@
 
     // The pill and the banner of a list that no longer updates: held at the
     // top of the body while it scrolls (board c5), over the comments. Their
-    // live regions stay in the page; no gap while both are empty.
+    // live regions stay in the page, empty and unseen: no gap, no band, while
+    // they hold no element (`:empty` would count the template's whitespace).
     &__top {
       position: sticky;
       top: 8px;
@@ -89,12 +90,12 @@
       margin-bottom: -12px;
     }
 
-    &__stale:not(:empty),
-    &__pill:not(:empty) {
+    &__stale:has(> *),
+    &__pill:has(> *) {
       margin-bottom: 12px;
     }
 
-    &__stale {
+    &__stale:has(> *) {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
