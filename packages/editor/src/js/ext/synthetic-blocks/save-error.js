@@ -14,6 +14,9 @@ const SAVE_ERROR_KEYS = Object.freeze({
   // Not the flag but the right: told apart, or the user would ask an admin to
   // turn on a builder that is already on.
   BLOCK_BUILDER_NOT_PERMITTED: 'save-message-block-builder-not-permitted',
+  // A composed block someone else changed since the email was opened: not a
+  // composition at all. The editor offers to reload (stale-composition.js).
+  BLOCK_BUILDER_STALE: 'save-message-block-builder-stale',
   HTML_CODE_BLOCK_TOO_LARGE: 'save-message-html-code-too-large',
   BLOCK_BUILDER_TOO_LARGE: 'save-message-block-builder-too-large',
   // A composed block the server cannot rebuild, refused rather than emptied.

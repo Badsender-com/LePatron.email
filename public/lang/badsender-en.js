@@ -499,6 +499,8 @@ module.exports = {
     'Save refused: the block builder is not enabled on this template.',
   'save-message-block-builder-not-permitted':
     'Save refused: your role does not allow composing a block or changing a composed one. Undo the change to that block, or ask an administrator to change your role.',
+  'save-message-block-builder-stale':
+    'Save refused: someone else changed this email since it was opened. Reload the email? Your unsaved changes will be lost.',
   'save-message-html-code-too-large':
     'Save refused: an HTML code block exceeds the maximum size.',
   'save-message-block-builder-too-large':

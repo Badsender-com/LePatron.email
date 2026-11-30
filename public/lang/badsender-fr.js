@@ -515,6 +515,8 @@ module.exports = {
     "Enregistrement refusé : le block builder n'est pas activé sur ce template.",
   'save-message-block-builder-not-permitted':
     'Enregistrement refusé : votre rôle ne permet pas de composer un bloc ni de modifier un bloc composé. Annulez la modification de ce bloc ou demandez à un administrateur de changer votre rôle.',
+  'save-message-block-builder-stale':
+    "Enregistrement refusé : quelqu'un d'autre a modifié cet email depuis son ouverture. Recharger l'email ? Vos modifications non enregistrées seront perdues.",
   'save-message-html-code-too-large':
     'Enregistrement refusé : un bloc Code HTML dépasse la taille maximale.',
   'save-message-block-builder-too-large':
