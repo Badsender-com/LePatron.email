@@ -4,7 +4,10 @@
 // prefix; quality control and the AI panel both use it.
 //
 // Focus rings of buttons and links are in the brand's dark colour (the accent
-// falls below 3:1 on white); a text field's border turns to the accent alone.
+// falls below 3:1 on white); a text field takes .field-focus() (the accent
+// border and its halo). Text on the accent is white, as the design system and
+// the boards say: about 2.65:1 on the default accent, below AA (DEBT-021,
+// to be fixed by a darker accent token, not panel by panel).
 //
 // Scoped under `.slidebar.right-panel` (0,2,0): the editor's generic
 // `.mo button` / `.mo p` rules sit at (0,1,1) and would win otherwise.
@@ -27,8 +30,20 @@
 @qc-radius-card: 7px;
 // Chips.
 @qc-radius-pill: 999px;
+// A small control inside a group: a tool of the block toolbar, a segment.
+@qc-radius-tool: 6px;
+// A group of controls: the block toolbar, a segmented control.
+@qc-radius-group: 8px;
+// The 40 px buttons of the panel rail.
+@qc-radius-rail-button: 9px;
+// What floats over the canvas: the open panel, the panel rail.
+@qc-radius-float: 12px;
 // The small text of chips, menus and tabs.
 @qc-font-sm: 12.5px;
+// A block's technical name, as the left bar's cards give it.
+@qc-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+// These are global to the editor's styles: the left bar and the canvas use
+// them too.
 
 .slidebar.right-panel {
   // ===== Shell (ADR 0020): header, nav, body, foot =====
@@ -105,10 +120,11 @@
       min-width: 18px;
       height: 18px;
       padding: 0 5px;
-      border-radius: 9px;
+      border-radius: @qc-radius-pill;
       box-sizing: border-box;
       background: var(--accent);
-      // White on the accent, as everywhere in the app and on the boards.
+      // White on the accent, as everywhere in the app and on the boards
+      // (below AA on the default accent: DEBT-021).
       color: var(--white);
       font-size: 11px;
       font-weight: 700;
