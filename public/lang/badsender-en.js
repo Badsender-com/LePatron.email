@@ -282,8 +282,7 @@ module.exports = {
   'left-bar-block-search-empty': 'No block matches this search.',
   'topbar-export': 'Export',
   'topbar-preview-label': 'Preview',
-  'topbar-save-readonly':
-    'Review mode: you do not change the email, nothing to save.',
+  'topbar-save-readonly': 'Read only: you cannot edit this email.',
   'panel-rail-unresolved-one': '1 unresolved comment',
   'panel-rail-unresolved': '__count__ unresolved comments',
   'panel-rail-blocking-one': '1 blocking issue',

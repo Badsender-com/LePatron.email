@@ -67,8 +67,23 @@ describe('the right of the top bar', () => {
     );
     const bind = save.getAttribute('data-bind');
     expect(bind).toContain("'aria-disabled'");
-    expect(bind).toContain("$root.t('topbar-save-readonly')");
+    expect(bind).toContain('$root.t($root.saveReasonKey())');
     expect(bind).not.toMatch(/\bdisable:/);
+  });
+
+  // A title alone shows on hover, never on keyboard focus: the tooltip
+  // widget shows it on both (design system, Tooltip).
+  it('shows the reason of Save in a tooltip, also on keyboard focus', () => {
+    const save = [...right.querySelectorAll('button')].find((b) =>
+      b.getAttribute('data-bind').includes('$root.save.execute')
+    );
+    expect(save.getAttribute('data-bind')).toMatch(
+      /tooltips: \{ quiet: true \}/
+    );
+    const reason = right.querySelector('#topbar-save-reason');
+    expect(reason.getAttribute('data-bind')).toContain(
+      '$root.t($root.saveReasonKey())'
+    );
   });
 
   it('calls the download « Exporter », with a menu when there are several ways out', () => {
