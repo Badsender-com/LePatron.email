@@ -50,6 +50,25 @@ describe('the right panel shell', () => {
     expect(app.close).toHaveBeenCalled();
   });
 
+  it('is described by what follows its title, when its panel asks', () => {
+    const plain = mount(':count="2" count-label="2 non résolus"').root;
+    expect(plain.hasAttribute('aria-describedby')).toBe(false);
+
+    const { root } = mount(
+      'described-by="t1-after"',
+      '<template v-slot:title-after><span class="badge">Validé</span></template><p>Body</p>'
+    );
+    expect(root.getAttribute('aria-describedby')).toBe('t1-after');
+    expect(root.querySelector('#t1-after').textContent.trim()).toBe('Validé');
+  });
+
+  it('wraps the count after the title in what describes it', () => {
+    const { root } = mount(':count="2" count-label="2 non résolus"');
+    expect(
+      root.querySelector('#t1-after .right-panel-shell__count')
+    ).not.toBeNull();
+  });
+
   it('shows a count after the title, said with its label', () => {
     const { root } = mount(':count="2" count-label="2 non résolus"');
     const count = root.querySelector('.right-panel-shell__count');

@@ -373,7 +373,7 @@ module.exports = {
   'comments-resolved-count-one': '1 commentaire résolu',
   'comments-resolved-count': '__count__ commentaires résolus',
   'comments-approved-the-email': "a approuvé l'email",
-  'comments-details': 'Détails du commentaire résolu',
+  'comments-details': 'Détails du commentaire résolu de __name__',
   'comments-load-failed': 'Impossible de charger les commentaires',
   'comments-filter-note':
     "Filtre de lecture : vous lisez les commentaires du bloc __block__. Votre prochain commentaire porte sur ce qu'indique le champ « Sur », plus bas.",
