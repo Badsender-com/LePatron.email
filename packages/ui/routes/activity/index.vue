@@ -324,6 +324,7 @@ export default {
           :error="failed"
           :templates-available="templatesAvailable"
           :active-users-note="activeUsersNote"
+          :active-users-help="$t('activity.activeUsersHelp')"
         />
         <div class="activity-charts">
           <activity-monthly-chart

@@ -76,6 +76,30 @@ describe('the figures a section shows', () => {
     expect(helpers.historyNote(null, 'en')).toBeNull();
   });
 
+  it('says exactly what the sign-in journal covers and where the figure comes from before it, in both languages', () => {
+    const startsOn = new Date('2026-02-28T23:30:00Z');
+    expect(helpers.historyNote(startsOn, 'en')).toBe(
+      'Sign-ins are recorded since March 1, 2026; before that, active users are counted from the emails, blocks and comments created.'
+    );
+    expect(helpers.historyNote(startsOn, 'fr')).toBe(
+      'Les connexions sont enregistrées depuis le 1 mars 2026 ; avant, les utilisateurs actifs sont comptés d’après les emails, blocs et commentaires créés.'
+    );
+    ['fr', 'en'].forEach((locale) => {
+      const {
+        activity,
+      } = require(`../../../packages/ui/helpers/locales/${locale}.js`).default;
+      expect(activity.noHistory).toMatch(/emails|comment/i);
+      expect(activity.activeUsersHelp).toBeTruthy();
+      expect(activity.noHistory).not.toMatch(/historique|history starts/i);
+    });
+  });
+
+  it('explains what an active user is, under the cards of both views', () => {
+    expect(read(SECTIONS.page)).toMatch(/:active-users-help=/);
+    expect(read(SECTIONS.platform)).toMatch(/:active-users-help=/);
+    expect(templateOf(read(SECTIONS.kpis))).toMatch(/helpNote/);
+  });
+
   it('describes a chart in words, for those who cannot see it', () => {
     const text = helpers.chartAlternative({
       metricLabel: 'Emails created',

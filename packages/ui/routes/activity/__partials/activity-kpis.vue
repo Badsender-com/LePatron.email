@@ -23,6 +23,8 @@ export default {
     templatesAvailable: { type: Number, default: 0 },
     // Under the active users: since when sign-ins are recorded.
     activeUsersNote: { type: String, default: '' },
+    // Under the cards too: what an active user is.
+    activeUsersHelp: { type: String, default: '' },
   },
   computed: {
     locale() {
@@ -36,6 +38,12 @@ export default {
     // taller than the others. Nothing while the figures are not there.
     footnote() {
       return this.error || this.loading ? '' : this.activeUsersNote;
+    },
+    helpNote() {
+      return this.error || this.loading ? '' : this.activeUsersHelp;
+    },
+    hasNotes() {
+      return !!(this.footnote || this.helpNote);
     },
     cards() {
       // The two key figures first, then the secondary ones: the DOM order is
@@ -70,7 +78,7 @@ export default {
       ].map(({ figure, caption, ...card }) => ({
         ...card,
         describedby:
-          card.key === 'activeUsers' && this.footnote ? NOTE_ID : null,
+          card.key === 'activeUsers' && this.hasNotes ? NOTE_ID : null,
         caption: caption || this.periodLabel,
         style: {
           borderTopColor: METRICS[card.key].color,
@@ -117,10 +125,18 @@ export default {
         </dl>
       </v-card>
     </div>
-    <p v-if="footnote" id="activity-kpis-note" class="activity-kpis__note">
-      <v-icon x-small class="mr-1" v-text="'mdi-information-outline'" />
-      <span>{{ footnote }}</span>
-    </p>
+    <!-- What an active user is, then since when sign-ins are recorded: tied to
+         the card by `aria-describedby`. -->
+    <div v-if="hasNotes" id="activity-kpis-note">
+      <p v-if="helpNote" class="activity-kpis__note">
+        <v-icon x-small class="mr-1" v-text="'mdi-information-outline'" />
+        <span>{{ helpNote }}</span>
+      </p>
+      <p v-if="footnote" class="activity-kpis__note">
+        <v-icon x-small class="mr-1" v-text="'mdi-information-outline'" />
+        <span>{{ footnote }}</span>
+      </p>
+    </div>
   </div>
 </template>
 

@@ -1195,8 +1195,12 @@ export default {
     allTemplates: 'Tous les templates',
     templateFilterHint:
       'Filtre les emails et les blocs personnalisés. Les utilisateurs actifs et les templates disponibles ne sont pas concernés.',
-    historyNote: "L'historique commence le {date}",
-    noHistory: "Pas encore d'historique de connexion.",
+    historyNote:
+      'Les connexions sont enregistrées depuis le {date} ; avant, les utilisateurs actifs sont comptés d’après les emails, blocs et commentaires créés.',
+    noHistory:
+      'Aucune connexion n’est encore enregistrée : les utilisateurs actifs sont comptés d’après les emails, blocs et commentaires créés.',
+    activeUsersHelp:
+      'Au moins une connexion, ou un email, un bloc ou un commentaire créé dans le mois.',
     loading: 'Chargement des chiffres…',
     updated: 'Chiffres mis à jour.',
     unavailable: 'Indisponible',
