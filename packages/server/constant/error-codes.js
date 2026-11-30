@@ -47,8 +47,8 @@ module.exports = {
   BLOCK_BUILDER_DISABLED: 'BLOCK_BUILDER_DISABLED',
   // A composition brought by someone without `block.compose` (ADR 0027).
   BLOCK_BUILDER_NOT_PERMITTED: 'BLOCK_BUILDER_NOT_PERMITTED',
-  // The same refusal, for a composed block the editor loaded and someone else
-  // has changed since (ADR 0027).
+  // The same refusal, for a composed block the editor loaded and that was
+  // changed elsewhere since (ADR 0027).
   BLOCK_BUILDER_STALE: 'BLOCK_BUILDER_STALE',
   BLOCK_BUILDER_TOO_LARGE: 'BLOCK_BUILDER_TOO_LARGE',
   BLOCK_BUILDER_STATE_UNREADABLE: 'BLOCK_BUILDER_STATE_UNREADABLE',
