@@ -32,7 +32,7 @@ const correction = `
           <p v-if="correction.status !== 'pending'" class="ai-panel__status-label">
             <span v-if="correction.status === 'accepted'" class="lucide lucide-check" aria-hidden="true"></span>{{ t(STATUS_LABELS[correction.status]) }}
           </p>
-          <div v-if="isOpen(correction)" class="ai-panel__buttons ai-panel__buttons--end">
+          <div v-if="isOpen(correction)" class="ai-panel__buttons">
             <button v-if="correction.status === 'pending'" type="button" class="qc-button qc-button--outline qc-button--sm"
                     :aria-describedby="'ai-correction-' + correction.id" @click="ignore(correction)">
               {{ t('ai-panel-ignore') }}
@@ -49,23 +49,22 @@ module.exports = `
 <div class="ai-panel__steps" @keydown="onKeydown">
   <p v-if="state.error" class="qc-notice qc-notice--error" role="alert">{{ t(state.error) }}</p>
 
-  <p v-if="state.pausedFor" class="qc-notice">
-    <span class="lucide lucide-info" aria-hidden="true"></span>
-    <span class="qc-notice__text">{{ t('ai-panel-correction-paused', { seconds: pauseSeconds }) }}</span>
-  </p>
-
-  <!-- The analysis under way (board a4); « Arrêter l'analyse » is the foot. -->
-  <div v-if="state.isLoading" ref="status" tabindex="-1" class="ai-panel__progress" aria-labelledby="ai-panel-progress">
+  <!-- The analysis under way (board a4), a pause on the rate limit
+       included; « Arrêter l'analyse » is the foot. The bar says the block
+       under way, as its line does. -->
+  <div v-if="state.isLoading" ref="status" tabindex="-1" role="group" class="ai-panel__progress" aria-labelledby="ai-panel-progress">
     <p id="ai-panel-progress" class="ai-panel__progress-line">
       <span class="qc-spinner" aria-hidden="true"></span>
-      <span v-if="state.progress">
-        {{ t('ai-panel-correcting-blocks', { done: Math.min(state.progress.done + 1, state.progress.total), total: state.progress.total }) }}
-      </span>
+      <span v-if="state.progress">{{ progressLabel }}</span>
       <span v-else>{{ t('ai-panel-correcting') }}</span>
       <span v-if="state.corrections.length" class="ai-panel__progress-count">{{ countLabel }}</span>
     </p>
     <progress v-if="state.progress" class="ai-panel__progress-bar" :max="state.progress.total" :value="state.progress.done"
-              :aria-label="t('ai-panel-correcting')"></progress>
+              :aria-label="t('ai-panel-correcting')" :aria-valuetext="progressLabel"></progress>
+    <p v-if="state.pausedFor" class="qc-notice">
+      <span class="lucide lucide-info" aria-hidden="true"></span>
+      <span class="qc-notice__text">{{ t('ai-panel-correction-paused', { seconds: pauseSeconds }) }}</span>
+    </p>
   </div>
 
   <!-- The summary says a stopped analysis itself. -->
@@ -90,8 +89,8 @@ module.exports = `
   <!-- Everything answered (board a5): what became of the corrections, and
        what was not read. « Revoir les corrections » shows the list again. -->
   <template v-if="summary">
-    <div ref="summary" tabindex="-1" class="qc-notice qc-notice--success ai-panel__finished">
-      <span class="lucide lucide-check-circle" aria-hidden="true"></span>
+    <div ref="summary" tabindex="-1" class="qc-notice ai-panel__finished" :class="{ 'qc-notice--success': !state.stopped }">
+      <span class="lucide" :class="state.stopped ? 'lucide-info' : 'lucide-check-circle'" aria-hidden="true"></span>
       <span class="qc-notice__text">
         <strong>{{ t(state.stopped ? 'ai-panel-analysis-stopped' : 'ai-panel-analysis-done') }}</strong>
         <template v-if="state.progress"><br>{{ tCount('ai-panel-blocks-read', blocksRead) }}</template>
@@ -106,8 +105,11 @@ module.exports = `
       <dl class="ai-panel__tally">
         <div v-for="[key, count] in tally.unread" :key="key"><dt>{{ tCount(key, count) }}</dt><dd>{{ count }}</dd></div>
       </dl>
+      <p v-if="state.failedBlocks.length" class="qc-notice qc-notice--error">
+        {{ t('ai-panel-blocks-failed', { blocks: failedLabels }) }}
+      </p>
     </template>
-    <p class="ai-panel__note">{{ t('ai-panel-correction-undo-hint', { keys: undoKeys }) }}</p>
+    <p v-if="hasAccepted" class="ai-panel__note">{{ t('ai-panel-correction-undo-hint', { keys: undoKeys }) }}</p>
   </template>
 
   <template v-else-if="state.corrections.length">
@@ -121,7 +123,7 @@ module.exports = `
           {{ t('ai-panel-go-to-block') }}
         </button>
       </div>
-      <ul class="ai-panel__corrections" :aria-labelledby="group.label ? group.id : 'ai-panel-corrections'">${correction}
+      <ul class="ai-panel__corrections" :aria-labelledby="group.label ? group.id : state.isLoading ? null : 'ai-panel-corrections'">${correction}
       </ul>
       <button v-if="group.label && group.acceptable > 1" type="button" class="qc-button qc-button--outline qc-button--sm ai-panel__accept-block"
               :aria-describedby="group.id" @click="acceptBlock(group)">

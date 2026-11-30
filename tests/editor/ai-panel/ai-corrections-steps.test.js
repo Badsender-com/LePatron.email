@@ -316,6 +316,29 @@ describe('ai panel: the steps of a corrections action, rendered', () => {
       expect(document.activeElement).toBe(steps.$refs.summary);
     });
 
+    it('moves the focus from « Arrêter l’analyse » in the foot, which is gone', async () => {
+      const session = fakeSession({
+        isLoading: true,
+        progress: { done: 1, total: 3 },
+      });
+      mount(session);
+      await Vue.nextTick();
+      // The foot is the shell's, outside the steps; it marks each button.
+      const stop = document.createElement('button');
+      stop.setAttribute('data-footer-id', 'stop');
+      document.body.appendChild(stop);
+      stop.focus();
+      session.state.corrections = [correction(1)];
+      Object.assign(session.state, {
+        isLoading: false,
+        done: true,
+        progress: { done: 3, total: 3 },
+      });
+      await Vue.nextTick();
+      await Vue.nextTick();
+      expect(document.activeElement).toBe(steps.$refs.summary);
+    });
+
     it('leaves the focus where the user went meanwhile', async () => {
       const session = fakeSession({
         isLoading: true,
@@ -330,6 +353,93 @@ describe('ai panel: the steps of a corrections action, rendered', () => {
       await Vue.nextTick();
       await Vue.nextTick();
       expect(document.activeElement).toBe(accept);
+    });
+  });
+
+  describe('a correction undone from the editor', () => {
+    const answered = () =>
+      fakeSession({
+        done: true,
+        progress: { done: 1, total: 1 },
+        corrections: [correction(1, { status: 'accepted' })],
+      });
+
+    it('leaves the focus in the canvas, where the user pressed Ctrl+Z', async () => {
+      const session = answered();
+      mount(session);
+      await Vue.nextTick();
+      const field = document.createElement('input');
+      document.body.appendChild(field);
+      field.focus();
+      session.state.corrections[0].status = 'undone';
+      await Vue.nextTick();
+      await Vue.nextTick();
+      expect(document.activeElement).toBe(field);
+    });
+
+    it('moves the focus to the list from the summary, which is gone', async () => {
+      const session = answered();
+      mount(session);
+      await Vue.nextTick();
+      steps.$refs.summary.focus();
+      session.state.corrections[0].status = 'undone';
+      await Vue.nextTick();
+      await Vue.nextTick();
+      expect(steps.$el.querySelector('.ai-panel__finished')).toBeNull();
+      expect(document.activeElement).toBe(steps.$refs.summary);
+    });
+  });
+
+  it('sums up again after « Revoir les corrections » then « Relancer l’analyse »', async () => {
+    const session = fakeSession({
+      done: true,
+      progress: { done: 1, total: 1 },
+      corrections: [correction(1, { status: 'accepted' })],
+    });
+    mount(session);
+    await Vue.nextTick();
+    steps.onFooter('review');
+    await Vue.nextTick();
+    expect(steps.$el.querySelector('.ai-panel__finished')).toBeNull();
+    button(en['ai-panel-correction-restart']).click();
+    await flush();
+    expect(steps.$el.querySelector('.ai-panel__finished')).not.toBeNull();
+  });
+
+  describe('the analysis under way', () => {
+    it('says the block it reads, on its line and its bar alike', async () => {
+      const session = fakeSession({
+        isLoading: true,
+        progress: { done: 1, total: 3 },
+      });
+      mount(session);
+      await Vue.nextTick();
+      const said = t('ai-panel-correcting-blocks', { done: 2, total: 3 });
+      const group = steps.$refs.status;
+      expect(group.getAttribute('role')).toBe('group');
+      expect(
+        document.getElementById(group.getAttribute('aria-labelledby'))
+      ).not.toBeNull();
+      expect(group.textContent).toContain(said);
+      expect(
+        group.querySelector('progress').getAttribute('aria-valuetext')
+      ).toBe(said);
+    });
+
+    it('labels the list of a field by something shown', async () => {
+      const session = fakeSession({
+        target: FIELD,
+        isLoading: true,
+        corrections: [correction(1)],
+      });
+      mount(session);
+      await Vue.nextTick();
+      const label = steps.$el
+        .querySelector('.ai-panel__corrections')
+        .getAttribute('aria-labelledby');
+      expect(label === null || document.getElementById(label) !== null).toBe(
+        true
+      );
     });
   });
 
@@ -348,6 +458,8 @@ describe('ai panel: the steps of a corrections action, rendered', () => {
     });
     await Vue.nextTick();
     expect(text()).toContain('resuming in 30 s');
+    // Said where the analysis is shown.
+    expect(steps.$refs.status.textContent).toContain('resuming in 30 s');
     jest.advanceTimersByTime(10000);
     await Vue.nextTick();
     expect(text()).toContain('resuming in 20 s');

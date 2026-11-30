@@ -105,8 +105,10 @@
     text-decoration: none;
   }
 
-  &__buttons--end {
-    justify-content: flex-end;
+  // « Reprendre » and « Relancer l'analyse » start the line; the buttons of
+  // a correction keep the end, as every row of buttons of the panel.
+  &__buttons--start {
+    justify-content: flex-start;
   }
 
   &__status-label {
