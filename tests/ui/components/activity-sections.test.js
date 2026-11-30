@@ -551,9 +551,11 @@ describe('the list of logs', () => {
     expect(en.activity.noLogs).not.toMatch(/error|fail|problem/i);
   });
 
-  it('says the body is shortened and hides secrets, so nobody expects the raw response', () => {
+  it('says the body is truncated and hides secrets, so nobody expects the raw response', () => {
     const en = require('../../../packages/ui/helpers/locales/en.js').default;
-    expect(en.activity.logsHint).toMatch(/shortened/i);
+    const fr = require('../../../packages/ui/helpers/locales/fr.js').default;
+    expect(en.activity.logsHint).toMatch(/truncated, secrets hidden/i);
+    expect(fr.activity.logsHint).toMatch(/tronquée, secrets masqués/i);
   });
 });
 

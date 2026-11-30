@@ -970,7 +970,7 @@ export default {
     noExports: 'No exported email to list.',
     logsTitle: 'API and ESP call log',
     logsHint:
-      'Newest first. Calls to your ESPs and other providers, with the status they answered and the start of their response. The response is shortened and secrets are hidden: it is never shown in full.',
+      'Newest first. Calls to your ESPs and other providers, with the status they answered and the start of their response. Response truncated, secrets hidden.',
     logDate: 'Date',
     logStatus: 'Status',
     logBody: 'Response (shortened)',

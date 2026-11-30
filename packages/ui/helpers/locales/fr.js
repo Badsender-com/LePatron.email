@@ -1251,7 +1251,7 @@ export default {
     noExports: 'Aucun email exporté à lister.',
     logsTitle: 'Journal des appels API et ESP',
     logsHint:
-      "Du plus récent au plus ancien. Les appels à vos ESP et à d'autres fournisseurs, avec le statut de leur réponse et le début de celle-ci. La réponse est raccourcie et les secrets sont masqués : elle n'est jamais affichée en entier.",
+      "Du plus récent au plus ancien. Les appels à vos ESP et à d'autres fournisseurs, avec le statut de leur réponse et le début de celle-ci. Réponse tronquée, secrets masqués.",
     logDate: 'Date',
     logStatus: 'Statut',
     logBody: 'Réponse (raccourcie)',
