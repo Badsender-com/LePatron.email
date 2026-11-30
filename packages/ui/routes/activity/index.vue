@@ -9,11 +9,10 @@ import {
   PRESETS,
   defaultPeriod,
   formatMonth,
-  mayHideOlderData,
   isSingleMonth,
+  periodOfPreset,
   periodRangeText,
   rowsInPeriod,
-  withoutLeadingEmptyMonths,
   METRICS,
   activityViewOf,
   historyNote,
@@ -29,8 +28,6 @@ import ActivityCustomBlocksList from './__partials/activity-custom-blocks-list.v
 import ActivityEspExportsList from './__partials/activity-esp-exports-list.vue';
 import ActivityLogsList from './__partials/activity-logs-list.vue';
 import ActivityPlatformView from './__partials/activity-platform-view.vue';
-
-const DATA_KEYS = ['emails', 'customBlocks', 'activeUsers'];
 
 // The Activity page (epic #1642, ADR 0030). A super admin (and the bootstrap
 // account) opens the Platform view, every company from the rollups, whatever
@@ -65,6 +62,8 @@ export default {
     days: null,
     // Why a custom range was not taken, under the filters.
     periodProblem: '',
+    // The first month that holds an email, a block or a comment, or none.
+    firstMonth: null,
     // The sign-in history starts on this day (a date string), or never.
     historyStartsOn: null,
     templatesAvailable: 0,
@@ -136,13 +135,9 @@ export default {
         },
       ];
     },
-    // The rows of the period: the table and the KPIs. `All` starts at the first
-    // month that holds something.
+    // The rows of the period: the table and the KPIs.
     periodMonths() {
-      const rows = rowsInPeriod(this.months, this.period);
-      return this.period.preset === PRESETS.ALL
-        ? withoutLeadingEmptyMonths(rows, DATA_KEYS)
-        : rows;
+      return rowsInPeriod(this.months, this.period);
     },
     shownPeriod() {
       const rows = this.periodMonths;
@@ -167,13 +162,6 @@ export default {
     lastMonthText() {
       return formatMonth(this.shownPeriod.to, this.$i18n.locale);
     },
-    periodNote() {
-      return this.period.preset === PRESETS.ALL &&
-        !this.loading &&
-        mayHideOlderData(this.months, DATA_KEYS)
-        ? this.$t('activity.periodAllCapped')
-        : '';
-    },
   },
   watch: {
     period: 'load',
@@ -193,6 +181,13 @@ export default {
     this.load();
   },
   methods: {
+    // `Since the start` of another company starts elsewhere: once the first
+    // month of the one on screen is known, the period follows it.
+    followFirstMonth() {
+      if (this.period.preset !== PRESETS.ALL) return;
+      const next = periodOfPreset(PRESETS.ALL, undefined, this.firstMonth);
+      if (next.from !== this.period.from) this.period = next;
+    },
     // The chart and the table pick a month the same way: a month with emails
     // opens in its row, the same month again closes it.
     selectMonth(month) {
@@ -239,7 +234,9 @@ export default {
         }
         this.months = summary.months;
         this.days = Array.isArray(summary.days) ? summary.days : null;
+        this.firstMonth = summary.firstMonth || null;
         this.historyStartsOn = summary.activeUsersHistoryStartsOn || null;
+        this.followFirstMonth();
         this.templatesAvailable = summary.templatesAvailable || 0;
         this.templateOptions = summary.templateOptions || [];
         // A shorter period can leave the picked month out of the table.
@@ -290,6 +287,7 @@ export default {
           <div class="activity-filters__row">
             <activity-period-picker
               v-model="period"
+              :first-month="firstMonth"
               @problem="periodProblem = $event"
             />
             <bs-select
@@ -306,10 +304,6 @@ export default {
           <p v-if="periodProblem" class="activity-filters__note" role="alert">
             <v-icon x-small class="mr-1" v-text="'mdi-alert-circle-outline'" />
             {{ periodProblem }}
-          </p>
-          <p v-else-if="periodNote" class="activity-filters__note">
-            <v-icon x-small class="mr-1" v-text="'mdi-information-outline'" />
-            {{ periodNote }}
           </p>
           <p v-if="templateId" class="activity-filters__note">
             <v-icon x-small class="mr-1" v-text="'mdi-information-outline'" />

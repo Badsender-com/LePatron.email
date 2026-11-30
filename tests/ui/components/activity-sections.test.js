@@ -79,10 +79,10 @@ describe('the figures a section shows', () => {
   it('says exactly what the sign-in journal covers and where the figure comes from before it, in both languages', () => {
     const startsOn = new Date('2026-02-28T23:30:00Z');
     expect(helpers.historyNote(startsOn, 'en')).toBe(
-      'Sign-ins are recorded since March 1, 2026; before that, active users are counted from the emails, blocks and comments created.'
+      'Sign-ins are available from March 1, 2026 (they are kept for 24 months); before that, active users are counted from the emails, blocks and comments created.'
     );
     expect(helpers.historyNote(startsOn, 'fr')).toBe(
-      'Les connexions sont enregistrées depuis le 1 mars 2026 ; avant, les utilisateurs actifs sont comptés d’après les emails, blocs et commentaires créés.'
+      'Les connexions sont disponibles à partir du 1 mars 2026 (elles sont conservées 24 mois) ; avant, les utilisateurs actifs sont comptés d’après les emails, blocs et commentaires créés.'
     );
     ['fr', 'en'].forEach((locale) => {
       const {
@@ -1496,7 +1496,7 @@ describe('the period of the page', () => {
       'Ce trimestre',
       'Année en cours',
       'Année précédente',
-      'Tout',
+      'Depuis le début',
       'Personnalisé',
     ]);
     expect(labels('en')).toEqual([
@@ -1505,7 +1505,7 @@ describe('the period of the page', () => {
       'This quarter',
       'Current year',
       'Previous year',
-      'All',
+      'Since the start',
       'Custom',
     ]);
   });
@@ -1584,32 +1584,27 @@ describe('the period of the page', () => {
     ).toBe(true);
   });
 
-  it('starts `All` at the first month that holds something, never with no month at all', () => {
-    const keys = ['emails', 'customBlocks', 'activeUsers'];
-    const rows = [
-      { month: '2026-01', emails: 0, customBlocks: 0, activeUsers: 0 },
-      { month: '2026-02', emails: 0, customBlocks: 0, activeUsers: 1 },
-      { month: '2026-03', emails: 2, customBlocks: 0, activeUsers: 0 },
-    ];
-    expect(
-      helpers.withoutLeadingEmptyMonths(rows, keys).map((row) => row.month)
-    ).toEqual(['2026-02', '2026-03']);
-    expect(
-      helpers.withoutLeadingEmptyMonths(rows.slice(0, 1), keys)
-    ).toHaveLength(1);
-    expect(helpers.withoutLeadingEmptyMonths([], keys)).toEqual([]);
+  it('turns `since the start` into the months from the first month with data to now', () => {
+    expect(helpers.periodOfPreset('all', NOW, '2016-01')).toEqual({
+      preset: 'all',
+      from: '2016-01',
+      to: '2026-04',
+    });
+    // No data yet, or none known: the current month alone, never an empty period.
+    expect(helpers.periodOfPreset('all', NOW, null)).toEqual({
+      preset: 'all',
+      from: '2026-04',
+      to: '2026-04',
+    });
+    expect(helpers.periodOfPreset('all', NOW)).toMatchObject({
+      from: '2026-04',
+    });
   });
 
-  it('says `All` may hide older data only when the 24 months window starts with some', () => {
-    const keys = ['emails'];
-    const window = (first) =>
-      Array.from({ length: 24 }, (_, i) => ({
-        month: `m${i}`,
-        emails: i === 0 ? first : 0,
-      }));
-    expect(helpers.mayHideOlderData(window(3), keys)).toBe(true);
-    expect(helpers.mayHideOlderData(window(0), keys)).toBe(false);
-    expect(helpers.mayHideOlderData(window(3).slice(1), keys)).toBe(false);
+  it('has no `may hide older data` check any more: the range is not capped to 24 months', () => {
+    expect(helpers.mayHideOlderData).toBeUndefined();
+    expect(helpers.withoutLeadingEmptyMonths).toBeUndefined();
+    expect(helpers.MAX_MONTHS).toBe(240);
   });
 
   it('writes a period in the language of the viewer', () => {
@@ -1627,13 +1622,26 @@ describe('the period of the page', () => {
     );
   });
 
-  it('offers the years of the 24 months window and the months in letters', () => {
-    expect(helpers.yearOptions(NOW)).toEqual([2024, 2025, 2026]);
-    expect(helpers.yearOptions(new Date('2026-01-10T12:00:00Z'))).toEqual([
+  it('offers the years from the first year of data to the current one, the last 20 years when it is not known, and the months in letters', () => {
+    expect(helpers.yearOptions(NOW, '2016-01')).toEqual([
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
       2024,
       2025,
       2026,
     ]);
+    expect(helpers.yearOptions(NOW, '2026-02')).toEqual([2026]);
+    const unknown = helpers.yearOptions(NOW);
+    expect(unknown[unknown.length - 1]).toBe(2026);
+    expect(unknown[0]).toBe(2006);
+    // Never further back than a request may go.
+    expect(helpers.yearOptions(NOW, '1990-01')[0]).toBe(2006);
     const fr = helpers.monthOptions('fr');
     expect(fr).toHaveLength(12);
     expect(fr[0]).toEqual({ value: 1, text: 'Janvier' });
@@ -1644,7 +1652,7 @@ describe('the period of the page', () => {
     const cases = [
       ['2026-03', '2026-01', 'periodInverted'],
       ['2026-04', '2026-06', 'periodFuture'],
-      ['2024-04', '2026-04', 'periodTooLong'],
+      ['2006-04', '2026-04', 'periodTooLong'],
       ['2026-01', '2026-04', null],
     ];
     cases.forEach(([from, to, key]) => {
@@ -1654,12 +1662,13 @@ describe('the period of the page', () => {
       const {
         activity,
       } = require(`../../../packages/ui/helpers/locales/${locale}.js`).default;
-      [
-        'periodInverted',
-        'periodFuture',
-        'periodTooLong',
-        'periodAllCapped',
-      ].forEach((key) => expect(activity).toHaveProperty(key));
+      ['periodInverted', 'periodFuture', 'periodTooLong'].forEach((key) =>
+        expect(activity).toHaveProperty(key)
+      );
+      // The cap of 24 months is gone: no key, no sentence that still says it.
+      expect(activity).not.toHaveProperty('periodAllCapped');
+      expect(activity.periodTooLong).not.toMatch(/24/);
+      expect(JSON.stringify(activity.preset)).not.toMatch(/24/);
       Object.keys(helpers.PRESETS).forEach((name) =>
         expect(activity.preset).toHaveProperty(helpers.PRESETS[name])
       );
@@ -1810,6 +1819,106 @@ describe('the accessibility pass', () => {
   it('skips the chart animation for a user who asks for reduced motion', () => {
     expect(read('components/activity/activity-chart.vue')).toMatch(
       /prefers-reduced-motion: reduce/
+    );
+  });
+});
+
+describe('since the start: the long history on the page', () => {
+  let helpers;
+  beforeAll(() => {
+    helpers = require('../../../packages/ui/helpers/activity.js');
+  });
+  const rows = (count) =>
+    Array.from({ length: count }, (_, i) => ({ month: `m${count - i}` }));
+
+  it('shows the 12 latest months first and 12 more at each step, the open month always inside', () => {
+    expect(helpers.MONTHS_PER_STEP).toBe(12);
+    expect(helpers.visibleRows(rows(130), 12, '')).toHaveLength(12);
+    expect(helpers.visibleRows(rows(130), 24, '')).toHaveLength(24);
+    expect(helpers.visibleRows(rows(5), 12, '')).toHaveLength(5);
+    // The open month is the 40th row: it is shown, with the ones before it.
+    expect(helpers.visibleRows(rows(130), 12, 'm91')).toHaveLength(40);
+    expect(helpers.visibleRows(rows(130), 12, 'unknown')).toHaveLength(12);
+  });
+
+  it('counts what a step adds and what stays hidden', () => {
+    expect(helpers.nextStep(130, 12)).toEqual({ count: 12, hidden: 118 });
+    expect(helpers.nextStep(130, 120)).toEqual({ count: 10, hidden: 10 });
+    expect(helpers.nextStep(130, 130)).toEqual({ count: 0, hidden: 0 });
+    expect(helpers.nextStep(5, 12)).toEqual({ count: 0, hidden: 0 });
+  });
+
+  it('keeps the table of the summary folded, with a button, a live announcement and the focus kept', () => {
+    const source = read(SECTIONS.summary);
+    const template = templateOf(source);
+    expect(source).toMatch(/visibleRows/);
+    expect(template).toMatch(/v-if="hasHidden"/);
+    expect(template).toMatch(/activity-summary__more/);
+    expect(template).toMatch(/\$t\('activity.showEarlier'/);
+    expect(template).toMatch(/role="status" aria-live="polite"/);
+    expect(template).toMatch(/shownText/);
+    expect(source).toMatch(/activity\.earlierShown/);
+    // The button is a real button of the design system, reachable by keyboard.
+    expect(template).toMatch(/<v-btn[^>]*activity-summary__more/);
+    expect(source).toMatch(/\$refs\.more|focus\(/);
+    // A new period starts folded again.
+    expect(source).toMatch(/watch:[\s\S]*periodKey/);
+  });
+
+  it('writes the texts of the table steps in both languages', () => {
+    ['fr', 'en'].forEach((locale) => {
+      const {
+        activity,
+      } = require(`../../../packages/ui/helpers/locales/${locale}.js`).default;
+      expect(activity.showEarlier).toMatch(/\{count\}/);
+      expect(activity.earlierShown).toMatch(/\{shown\}.*\{total\}/);
+      expect(activity.periodFromRollups).toMatch(/\{month\}/);
+    });
+  });
+
+  it('keeps a long chart readable: spaced labels, and a short text alternative', () => {
+    expect(read('components/activity/activity-chart.vue')).toMatch(
+      /autoSkip: true/
+    );
+    const long = Array.from({ length: 130 }, (_, i) => ({
+      month: `${2016 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(
+        2,
+        '0'
+      )}`,
+      value: i === 100 ? 900 : 1,
+    }));
+    const text = helpers.chartAlternative({
+      metricLabel: 'Emails created',
+      months: long,
+      locale: 'en',
+    });
+    expect(text.length).toBeLessThan(400);
+    expect(text).toMatch(/Emails created/);
+    expect(text).toMatch(/130 months/);
+    expect(text).toMatch(/January 2016/);
+    expect(text).toMatch(/October 2026/);
+    expect(text).toMatch(/Highest: May 2024: 900/);
+    // A short period still reads month by month.
+    expect(
+      helpers.chartAlternative({
+        metricLabel: 'Emails created',
+        months: long.slice(0, 3),
+        locale: 'en',
+      })
+    ).toBe('Emails created. January 2016: 1. February 2016: 1. March 2016: 1.');
+  });
+
+  it('hands the first month to the picker and tells the Platform view where its figures start', () => {
+    const page = read(SECTIONS.page);
+    expect(page).toMatch(/:first-month="firstMonth"/);
+    expect(page).toMatch(/summary\.firstMonth/);
+    expect(page).not.toMatch(/periodAllCapped|mayHideOlderData/);
+    const platform = read(SECTIONS.platform);
+    expect(platform).toMatch(/:first-month="firstMonth"/);
+    expect(platform).toMatch(/periodFromRollups/);
+    expect(platform).not.toMatch(/periodAllCapped/);
+    expect(read('components/activity/activity-period-picker.vue')).toMatch(
+      /firstMonth/
     );
   });
 });

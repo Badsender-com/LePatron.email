@@ -25,6 +25,9 @@ export default {
   props: {
     // { preset, from, to }
     value: { type: Object, required: true },
+    // The first month that holds data ('YYYY-MM'), or none: where `Since the
+    // start` begins, and the first year a custom range offers.
+    firstMonth: { type: String, default: null },
   },
   data() {
     return { draft: this.draftOf(this.value), problem: null };
@@ -49,7 +52,10 @@ export default {
       return monthOptions(this.locale);
     },
     years() {
-      return yearOptions().map((year) => ({ value: year, text: String(year) }));
+      return yearOptions(undefined, this.firstMonth).map((year) => ({
+        value: year,
+        text: String(year),
+      }));
     },
   },
   watch: {
@@ -80,7 +86,7 @@ export default {
         });
         return;
       }
-      this.$emit('input', periodOfPreset(preset));
+      this.$emit('input', periodOfPreset(preset, undefined, this.firstMonth));
     },
     // A change of one of the four selects.
     edit(key, value) {

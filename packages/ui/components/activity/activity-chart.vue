@@ -228,7 +228,17 @@ export default {
           scales: isDoughnut
             ? {}
             : {
-                x: { ticks: { color: textColor }, grid: { display: false } },
+                x: {
+                  // A long history has more months than the width holds: the
+                  // labels are spaced out, never drawn on top of each other.
+                  ticks: {
+                    color: textColor,
+                    autoSkip: true,
+                    autoSkipPadding: 12,
+                    maxRotation: 45,
+                  },
+                  grid: { display: false },
+                },
                 y: {
                   beginAtZero: true,
                   ticks: { color: textColor, precision: 0 },
