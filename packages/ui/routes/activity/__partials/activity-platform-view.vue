@@ -75,6 +75,8 @@ export default {
     computedAt: null,
     // The first month the rollups hold, and whether they reach the period.
     historyFrom: null,
+    // Why a custom range was not taken, under the filters.
+    periodProblem: '',
     historyComplete: true,
     // The company whose users are listed, or none.
     usersOf: null,
@@ -356,35 +358,50 @@ export default {
     <!-- The look of the filters of the email listing: a bordered panel, the
          labels above the fields. -->
     <section class="activity-filters" :aria-label="$t('activity.filters')">
-      <activity-period-picker
-        :value="period"
-        :note="periodNote"
-        class="activity-filters__period"
-        @input="$emit('period', $event)"
-      />
-      <bs-select
-        :value="filters.companies"
-        :items="companyItems"
-        :label="$t('activity.filterCompanies')"
-        item-value="value"
-        item-text="text"
-        multiple
-        small-chips
-        dense
-        @input="filters.companies = selectCompanies($event)"
-      />
-      <bs-select
-        :value="filters.statuses"
-        :items="statusItems"
-        :label="$t('activity.filterStatus')"
-        :hint="$t('activity.statusFilterHint')"
-        item-value="value"
-        item-text="text"
-        multiple
-        small-chips
-        dense
-        @input="filters.statuses = selectStatuses($event)"
-      />
+      <div class="activity-filters__row">
+        <activity-period-picker
+          :value="period"
+          @input="$emit('period', $event)"
+          @problem="periodProblem = $event"
+        />
+        <bs-select
+          :value="filters.companies"
+          class="activity-filters__field"
+          :items="companyItems"
+          :label="$t('activity.filterCompanies')"
+          item-value="value"
+          item-text="text"
+          multiple
+          small-chips
+          dense
+          @input="filters.companies = selectCompanies($event)"
+        />
+        <bs-select
+          :value="filters.statuses"
+          class="activity-filters__field"
+          :items="statusItems"
+          :label="$t('activity.filterStatus')"
+          item-value="value"
+          item-text="text"
+          multiple
+          small-chips
+          dense
+          @input="filters.statuses = selectStatuses($event)"
+        />
+      </div>
+      <!-- What would make a field taller sits under the row, not in it. -->
+      <p v-if="periodProblem" class="activity-filters__note" role="alert">
+        <v-icon x-small class="mr-1" v-text="'mdi-alert-circle-outline'" />
+        {{ periodProblem }}
+      </p>
+      <p v-else-if="periodNote" class="activity-filters__note">
+        <v-icon x-small class="mr-1" v-text="'mdi-information-outline'" />
+        {{ periodNote }}
+      </p>
+      <p class="activity-filters__note">
+        <v-icon x-small class="mr-1" v-text="'mdi-information-outline'" />
+        {{ $t('activity.statusFilterHint') }}
+      </p>
     </section>
 
     <!-- Where the figures come from: this view reads figures computed every
@@ -791,26 +808,32 @@ export default {
   }
 }
 
-// The panel of the email listing's filters (mailings-filters.vue).
+// The panel of the email listing's filters (mailings-filters.vue): the fields
+// on one line on a desktop, the notes under them.
 .activity-filters {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 360px));
-  gap: 0 16px;
-  align-items: start;
-  padding: 16px 16px 0;
+  padding: 16px 16px 4px;
   background: rgba(0, 0, 0, 0.02);
   border: 1px solid var(--gray-300);
   border-radius: 10px;
-}
 
-// The period takes the whole width of the panel, above the other filters.
-.activity-filters__period {
-  grid-column: 1 / -1;
-}
+  &__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0 16px;
+  }
 
-@media (max-width: 960px) {
-  .activity-filters {
-    grid-template-columns: 1fr;
+  &__field {
+    flex: 0 1 280px;
+    min-width: 200px;
+  }
+
+  &__note {
+    display: flex;
+    align-items: center;
+    margin: 0 0 12px;
+    font-size: 0.75rem;
+    color: var(--gray-800);
   }
 }
 </style>
