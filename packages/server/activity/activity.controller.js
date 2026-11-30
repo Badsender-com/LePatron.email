@@ -119,6 +119,9 @@ function templateIdOf({ templateId }) {
  *   `to`, at most 24 months, not in the future; none is the current month
  * @apiParam {String} [to] last month of the period, `YYYY-MM`, not before `from`
  * @apiSuccess {String} timezone the timezone of the months (Europe/Paris)
+ * @apiSuccess {Object[]} days only when the period is a single month: the
+ *   emails created each day of it, `{ day, emails }`, day 1 to the last day (to
+ *   today for the current month); null otherwise
  * @apiSuccess {Object[]} months one row per month, oldest first
  * @apiSuccess {String} months.month `YYYY-MM`
  * @apiSuccess {Number} months.emails emails created in the month

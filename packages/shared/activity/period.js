@@ -46,6 +46,42 @@ function monthOf(date) {
   return `${parts.year}-${parts.month}`;
 }
 
+const dayFormat = new Intl.DateTimeFormat('en-US', {
+  timeZone: ACTIVITY_TIMEZONE,
+  day: 'numeric',
+});
+
+/**
+ * @param {Date} date
+ * @returns {number} the Paris day of the month of the instant, 1 to 31
+ */
+function dayOf(date) {
+  return Number(dayFormat.format(date));
+}
+
+/**
+ * @param {string} month 'YYYY-MM'
+ * @returns {number} how many days the calendar month holds, 28 to 31
+ */
+function daysInMonth(month) {
+  const match = MONTH.exec(month);
+  if (!match) throw new RangeError(`Not a month: ${month}`);
+  return new Date(Date.UTC(Number(match[1]), Number(match[2]), 0)).getUTCDate();
+}
+
+/**
+ * The days a daily series covers in a month: all of them, or up to today when
+ * it is the current month.
+ *
+ * @param {string} month 'YYYY-MM'
+ * @param {Date} [now]
+ * @returns {number}
+ */
+function daysShown(month, now) {
+  const at = now || new Date();
+  return month === monthOf(at) ? dayOf(at) : daysInMonth(month);
+}
+
 /**
  * @param {*} value
  * @returns {boolean} whether it is a 'YYYY-MM' string
@@ -149,6 +185,9 @@ module.exports = {
   MAX_MONTHS,
   PRESETS,
   monthOf,
+  dayOf,
+  daysInMonth,
+  daysShown,
   isMonth,
   addMonths,
   monthCount,

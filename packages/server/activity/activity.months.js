@@ -88,4 +88,5 @@ module.exports = {
   lastMonths,
   rangeProblem: period.rangeProblem,
   monthsBetween: period.monthsBetween,
+  daysShown: period.daysShown,
 };
