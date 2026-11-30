@@ -22,6 +22,8 @@ yarn test-ci                   # Run all tests (yarn test is jest --watch, it ne
 
 A diff that touches rights also gets [docs/agents/rights-review.md](./docs/agents/rights-review.md).
 
+Before opening a PR, smoke the app on the branch and capture what changed: [docs/agents/smoke-and-captures.md](./docs/agents/smoke-and-captures.md).
+
 ## Claude Code Skills
 
 Agent skills in `.claude/skills/` (not the product's AI Skills feature).
