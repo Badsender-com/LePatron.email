@@ -34,6 +34,7 @@ module.exports = {
     proposals: 'text-generation-subjects-title',
     copyHint: 'text-generation-copy-hint',
     applied: 'text-generation-applied-subject',
+    current: 'ai-panel-current-subject',
     // When another action suggests this one first.
     first: 'ai-panel-subject-first',
   },

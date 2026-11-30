@@ -1041,6 +1041,8 @@ module.exports = {
   'ai-panel-list-note': "Rien n'est modifié dans l'email sans votre accord.",
   'ai-panel-accept-all-count': 'Tout accepter (__count__)',
   'ai-panel-done': 'Terminé',
+  'ai-panel-current-subject': 'Objet actuel',
+  'ai-panel-current-preheader': 'Préheader actuel',
   'ai-panel-review': 'Revoir les corrections',
   'ai-panel-analysis-done': 'Analyse terminée',
   'ai-panel-blocks-read-one': '1 bloc relu',

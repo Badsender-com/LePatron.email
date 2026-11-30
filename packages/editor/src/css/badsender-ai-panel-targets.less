@@ -235,3 +235,17 @@
 .mce-i-ai-bot {
   .lucide-icon-mask(@lucide-bot);
 }
+
+// The subject or preheader the proposals would replace (board a3).
+#toolai .ai-panel__current {
+  margin: 0;
+  color: var(--gray-800);
+  overflow-wrap: anywhere;
+}
+
+// A button of the foot unavailable while a request runs: it keeps the focus,
+// so it is not disabled, but looks it.
+#toolai .qc-button[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.5;
+}

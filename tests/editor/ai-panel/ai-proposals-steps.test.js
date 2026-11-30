@@ -20,6 +20,13 @@ const {
 const {
   definitionOf,
 } = require('../../../packages/editor/src/js/ext/ai-panel/actions');
+const ko = require('knockout');
+const {
+  createAiPanel,
+} = require('../../../packages/editor/src/js/ext/ai-panel/ai-panel-controller');
+const {
+  AiPanel,
+} = require('../../../packages/editor/src/js/vue/components/ai-panel/ai-panel');
 
 Vue.config.productionTip = false;
 Vue.config.devtools = false;
@@ -97,9 +104,54 @@ describe('ai panel: the steps of a proposals action, rendered', () => {
   });
 
   afterEach(() => {
-    steps.$destroy();
+    if (steps) steps.$destroy();
+    steps = null;
+    if (panelApp) panelApp.$destroy();
+    panelApp = null;
     document.body.innerHTML = '';
   });
+
+  // The whole panel, its foot included (ADR 0020), on the preheader action.
+  let panelApp;
+  function mountPanel() {
+    document.body.innerHTML =
+      '<div id="toolai"><div id="ai-panel"></div></div>';
+    const panel = createAiPanel({
+      ko,
+      editor: {
+        ...fakeEditor(),
+        context: () => ({
+          textGeneration: true,
+          skills: ['redaction.objet', 'redaction.pre-header'],
+          hasSubject: true,
+          hasSubjectField: true,
+          hasPreheaderField: true,
+        }),
+      },
+      api,
+      isOpen: ko.observable(true),
+      selection: ko.observable(null),
+    });
+    const vm = {
+      t,
+      showAi: ko.observable(true),
+      rightPanel: { hide: () => {} },
+    };
+    panelApp = new Vue({
+      render: (h) => h(AiPanel, { props: { vm, panel } }),
+    }).$mount('#ai-panel');
+    panel.openAction('generate-preheader');
+    return panelApp.$el;
+  }
+  const settle = async () => {
+    await new Promise((resolve) => setTimeout(resolve));
+    await Vue.nextTick();
+  };
+  const footOf = (root, label) =>
+    [...root.querySelectorAll('.right-panel-shell__footer button')].find(
+      (element) => element.textContent.trim() === label
+    );
+  const liveRegion = (root) => root.querySelector('[aria-live]');
 
   // The preheader follows the subject only where the registry offers it: its
   // skill may not run for the company while the subject's does.
@@ -137,6 +189,32 @@ describe('ai panel: the steps of a proposals action, rendered', () => {
       expect(text()).toContain(en['text-generation-applied']);
       expect(footButton(continueLabel)).toBeUndefined();
     });
+  });
+
+  it('shows the current subject above the instruction (board a3)', async () => {
+    const session = createActionSession({
+      action: 'generate-subject',
+      api,
+      editor: fakeEditor(),
+    });
+    Vue.observable(session.state);
+    steps = new AiProposalsSteps({
+      propsData: {
+        vm: { t },
+        session,
+        action: { canApply: true },
+        labelsOf: (id) => definitionOf(id).labels,
+      },
+    }).$mount();
+    const current = steps.$el.querySelector('.ai-panel__current');
+    expect(current.previousElementSibling.textContent).toBe(
+      en['ai-panel-current-subject']
+    );
+    expect(current.textContent).toBe('Objet');
+    expect(
+      current.compareDocumentPosition(steps.$refs.brief) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
   });
 
   describe('the facts of a preheader', () => {
@@ -182,36 +260,53 @@ describe('ai panel: the steps of a proposals action, rendered', () => {
     });
 
     it('says the others were all set aside, keeps the proposals shown and leaves the focus where it is', async () => {
+      let answerMore;
       api.generate
         .mockResolvedValueOnce(answer([preheader('P1'), preheader('P2')]))
-        .mockResolvedValueOnce(answer([], { repeated: 2, dropped: 1 }));
-      mount();
-      await steps.generate();
-      await Vue.nextTick();
-      expect(footButton(en['text-generation-more'])).toBeTruthy();
+        .mockImplementationOnce(
+          () =>
+            new Promise((resolve) => {
+              answerMore = resolve;
+            })
+        );
+      const root = mountPanel();
+      await settle();
+      footOf(root, en['ai-panel-generate-preheader']).click();
+      await settle();
       // « Proposer d'autres », drawn in the panel's foot, has the focus.
-      const more = document.createElement('button');
-      document.body.appendChild(more);
+      const more = footOf(root, en['text-generation-more']);
       more.focus();
-      announced = [];
+      more.click();
+      await settle();
+      // Waiting, it keeps the focus: it says it is unavailable, and does not
+      // ask twice.
+      expect(more.getAttribute('aria-disabled')).toBe('true');
+      expect(more.disabled).toBe(false);
+      more.click();
+      expect(api.generate).toHaveBeenCalledTimes(2);
+      expect(document.activeElement).toBe(more);
 
-      await steps.more();
-      await Vue.nextTick();
+      answerMore(answer([], { repeated: 2, dropped: 1 }));
+      await settle();
 
-      const notice = steps.$el.querySelector('.ai-panel__nothing-new');
+      const notice = root.querySelector('.ai-panel__nothing-new');
       expect(notice.textContent).toContain(en['text-generation-nothing-new']);
       // Above the proposals kept.
       expect(
-        notice.compareDocumentPosition(steps.$refs.proposals) &
-          Node.DOCUMENT_POSITION_FOLLOWING
+        notice.compareDocumentPosition(
+          root.querySelector('#ai-panel-proposals')
+        ) & Node.DOCUMENT_POSITION_FOLLOWING
       ).toBeTruthy();
-      expect(text()).toContain('P1');
-      expect(text()).toContain(t('text-generation-repeated', { count: 2 }));
-      expect(text()).toContain(t('text-generation-dropped', { count: 1 }));
-      expect(announced).toEqual([
-        en['ai-panel-loading'],
-        en['text-generation-nothing-new'],
-      ]);
+      expect(root.textContent).toContain('P1');
+      expect(root.textContent).toContain(
+        t('text-generation-repeated', { count: 2 })
+      );
+      expect(root.textContent).toContain(
+        t('text-generation-dropped', { count: 1 })
+      );
+      expect(liveRegion(root).textContent).toBe(
+        en['text-generation-nothing-new']
+      );
       expect(document.activeElement).toBe(more);
     });
 
