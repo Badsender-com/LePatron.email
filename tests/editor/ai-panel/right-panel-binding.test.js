@@ -53,11 +53,23 @@ describe('the right panel binding', () => {
   });
 
   it('closes the tooltip of its toggle as it opens: the label would sit over the panel', () => {
+    // The editor's jQuery UI, as the page loads it: a global over jQuery.
+    global.jQuery = $;
+    require('jquery-ui-package');
     const { vm } = mount();
-    const left = jest.fn();
-    $('#toggle').on('mouseleave', left);
+    const toggle = $('#toggle').attr('title', 'Tester l’email');
+    // Opened as the pointer would, without its fades; placed within the
+    // page, which jsdom can measure, rather than the window.
+    toggle.tooltip({
+      show: false,
+      hide: false,
+      position: { my: 'left top', at: 'left bottom', within: 'body' },
+    });
+    toggle.trigger('mouseover');
+    expect(document.querySelectorAll('.ui-tooltip')).toHaveLength(1);
     vm.rightPanel.show('quality');
-    expect(left).toHaveBeenCalledTimes(1);
+    expect(document.querySelectorAll('.ui-tooltip')).toHaveLength(0);
+    toggle.tooltip('destroy');
   });
 
   it('closes on Escape', () => {
