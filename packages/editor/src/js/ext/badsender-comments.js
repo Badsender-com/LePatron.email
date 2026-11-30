@@ -22,6 +22,7 @@ const { installRightPanel } = require('./right-panel.js');
 const { createCommentsRail } = require('./comments/comments-rail.js');
 const { createCommentsStore } = require('./comments/comments-store.js');
 const { createCommentsApi } = require('./comments/comments-api.js');
+const { createCommentsBadge } = require('./quality/rail-badge.js');
 
 /**
  * Comments extension for the Mosaico editor
@@ -113,6 +114,13 @@ function commentsLoader(opts) {
     // ===== COMPUTED =====
     // Never a reply nor an approval, as the server counts them (ADR 0020).
     viewModel.unresolvedCommentCount = store.unresolvedCount;
+    // What the panel rail's comments button says of them
+    // (ext/quality/rail-badge.js).
+    viewModel.commentsRailBadge = createCommentsBadge(
+      ko,
+      store.unresolvedCount,
+      (key, params) => viewModel.t(key, params)
+    );
 
     // A blocking comment open keeps the email from being approved: the server
     // refuses it too (ADR 0020). Root comments only, never an approval.

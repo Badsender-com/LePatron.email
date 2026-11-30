@@ -88,3 +88,23 @@ describe('showing the new comments', () => {
     expect(focusedId()).toBe('n1');
   });
 });
+
+describe('the badge of the panel rail', () => {
+  it('counts the unresolved comments the server reports, in words', async () => {
+    const vm = editorWithComments((options) => {
+      if (/\/unresolved-count$/.test(options.url))
+        options.success({ count: 3 });
+      return $.Deferred().promise();
+    });
+    for (let tick = 0; tick < 5; tick += 1) await Promise.resolve();
+    expect(vm.commentsRailBadge()).toMatchObject({
+      kind: 'volume',
+      shown: '3',
+      text: 'panel-rail-unresolved',
+    });
+  });
+
+  it('says nothing without an unresolved comment', () => {
+    expect(editorWithComments().commentsRailBadge()).toBeNull();
+  });
+});
