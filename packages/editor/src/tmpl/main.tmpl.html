@@ -20,9 +20,9 @@
                     },
                     click: function() { $root.commentsRail.open($data); },
                     attr: {
-                      title: label,
+                      title: view().label,
                       'aria-current': view().active ? 'true' : null,
-                      'aria-label': $root.t(view().count === 1 ? 'comments-rail-marker-one' : 'comments-rail-marker', { count: view().count, block: label })
+                      'aria-label': $root.t(view().count === 1 ? 'comments-rail-marker-one' : 'comments-rail-marker', { count: view().count, block: view().label })
                     }">
       <span class="lucide lucide-message-circle rail-icon" aria-hidden="true"></span>
       <span class="rail-count" data-bind="text: view().count"></span>
