@@ -112,7 +112,8 @@
   }
 
   &__status-label {
-    display: inline-flex;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 4px;
     font-size: 12px;
@@ -120,6 +121,18 @@
     color: var(--gray-800);
 
     > .lucide { color: @qc-success; }
+  }
+
+  // « ✓ Acceptée · Annuler » (board a4): the link at the end of the line.
+  &__undo {
+    margin-left: auto;
+    text-decoration: underline;
+  }
+
+  &__undo-refused {
+    flex-basis: 100%;
+    font-weight: 400;
+    color: @qc-error-text;
   }
 
   // ===== The analysis under way (board a4) =====

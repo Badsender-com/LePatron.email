@@ -273,6 +273,22 @@ const AiCorrectionsSteps = Vue.component('AiCorrectionsSteps', {
       );
       this.focusNext(corrections[corrections.length - 1]);
     },
+    // « Annuler » (board a4): the session writes the inverse correction as a
+    // new step of the editor's undo. The focus stays on the card: on
+    // « Accepter », back on it, or on « Annuler » when the text changed.
+    undoCorrection(correction) {
+      const { reverted } = this.session.revert(correction.id);
+      this.$emit(
+        'announce',
+        this.t(
+          reverted
+            ? STATUS_LABELS[correction.status]
+            : 'ai-panel-correction-undo-stale'
+        )
+      );
+      if (reverted) this.$emit('changed');
+      this.focusRef(reverted ? `accept-${correction.id}` : `undo-${correction.id}`);
+    },
     goToBlock(blockId) {
       this.session.goToBlock(blockId);
     },

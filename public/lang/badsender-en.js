@@ -1059,6 +1059,8 @@ module.exports = {
   'ai-panel-correction-accepted': 'Accepted',
   'ai-panel-correction-ignored': 'Ignored',
   'ai-panel-correction-undone': 'Undone',
+  'ai-panel-correction-undo': 'Undo',
+  'ai-panel-correction-undo-stale': 'The text changed since: fix it by hand.',
   'ai-panel-correction-stale': 'Not applied: the text changed since the check.',
   'ai-panel-corrections-accepted': '__count__ corrections accepted.',
   'ai-panel-corrections-accepted-one': '1 correction accepted.',
