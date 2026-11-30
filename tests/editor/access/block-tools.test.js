@@ -109,6 +109,14 @@ describe('the tools of a block, by the keyboard', () => {
     });
   });
 
+  // Each tool is named by what its tooltip shows: the tooltip leaves nothing
+  // in the live region of the tooltip widget.
+  it('keeps the tooltips of the tools quiet', () => {
+    expect(TOOLS).toMatch(
+      /<div class="tools" data-bind="tooltips: \{ quiet: true \}">/
+    );
+  });
+
   it('names « Commenter » by its visible label', () => {
     const tools = renderTools(ROLES.REVIEWER);
     const comment = tools.querySelector('.tool.comment');

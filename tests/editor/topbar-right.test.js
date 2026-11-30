@@ -61,6 +61,15 @@ describe('the right of the top bar', () => {
     });
   });
 
+  // jQuery UI writes a tooltip's text to a live region and leaves it there:
+  // « Rétablir la dernière opération » was read again with every change.
+  it('keeps the tooltips of the top bar out of the live region', () => {
+    const toolbar = parse(main).querySelector('#toolbar');
+    expect(toolbar.getAttribute('data-bind')).toMatch(
+      /tooltips: \{ quiet: true \}/
+    );
+  });
+
   it('keeps Save focusable when it cannot save, its reason in its title', () => {
     const save = [...right.querySelectorAll('button')].find((b) =>
       b.getAttribute('data-bind').includes('$root.save.execute')

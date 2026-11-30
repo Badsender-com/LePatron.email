@@ -31,7 +31,10 @@
   </div>
   <!-- /ko -->
 
-  <div id="toolbar" class="mo" data-bind="tooltips: {}">
+  <!-- Its buttons are named by what their tooltip shows: the tooltips are
+       quiet, so that a tooltip's text is not left in the widget's live
+       region, read again and again. -->
+  <div id="toolbar" class="mo" data-bind="tooltips: { quiet: true }">
     <!-- The left of the top bar (boards « Éditeur v2 »): back to the list,
          then the email's name, renamed from its pencil. -->
     <a class="topbar-back" href="/" data-bind="attr: { href: $root.logoUrl, title: $root.t('Back to mailings list'), 'aria-label': $root.t('Back to mailings list') }">
