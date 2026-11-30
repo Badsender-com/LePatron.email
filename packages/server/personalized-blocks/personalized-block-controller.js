@@ -16,7 +16,7 @@ module.exports = {
 
 /**
  * @api {get} /personalized-blocks list of personalized blocks
- * @apiPermission group_admin
+ * @apiPermission user
  * @apiName GetPersonalizedBlocks
  * @apiGroup PersonalizedBlocks
  *
@@ -43,7 +43,7 @@ async function listPersonalizedBlocks(req, res, next) {
 
 /**
  * @api {post} /personalized-blocks personalized block creation
- * @apiPermission group_admin
+ * @apiPermission block-library.add
  * @apiName CreatePersonalizedBlock
  * @apiGroup PersonalizedBlocks
  *
@@ -81,7 +81,7 @@ async function createPersonalizedBlock(req, res, next) {
 
 /**
  * @api {put} /personalized-blocks/:id personalized block update
- * @apiPermission group_admin
+ * @apiPermission block-library.manage
  * @apiName UpdatePersonalizedBlock
  * @apiGroup PersonalizedBlocks
  *
@@ -112,7 +112,7 @@ async function updatePersonalizedBlock(req, res) {
 
 /**
  * @api {delete} /personalized-blocks/:id personalized block delete
- * @apiPermission group_admin
+ * @apiPermission block-library.manage
  * @apiName DeletePersonalizedBlock
  * @apiGroup PersonalizedBlocks
  *
