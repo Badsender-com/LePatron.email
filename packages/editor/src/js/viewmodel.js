@@ -35,6 +35,7 @@ const {
 const {
   addCanvasEntryToViewModel,
 } = require('./ext/synthetic-blocks/canvas-entry.js');
+const { pressByKey } = require('./ext/press-by-key.js');
 
 var toastr = require('toastr');
 toastr.options = {
@@ -409,6 +410,9 @@ function initializeEditor(content, blockDefs, thumbPathConverter, galleryUrl) {
 
   // toggleContentFeedModal will be set by the Vue component
   viewModel.toggleContentFeedModal = ko.observable(null);
+
+  // block-wysiwyg.tmpl.html: the block's tools are reached by the keyboard too
+  viewModel.pressToolByKey = pressByKey;
 
   // block-wysiwyg.tmpl.html
   viewModel.moveBlock = function (index, parent, up) {
