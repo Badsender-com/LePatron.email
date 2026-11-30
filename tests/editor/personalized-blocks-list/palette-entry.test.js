@@ -16,6 +16,9 @@ const {
 const {
   paletteEntryOf,
 } = require('../../../packages/editor/src/js/vue/components/personalized-blocks-list/palette-entry.js');
+const {
+  rebuildComposedMarkup,
+} = require('../../../packages/server/mailing/builder-block-integrity.js');
 
 const STALE_STATE = JSON.stringify({
   v: 1,
@@ -90,5 +93,63 @@ describe('inserting a saved composed block', () => {
     expect(paletteEntryOf(orphan).blockInformation.userDetails).toEqual({
       name: 'admin',
     });
+  });
+});
+
+// The contract with the server: an email holding the inserted block, saved
+// for the first time, has nothing rebuilt. What the canvas shows is what is
+// stored.
+describe('a saved composed block inserted, then saved', () => {
+  const ROWS_STATE = JSON.stringify({
+    v: 2,
+    gen: '0.9.0',
+    rows: [
+      {
+        id: 'row-1',
+        columns: [
+          { width: 300, elements: [{ id: 'a', type: 'text', content: 'g' }] },
+          { width: 300, elements: [{ id: 'b', type: 'text', content: 'd' }] },
+        ],
+      },
+    ],
+  });
+
+  // Elements and fields this version does not know, and widths it reads
+  // otherwise: the state keeps them, the markup is what it reads of them.
+  const UNKNOWN_STATE = JSON.stringify({
+    v: 2,
+    gen: '0.9.0',
+    rows: [
+      {
+        id: 'row-1',
+        columns: [
+          {
+            width: 30,
+            elements: [{ id: 'a', type: 'text', content: 'g', mystery: 1 }],
+          },
+          { width: 30, elements: [{ id: 'c', type: 'gizmo' }] },
+        ],
+      },
+    ],
+  });
+
+  const insertedThenSaved = (builderState) => {
+    const entry = paletteEntryOf(
+      libraryItem({
+        type: 'blockBuilderBlock',
+        id: 'ko_blockBuilderBlock_3',
+        builderState,
+        builderHtml: '<p>what an earlier generator wrote</p>',
+      })
+    );
+    return rebuildComposedMarkup({ mainBlocks: { blocks: [entry] } }, {});
+  };
+
+  it.each([
+    ['a flat composition from an earlier generator', STALE_STATE],
+    ['a composition of rows from an earlier generator', ROWS_STATE],
+    ['a composition holding what this version does not know', UNKNOWN_STATE],
+  ])('rebuilds nothing for %s', (label, builderState) => {
+    expect(insertedThenSaved(builderState)).toBe(0);
   });
 });
