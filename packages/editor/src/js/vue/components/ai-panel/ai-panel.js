@@ -6,6 +6,7 @@ const { placeFieldIcons } = require('../../../ext/ai-panel/field-icons');
 const { EMAIL, FIELD_TARGETS } = require('../../../ext/ai-panel/targets');
 const { AiProposalsSteps } = require('./ai-proposals-steps');
 const { AiCorrectionsSteps } = require('./ai-corrections-steps');
+const { ROLE_LABELS } = require('./ai-corrections-state');
 const template = require('./ai-panel.template');
 const koMirror = require('../../mixins/ko-mirror');
 const { RightPanelShell } = require('../right-panel/right-panel-shell');
@@ -27,6 +28,9 @@ const MIRRORED = [
   'target',
   'actions',
   'targetActions',
+  'blockTarget',
+  'blockActions',
+  'targetNames',
   'sessionAction',
 ];
 
@@ -48,6 +52,9 @@ const AiPanel = Vue.component('AiPanel', {
     target: null,
     actions: [],
     targetActions: [],
+    blockTarget: null,
+    blockActions: [],
+    targetNames: {},
     session: null,
     sessionAction: null,
     selectionChanged: null,
@@ -62,28 +69,44 @@ const AiPanel = Vue.component('AiPanel', {
     footer: [],
   }),
   computed: {
-    // The lists of actions: the selected element's, under its own heading,
-    // then the whole email's.
-    lists() {
-      const email = {
-        id: 'ai-panel-email-actions',
-        actions: this.actions,
-        target: EMAIL,
-      };
-      if (this.target.kind === 'email') return [email];
-      return [
-        {
+    // The lists of actions (boards a1, a2), each under the heading that names
+    // what it is on: the selection's — a field, then its block — and the
+    // whole email's.
+    sections() {
+      const { kind } = this.target;
+      const names = this.targetNames || {};
+      const role = kind === 'blockField' && ROLE_LABELS[names.field];
+      const sections = [];
+      if (kind !== 'email') {
+        sections.push({
           id: 'ai-panel-target-actions',
           title:
-            this.target.kind === 'blockField'
-              ? 'ai-panel-selected-field'
-              : 'ai-panel-selected-block',
-          actions: this.targetActions,
+            kind === 'block'
+              ? 'ai-panel-selected-block'
+              : 'ai-panel-selected-field',
+          meta: [role && this.t(role), names.block].filter(Boolean),
           target: this.target,
+          actions: this.targetActions,
           empty: 'ai-panel-no-action-yet',
-        },
-        { ...email, title: 'ai-panel-whole-email' },
-      ];
+        });
+      }
+      if (this.blockTarget && this.blockActions.length) {
+        sections.push({
+          id: 'ai-panel-block-actions',
+          title: 'ai-panel-selected-block',
+          meta: [names.block].filter(Boolean),
+          target: this.blockTarget,
+          actions: this.blockActions,
+        });
+      }
+      sections.push({
+        id: 'ai-panel-email-actions',
+        title: 'ai-panel-whole-email',
+        meta: [],
+        target: EMAIL,
+        actions: this.actions,
+      });
+      return sections;
     },
   },
   created() {
@@ -153,9 +176,18 @@ const AiPanel = Vue.component('AiPanel', {
       const kind = target && target.kind;
       return this.t((labels.byKind && labels.byKind[kind]) || labels.name);
     },
-    descriptionOf(id, target) {
-      const { labels } = definitionOf(id);
-      const kind = target && target.kind;
+    // What an action does there; only copied, when it cannot write. A
+    // block's correction counts the text fields it reads (board a2).
+    descriptionOf(item, target) {
+      if (!item.canApply) return this.t('ai-panel-copy-only');
+      const { labels } = definitionOf(item.id);
+      const { kind } = target;
+      const counted =
+        labels.describeCountByKind && labels.describeCountByKind[kind];
+      const count = this.targetNames && this.targetNames.textFields;
+      if (counted && count > 0) {
+        return this.t(count === 1 ? `${counted}-one` : counted, { count });
+      }
       const key =
         (labels.describeByKind && labels.describeByKind[kind]) ||
         labels.description;
@@ -163,13 +195,6 @@ const AiPanel = Vue.component('AiPanel', {
     },
     iconOf(id) {
       return definitionOf(id).icon || 'lucide-bot';
-    },
-    // The block a target is on, as the comments name it.
-    blockOf(target) {
-      if (!target || !target.blockId) return '';
-      return typeof this.vm.commentBlockLabel === 'function'
-        ? this.vm.commentBlockLabel(target.blockId)
-        : '';
     },
     stepsOf(session) {
       return STEPS_BY_FAMILY[definitionOf(session.state.action).family];

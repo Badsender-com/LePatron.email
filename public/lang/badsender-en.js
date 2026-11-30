@@ -1001,6 +1001,8 @@ module.exports = {
   'ai-panel-correct-email': 'Correct the whole email',
   'ai-panel-correct-field-desc': 'Spelling and grammar of the field',
   'ai-panel-correct-block-desc': 'The text fields of the block',
+  'ai-panel-correct-block-desc-count': 'The __count__ text fields of the block',
+  'ai-panel-correct-block-desc-count-one': 'The text field of the block',
   'ai-panel-correct-email-desc': 'Spelling and grammar, block by block',
   'ai-panel-subject-desc': 'Three proposals from the content',
   'ai-panel-preheader-desc': 'Consistent with the subject',
