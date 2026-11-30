@@ -47,6 +47,8 @@ function commentsLoader(opts) {
       // readers alone, no message over its foot.
       announce: (message) => {
         if (!viewModel.showComments || !viewModel.showComments()) return false;
+        // Cleared so the same words notify again; the panel writes them on
+        // its next tick, for a screen reader to hear the change.
         viewModel.commentsAnnouncement('');
         viewModel.commentsAnnouncement(message);
         return true;

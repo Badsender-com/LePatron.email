@@ -213,6 +213,26 @@ describe('the comments panel', () => {
     expect(document.activeElement.id).toBe('comments-panel-title');
   });
 
+  it('says « Commentaire résolu » again for a second comment resolved', async () => {
+    const items = [comment(), comment()];
+    const { vm, root } = await open({ items });
+    const region = root.querySelector('[aria-live="polite"]');
+    const said = [];
+    new MutationObserver(() => said.push(region.textContent)).observe(region, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+    for (const item of items) {
+      vm.commentsActions.resolve(item);
+      await flush();
+      await Vue.nextTick();
+      await flush();
+    }
+    // Emptied between the two: the same words, written twice, are read twice.
+    expect(said).toEqual(['comments-resolved', '', 'comments-resolved']);
+  });
+
   it('offers no approval to a writer', async () => {
     const { root } = await open({ role: 'writer' });
     expect(root.querySelector('.comment-composer__approve')).toBeNull();
