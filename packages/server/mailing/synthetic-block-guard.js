@@ -133,6 +133,20 @@ function findSyntheticBlocks(data) {
 }
 
 /**
+ * The composed blocks of a content model, walked as every other synthetic
+ * block is. One walk for the rebuild (builder-block-integrity.js) and the
+ * right to compose (compose-gate.js), so they cannot disagree on which blocks
+ * they judge. A single block goes through `asModel` first.
+ *
+ * @param {Object} data mailing.data
+ * @returns {Array<Object>}
+ */
+const composedBlocksOf = (data) =>
+  findSyntheticBlocks(data).filter(
+    (block) => block.type === BLOCK_BUILDER_BLOCK.type
+  );
+
+/**
  * One block — a personalized block's content — as a content model, so that
  * every walk, size and gate above applies to it unchanged.
  *
@@ -250,6 +264,7 @@ function hasSyntheticBlock(data) {
 module.exports = {
   descriptorOf,
   findSyntheticBlocks,
+  composedBlocksOf,
   locateSyntheticBlocks,
   findDisallowedSyntheticBlock,
   assertSyntheticHtmlAllowed,

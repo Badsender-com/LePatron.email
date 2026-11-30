@@ -6,7 +6,7 @@ const ERROR_CODES = require('../constant/error-codes.js');
 const logger = require('../utils/logger.js');
 const { BLOCK_BUILDER_BLOCK } = require('../../shared/synthetic-blocks.js');
 const {
-  findSyntheticBlocks,
+  composedBlocksOf,
   pairKeyOf,
   htmlOf,
   stateOf,
@@ -34,17 +34,7 @@ const { generate } = require('../../shared/block-builder/generate.js');
 // refused rather than rebuilt into nothing: emptied, the block would be saved
 // empty by the next autosave, and the composition lost for good.
 
-const { type, flag, htmlProperty, stateProperty } = BLOCK_BUILDER_BLOCK;
-
-/**
- * The composed blocks of a content model, walked as the guard walks them.
- * A single block goes through `asModel` (synthetic-block-guard.js) first.
- *
- * @param {Object} data mailing.data
- * @returns {Array<Object>}
- */
-const composedBlocksOf = (data) =>
-  findSyntheticBlocks(data).filter((block) => block.type === type);
+const { flag, htmlProperty, stateProperty } = BLOCK_BUILDER_BLOCK;
 
 /**
  * The markup a composed block's state generates.

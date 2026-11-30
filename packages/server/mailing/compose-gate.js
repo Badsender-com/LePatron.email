@@ -3,9 +3,8 @@
 const { Forbidden } = require('http-errors');
 
 const ERROR_CODES = require('../constant/error-codes.js');
-const { BLOCK_BUILDER_BLOCK } = require('../../shared/synthetic-blocks.js');
 const {
-  findSyntheticBlocks,
+  composedBlocksOf,
   pairKeyOf,
   htmlOf,
 } = require('./synthetic-block-guard.js');
@@ -34,13 +33,9 @@ const {
 function assertMayCompose({ data, previousData, mayCompose }) {
   if (mayCompose === true) return;
 
-  const composedOf = (content) =>
-    findSyntheticBlocks(content).filter(
-      (block) => block.type === BLOCK_BUILDER_BLOCK.type
-    );
-  const stored = new Set(composedOf(previousData).map(pairKeyOf));
+  const stored = new Set(composedBlocksOf(previousData).map(pairKeyOf));
 
-  const brought = composedOf(data).some(
+  const brought = composedBlocksOf(data).some(
     (block) => htmlOf(block) !== '' && !stored.has(pairKeyOf(block))
   );
   if (brought) throw new Forbidden(ERROR_CODES.BLOCK_BUILDER_NOT_PERMITTED);
