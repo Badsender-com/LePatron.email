@@ -474,7 +474,11 @@ async function refreshRollups(req, res) {
  * checked before the first byte, so a refusal is the JSON error of the list.
  */
 
-const today = () => new Date().toISOString().slice(0, 10);
+// The day in Paris, the time the page counts in; `en-CA` writes YYYY-MM-DD.
+const today = () =>
+  new Intl.DateTimeFormat('en-CA', {
+    timeZone: months.ACTIVITY_TIMEZONE,
+  }).format(new Date());
 const filenameOf = (list) => `activity-${list}-${today()}.csv`;
 
 // What a list leaves empty is an empty cell, never a dash.
