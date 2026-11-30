@@ -96,6 +96,101 @@ describe('a composition refreshed for insertion', () => {
     expect(refreshed.builderHtml).toBe(generate(parseState(flat)));
   });
 
+  // ADR 0025: what the author's editor wrote is what the next editor reads.
+  // Insertion moves the markup and the generator stamp, nothing else.
+  describe('keeps the stored composition as written', () => {
+    const WRITTEN = {
+      v: 2,
+      gen: '0.9.0',
+      rows: [
+        {
+          id: 'row-1',
+          columns: [
+            {
+              width: 30,
+              elements: [{ ...text('a', 'gauche'), mystery: 'kept' }],
+            },
+            {
+              width: 30,
+              elements: [text('b', 'droite'), { id: 'c', type: 'gizmo' }],
+            },
+          ],
+        },
+      ],
+    };
+
+    const refreshedState = (stored) =>
+      JSON.parse(
+        refreshForInsertion({
+          builderState: JSON.stringify(stored),
+          builderHtml: '<p>old</p>',
+        }).builderState
+      );
+
+    it('changes nothing but the generator stamp', () => {
+      expect(refreshedState(WRITTEN)).toEqual({
+        ...WRITTEN,
+        gen: GENERATOR_VERSION,
+      });
+    });
+
+    it('keeps an element this version does not know', () => {
+      const { columns } = refreshedState(WRITTEN).rows[0];
+
+      expect(columns[1].elements).toContainEqual({ id: 'c', type: 'gizmo' });
+    });
+
+    it('keeps a field this version does not know', () => {
+      const { columns } = refreshedState(WRITTEN).rows[0];
+
+      expect(columns[0].elements[0].mystery).toBe('kept');
+    });
+
+    it('keeps widths it would read otherwise', () => {
+      const { columns } = refreshedState(WRITTEN).rows[0];
+
+      expect(columns.map((column) => column.width)).toEqual([30, 30]);
+    });
+
+    it('keeps a composition that a flat list could hold in rows', () => {
+      const single = {
+        v: 2,
+        gen: '0.9.0',
+        rows: [
+          {
+            id: 'row-1',
+            columns: [{ width: 600, elements: [text('a', 'x')] }],
+          },
+        ],
+      };
+
+      expect(refreshedState(single)).toEqual({
+        ...single,
+        gen: GENERATOR_VERSION,
+      });
+    });
+
+    it('keeps the stamp of a newer generator', () => {
+      const newer = { ...WRITTEN, gen: '99.0.0' };
+
+      expect(refreshedState(newer).gen).toBe('99.0.0');
+    });
+
+    it('stamps a composition that names no generator', () => {
+      const { gen: _gen, ...unstamped } = WRITTEN;
+
+      expect(refreshedState(unstamped).gen).toBe(GENERATOR_VERSION);
+    });
+
+    it('renders the markup from what it reads of the composition', () => {
+      const builderState = JSON.stringify(WRITTEN);
+
+      expect(
+        refreshForInsertion({ builderState, builderHtml: '' }).builderHtml
+      ).toBe(generate(parseState(builderState)));
+    });
+  });
+
   // Nothing to rebuild from: the pair goes in as it is, and the server judges
   // it at the save as it always has.
   it.each([
