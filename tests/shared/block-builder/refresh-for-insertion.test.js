@@ -195,10 +195,20 @@ describe('a composition refreshed for insertion', () => {
   // it at the save as it always has.
   it.each([
     ['an unreadable composition', '{not json'],
-    ['an empty composition', ''],
+    ['a block that stores no composition', ''],
   ])('leaves %s as it is', (label, builderState) => {
     const pair = { builderState, builderHtml: '<p>stored</p>' };
 
     expect(refreshForInsertion(pair)).toEqual(pair);
+  });
+
+  // What the editor stores once every element is removed: the server rebuilds
+  // it into no markup at all, whatever markup was left beside it.
+  it('empties the markup of an empty composition', () => {
+    const builderState = JSON.stringify({ v: 1, elements: [] });
+
+    expect(
+      refreshForInsertion({ builderState, builderHtml: '<p>left over</p>' })
+    ).toEqual({ builderState, builderHtml: '' });
   });
 });

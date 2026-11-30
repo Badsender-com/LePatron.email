@@ -21,7 +21,7 @@
 // generator keeps saying so.
 
 const { generate, GENERATOR_VERSION } = require('./generate.js');
-const { parseState } = require('./state.js');
+const { readState } = require('./state.js');
 
 const VERSION_FORMAT = /^\d+(\.\d+)*$/;
 
@@ -68,10 +68,12 @@ function stamped(serialised) {
  * @returns {{builderState: string, builderHtml: string}} the pair with its
  *   markup rebuilt by the current generator and its state stamped with it, or
  *   the pair as it was when there is nothing to rebuild from — the server
- *   then judges it at the save, as it always has
+ *   then judges it at the save, as it always has. An empty composition
+ *   generates no markup, here as on the server.
  */
 function refreshForInsertion(pair) {
-  const state = parseState(pair.builderState);
+  const { state, empty } = readState(pair.builderState);
+  if (empty) return { builderState: pair.builderState, builderHtml: '' };
   if (!state) return pair;
 
   return {
