@@ -6,15 +6,23 @@ import { activityCompanySummary } from '~/helpers/api-routes.js';
 import { CAN, USER } from '~/store/user.js';
 import { CAPABILITIES } from '../../../shared/access/roles.js';
 import {
-  DEFAULT_PERIOD,
+  PRESETS,
+  chartWindow,
+  defaultPeriod,
+  fadedIndexes,
+  formatMonth,
+  mayHideOlderData,
+  periodRangeText,
+  rowsInPeriod,
+  withoutLeadingEmptyMonths,
   METRICS,
-  PERIOD_OPTIONS,
   activityViewOf,
   historyNote,
   toggleMonth,
 } from '~/helpers/activity.js';
 import BsPageHeader from '~/components/layout/bs-page-header.vue';
 import BsSelect from '~/components/form/bs-select.vue';
+import ActivityPeriodPicker from '~/components/activity/activity-period-picker.vue';
 import ActivityKpis from './__partials/activity-kpis.vue';
 import ActivityMonthlyChart from './__partials/activity-monthly-chart.vue';
 import ActivitySummaryTable from './__partials/activity-summary-table.vue';
@@ -22,6 +30,9 @@ import ActivityCustomBlocksList from './__partials/activity-custom-blocks-list.v
 import ActivityEspExportsList from './__partials/activity-esp-exports-list.vue';
 import ActivityLogsList from './__partials/activity-logs-list.vue';
 import ActivityPlatformView from './__partials/activity-platform-view.vue';
+
+const DATA_KEYS = ['emails', 'customBlocks', 'activeUsers'];
+const CHART_MIN = 6;
 
 // The Activity page (epic #1642, ADR 0030). A super admin (and the bootstrap
 // account) opens the Platform view, every company from the rollups, whatever
@@ -33,6 +44,7 @@ export default {
   components: {
     BsPageHeader,
     BsSelect,
+    ActivityPeriodPicker,
     ActivityKpis,
     ActivityMonthlyChart,
     ActivitySummaryTable,
@@ -46,8 +58,10 @@ export default {
   // Under the settings navigation: keeps that section active on a fresh load.
   meta: { acl: acls.ACL_ACTIVITY_READ, sidebarModule: 'settings' },
   data: () => ({
-    period: DEFAULT_PERIOD,
-    periodOptions: PERIOD_OPTIONS,
+    // The shortcut and the months it stands for. Kept here, above both views,
+    // so that going from the Platform view to a company keeps it.
+    period: defaultPeriod(),
+    // The rows the server sent: the period, widened for the chart.
     months: [],
     // The sign-in history starts on this day (a date string), or never.
     historyStartsOn: null,
@@ -115,11 +129,49 @@ export default {
         },
       ];
     },
-    periodItems() {
-      return this.periodOptions.map((count) => ({
-        value: count,
-        text: this.$t('activity.periodMonths', { count }),
-      }));
+    // The rows of the period: the table and the KPIs. `All` starts at the first
+    // month that holds something.
+    periodMonths() {
+      const rows = rowsInPeriod(this.months, this.period);
+      return this.period.preset === PRESETS.ALL
+        ? withoutLeadingEmptyMonths(rows, DATA_KEYS)
+        : rows;
+    },
+    shownPeriod() {
+      const rows = this.periodMonths;
+      return rows.length
+        ? { from: rows[0].month, to: rows[rows.length - 1].month }
+        : this.period;
+    },
+    // The chart goes on before a short period, to have bars to compare.
+    chartMonths() {
+      if (this.period.preset !== PRESETS.ALL) return this.months;
+      return this.periodMonths.length >= CHART_MIN
+        ? this.periodMonths
+        : this.months.slice(-CHART_MIN);
+    },
+    chartFaded() {
+      return fadedIndexes(this.chartMonths, this.shownPeriod);
+    },
+    periodLabel() {
+      return this.period.preset === PRESETS.CURRENT
+        ? this.$t('activity.periodThisMonth')
+        : periodRangeText(
+            this.shownPeriod.from,
+            this.shownPeriod.to,
+            this.$i18n.locale
+          );
+    },
+    // The active users are the last month's: said, never summed.
+    lastMonthText() {
+      return formatMonth(this.shownPeriod.to, this.$i18n.locale);
+    },
+    periodNote() {
+      return this.period.preset === PRESETS.ALL &&
+        !this.loading &&
+        mayHideOlderData(this.months, DATA_KEYS)
+        ? this.$t('activity.periodAllCapped')
+        : '';
     },
   },
   watch: {
@@ -143,7 +195,7 @@ export default {
     // The chart and the table pick a month the same way: a month with emails
     // opens in its row, the same month again closes it.
     selectMonth(month) {
-      const picked = toggleMonth(this.selectedMonth, month, this.months);
+      const picked = toggleMonth(this.selectedMonth, month, this.periodMonths);
       if (picked === this.selectedMonth) return;
       this.selectedMonth = picked;
       if (!picked) return;
@@ -172,7 +224,8 @@ export default {
       this.loading = true;
       this.failed = false;
       try {
-        const params = { months: this.period };
+        const { from, to } = chartWindow(this.period);
+        const params = { from, to };
         if (this.companyId) params.companyId = this.companyId;
         if (this.templateId) params.templateId = this.templateId;
         const summary = await this.$axios.$get(activityCompanySummary(), {
@@ -188,7 +241,9 @@ export default {
         this.templatesAvailable = summary.templatesAvailable || 0;
         this.templateOptions = summary.templateOptions || [];
         // A shorter period can leave the picked month out of the table.
-        if (!this.months.some(({ month }) => month === this.selectedMonth)) {
+        if (
+          !this.periodMonths.some(({ month }) => month === this.selectedMonth)
+        ) {
           this.selectedMonth = '';
         }
       } catch (error) {
@@ -211,7 +266,11 @@ export default {
       <template #title>{{ title }}</template>
     </bs-page-header>
     <v-container fluid>
-      <activity-platform-view v-if="view === 'platform'" />
+      <activity-platform-view
+        v-if="view === 'platform'"
+        :period="period"
+        @period="period = $event"
+      />
       <template v-else>
         <p v-if="companyId" class="activity-intro">
           <v-btn text small class="activity-back" to="/activity">
@@ -223,13 +282,10 @@ export default {
         <!-- The look of the filters of the email listing: a bordered panel,
              the labels above the fields (bs-select). -->
         <section class="activity-filters" :aria-label="$t('activity.filters')">
-          <bs-select
+          <activity-period-picker
             v-model="period"
-            :items="periodItems"
-            :label="$t('activity.period')"
-            item-value="value"
-            item-text="text"
-            dense
+            :note="periodNote"
+            class="activity-filters__period"
           />
           <bs-select
             v-model="templateId"
@@ -242,8 +298,9 @@ export default {
           />
         </section>
         <activity-kpis
-          :months="months"
-          :period="period"
+          :months="periodMonths"
+          :period-label="periodLabel"
+          :last-month="lastMonthText"
           :loading="loading"
           :error="failed"
           :templates-available="templatesAvailable"
@@ -251,7 +308,8 @@ export default {
         />
         <div class="activity-charts">
           <activity-monthly-chart
-            :months="months"
+            :months="chartMonths"
+            :faded-indexes="chartFaded"
             :series="emailsSeries"
             :title="$t('activity.chartTitle')"
             :hint="$t('activity.chartHint')"
@@ -268,7 +326,7 @@ export default {
         </div>
         <div class="activity-sections">
           <activity-summary-table
-            :months="months"
+            :months="periodMonths"
             :selected-month="selectedMonth"
             :company-id="companyId || ''"
             :template-id="templateId"
@@ -320,6 +378,11 @@ export default {
   flex-direction: column;
   gap: 32px;
   margin-top: 32px;
+}
+
+// The period takes the whole width of the panel, above the other filters.
+.activity-filters__period {
+  grid-column: 1 / -1;
 }
 
 @media (max-width: 960px) {

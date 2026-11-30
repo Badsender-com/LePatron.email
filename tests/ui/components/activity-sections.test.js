@@ -66,11 +66,6 @@ describe('the figures a section shows', () => {
     expect(helpers.latestOf(months, 'activeUsers')).toBe(3);
   });
 
-  it('offers periods of 3, 6, 12 and 24 months, 24 at most', () => {
-    expect(helpers.PERIOD_OPTIONS).toEqual([3, 6, 12, 24]);
-    expect(Math.max(...helpers.PERIOD_OPTIONS)).toBe(24);
-  });
-
   it('tells that the sign-in history starts on a day, in the viewer language (#1647)', () => {
     const startsOn = new Date('2026-02-28T23:30:00Z');
     expect(helpers.historyNote(startsOn, 'en')).toMatch(/March 1, 2026/);
@@ -250,7 +245,12 @@ describe('the states and accessibility of a section', () => {
 
   it('page: reuses the select of the email listing filters, with its label above the field (#1647)', () => {
     const template = templateOf(read(SECTIONS.page));
-    expect(template.match(/<bs-select/g)).toHaveLength(2);
+    // The template filter, and the period picker, which holds selects of its own.
+    expect(template.match(/<bs-select/g)).toHaveLength(1);
+    expect(template).toMatch(/<activity-period-picker/);
+    expect(read('components/activity/activity-period-picker.vue')).toMatch(
+      /<bs-select/
+    );
     expect(template).not.toMatch(/<v-select/);
     expect(read(SECTIONS.page)).toMatch(/components\/form\/bs-select/);
   });
@@ -1200,5 +1200,211 @@ describe('the CSV export of the lists (#1653)', () => {
     });
     const fr = require('../../../packages/ui/helpers/locales/fr.js').default;
     expect(fr.activity.exportCsv).toBe('Exporter en CSV');
+  });
+});
+
+describe('the period of the page', () => {
+  let helpers;
+  const NOW = new Date('2026-04-15T12:00:00Z');
+
+  beforeAll(() => {
+    helpers = require('../../../packages/ui/helpers/activity.js');
+  });
+
+  it('opens on the current month', () => {
+    expect(helpers.defaultPeriod(NOW)).toEqual({
+      preset: 'current',
+      from: '2026-04',
+      to: '2026-04',
+    });
+  });
+
+  it('offers the shortcuts in order, the custom range last', () => {
+    expect(helpers.PERIOD_SHORTCUTS).toEqual([
+      'current',
+      'previous',
+      'three',
+      'six',
+      'year',
+      'previousYear',
+      'all',
+      'custom',
+    ]);
+  });
+
+  it('turns a shortcut into its months', () => {
+    expect(helpers.periodOfPreset('three', NOW)).toEqual({
+      preset: 'three',
+      from: '2026-02',
+      to: '2026-04',
+    });
+    expect(helpers.periodOfPreset('previousYear', NOW)).toEqual({
+      preset: 'previousYear',
+      from: '2025-01',
+      to: '2025-12',
+    });
+  });
+
+  it('widens a short period to six months on the chart, ending on its last month', () => {
+    expect(helpers.chartWindow({ from: '2026-04', to: '2026-04' })).toEqual({
+      from: '2025-11',
+      to: '2026-04',
+    });
+    // Longer than six months: the period itself.
+    expect(helpers.chartWindow({ from: '2025-01', to: '2025-12' })).toEqual({
+      from: '2025-01',
+      to: '2025-12',
+    });
+  });
+
+  it('keeps the months of the period for the table, and fades the others on the chart', () => {
+    const rows = [
+      '2025-11',
+      '2025-12',
+      '2026-01',
+      '2026-02',
+      '2026-03',
+      '2026-04',
+    ].map((month) => ({ month, emails: 1 }));
+    const period = { from: '2026-03', to: '2026-04' };
+    expect(helpers.rowsInPeriod(rows, period).map((row) => row.month)).toEqual([
+      '2026-03',
+      '2026-04',
+    ]);
+    expect(helpers.fadedIndexes(rows, period)).toEqual([0, 1, 2, 3]);
+  });
+
+  it('starts `All` at the first month that holds something, never with no month at all', () => {
+    const keys = ['emails', 'customBlocks', 'activeUsers'];
+    const rows = [
+      { month: '2026-01', emails: 0, customBlocks: 0, activeUsers: 0 },
+      { month: '2026-02', emails: 0, customBlocks: 0, activeUsers: 1 },
+      { month: '2026-03', emails: 2, customBlocks: 0, activeUsers: 0 },
+    ];
+    expect(
+      helpers.withoutLeadingEmptyMonths(rows, keys).map((row) => row.month)
+    ).toEqual(['2026-02', '2026-03']);
+    expect(
+      helpers.withoutLeadingEmptyMonths(rows.slice(0, 1), keys)
+    ).toHaveLength(1);
+    expect(helpers.withoutLeadingEmptyMonths([], keys)).toEqual([]);
+  });
+
+  it('says `All` may hide older data only when the 24 months window starts with some', () => {
+    const keys = ['emails'];
+    const window = (first) =>
+      Array.from({ length: 24 }, (_, i) => ({
+        month: `m${i}`,
+        emails: i === 0 ? first : 0,
+      }));
+    expect(helpers.mayHideOlderData(window(3), keys)).toBe(true);
+    expect(helpers.mayHideOlderData(window(0), keys)).toBe(false);
+    expect(helpers.mayHideOlderData(window(3).slice(1), keys)).toBe(false);
+  });
+
+  it('writes a period in the language of the viewer', () => {
+    expect(helpers.periodRangeText('2026-04', '2026-04', 'en')).toBe(
+      'April 2026'
+    );
+    expect(helpers.periodRangeText('2026-04', '2026-04', 'fr')).toBe(
+      'avril 2026'
+    );
+    expect(helpers.periodRangeText('2025-01', '2026-04', 'en')).toBe(
+      'Jan 2025 – Apr 2026'
+    );
+    expect(helpers.periodRangeText('2025-01', '2026-04', 'fr')).toBe(
+      'janv. 2025 – avr. 2026'
+    );
+  });
+
+  it('offers the years of the 24 months window and the months in letters', () => {
+    expect(helpers.yearOptions(NOW)).toEqual([2024, 2025, 2026]);
+    expect(helpers.yearOptions(new Date('2026-01-10T12:00:00Z'))).toEqual([
+      2024,
+      2025,
+      2026,
+    ]);
+    const fr = helpers.monthOptions('fr');
+    expect(fr).toHaveLength(12);
+    expect(fr[0]).toEqual({ value: 1, text: 'Janvier' });
+    expect(helpers.monthOptions('en')[3]).toEqual({ value: 4, text: 'April' });
+  });
+
+  it('explains why a custom range is refused, with a message that exists in both languages', () => {
+    const cases = [
+      ['2026-03', '2026-01', 'periodInverted'],
+      ['2026-04', '2026-06', 'periodFuture'],
+      ['2024-04', '2026-04', 'periodTooLong'],
+      ['2026-01', '2026-04', null],
+    ];
+    cases.forEach(([from, to, key]) => {
+      expect(helpers.customRangeProblem(from, to, NOW)).toBe(key);
+    });
+    ['fr', 'en'].forEach((locale) => {
+      const {
+        activity,
+      } = require(`../../../packages/ui/helpers/locales/${locale}.js`).default;
+      [
+        'periodInverted',
+        'periodFuture',
+        'periodTooLong',
+        'periodAllCapped',
+      ].forEach((key) => expect(activity).toHaveProperty(key));
+      Object.keys(helpers.PRESETS).forEach((name) =>
+        expect(activity.preset).toHaveProperty(helpers.PRESETS[name])
+      );
+    });
+  });
+
+  describe('the picker', () => {
+    const picker = () => read('components/activity/activity-period-picker.vue');
+
+    it('shows every shortcut at once as toggle buttons that say which one is pressed', () => {
+      expect(picker()).toMatch(/aria-pressed/);
+      expect(picker()).toMatch(/role="group"/);
+      expect(picker()).toMatch(/v-for="shortcut in shortcuts"/);
+    });
+
+    it('takes the accent outline of the app on focus, and casts no shadow', () => {
+      expect(picker()).toMatch(
+        /&:focus-visible\s*\{\s*outline:\s*2px solid var\(--v-accent-base\);\s*outline-offset:\s*1px/
+      );
+      expect(picker()).not.toMatch(/box-shadow:(?!\s*none)/);
+    });
+
+    it('becomes a list on a phone, and shows the range only for `Custom`', () => {
+      expect(picker()).toMatch(/xsOnly/);
+      expect(picker()).toMatch(/v-if="isCustom"/);
+    });
+
+    it('never hands the page a range the server would refuse', () => {
+      expect(picker()).toMatch(/customRangeProblem/);
+      expect(picker()).toMatch(/if \(!this\.problem\)/);
+    });
+  });
+
+  describe('the page', () => {
+    it('keeps the period above both views and describes it in the KPIs', () => {
+      const page = read(SECTIONS.page);
+      expect(page).toMatch(/:period="period"/);
+      expect(page).toMatch(/:period-label="periodLabel"/);
+      expect(page).toMatch(/:last-month="lastMonthText"/);
+      expect(read(SECTIONS.kpis)).toMatch(/kpiActiveUsersIn/);
+    });
+
+    it('asks the server for a range of months, not for a number of months', () => {
+      expect(read(SECTIONS.page)).toMatch(/const params = \{ from, to \}/);
+      expect(read(SECTIONS.platform)).toMatch(/from: this\.period\.from/);
+      expect(read(SECTIONS.platform)).not.toMatch(/months: this\.period/);
+    });
+
+    it('carries the period on the download of the companies table', () => {
+      const source = read(SECTIONS.platform);
+      const exportParams = /exportParams\(\) \{[\s\S]*?\n {4}\},/.exec(
+        source
+      )[0];
+      expect(exportParams).toMatch(/from: this\.period\.from/);
+      expect(exportParams).toMatch(/to: this\.period\.to/);
+    });
   });
 });

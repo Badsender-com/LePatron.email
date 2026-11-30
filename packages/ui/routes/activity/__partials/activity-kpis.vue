@@ -13,7 +13,10 @@ export default {
   components: { ActivityMetricIcon },
   props: {
     months: { type: Array, default: () => [] },
-    period: { type: Number, required: true },
+    // The period in words: the caption of the figures it totals.
+    periodLabel: { type: String, required: true },
+    // The last month of the period in words: the active users are its figure.
+    lastMonth: { type: String, default: '' },
     loading: { type: Boolean, default: false },
     error: { type: Boolean, default: false },
     // The templates available to the company now.
@@ -28,9 +31,6 @@ export default {
     // A failed load shows a dash: say "unavailable" to assistive tech.
     valueLabel() {
       return this.error ? this.$t('activity.unavailable') : null;
-    },
-    periodLabel() {
-      return this.$t('activity.kpiPeriod', { count: this.period });
     },
     // Since when sign-ins are recorded: under the cards, so that no card is
     // taller than the others. Nothing while the figures are not there.
@@ -56,7 +56,9 @@ export default {
         {
           key: 'activeUsers',
           label: this.$t('activity.activeUsers'),
-          caption: this.$t('activity.kpiLastMonth'),
+          caption: this.$t('activity.kpiActiveUsersIn', {
+            month: this.lastMonth,
+          }),
           figure: latestOf,
         },
         {

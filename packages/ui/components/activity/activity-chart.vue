@@ -66,6 +66,9 @@ export default {
     // The bar of the picked category, -1 for none: the others fade. A click on
     // a bar says its category by `select`; the keyboard picks in the table.
     selectedIndex: { type: Number, default: -1 },
+    // The bars that are not part of the period shown, drawn faint: the chart
+    // goes on beyond it to have something to compare.
+    fadedIndexes: { type: Array, default: () => [] },
     // Formats a value for the data table and the tooltips.
     formatValue: { type: Function, default: (value) => String(value) },
   },
@@ -82,6 +85,7 @@ export default {
     labels: 'refresh',
     datasets: { handler: 'refresh', deep: true },
     selectedIndex: 'highlight',
+    fadedIndexes: 'highlight',
   },
   created() {
     this.uid = `activity-chart-${this._uid}`;
@@ -119,10 +123,17 @@ export default {
     // One colour per bar: the picked one in full, the rest faded.
     barColors(set) {
       const color = this.themeColor(set.color || 'accent');
-      if (this.type !== 'bar' || this.selectedIndex < 0) return color;
-      return set.data.map((_, index) =>
-        index === this.selectedIndex ? color : this.fade(color, 0.55)
-      );
+      const faded = this.fadedIndexes.length > 0;
+      if (this.type !== 'bar' || (this.selectedIndex < 0 && !faded)) {
+        return color;
+      }
+      return set.data.map((_, index) => {
+        if (this.fadedIndexes.includes(index)) return this.fade(color, 0.3);
+        if (this.selectedIndex < 0 || index === this.selectedIndex) {
+          return color;
+        }
+        return this.fade(color, 0.55);
+      });
     },
     highlight() {
       if (!this.chart) return;

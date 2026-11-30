@@ -29,6 +29,8 @@ export default {
     metric: { type: String, default: '' },
     // The month picked on the page: its bar stands out.
     selectedMonth: { type: String, default: '' },
+    // Positions of the months outside the period shown: drawn faint.
+    fadedIndexes: { type: Array, default: () => [] },
     loading: { type: Boolean, default: false },
     error: { type: Boolean, default: false },
   },
@@ -135,6 +137,7 @@ export default {
         :category-label="$t('activity.month')"
         :format-value="formatValue"
         :selected-index="selectedIndex"
+        :faded-indexes="fadedIndexes"
         @select="pick"
       />
     </div>
