@@ -15,7 +15,6 @@ const {
   SendTestPanel,
 } = require('../../../packages/editor/src/js/vue/components/quality-drawer/send-test-panel.js');
 const {
-  areEmails,
   normalizeRecipients,
 } = require('../../../packages/editor/src/js/vue/components/send-test/send-test-api.js');
 
@@ -25,12 +24,15 @@ Vue.config.devtools = false;
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 const apps = [];
 
-async function mountPanel(props = {}, { metadata } = {}) {
+const fr = require('../../../public/lang/badsender-fr.js');
+
+// The keys themselves, or a dictionary's texts.
+async function mountPanel(props = {}, { metadata, strings = {} } = {}) {
   const vm = {
     t: (key, params = {}) =>
       Object.keys(params).reduce(
         (s, k) => s.replace(`__${k}__`, params[k]),
-        key
+        strings[key] || key
       ),
     exportHTML: jest.fn(() => '<p>email</p>'),
     metadata: metadata || { id: 'm1', groupId: 'grp' },
@@ -73,12 +75,6 @@ afterEach(() => {
 });
 
 describe('the recipients', () => {
-  it('accepts a semicolon-separated list, spaces included, and an empty one', () => {
-    expect(areEmails('a@b.co; c@d.fr')).toBe(true);
-    expect(areEmails('')).toBe(true);
-    expect(areEmails('a@b.co; nope')).toBe(false);
-  });
-
   it('are sent as the server reads them: trimmed, without empty entries', () => {
     expect(normalizeRecipients(' a@b.co ; c@d.fr ;; ')).toBe('a@b.co;c@d.fr');
   });
@@ -213,7 +209,7 @@ describe('SendTestPanel', () => {
 
   it('says how many were sent to, as the server counts them', async () => {
     axios.post.mockResolvedValue({
-      data: { result: ['a@b.co', 'x@y.co', 'z@y.co'] },
+      data: { result: ['a@b.co', 'x@y.co', 'z@y.co'], failed: [] },
     });
     const { el, panel } = await mountPanel({ status: 'done' });
     panel.chips = [{ kind: 'email', value: 'a@b.co' }];
@@ -221,6 +217,176 @@ describe('SendTestPanel', () => {
     submit(el);
     await flush();
     expect(panel.sent.count).toBe(3);
+  });
+
+  it('counts only the addresses reached, and names the others', async () => {
+    axios.post.mockResolvedValue({
+      data: {
+        result: ['a@b.co'],
+        failed: ['x@y.co', 'z@y.co'],
+        subject: 'Hello',
+      },
+    });
+    const { el, panel } = await mountPanel({ status: 'done' }, { strings: fr });
+    panel.chips = [{ kind: 'email', value: 'a@b.co' }];
+    await Vue.nextTick();
+    submit(el);
+    await flush();
+    await Vue.nextTick();
+    const notice = el.querySelector('.qc-send__sent');
+    expect(notice.textContent.trim()).toMatch(
+      /^Test envoyé à 1 destinataire à \d\d:\d\d\. Objet : « Hello »\. 2 adresses n'ont pas pu recevoir le test : x@y\.co, z@y\.co\.$/
+    );
+    expect(notice.classList.contains('qc-notice--warning')).toBe(true);
+  });
+
+  it('names one address it could not reach in the singular', async () => {
+    axios.post.mockResolvedValue({
+      data: { result: ['a@b.co', 'c@d.fr'], failed: ['x@y.co'] },
+    });
+    const { el, panel } = await mountPanel({ status: 'done' });
+    panel.chips = [{ kind: 'email', value: 'a@b.co' }];
+    await Vue.nextTick();
+    submit(el);
+    await flush();
+    expect(panel.sentText).toContain('quality-test-failed-one');
+  });
+
+  it('says the subject the test was sent with (board q5)', async () => {
+    axios.post.mockResolvedValue({
+      data: { result: ['a@b.co'], failed: [], subject: 'Winter nights' },
+    });
+    const { el, panel } = await mountPanel({ status: 'done' }, { strings: fr });
+    panel.chips = [{ kind: 'email', value: 'a@b.co' }];
+    await Vue.nextTick();
+    submit(el);
+    await flush();
+    expect(panel.sentText).toContain('Objet : « Winter nights ».');
+    expect(el.querySelector('.qc-send__sent').className).toContain(
+      'qc-notice--success'
+    );
+  });
+
+  it('announces each send, an identical second one too', async () => {
+    axios.post.mockResolvedValue({ data: { result: ['a@b.co'], failed: [] } });
+    const { el, panel } = await mountPanel({ status: 'done' });
+    const region = el.querySelector('.qc-send__live');
+    expect(region.getAttribute('role')).toBe('status');
+    panel.chips = [{ kind: 'email', value: 'a@b.co' }];
+    await Vue.nextTick();
+    submit(el);
+    await flush();
+    await Vue.nextTick();
+    expect(region.textContent).toContain('quality-test-sent-one');
+
+    let answer;
+    axios.post.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        })
+    );
+    submit(el);
+    await Vue.nextTick();
+    // The same region, emptied while sending: the next words are new.
+    expect(el.querySelector('.qc-send__live')).toBe(region);
+    expect(region.textContent.trim()).toBe('');
+    expect(el.querySelector('.qc-send__sent')).toBeNull();
+    answer({ data: { result: ['a@b.co'], failed: [] } });
+    await flush();
+    await Vue.nextTick();
+    expect(region.textContent).toContain('quality-test-sent-one');
+  });
+
+  it('no longer says a test was sent once it failed, or once the recipients change', async () => {
+    axios.post.mockResolvedValue({ data: { result: ['a@b.co'], failed: [] } });
+    const { el, panel } = await mountPanel({ status: 'done' });
+    panel.chips = [{ kind: 'email', value: 'a@b.co' }];
+    await Vue.nextTick();
+    submit(el);
+    await flush();
+    expect(panel.sent).not.toBeNull();
+
+    panel.chips = [{ kind: 'email', value: 'c@d.fr' }];
+    await flush();
+    expect(panel.sent).toBeNull();
+
+    submit(el);
+    await flush();
+    expect(panel.sent).not.toBeNull();
+    axios.post.mockRejectedValue({ response: { status: 502 } });
+    submit(el);
+    await flush();
+    await Vue.nextTick();
+    expect(panel.sent).toBeNull();
+    expect(el.querySelector('.qc-send__sent')).toBeNull();
+  });
+
+  it('takes the user back to an invalid address, its error described', async () => {
+    const { el } = await mountPanel({ status: 'done' });
+    const input = el.querySelector('.qc-recipients__input');
+    input.value = 'not-an-email';
+    input.dispatchEvent(new Event('input'));
+    document.body.focus();
+    submit(el);
+    await flush();
+    await Vue.nextTick();
+    expect(document.activeElement).toBe(input);
+    const described = input.getAttribute('aria-describedby').split(' ');
+    expect(described).toHaveLength(2);
+    expect(document.getElementById(described[1]).textContent).toContain(
+      'quality-recipients-invalid'
+    );
+  });
+
+  it('does not take an address on Enter while a word is being composed', async () => {
+    const { el, panel } = await mountPanel({ status: 'done' });
+    const input = el.querySelector('.qc-recipients__input');
+    input.value = 'a@b.co';
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', isComposing: true })
+    );
+    input.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', keyCode: 229 })
+    );
+    await Vue.nextTick();
+    expect(panel.chips).toEqual([]);
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await Vue.nextTick();
+    expect(panel.chips).toEqual([{ kind: 'email', value: 'a@b.co' }]);
+  });
+
+  it('says when a second saved list replaces the first', async () => {
+    axios.get.mockResolvedValue({
+      data: {
+        items: [
+          { name: 'Marketing team', id: 'g1', emails: 'a@b.co' },
+          { name: 'Market research', id: 'g2', emails: 'c@d.fr;e@f.fr' },
+        ],
+      },
+    });
+    const { el, panel } = await mountPanel({ status: 'done' });
+    const input = el.querySelector('.qc-recipients__input');
+    const pick = async (query, index) => {
+      input.value = query;
+      input.dispatchEvent(new Event('input'));
+      await Vue.nextTick();
+      el.querySelectorAll('.qc-recipients__option')[index].dispatchEvent(
+        new Event('mousedown')
+      );
+      await Vue.nextTick();
+    };
+    await pick('market', 0);
+    expect(
+      el.querySelector('.qc-recipients [aria-live]').textContent
+    ).not.toContain('quality-recipients-list-replaced');
+    await pick('market', 1);
+    expect(panel.selectedGroup.code).toBe('g2');
+    expect(
+      el.querySelector('.qc-recipients [aria-live]').textContent
+    ).toContain('quality-recipients-list-replaced');
+    expect(panel.recipientCount).toBe(2);
   });
 
   it('makes chips of the addresses typed, and of one saved list', async () => {

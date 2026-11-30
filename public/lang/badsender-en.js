@@ -201,8 +201,7 @@ module.exports = {
   'error-api-error': 'An error occurred while communicating with the API.',
 
   // test list
-  'send-test-success': 'Email sent successfully',
-  'send-test-error': 'An error has occured while sending the emai :(l',
+  'send-test-error': 'An error occurred while sending the email :(',
 
   // SaveBlockModal translations
   'title-save-block': 'Save block',
@@ -595,15 +594,10 @@ module.exports = {
   'quality-send-test': 'Send the test',
   'sending-test-mails': 'Sending test mail…',
   'quality-send-again': 'Send again',
-  'quality-see-checks': 'See the checks',
   'quality-share-definitive':
     'Turning a link off is for good: it will no longer work.',
   'quality-recipients-help':
     'Type an address then Enter, or the name of a saved list.',
-  'quality-send-not-ready-one':
-    'The email is not ready yet (1 issue to fix). You can send a test anyway.',
-  'quality-send-not-ready':
-    'The email is not ready yet (__count__ issues to fix). You can send a test anyway.',
   'quality-test-sent-one': 'Test sent to 1 recipient at __when__.',
   'quality-recipient-remove-list': 'Remove the list __name__',
   'quality-recipients-invalid': '« __value__ » is not an email address.',
@@ -611,8 +605,12 @@ module.exports = {
   'quality-recipients-count': '__count__ recipients.',
   'quality-share-definitive-short': '· for good, the link will no longer work',
   'quality-share-revoked': 'Link turned off.',
+  'quality-test-sent-subject': 'Subject: “__subject__”.',
+  'quality-test-failed-one': '1 address could not receive the test: __list__.',
+  'quality-test-failed':
+    '__count__ addresses could not receive the test: __list__.',
+  'quality-recipients-list-replaced': 'List __previous__ replaced by __name__.',
   'Add comment': 'Add comment',
-  'sending-test-mails': 'Sending test mail…',
   'Saved list of addresses': 'Saved list of addresses',
   'quality-ready-title': 'Ready to go',
   'quality-stale-ready-title': 'Nothing to fix at the last run',
@@ -638,6 +636,7 @@ module.exports = {
   'send-test-banner-stale': 'These results date from before your last changes.',
   'send-test-banner-rerun': 'Re-run the checks',
   'send-test-banner-see-checks': 'See the checks',
+  'send-test-banner-see-results': 'See the results',
   'quality-badge-stale': 'Re-run needed',
   '__count__ checks not run': '__count__ checks not run',
   '__count__ ignored findings': '__count__ ignored findings',

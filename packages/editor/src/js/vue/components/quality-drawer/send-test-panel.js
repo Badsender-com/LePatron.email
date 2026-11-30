@@ -1,5 +1,5 @@
 const Vue = require('vue/dist/vue.common');
-const { RecipientsField } = require('./recipients-field');
+const { RecipientsField, countRecipients } = require('./recipients-field');
 const { ShareLinkPanel } = require('./share-link-panel');
 const { wasJudged } = require('../../../ext/quality/quality-counts');
 const {
@@ -44,8 +44,12 @@ const SendTestPanel = Vue.component('SendTestPanel', {
     emailGroups: [],
     groupsRequested: false,
     isSending: false,
-    // The last test sent: { count, at }.
+    // The last test sent: { count, at, failed, subject }. Gone once the
+    // recipients change, and when a new send starts.
     sent: null,
+    // What the live region says: emptied at each send, filled once it is
+    // answered, so that a second identical send is heard too.
+    announcement: '',
   }),
   computed: {
     recipients() {
@@ -58,10 +62,33 @@ const SendTestPanel = Vue.component('SendTestPanel', {
       return this.chips.find((chip) => chip.kind === 'list') || null;
     },
     recipientCount() {
-      return this.chips.reduce(
-        (sum, chip) => sum + (chip.kind === 'list' ? chip.count || 0 : 1),
-        0
-      );
+      return countRecipients(this.chips);
+    },
+    // What the tab says of the last send (board q5): to how many it went,
+    // when, with which subject, and the addresses it could not reach.
+    sentText() {
+      const sent = this.sent;
+      if (!sent) return '';
+      const parts = [
+        this.t(sent.count === 1 ? 'quality-test-sent-one' : 'quality-test-sent', {
+          count: sent.count,
+          when: formatTime(sent.at),
+        }),
+      ];
+      if (sent.subject) {
+        parts.push(this.t('quality-test-sent-subject', { subject: sent.subject }));
+      }
+      if (sent.failed.length) {
+        parts.push(
+          this.t(
+            sent.failed.length === 1
+              ? 'quality-test-failed-one'
+              : 'quality-test-failed',
+            { count: sent.failed.length, list: sent.failed.join(', ') }
+          )
+        );
+      }
+      return parts.join(' ');
     },
     // What the banner says: 'running', 'idle', 'results' or nothing.
     banner() {
@@ -116,7 +143,7 @@ const SendTestPanel = Vue.component('SendTestPanel', {
     seeKey() {
       return this.stale || this.issueCount
         ? 'send-test-banner-see-checks'
-        : 'See the results';
+        : 'send-test-banner-see-results';
     },
     canSend() {
       return !this.isSending && (this.chips.length > 0 || this.hasDraft);
@@ -131,6 +158,10 @@ const SendTestPanel = Vue.component('SendTestPanel', {
     },
   },
   watch: {
+    // What was said of the last send no longer holds for other recipients.
+    chips() {
+      if (!this.isSending) this.forgetSent();
+    },
     state: {
       immediate: true,
       handler(state) {
@@ -150,8 +181,9 @@ const SendTestPanel = Vue.component('SendTestPanel', {
     t(key, params) {
       return this.vm.t(key, params);
     },
-    sentAt() {
-      return this.sent ? formatTime(this.sent.at) : '';
+    forgetSent() {
+      this.sent = null;
+      this.announcement = '';
     },
     loadGroups() {
       this.groupsRequested = true;
@@ -169,7 +201,11 @@ const SendTestPanel = Vue.component('SendTestPanel', {
     send() {
       // An address typed and not yet a chip joins the others first.
       const field = this.$refs.recipients;
-      if (field && !field.commit()) return;
+      if (field && !field.commit()) {
+        // Sent from the foot: the user is taken back to what to correct.
+        field.focus();
+        return;
+      }
       if (!this.canSend) return;
       // One export: the quality review judges the very HTML that is sent,
       // without opening anything (the user is sending, not reviewing).
@@ -183,6 +219,7 @@ const SendTestPanel = Vue.component('SendTestPanel', {
         return;
       }
       this.isSending = true;
+      this.forgetSent();
       try {
         if (this.vm.quality) this.vm.quality.review({ html, silent: true });
       } catch (error) {
@@ -193,14 +230,20 @@ const SendTestPanel = Vue.component('SendTestPanel', {
         emailsGroupId: this.selectedGroup && this.selectedGroup.code,
         html,
       })
-        // Said in the tab (board q5): the count is the server's, the typed
-        // addresses and the list's without their duplicates.
+        // Said in the tab (board q5): the count is the server's, the
+        // addresses the test reached, without their duplicates.
         .then((response) => {
-          const result = response && response.data && response.data.result;
+          const data = (response && response.data) || {};
+          const result = data.result;
           this.sent = {
             count: Array.isArray(result) ? result.length : this.recipientCount,
             at: new Date(),
+            failed: Array.isArray(data.failed) ? data.failed : [],
+            subject: data.subject || '',
           };
+          this.$nextTick(() => {
+            this.announcement = this.sentText;
+          });
         })
         .catch(() => this.vm.notifier.error(this.t('send-test-error')))
         .finally(() => {
@@ -234,10 +277,16 @@ const SendTestPanel = Vue.component('SendTestPanel', {
         <button type="button" class="qc-link-button" @click="$emit('run-checks')">{{ t('Run quality checks') }}</button>
       </div>
 
-      <div v-if="sent" class="qc-notice qc-notice--success" role="status">
-        <span class="lucide lucide-check-circle" aria-hidden="true"></span>
-        <span class="qc-notice__text">{{ t(sent.count === 1 ? 'quality-test-sent-one' : 'quality-test-sent', { count: sent.count, when: sentAt() }) }}</span>
+      <div
+        v-if="sent"
+        class="qc-notice qc-send__sent"
+        :class="sent.failed.length ? 'qc-notice--warning' : 'qc-notice--success'"
+      >
+        <span class="lucide" :class="sent.failed.length ? 'lucide-triangle-alert' : 'lucide-check-circle'" aria-hidden="true"></span>
+        <span class="qc-notice__text">{{ sentText }}</span>
       </div>
+      <!-- Always there, emptied at each send: each answer is heard. -->
+      <p class="qc-sr-only qc-send__live" role="status">{{ announcement }}</p>
 
       <!-- Sent from the panel's foot: its button names this form. -->
       <form id="qc-send-form" class="qc-send__form" @submit.prevent="send">
