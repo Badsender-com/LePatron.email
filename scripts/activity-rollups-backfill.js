@@ -3,8 +3,10 @@
 
 /**
  * Builds the Activity rollups of the past (ADR 0030): the emails and the
- * custom blocks created in each month of a range. Not the active users (the
- * sign-in journal starts at deployment) nor the templates (a total of now).
+ * custom blocks created, and the active users, in each month of a range. The
+ * active users of a month before the sign-in journal begins are counted from
+ * what was created or written in it (emails, custom blocks, comments); from
+ * then on, the sign-ins join them. Not the templates (a total of now).
  * Idempotent: the rollups are upserted.
  *
  * Usage:
