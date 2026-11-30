@@ -1140,8 +1140,12 @@ export default {
     allTemplates: 'All templates',
     templateFilterHint:
       'Narrows the emails and the custom blocks. Active users and available templates are not affected.',
-    historyNote: 'History starts on {date}',
-    noHistory: 'No sign-in history yet.',
+    historyNote:
+      'Sign-ins are recorded since {date}; before that, active users are counted from the emails, blocks and comments created.',
+    noHistory:
+      'No sign-in is recorded yet: active users are counted from the emails, blocks and comments created.',
+    activeUsersHelp:
+      'At least one sign-in, or an email, block or comment created in the month.',
     loading: 'Loading the figures…',
     updated: 'Figures updated.',
     unavailable: 'Unavailable',

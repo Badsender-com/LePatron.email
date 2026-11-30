@@ -478,6 +478,7 @@ export default {
       :months="kpiMonths"
       :period-label="periodLabel"
       :last-month="lastMonthText"
+      :active-users-help="$t('activity.activeUsersHelp')"
       :loading="loading"
       :error="failed"
       :templates-available="totals ? totals.templates : 0"
