@@ -88,6 +88,18 @@ describe('the name of a block', () => {
     const { viewModel } = email();
     expect(blockTypeName(viewModel, 'ko_contentBlock_3')).toBe('Content');
   });
+
+  it('takes the template’s name for its type, in the user’s language, as the left bar does', () => {
+    const { viewModel } = email();
+    viewModel.templateBlockNames = { coverBlock: 'Cover', titleBlock: 'Titre' };
+    viewModel.ut = (category, key) => `${category}:${key}`;
+    expect(blockName(viewModel, 'ko_coverBlock_1')).toBe(
+      'template:Cover · bloc 1'
+    );
+    expect(blockName(viewModel, 'ko_titleBlock_9')).toBe('template:Titre');
+    // The template names it not: its type made readable.
+    expect(blockName(viewModel, 'ko_contentBlock_2')).toBe('Content · bloc 2');
+  });
 });
 
 describe('the blocks of the comments on the view model', () => {

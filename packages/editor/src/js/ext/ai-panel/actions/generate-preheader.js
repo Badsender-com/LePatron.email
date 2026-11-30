@@ -51,6 +51,8 @@ module.exports = {
     copyHint: 'text-generation-copy-hint-preheader',
     applied: 'text-generation-applied-preheader',
     current: 'ai-panel-current-preheader',
+    // Said in its place while the field is empty (board a3).
+    currentEmpty: 'ai-panel-current-preheader-empty',
     // Offered after the subject, as the next step.
     continueWith: 'ai-panel-next-preheader',
     // Urged to write the subject first.

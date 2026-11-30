@@ -43,7 +43,16 @@ function commentsLoader(opts) {
       mailingId,
       notifier: () => viewModel.notifier,
       t: (key, params) => viewModel.t(key, params),
+      // The panel open shows what was written: its success is said to screen
+      // readers alone, no message over its foot.
+      announce: (message) => {
+        if (!viewModel.showComments || !viewModel.showComments()) return false;
+        viewModel.commentsAnnouncement('');
+        viewModel.commentsAnnouncement(message);
+        return true;
+      },
     });
+    viewModel.commentsAnnouncement = ko.observable('');
     viewModel.commentsStore = store;
     viewModel.commentsActions = actions;
 

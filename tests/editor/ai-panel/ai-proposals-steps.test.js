@@ -217,6 +217,26 @@ describe('ai panel: the steps of a proposals action, rendered', () => {
     ).toBeTruthy();
   });
 
+  it('says the field is empty in its place, while it holds nothing (board a3)', async () => {
+    const session = createActionSession({
+      action: 'generate-preheader',
+      api,
+      editor: fakeEditor(),
+    });
+    Vue.observable(session.state);
+    steps = new AiProposalsSteps({
+      propsData: {
+        vm: { t },
+        session,
+        action: { canApply: true },
+        labelsOf: (id) => definitionOf(id).labels,
+      },
+    }).$mount();
+    const current = steps.$el.querySelector('.ai-panel__current');
+    expect(current.classList).toContain('ai-panel__current--empty');
+    expect(current.textContent).toBe(en['ai-panel-current-preheader-empty']);
+  });
+
   describe('the facts of a preheader', () => {
     it('says "long" past the recommended length, as quality control will', async () => {
       api.generate.mockResolvedValue(

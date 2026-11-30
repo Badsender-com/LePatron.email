@@ -22,7 +22,7 @@ module.exports = `
   @back="showList()"
   @close="vm.rightPanel.hide()"
 >
-  <div class="ai-panel__body" :class="{ 'ai-panel__body--targeted': !session && target.kind !== 'email' }">
+  <div class="ai-panel__body" :class="{ 'ai-panel__body--targeted': !session && target.kind !== 'email' }" @keydown.esc="onEscape">
     <p class="qc-sr-only" aria-live="polite">{{ liveMessage }}</p>
 
     <!-- The lists (boards a1, a2): what the selection offers, the action of
