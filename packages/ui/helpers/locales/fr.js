@@ -1167,8 +1167,7 @@ export default {
     preset: {
       current: 'Mois en cours',
       previous: 'Mois précédent',
-      three: '3 mois',
-      six: '6 mois',
+      quarter: 'Ce trimestre',
       year: 'Année',
       previousYear: 'Année précédente',
       all: 'Tout',

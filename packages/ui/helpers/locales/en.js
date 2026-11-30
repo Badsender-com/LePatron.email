@@ -886,8 +886,7 @@ export default {
     preset: {
       current: 'This month',
       previous: 'Previous month',
-      three: '3 months',
-      six: '6 months',
+      quarter: 'This quarter',
       year: 'Year',
       previousYear: 'Previous year',
       all: 'All',
