@@ -1170,7 +1170,7 @@ export default {
       quarter: 'Ce trimestre',
       year: 'Année en cours',
       previousYear: 'Année précédente',
-      all: 'Tout',
+      all: 'Depuis le début',
       custom: 'Personnalisé',
     },
     periodThisMonth: 'Ce mois-ci',
@@ -1183,8 +1183,12 @@ export default {
     periodInvalid: 'Choisissez un premier et un dernier mois.',
     periodInverted: 'Le premier mois ne peut pas suivre le dernier.',
     periodFuture: 'Le dernier mois ne peut pas être dans le futur.',
-    periodTooLong: 'Une période compte 24 mois au plus.',
-    periodAllCapped: 'Limité aux 24 derniers mois.',
+    periodTooLong: 'Une période compte 20 ans au plus.',
+    periodFromRollups: 'Depuis {month}, le plus ancien mois dont les chiffres sont calculés.',
+    showEarlier: 'Afficher {count} mois précédents',
+    earlierShown: '{shown} mois affichés sur {total}.',
+    chartLong:
+      '{metric}. {count} mois, de {from} à {to}. Maximum : {highest} : {value}. Le tableau qui suit donne chaque mois.',
     emailsCreated: 'Emails créés',
     templatesAvailable: 'Templates disponibles',
     kpiNow: 'À ce jour',
@@ -1196,7 +1200,7 @@ export default {
     templateFilterHint:
       'Filtre les emails et les blocs personnalisés. Les utilisateurs actifs et les templates disponibles ne sont pas concernés.',
     historyNote:
-      'Les connexions sont enregistrées depuis le {date} ; avant, les utilisateurs actifs sont comptés d’après les emails, blocs et commentaires créés.',
+      'Les connexions sont disponibles à partir du {date} (elles sont conservées 24 mois) ; avant, les utilisateurs actifs sont comptés d’après les emails, blocs et commentaires créés.',
     noHistory:
       'Aucune connexion n’est encore enregistrée : les utilisateurs actifs sont comptés d’après les emails, blocs et commentaires créés.',
     activeUsersHelp:

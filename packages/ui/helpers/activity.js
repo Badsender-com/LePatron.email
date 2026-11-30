@@ -39,11 +39,12 @@ export const DEFAULT_PRESET = PRESETS.CURRENT;
 /**
  * @param {string} preset one of PRESETS
  * @param {Date} [now]
+ * @param {?string} [firstMonth] the first month with data, for `all`
  * @returns {{preset: string, from: string, to: string}} the period a shortcut
  *   stands for
  */
-export function periodOfPreset(preset, now) {
-  return { preset, ...presetRange(preset, now) };
+export function periodOfPreset(preset, now, firstMonth) {
+  return { preset, ...presetRange(preset, now, firstMonth) };
 }
 
 /**
@@ -77,18 +78,29 @@ export function customRangeProblem(from, to, now) {
 }
 
 /**
- * The years a custom range offers: the ones of the window of data the page can
- * read (the last 24 months), oldest first.
+ * The years a custom range offers: from the first year with data (the last 20
+ * years when it is not known, never further back than a request may go) to the
+ * current one, oldest first.
  *
  * @param {Date} [now]
+ * @param {?string} [firstMonth] 'YYYY-MM', the first month with data
  * @returns {number[]}
  */
-export function yearOptions(now) {
+export function yearOptions(now, firstMonth) {
   const current = monthOf(now || new Date());
-  const first = Number(addMonths(current, -(MAX_MONTHS - 1)).slice(0, 4));
+  const widest = Number(addMonths(current, -(MAX_MONTHS - 1)).slice(0, 4));
+  const known = /^\d{4}-\d{2}$/.test(firstMonth || '')
+    ? Number(firstMonth.slice(0, 4))
+    : widest;
   const last = Number(current.slice(0, 4));
   const years = [];
-  for (let year = first; year <= last; year += 1) years.push(year);
+  for (
+    let year = Math.min(Math.max(known, widest), last);
+    year <= last;
+    year += 1
+  ) {
+    years.push(year);
+  }
   return years;
 }
 
@@ -123,28 +135,33 @@ export function rowsInPeriod(months, { from, to }) {
   return months.filter((row) => row.month >= from && row.month <= to);
 }
 
+// The months the table shows first, and the ones each step adds.
+export const MONTHS_PER_STEP = 12;
+
 /**
- * `all` starts at the first month that holds something: the months before it,
- * empty, are left out (never the last one, so that a period is never empty).
+ * The rows of the summary table that are shown: the first `count`, newest
+ * first, and always the open month with the ones before it, so that it never
+ * hides in the folded part.
  *
- * @param {Array<Object>} months rows of the summary, oldest first
- * @param {string[]} keys the figures that count as data
+ * @param {Array<{month: string}>} rows newest first
+ * @param {number} count how many rows were asked
+ * @param {string} openMonth 'YYYY-MM' or ''
  * @returns {Array<Object>}
  */
-export function withoutLeadingEmptyMonths(months, keys) {
-  const first = months.findIndex((row) => keys.some((key) => row[key] > 0));
-  return months.slice(first === -1 ? Math.max(months.length - 1, 0) : first);
+export function visibleRows(rows, count, openMonth) {
+  const open = rows.findIndex(({ month }) => month === openMonth);
+  return rows.slice(0, Math.max(count, open + 1));
 }
 
 /**
- * @param {Array<Object>} months rows of the summary, oldest first, of the whole
- *   window of an `all` period
- * @param {string[]} keys the figures that count as data
- * @returns {boolean} whether the window may hide older data: its first month
- *   holds something, so the 24 months cap may have cut the history
+ * @param {number} total rows of the table
+ * @param {number} shown rows shown now
+ * @returns {{count: number, hidden: number}} what the next step adds, and
+ *   what stays hidden now
  */
-export function mayHideOlderData(months, keys) {
-  return months.length >= MAX_MONTHS && keys.some((key) => months[0][key] > 0);
+export function nextStep(total, shown) {
+  const hidden = Math.max(total - shown, 0);
+  return { count: Math.min(MONTHS_PER_STEP, hidden), hidden };
 }
 
 /**
@@ -277,11 +294,32 @@ export function sectionState({ loading, error, items }) {
  * @returns {string} eg. 'Emails created. January 2026: 1. March 2026: 2.'
  */
 export function chartAlternative({ metricLabel, months, locale }) {
+  if (months.length > ALTERNATIVE_MAX_MONTHS) {
+    return longChartAlternative({ metricLabel, months, locale });
+  }
   const values = months.map(
     ({ month, value }) =>
       `${formatMonth(month, locale)}: ${formatCount(value, locale)}`
   );
   return [metricLabel, ...values].join('. ') + '.';
+}
+
+// Beyond this many months the text alternative sums up, as reading every month
+// aloud would bury the figures: the table under the chart holds them all.
+const ALTERNATIVE_MAX_MONTHS = 36;
+
+function longChartAlternative({ metricLabel, months, locale }) {
+  const highest = months.reduce((best, row) =>
+    row.value > best.value ? row : best
+  );
+  const text = (MESSAGES[locale] || MESSAGES.en).activity.chartLong;
+  return text
+    .replace('{metric}', metricLabel)
+    .replace('{count}', formatCount(months.length, locale))
+    .replace('{from}', formatMonth(months[0].month, locale))
+    .replace('{to}', formatMonth(months[months.length - 1].month, locale))
+    .replace('{highest}', formatMonth(highest.month, locale))
+    .replace('{value}', formatCount(highest.value, locale));
 }
 
 /**

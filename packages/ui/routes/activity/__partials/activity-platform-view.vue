@@ -27,6 +27,7 @@ import {
   formatCount,
   formatDateTime,
   formatMonth,
+  periodOfPreset,
   periodRangeText,
   sectionState,
   selectCompanies,
@@ -75,6 +76,8 @@ export default {
     computedAt: null,
     // The first month the rollups hold, and whether they reach the period.
     historyFrom: null,
+    // The oldest month with a rollup, whatever the period.
+    firstMonth: null,
     // Why a custom range was not taken, under the filters.
     periodProblem: '',
     historyComplete: true,
@@ -126,11 +129,14 @@ export default {
     lastMonthText() {
       return formatMonth(this.period.to, this.locale);
     },
-    // `All` stops at 24 months: this view cannot tell whether older figures
-    // exist (it reads rollups, not the emails), so it always says so.
+    // `Since the start` begins at the oldest month with a rollup: this view
+    // reads rollups, not the emails, so it says where its figures begin
+    // rather than claim to know that nothing is older.
     periodNote() {
-      return this.period.preset === PRESETS.ALL
-        ? this.$t('activity.periodAllCapped')
+      return this.period.preset === PRESETS.ALL && this.firstMonth
+        ? this.$t('activity.periodFromRollups', {
+            month: formatMonth(this.firstMonth, this.locale),
+          })
         : '';
     },
     statusItems() {
@@ -318,6 +324,13 @@ export default {
       const company = this.ranked[index];
       if (company) this.showUsers(company);
     },
+    // `Since the start` follows the oldest month with a rollup, which a
+    // refresh or a backfill can change.
+    followFirstMonth() {
+      if (this.period.preset !== PRESETS.ALL) return;
+      const next = periodOfPreset(PRESETS.ALL, undefined, this.firstMonth);
+      if (next.from !== this.period.from) this.$emit('period', next);
+    },
     async load() {
       const request = ++this.requestCount;
       this.loading = true;
@@ -337,6 +350,8 @@ export default {
         this.totals = summary.totals || null;
         this.computedAt = summary.computedAt || null;
         this.historyFrom = summary.historyFrom || null;
+        this.firstMonth = summary.firstMonth || null;
+        this.followFirstMonth();
         this.historyComplete = summary.historyComplete !== false;
         // A status that no longer lists a company drops it from the filter and
         // from the users list.
@@ -384,6 +399,7 @@ export default {
       <div class="activity-filters__row">
         <activity-period-picker
           :value="period"
+          :first-month="firstMonth"
           @input="$emit('period', $event)"
           @problem="periodProblem = $event"
         />

@@ -2,16 +2,21 @@
 import BsDataTable from '~/components/data-table/bs-data-table.vue';
 import ActivityEmailsList from './activity-emails-list.vue';
 import {
+  MONTHS_PER_STEP,
   formatCount,
   formatMonth,
+  nextStep,
   sectionState,
   summaryRows,
+  visibleRows,
 } from '~/helpers/activity.js';
 
 // The summary table: one row per month of the period, newest first, with the
 // figures of the summary. A month with emails opens the list of the emails
 // created in it, in place under the row, by its button (reachable with the
-// keyboard) or by the row. One month is open at a time.
+// keyboard) or by the row. One month is open at a time. A long period (since
+// the start can hold ten years) is folded: the latest 12 months first, then a
+// button adds 12 earlier ones at each step; the open month is always shown.
 export default {
   name: 'ActivitySummaryTable',
   components: { BsDataTable, ActivityEmailsList },
@@ -25,7 +30,18 @@ export default {
     loading: { type: Boolean, default: false },
     error: { type: Boolean, default: false },
   },
+  data: () => ({
+    // How many months are asked: the table starts folded and grows by steps.
+    shown: MONTHS_PER_STEP,
+    // What the last step said, for a screen reader.
+    announcement: '',
+  }),
   computed: {
+    // A new period starts folded again: the key changes with its bounds.
+    periodKey() {
+      const { length } = this.months;
+      return length ? `${this.months[0].month}:${length}` : '';
+    },
     locale() {
       return this.$i18n.locale;
     },
@@ -36,11 +52,30 @@ export default {
         items: this.months,
       });
     },
+    allRows() {
+      return summaryRows(this.months);
+    },
     rows() {
-      return summaryRows(this.months).map((row) => ({
-        ...row,
-        id: row.month,
-      }));
+      return visibleRows(
+        this.allRows,
+        this.shown,
+        this.selectedMonth
+      ).map((row) => ({ ...row, id: row.month }));
+    },
+    step() {
+      return nextStep(this.allRows.length, this.rows.length);
+    },
+    hidden() {
+      return this.step.hidden;
+    },
+    hasHidden() {
+      return this.state !== 'error' && this.hidden !== 0;
+    },
+    shownText() {
+      return this.$t('activity.earlierShown', {
+        shown: this.rows.length,
+        total: this.allRows.length,
+      });
     },
     // The row that is open: the one of the picked month.
     expanded() {
@@ -74,7 +109,33 @@ export default {
       ];
     },
   },
+  watch: {
+    periodKey() {
+      this.shown = MONTHS_PER_STEP;
+      this.announcement = '';
+    },
+  },
   methods: {
+    // Adds the next 12 months. The button stays where it is (the focus stays
+    // on it); when it goes, the first month added takes the focus, and the
+    // announcement says how many months are shown.
+    showEarlier() {
+      const first = this.rows.length;
+      this.shown = this.rows.length + this.step.count;
+      this.announcement = this.$t('activity.earlierShown', {
+        shown: this.rows.length,
+        total: this.allRows.length,
+      });
+      if (this.hidden > 0) return;
+      this.$nextTick(() => {
+        const month = this.allRows[first] && this.allRows[first].month;
+        const toggle =
+          month && document.getElementById(`activity-month-${month}`);
+        if (toggle) toggle.focus();
+        else if (this.$refs.more && this.$refs.more.$el)
+          this.$refs.more.$el.focus();
+      });
+    },
     monthText(row) {
       return formatMonth(row.month, this.locale);
     },
@@ -182,6 +243,21 @@ export default {
         {{ formatValue(item.activeUsers) }}
       </template>
     </bs-data-table>
+    <div v-if="hasHidden" class="activity-summary__steps">
+      <v-btn
+        ref="more"
+        outlined
+        color="primary"
+        class="activity-summary__more"
+        @click="showEarlier"
+      >
+        {{ $t('activity.showEarlier', { count: step.count }) }}
+      </v-btn>
+      <span class="activity-summary__remaining">{{ shownText }}</span>
+    </div>
+    <p class="bs-visually-hidden" role="status" aria-live="polite">
+      {{ announcement }}
+    </p>
   </section>
 </template>
 
@@ -272,6 +348,25 @@ export default {
       outline: 2px solid var(--v-accent-base);
       outline-offset: 1px;
     }
+  }
+
+  // The button that adds earlier months, and how many are shown.
+  &__steps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    margin-top: 16px;
+  }
+
+  &__more {
+    text-transform: none;
+    letter-spacing: normal;
+  }
+
+  &__remaining {
+    font-size: 0.875rem;
+    color: var(--gray-700);
   }
 
   &__message {

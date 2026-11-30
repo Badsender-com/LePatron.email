@@ -889,7 +889,7 @@ export default {
       quarter: 'This quarter',
       year: 'Current year',
       previousYear: 'Previous year',
-      all: 'All',
+      all: 'Since the start',
       custom: 'Custom',
     },
     periodThisMonth: 'This month',
@@ -902,8 +902,12 @@ export default {
     periodInvalid: 'Choose a first and a last month.',
     periodInverted: 'The first month must not come after the last one.',
     periodFuture: 'The last month cannot be in the future.',
-    periodTooLong: 'A period holds 24 months at most.',
-    periodAllCapped: 'Limited to the last 24 months.',
+    periodTooLong: 'A period holds 20 years at most.',
+    periodFromRollups: 'Since {month}, the oldest month with calculated figures.',
+    showEarlier: 'Show {count} earlier months',
+    earlierShown: '{shown} of {total} months shown.',
+    chartLong:
+      '{metric}. {count} months, from {from} to {to}. Highest: {highest}: {value}. The table that follows gives every month.',
     emailsCreated: 'Emails created',
     templatesAvailable: 'Templates available',
     kpiNow: 'Right now',
@@ -915,7 +919,7 @@ export default {
     templateFilterHint:
       'Narrows the emails and the custom blocks. Active users and available templates are not affected.',
     historyNote:
-      'Sign-ins are recorded since {date}; before that, active users are counted from the emails, blocks and comments created.',
+      'Sign-ins are available from {date} (they are kept for 24 months); before that, active users are counted from the emails, blocks and comments created.',
     noHistory:
       'No sign-in is recorded yet: active users are counted from the emails, blocks and comments created.',
     activeUsersHelp:
