@@ -99,15 +99,34 @@ export default {
   },
   methods: {
     // The colour a dataset names, as the page shows it: a CSS variable of the
-    // theme (`var(--v-accent-darken1)`, what METRICS holds) is read from the
-    // page, so that the chart follows the brand colours; a theme colour name
-    // (`accent`) reads its base; `#rrggbb` is used as it is.
+    // theme (`var(--v-accent-base)`, what METRICS holds) is read from the page,
+    // so that the chart follows the brand colours; the lightened brand colour
+    // of the custom blocks (`color-mix(in srgb, var(--x) N%, white)`) is mixed
+    // here from that variable, the canvas being given a plain colour whatever
+    // the browser; a theme colour name (`accent`) reads its base; `#rrggbb` is
+    // used as it is.
     themeColor(name) {
       if (/^#[0-9a-f]{6}$/i.test(name)) return name;
+      const read = (property) =>
+        getComputedStyle(this.$el).getPropertyValue(property).trim();
+      const mixed = /^color-mix\(in srgb, var\((--[\w-]+)\) (\d+(?:\.\d+)?)%, white\)$/.exec(
+        name
+      );
+      if (mixed) {
+        const hex = /^#([0-9a-f]{6})$/i.exec(read(mixed[1]));
+        if (!hex) return '';
+        const share = Number(mixed[2]) / 100;
+        const channels = [0, 2, 4].map((at) =>
+          Math.round(
+            parseInt(hex[1].slice(at, at + 2), 16) * share + 255 * (1 - share)
+          )
+        );
+        return `#${channels
+          .map((c) => c.toString(16).padStart(2, '0'))
+          .join('')}`;
+      }
       const variable = /^var\((--[\w-]+)\)$/.exec(name);
-      return getComputedStyle(this.$el)
-        .getPropertyValue(variable ? variable[1] : `--v-${name}-base`)
-        .trim();
+      return read(variable ? variable[1] : `--v-${name}-base`);
     },
     // A theme colour as `rgba()`, to fade the bars that are not picked.
     fade(color, alpha) {
