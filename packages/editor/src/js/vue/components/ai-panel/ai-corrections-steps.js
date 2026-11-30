@@ -14,7 +14,15 @@ const {
   stoppedLabelOf,
   endMessageOf,
   groupsByBlock,
+  acceptEach,
 } = require('./ai-corrections-state');
+const {
+  tallyOf,
+  blocksReadOf,
+  footerOf,
+  summaryShown,
+} = require('./corrections-summary');
+const pauseCountdown = require('./ai-pause-countdown');
 
 const IS_MAC =
   typeof navigator !== 'undefined' &&
@@ -23,20 +31,19 @@ const IS_MAC =
 /**
  * The steps of a "corrections" action in the AI panel (ADR 0011): analyse the
  * target the first time the action opens, then accept or ignore each
- * correction. The panel draws these steps again each time it shows the
- * session: an analysis already made is shown as it was, never asked again;
- * « Relancer l'analyse » starts over, « Reprendre » goes on with an analysis
- * of the email stopped before its end. A rewrite (more than a few words
- * changed) is accepted only on its own, never by « Tout accepter ».
- * The steps themselves live in the session (ext/ai-panel/sessions/
- * corrections.js); this renders them and keeps the focus and the announces.
- * Ctrl+Z (⌘Z) in the panel undoes in the editor, Ctrl+Shift+Z redoes.
+ * correction. Shown again, an analysis made is not asked again; « Relancer
+ * l'analyse » starts over, « Reprendre » goes on with the email from where it
+ * stopped. A rewrite is accepted only on its own. The steps live in the
+ * session (ext/ai-panel/sessions/corrections.js), what the summary and the
+ * foot say in corrections-summary.js; this renders them and keeps the focus
+ * and the announces. Ctrl+Z (⌘Z) in the panel undoes in the editor.
  *
  * Emits `announce` (said to screen readers), `changed` (the email changed),
  * `footer` (its main buttons, [{ id, label, primary?, disabled? }], drawn in
  * the panel's foot, which calls `onFooter(id)`) and `back` (to the list).
  */
 const AiCorrectionsSteps = Vue.component('AiCorrectionsSteps', {
+  mixins: [pauseCountdown],
   props: {
     vm: { type: Object, required: true },
     session: { type: Object, required: true },
@@ -47,10 +54,6 @@ const AiCorrectionsSteps = Vue.component('AiCorrectionsSteps', {
     STATUS_LABELS,
     ROLE_LABELS,
     undoKeys: IS_MAC ? '⌘Z' : 'Ctrl+Z',
-    // The countdown of a pause on the rate limit.
-    now: Date.now(),
-    pauseEnds: null,
-    pauseTimer: null,
     // The end of the analysis this component started was already said.
     endHandled: true,
     // The list shown again from the summary (« Revoir les corrections »).
@@ -62,16 +65,6 @@ const AiCorrectionsSteps = Vue.component('AiCorrectionsSteps', {
     },
     isEmail() {
       return this.state.target.kind === 'email';
-    },
-    open() {
-      return this.state.corrections.filter(isOpen);
-    },
-    // What « Tout accepter » takes: the open corrections, rewrites excepted.
-    acceptable() {
-      return this.state.corrections.filter(isAcceptable);
-    },
-    openRewrites() {
-      return this.state.corrections.filter(isOpenRewrite);
     },
     // The undo hint once there is something to undo.
     hasAccepted() {
@@ -87,67 +80,25 @@ const AiCorrectionsSteps = Vue.component('AiCorrectionsSteps', {
     },
     // Everything answered once the analysis is over (board a5): the summary.
     summary() {
-      return (
-        this.state.done &&
-        this.state.corrections.length > 0 &&
-        !this.open.length &&
-        !this.reviewing
-      );
+      return summaryShown(this.state, this.reviewing);
     },
-    // What became of the corrections, and what was not read.
     tally() {
-      const count = (status) =>
-        this.state.corrections.filter((c) => c.status === status).length;
-      const leftOut = this.state.leftOut || {};
-      const { progress } = this.state;
-      // Blocks never analysed: the analysis was stopped, or they failed.
-      const notAnalysed = progress ? progress.total - progress.done : 0;
-      return {
-        done: [
-          ['ai-panel-tally-accepted', count('accepted')],
-          ['ai-panel-tally-ignored', count('ignored')],
-          ['ai-panel-tally-stale', count('stale')],
-        ].filter(([, n]) => n > 0),
-        unread: [
-          ['ai-panel-tally-sample', leftOut.sample || 0],
-          ['ai-panel-tally-too-long', this.state.tooLong || 0],
-          ['ai-panel-tally-dropped', this.state.dropped || 0],
-          ['ai-panel-tally-not-analysed', notAnalysed],
-          ['ai-panel-tally-failed', this.state.failedBlocks.length],
-        ].filter(([, n]) => n > 0),
-      };
+      return tallyOf(this.state);
     },
-    // Blocks the analysis read, those that failed left out.
     blocksRead() {
-      const done = this.state.progress ? this.state.progress.done : 0;
-      return Math.max(0, done - this.state.failedBlocks.length);
+      return blocksReadOf(this.state);
     },
-    // The main buttons, in the panel's foot (boards a4, a5). « Tout
-    // accepter » leaves the rewrites out, and says so.
+    // The main buttons, in the panel's foot (boards a4, a5).
     footerButtons() {
-      const acceptAll = this.acceptable.length > 0 && {
-        id: 'accept-all',
-        label: this.openRewrites.length
-          ? this.t('ai-panel-accept-all-but-rewrites')
-          : this.t('ai-panel-accept-all-count', {
-              count: this.acceptable.length,
-            }),
-        primary: true,
-      };
-      if (this.state.isLoading) {
-        const stop = this.state.progress &&
-          !this.state.stopped && {
-            id: 'stop',
-            label: this.t('ai-panel-correction-stop'),
-          };
-        return [stop, acceptAll].filter(Boolean);
-      }
-      if (acceptAll) return [acceptAll];
-      const done = { id: 'done', label: this.t('ai-panel-done'), primary: true };
-      if (this.summary) {
-        return [{ id: 'review', label: this.t('ai-panel-review') }, done];
-      }
-      return [done];
+      return footerOf(this.state, { summary: this.summary, t: this.t });
+    },
+    // The text of the progress, its bar says it too: the block under way.
+    progressLabel() {
+      const { done, total } = this.state.progress;
+      return this.t('ai-panel-correcting-blocks', {
+        done: Math.min(done + 1, total),
+        total,
+      });
     },
     failedLabels() {
       return this.state.failedBlocks
@@ -166,10 +117,6 @@ const AiCorrectionsSteps = Vue.component('AiCorrectionsSteps', {
     // What an analysis that found nothing says, or null.
     emptyOutcome() {
       return emptyOutcomeOf(this.state);
-    },
-    pauseSeconds() {
-      if (!this.pauseEnds) return this.state.pausedFor;
-      return Math.max(0, Math.ceil((this.pauseEnds - this.now) / 1000));
     },
     canRestart() {
       return (
@@ -194,21 +141,15 @@ const AiCorrectionsSteps = Vue.component('AiCorrectionsSteps', {
       },
     },
     // An undo reopens a correction: the summary gives way to the list, and
-    // the focus goes to its head rather than to the page.
+    // the focus goes to its head if it was on the summary, rather than to the
+    // page. A Ctrl+Z in the canvas keeps the focus there. Run before the
+    // steps are drawn again: the focus is still where it was.
     summary(shown, wasShown) {
-      if (wasShown && !shown && !this.reviewing) this.focusRef('summary');
-    },
-    'state.pausedFor'(seconds) {
-      this.followPause();
-      if (seconds) {
-        this.$emit(
-          'announce',
-          this.t('ai-panel-correction-paused', { seconds })
-        );
-      }
-    },
-    'state.resumesAt'() {
-      this.followPause();
+      if (!wasShown || shown || this.reviewing) return;
+      const active = document.activeElement;
+      const inside =
+        !active || active === document.body || this.$el.contains(active);
+      if (inside) this.focusRef('summary');
     },
     // Run before the steps are drawn again: the focus is still where it was.
     'state.isLoading'(loading, was) {
@@ -216,12 +157,8 @@ const AiCorrectionsSteps = Vue.component('AiCorrectionsSteps', {
     },
   },
   mounted() {
-    this.followPause();
     // Shown again: the analysis made stays as it was.
     if (!hasRun(this.state)) this.run(() => this.session.request());
-  },
-  beforeDestroy() {
-    clearInterval(this.pauseTimer);
   },
   methods: {
     t(key, params) {
@@ -250,12 +187,14 @@ const AiCorrectionsSteps = Vue.component('AiCorrectionsSteps', {
       if (next) this.focusRef(`accept-${next.id}`);
       else this.focusRef('summary', 'status');
     },
-    // The focus is on what disappears at the end: « Arrêter », the progress,
-    // or nowhere since the button it was on went away.
+    // The focus is on what disappears at the end: « Arrêter l'analyse » in
+    // the panel's foot, the progress, or nowhere since the button it was on
+    // went away.
     focusOnProgress() {
       const active = document.activeElement;
       const { status } = this.$refs;
       if (!active || active === document.body) return true;
+      if (active.getAttribute('data-footer-id') === 'stop') return true;
       return Boolean(status && status.contains(active));
     },
     async run(start) {
@@ -265,11 +204,14 @@ const AiCorrectionsSteps = Vue.component('AiCorrectionsSteps', {
       // Ended within one tick, unseen by the watcher.
       if (!this.endHandled) this.finished();
     },
+    // A new analysis ends on its own summary.
     restart() {
+      this.reviewing = false;
       this.run(() => this.session.restart());
       this.focusRef('status');
     },
     resume() {
+      this.reviewing = false;
       this.run(() => this.session.resume());
       this.focusRef('status');
     },
@@ -283,32 +225,11 @@ const AiCorrectionsSteps = Vue.component('AiCorrectionsSteps', {
       }
       if (moveFocus) this.focusRef('summary', 'resume', 'restart');
     },
-    // A countdown to the end of the pause, from the hour the session gives,
-    // or from its delay.
-    followPause() {
-      const { pausedFor, resumesAt } = this.state;
-      clearInterval(this.pauseTimer);
-      this.pauseTimer = null;
-      if (!pausedFor) {
-        this.pauseEnds = null;
-        return;
-      }
-      this.now = Date.now();
-      this.pauseEnds = resumesAt
-        ? new Date(resumesAt).getTime()
-        : this.now + pausedFor * 1000;
-      this.pauseTimer = setInterval(() => {
-        this.now = Date.now();
-      }, 1000);
-    },
-    stop() {
-      this.session.stop();
-    },
     // A button of the panel's foot. « Arrêter l'analyse » goes at the end:
     // the progress takes the focus, which the end moves on from there.
     onFooter(id) {
       if (id === 'stop') {
-        this.stop();
+        this.session.stop();
         this.focusRef('status');
       } else if (id === 'accept-all') this.acceptAll();
       else if (id === 'review') {
@@ -326,16 +247,7 @@ const AiCorrectionsSteps = Vue.component('AiCorrectionsSteps', {
     // a rewrite among them, the others are accepted one by one.
     acceptAmong(corrections, acceptAllOfSession) {
       if (!corrections.some(isOpenRewrite)) return acceptAllOfSession();
-      return corrections.filter(isAcceptable).reduce(
-        (sum, c) => {
-          const { accepted, stale } = this.session.accept(c.id);
-          return {
-            accepted: sum.accepted + accepted,
-            stale: sum.stale + stale,
-          };
-        },
-        { accepted: 0, stale: 0 }
-      );
+      return acceptEach(this.session, corrections.filter(isAcceptable));
     },
     sayAccepted({ accepted, stale }, among) {
       const said = [this.tCount('ai-panel-corrections-accepted', accepted)];

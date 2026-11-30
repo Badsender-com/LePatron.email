@@ -136,7 +136,20 @@ function groupsByBlock(corrections, labelOf) {
   }));
 }
 
+// Accepts the corrections one by one: how many were written, how many were
+// stale, the text having changed since the analysis.
+function acceptEach(session, corrections) {
+  return corrections.reduce(
+    (sum, c) => {
+      const { accepted, stale } = session.accept(c.id);
+      return { accepted: sum.accepted + accepted, stale: sum.stale + stale };
+    },
+    { accepted: 0, stale: 0 }
+  );
+}
+
 module.exports = {
+  acceptEach,
   ROLE_LABELS,
   STATUS_LABELS,
   isOpen,

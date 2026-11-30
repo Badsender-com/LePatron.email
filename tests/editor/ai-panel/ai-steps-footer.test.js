@@ -170,6 +170,67 @@ describe('the steps of a correction, in the foot', () => {
     expect(unread).toContain('ai-panel-tally-failed-one 1');
   });
 
+  it('names the blocks that failed, and counts the corrections set aside as read', async () => {
+    const session = correctionsSession({
+      progress: { done: 3, total: 3 },
+      failedBlocks: ['b9'],
+      dropped: 1,
+      corrections: [correction('c1', 'accepted')],
+    });
+    const { app } = mount(AiCorrectionsSteps, session);
+    await flush();
+    const [read, unread] = [...app.$el.querySelectorAll('.ai-panel__tally')];
+    expect(read.textContent).toContain('ai-panel-tally-dropped-one 1');
+    expect(unread.textContent).not.toContain('ai-panel-tally-dropped');
+    expect(app.$el.textContent).toContain(
+      'ai-panel-blocks-failed Cover · bloc 2'
+    );
+  });
+
+  it('says a stopped analysis without the look of a success', async () => {
+    const session = correctionsSession({
+      stopped: true,
+      progress: { done: 2, total: 5 },
+      corrections: [correction('c1', 'ignored')],
+    });
+    const { app } = mount(AiCorrectionsSteps, session);
+    await flush();
+    const finished = app.$el.querySelector('.ai-panel__finished');
+    expect(finished.classList.contains('qc-notice--success')).toBe(false);
+    expect(finished.querySelector('.lucide-check-circle')).toBeNull();
+  });
+
+  it('says Ctrl+Z undoes only once a correction was accepted', async () => {
+    const ignored = correctionsSession({
+      corrections: [correction('c1', 'ignored')],
+    });
+    const { app } = mount(AiCorrectionsSteps, ignored);
+    await flush();
+    expect(app.$el.textContent).not.toContain('ai-panel-correction-undo-hint');
+    document.body.innerHTML = '';
+    const accepted = mount(
+      AiCorrectionsSteps,
+      correctionsSession({ corrections: [correction('c1', 'accepted')] })
+    );
+    await flush();
+    expect(accepted.app.$el.textContent).toContain(
+      'ai-panel-correction-undo-hint'
+    );
+  });
+
+  it('offers nothing in the foot after an error with no correction', async () => {
+    const session = correctionsSession({
+      done: false,
+      error: 'ai-panel-error',
+      progress: null,
+    });
+    session.restart = jest.fn(() => Promise.resolve());
+    const { last, app } = mount(AiCorrectionsSteps, session);
+    await flush();
+    expect(last()).toEqual([]);
+    expect(app.$el.querySelector('button')).not.toBeNull();
+  });
+
   it('shows the corrections again from the summary', async () => {
     const session = correctionsSession({
       corrections: [correction('c1', 'accepted')],
