@@ -6,7 +6,7 @@ let app = null;
 
 module.exports = {
   viewModel(vm, ko) {
-    // Before bindings: the toolbar button and the panel bind to this state.
+    // Before bindings: the rail button and the panel bind to this state.
     installQualityReview(vm, ko);
   },
   init(vm) {

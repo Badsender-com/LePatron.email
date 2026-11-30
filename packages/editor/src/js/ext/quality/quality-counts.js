@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * What the toolbar button and the drawer count of a review's results
+ * What the rail button and the drawer count of a review's results
  * (quality-review.js), as knockout computeds.
  * @param {Object} ko - knockout
  * @param {Object} state
@@ -11,7 +11,7 @@
  *   after the others: 'running' while they are awaited
  */
 function createCounts(ko, { active, checks, remoteStatus = () => 'idle' }) {
-  // What the toolbar badge counts: what should be fixed, not the infos,
+  // What the rail button's badge counts: what should be fixed, not the infos,
   // unless they block an export (a blocking check whose only level is info).
   const issueCount = ko.pureComputed(
     () =>

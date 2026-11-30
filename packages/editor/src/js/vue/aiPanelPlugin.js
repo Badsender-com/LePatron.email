@@ -101,10 +101,10 @@ function mount(vm) {
 
 module.exports = {
   viewModel(vm) {
-    // Before bindings: the top bar button and the panel bind to this flag of
+    // Before bindings: the rail button and the panel bind to this flag of
     // the editor's one right panel (ext/right-panel.js).
     vm.showAi = installRightPanel(vm, ko).flag('ai');
-    // The condition of the top bar button, the same as the panel's.
+    // The condition of the rail button, the same as the panel's.
     vm.canUseTextGeneration = () => canUseTextGeneration(vm);
 
     // The entry points of the toolbars (#1257). The panel exists once the
