@@ -50,7 +50,7 @@ ADR 0010 gave the comments, the quality control and the AI panel one place and o
 - The comments panel is migrated in steps that each leave the editor working: the rail and the controller first, then the views, then the switch; the old panel and its styles are deleted at the end.
 - Approvals already stored as "blocking" or on a block stop counting as soon as the counters exclude approvals; no migration is needed for the counts.
 - The "N errors are still to fix" banner of the send test tab now counts warnings too: its wording changes.
-- Below about 1050 px of window width, the rail covers the right edge of the canvas even with every panel closed; accepted, as for an open panel below about 1450 px.
+- The rail floats over the canvas at every window width, a card beside the canvas's scrollbar, and the canvas makes no room for it: on a narrow window it covers the right edge of the email even with every panel closed. An open panel makes room inside the canvas, its width and margins; on a canvas narrower than the email and that room, the email partly goes under the panel. Both accepted.
 - A rail button's name and tooltip say the same words, its panel then what its badge says: the rail's tooltip neither describes the button nor writes to its live region, so a screen reader hears them once.
 - Escape closes the innermost open menu of a panel (the target, the type, the priority) before the panel. The disabled "Approuver l'email" button is described by its visible reason; each rail button names its panel and what its badge says; the new comments pill is announced politely.
 - An approval does not follow the content: an email edited after it was approved stays approved until someone posts a root comment or withdraws the approval.
