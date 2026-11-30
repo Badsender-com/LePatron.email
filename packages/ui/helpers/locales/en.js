@@ -1113,7 +1113,7 @@ export default {
       current: 'This month',
       previous: 'Previous month',
       quarter: 'This quarter',
-      year: 'Year',
+      year: 'Current year',
       previousYear: 'Previous year',
       all: 'All',
       custom: 'Custom',

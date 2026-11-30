@@ -1449,6 +1449,33 @@ describe('the period of the page', () => {
     ]);
   });
 
+  it('names the shortcuts in the language of the viewer, the current year as the current month', () => {
+    const labels = (locale) =>
+      helpers.PERIOD_SHORTCUTS.map(
+        (preset) =>
+          require(`../../../packages/ui/helpers/locales/${locale}.js`).default
+            .activity.preset[preset]
+      );
+    expect(labels('fr')).toEqual([
+      'Mois en cours',
+      'Mois précédent',
+      'Ce trimestre',
+      'Année en cours',
+      'Année précédente',
+      'Tout',
+      'Personnalisé',
+    ]);
+    expect(labels('en')).toEqual([
+      'This month',
+      'Previous month',
+      'This quarter',
+      'Current year',
+      'Previous year',
+      'All',
+      'Custom',
+    ]);
+  });
+
   it('turns a shortcut into its months', () => {
     // In November the quarter is October and November.
     expect(
