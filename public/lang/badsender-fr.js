@@ -638,7 +638,7 @@ module.exports = {
   'quality-recipients-invalid': "« __value__ » n'est pas une adresse email.",
   'quality-recipients-count-one': '1 destinataire.',
   'quality-recipients-count': '__count__ destinataires.',
-  'quality-share-definitive-short': '· définitif, le lien ne fonctionnera plus',
+  'quality-share-definitive-short': 'Définitif, le lien ne fonctionnera plus.',
   'quality-share-revoked': 'Lien désactivé.',
   'quality-test-sent-subject': 'Objet : « __subject__ ».',
   'quality-test-failed-one':
