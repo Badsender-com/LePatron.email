@@ -102,25 +102,22 @@
        unselects the block; after the top bar and the panels, so that the
        keyboard reaches it after the top bar, and a sliding panel passes under
        it. One aria-controls per panel: the right panel binding gives the focus
-       back to it on close. -->
-  <nav class="panel-rail" data-bind="attr: { 'aria-label': $root.t('panel-rail-label') }, tooltips: {}">
+       back to it on close. A button's name is its panel and what its badge
+       says, its tooltip the same words: the tooltip is quiet, a screen reader
+       hears them once. -->
+  <nav class="panel-rail" data-bind="attr: { 'aria-label': $root.t('panel-rail-label') }, tooltips: { quiet: true }">
     <!-- ko if: typeof $root.showComments !== 'undefined' -->
-    <button id="comments-toggle" type="button" class="panel-rail__button" aria-controls="toolcomments" data-bind="click: function() { $root.showComments(!$root.showComments()); }, clickBubble: false, attr: { title: $root.t('comments-title') + ($root.unresolvedCommentCount && $root.unresolvedCommentCount() > 0 ? ' · ' + $root.t($root.unresolvedCommentCount() === 1 ? 'panel-rail-unresolved-one' : 'panel-rail-unresolved', { count: $root.unresolvedCommentCount() }) : ''), 'aria-expanded': $root.showComments() ? 'true' : 'false' }">
+    <button id="comments-toggle" type="button" class="panel-rail__button" aria-controls="toolcomments" data-bind="click: function() { $root.showComments(!$root.showComments()); }, clickBubble: false, attr: { title: $root.t('comments-title') + ($root.commentsRailBadge() ? ' · ' + $root.commentsRailBadge().text : ''), 'aria-expanded': $root.showComments() ? 'true' : 'false' }">
       <span class="lucide lucide-messages-square" aria-hidden="true"></span>
       <span class="panel-rail__sr" data-bind="text: $root.t('comments-title')"></span>
-      <!-- ko if: $root.unresolvedCommentCount && $root.unresolvedCommentCount() > 0 -->
-      <span class="panel-rail__badge panel-rail__badge--volume">
-        <span aria-hidden="true" data-bind="text: $root.unresolvedCommentCount() > 99 ? '99+' : $root.unresolvedCommentCount()"></span>
-        <span class="panel-rail__sr" data-bind="text: $root.t($root.unresolvedCommentCount() === 1 ? 'panel-rail-unresolved-one' : 'panel-rail-unresolved', { count: $root.unresolvedCommentCount() })"></span>
-      </span>
-      <!-- /ko -->
+      <!-- ko with: $root.commentsRailBadge() --><!-- ko template: { name: 'panel-rail-badge' } --><!-- /ko --><!-- /ko -->
     </button>
     <!-- /ko -->
     <!-- ko if: typeof $root.showQuality !== 'undefined' -->
-    <button id="quality-toggle" type="button" class="panel-rail__button" aria-controls="toolquality" data-bind="click: function() { $root.showQuality(!$root.showQuality()); }, clickBubble: false, attr: { title: $root.t('Test email') + ($root.quality.railBadge() ? ' · ' + $root.t($root.quality.railBadge().labelKey, $root.quality.railBadge().params || {}) : ''), 'aria-expanded': $root.showQuality() ? 'true' : 'false' }">
+    <button id="quality-toggle" type="button" class="panel-rail__button" aria-controls="toolquality" data-bind="click: function() { $root.showQuality(!$root.showQuality()); }, clickBubble: false, attr: { title: $root.t('Test email') + ($root.quality.railBadge() ? ' · ' + $root.quality.railBadge().text : ''), 'aria-expanded': $root.showQuality() ? 'true' : 'false' }">
       <span class="lucide lucide-shield-check" aria-hidden="true"></span>
       <span class="panel-rail__sr" data-bind="text: $root.t('Test email')"></span>
-      <!-- ko template: { name: 'panel-rail-quality-badge' } --><!-- /ko -->
+      <!-- ko with: $root.quality.railBadge() --><!-- ko template: { name: 'panel-rail-badge' } --><!-- /ko --><!-- /ko -->
     </button>
     <!-- /ko -->
     <!-- ko if: typeof $root.canUseTextGeneration !== 'undefined' && $root.canUseTextGeneration() -->

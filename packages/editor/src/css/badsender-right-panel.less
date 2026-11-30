@@ -64,7 +64,8 @@
 }
 
 // The panel rail: below the top bar, on the right edge, always shown. The open
-// panel's button is tinted with the accent; the open state is read from
+// panel's button is tinted with the accent, bordered with the brand's dark
+// colour; the open state is read from
 // `aria-expanded`, as screen readers do.
 .panel-rail {
   position: fixed;
@@ -101,10 +102,11 @@
 
     &:hover { background: var(--gray-100); }
 
-    // Tinted with the accent, as the board draws it; the icon takes the
-    // brand's dark colour, which the tint alone would not be enough to say.
+    // Tinted with the accent, as the board draws it; the border and the icon
+    // take the brand's dark colour: the accent alone, about 2.6:1 on white,
+    // would not be enough to say which panel is open.
     &[aria-expanded='true'] {
-      border-color: var(--accent);
+      border-color: var(--primary);
       background: color-mix(in srgb, var(--accent) 14%, var(--white));
       color: var(--primary);
 
@@ -139,11 +141,15 @@
 
     > .lucide { font-size: 11px; }
 
+    // Red counts what blocks, the accent a number (ADR 0020). After an edit,
+    // a count keeps its colour and the re-run arrow, in the number's colour,
+    // takes its place (decision A).
     // The dark brand colour on the accent: white would fall below 4.5:1.
     &--volume { background: var(--accent); color: var(--primary); }
     &--blocking { background: @qc-error; color: var(--white); }
     &--ready { background: @qc-success; color: var(--white); }
-    // The states the board does not draw: said by their icon.
+    // The states the board does not draw: said by their icon. A ready email
+    // edited since takes the stale look: it can no longer be said ready.
     &--stale,
     &--incomplete,
     &--running { background: var(--gray-200); color: var(--gray-800); }

@@ -271,6 +271,26 @@ describe('results and the email changing', () => {
     expect(vm.quality.status()).toBe('done');
   });
 
+  it('keeps the counts of the last run, and the rail badge its colour (decision A)', () => {
+    const { vm, flush, changeContent } = setup({
+      findings: [{ ...finding('error'), blocking: true }, finding('warning')],
+      checks: [{ status: 'failed' }],
+    });
+    vm.quality.run();
+    flush();
+    changeContent();
+
+    expect(vm.quality.status()).toBe('stale');
+    expect(vm.quality.blockingCount()).toBe(1);
+    expect(vm.quality.issueCount()).toBe(2);
+    expect(vm.quality.railBadge()).toMatchObject({
+      kind: 'blocking',
+      stale: true,
+      count: 1,
+      text: 'panel-rail-blocking-one · panel-rail-stale',
+    });
+  });
+
   it('marks stale a run the email changed during', () => {
     const { vm, flush, changeContent } = setup();
     vm.quality.run();
