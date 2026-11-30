@@ -68,16 +68,21 @@ function mount({ context = CONTEXT, generate } = {}) {
     isOpen,
     selection,
   });
-  const vm = { t: (key) => key, showAi: isOpen };
+  const vm = {
+    t: (key) => key,
+    showAi: isOpen,
+    rightPanel: { hide: jest.fn() },
+  };
   app = new Vue({
     render: (h) => h(AiPanel, { props: { vm, panel } }),
   }).$mount('#ai-panel');
-  return { panel, isOpen, selection, root: app.$el };
+  return { vm, panel, isOpen, selection, root: app.$el };
 }
 
 afterEach(() => {
   if (app) app.$destroy();
   app = null;
+  document.body.innerHTML = '';
   jest.useRealTimers();
 });
 
@@ -129,6 +134,25 @@ describe('ai panel: the panel', () => {
       const { root } = mount();
       const close = root.querySelector('.right-panel-shell__close');
       expect(close.getAttribute('aria-label')).toBe('right-panel-close');
+    });
+
+    it('closes through the right panel, from the close button of its shell', () => {
+      const { vm, root } = mount();
+      root.querySelector('.right-panel-shell__close').click();
+      expect(vm.rightPanel.hide).toHaveBeenCalledTimes(1);
+    });
+
+    it('goes back to the lists from an action, the focus on the title', async () => {
+      const { panel, root } = mount();
+      panel.openAction('generate-subject');
+      await flush();
+      expect(root.querySelector('ul.ai-panel__actions')).toBeNull();
+      root.querySelector('.right-panel-shell__back').click();
+      await flush();
+      await flush();
+      expect(root.querySelector('ul.ai-panel__actions')).not.toBeNull();
+      expect(root.querySelector('.right-panel-shell__back')).toBeNull();
+      expect(document.activeElement).toBe(heading(root));
     });
   });
 

@@ -86,20 +86,26 @@ const AiPanel = Vue.component('AiPanel', {
   created() {
     this.iconsObserver = null;
     this.iconsTimer = null;
+    // Every key is the controller's: one missing is an error, never a panel
+    // that silently stops following it.
     MIRRORED.forEach((name) =>
-      this.mirror(this.panel[name], (value) => (this[name] = value))
+      this.mirror(this.panel[name], (value) => (this[name] = value), null, {
+        name,
+      })
     );
     // A selection that moves while a session is shown is said, too.
     this.mirror(
       this.panel.selectionChanged,
       (value) => (this.selectionChanged = value),
-      (value) => this.announceSelection(value)
+      (value) => this.announceSelection(value),
+      { name: 'selectionChanged' }
     );
     // A session that changes starts its steps afresh.
     this.mirror(
       this.panel.session,
       (value) => (this.session = value),
-      () => this.startSession()
+      () => this.startSession(),
+      { name: 'session' }
     );
   },
   mounted() {

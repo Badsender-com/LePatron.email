@@ -38,16 +38,28 @@ function fakePanel() {
   };
 }
 
+const roots = [];
+
 function mount(panel) {
   const el = document.createElement('div');
   document.body.appendChild(el);
   const vm = { t: (key) => key, showAi: ko.observable(true) };
-  return new Vue({
+  const root = new Vue({
     components: { Panel },
     data: () => ({ vm, panel }),
     template: '<panel :vm="vm" :panel="panel"></panel>',
-  }).$mount(el).$children[0];
+  }).$mount(el);
+  roots.push(root);
+  return root.$children[0];
 }
+
+afterEach(() => {
+  roots.splice(0).forEach((root) => {
+    if (!root._isDestroyed) root.$destroy();
+  });
+  document.body.innerHTML = '';
+  Vue.config.errorHandler = null;
+});
 
 describe('the AI panel and its controller', () => {
   it('reads what the controller holds, then follows it', () => {
@@ -88,5 +100,16 @@ describe('the AI panel and its controller', () => {
     component.$root.$destroy();
     expect(panel.session.getSubscriptionsCount()).toBe(0);
     expect(panel.target.getSubscriptionsCount()).toBe(0);
+    expect(panel.selectionChanged.getSubscriptionsCount()).toBe(0);
+  });
+
+  it('says which observable its controller lacks, instead of showing nothing', () => {
+    const errors = [];
+    Vue.config.errorHandler = (error) => errors.push(error);
+    const panel = fakePanel();
+    delete panel.targetActions;
+    mount(panel);
+    expect(errors).toHaveLength(1);
+    expect(errors[0].message).toMatch(/targetActions/);
   });
 });
