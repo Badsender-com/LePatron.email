@@ -31,6 +31,21 @@ function countsByMonth(rows) {
   );
 }
 
+// The rows of a daily count as { day: count }.
+async function runDailyCount({ model, pipeline }) {
+  const rows = await model.aggregate(pipeline);
+  return Object.fromEntries(
+    rows.map(({ _id: { day }, count }) => [day, count])
+  );
+}
+
+function daysOf(month, counts, now) {
+  return Array.from({ length: months.daysShown(month, now) }, (_, i) => ({
+    day: i + 1,
+    emails: counts[i + 1] || 0,
+  }));
+}
+
 async function runCount({ model, pipeline }) {
   return countsByMonth(await model.aggregate(pipeline));
 }
@@ -115,6 +130,8 @@ async function getCompanySummary({
   const first = queries.firstSignInEvent(companyId);
   const options = queries.templateOptions(companyId);
   const available = queries.templatesAvailable(companyId);
+  // A period of a single month also gets its emails by day (the chart).
+  const single = list.length === 1;
   const [
     emails,
     templatesCount,
@@ -122,6 +139,7 @@ async function getCompanySummary({
     activeUsers,
     firstEvent,
     templateDocs,
+    dailyRows,
   ] = await Promise.all([
     runCount(queries.emailsSeries(companyId, start, end, templateId)),
     available.model.countDocuments(available.filter),
@@ -133,6 +151,9 @@ async function getCompanySummary({
       .select('createdAt')
       .lean(),
     options.model.find(options.filter).sort(options.sort).select('name').lean(),
+    single
+      ? runDailyCount(queries.emailsDaily(companyId, start, end, templateId))
+      : null,
   ]);
 
   return {
@@ -145,6 +166,9 @@ async function getCompanySummary({
       id: String(_id),
       name,
     })),
+    // The emails of the month by day, 1 to the last day (today, for the
+    // current month); days with none are zero. Only for a single month.
+    days: single ? daysOf(list[0], dailyRows, now) : null,
     months: list.map((month) => ({
       month,
       emails: emails[month] || 0,

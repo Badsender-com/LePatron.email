@@ -55,6 +55,46 @@ function monthlyCount(model, companyField, companyId, from, to, extra = {}) {
   };
 }
 
+// Counts the documents of a company created in [from, to), a single Paris
+// month, by Paris day of the month: at most 31 groups.
+function dailyCount(model, companyField, companyId, from, to, extra = {}) {
+  return {
+    model,
+    pipeline: [
+      {
+        $match: {
+          [companyField]: toObjectId(companyId),
+          createdAt: { $gte: from, $lt: to },
+          ...extra,
+        },
+      },
+      {
+        $group: {
+          _id: {
+            day: {
+              $dayOfMonth: { date: '$createdAt', timezone: ACTIVITY_TIMEZONE },
+            },
+          },
+          count: { $sum: 1 },
+        },
+      },
+    ],
+  };
+}
+
+// The emails of a company, one month, by day: the same match as the monthly
+// series (so the same index, `{ _company, createdAt }` or, with a template,
+// `{ _company, _wireframe, createdAt }`), the month bounding the date.
+const emailsDaily = (companyId, from, to, templateId) =>
+  dailyCount(
+    Mailings,
+    '_company',
+    companyId,
+    from,
+    to,
+    templateId ? { _wireframe: toObjectId(templateId) } : {}
+  );
+
 // Index: Mailing `{ _company, createdAt }`, or, for the emails made from a
 // template (`_wireframe`), `{ _company, _wireframe, createdAt }`. A mailing
 // with no company is never matched: it is ignored by every figure; one whose
@@ -350,6 +390,7 @@ module.exports = {
   espExportsPage,
   emailsPage,
   emailsSeries,
+  emailsDaily,
   templatesAvailable,
   customBlocksSeries,
   activeUsersSeries,

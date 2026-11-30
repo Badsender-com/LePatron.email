@@ -111,3 +111,25 @@ describe('what makes a range unreadable', () => {
     expect(problem(from, to)).toBe(why);
   });
 });
+
+describe('the days of a month', () => {
+  it('counts the days of the calendar months, leap years included', () => {
+    expect(period.daysInMonth('2026-01')).toBe(31);
+    expect(period.daysInMonth('2026-02')).toBe(28);
+    expect(period.daysInMonth('2028-02')).toBe(29);
+    expect(period.daysInMonth('2026-04')).toBe(30);
+    expect(period.daysInMonth('2025-12')).toBe(31);
+  });
+
+  it('names the Paris day of an instant', () => {
+    // 22:30 UTC on 31 March is already 1 April in Paris (summer time).
+    expect(period.dayOf(at('2026-03-31T22:30:00Z'))).toBe(1);
+    expect(period.dayOf(at('2026-01-31T22:30:00Z'))).toBe(31);
+  });
+
+  it('shows a past month whole and the current month up to today', () => {
+    const now = at('2026-04-15T12:00:00Z');
+    expect(period.daysShown('2026-03', now)).toBe(31);
+    expect(period.daysShown('2026-04', now)).toBe(15);
+  });
+});

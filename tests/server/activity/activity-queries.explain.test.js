@@ -189,6 +189,25 @@ describeOnMongo('the query plans of the Activity module', () => {
       () => queries.emailsSeries(company, from, to, template),
     ],
     [
+      'the emails of a month by day',
+      () =>
+        queries.emailsDaily(
+          company,
+          new Date('2026-04-01T00:00:00Z'),
+          new Date('2026-05-01T00:00:00Z')
+        ),
+    ],
+    [
+      'the emails of a month by day, of a template',
+      () =>
+        queries.emailsDaily(
+          company,
+          new Date('2026-04-01T00:00:00Z'),
+          new Date('2026-05-01T00:00:00Z'),
+          template
+        ),
+    ],
+    [
       'the templates available (#1647)',
       () => queries.templatesAvailable(company),
     ],
@@ -376,6 +395,21 @@ describeOnMongo('the query plans of the Activity module', () => {
     expect(await names(queries.emailsSeries(company, from, to))).toEqual([
       '_company_1_createdAt_-1',
     ]);
+  });
+
+  it('reads the emails of a month by day from the same indexes as the months', async () => {
+    const names = async (query) =>
+      (await winningPlansOf(query)).flatMap(indexNamesOf);
+    const month = [
+      new Date('2026-04-01T00:00:00Z'),
+      new Date('2026-05-01T00:00:00Z'),
+    ];
+    expect(await names(queries.emailsDaily(company, ...month))).toEqual([
+      '_company_1_createdAt_-1',
+    ]);
+    expect(
+      await names(queries.emailsDaily(company, ...month, template))
+    ).toEqual(['_company_1__wireframe_1_createdAt_1']);
   });
 
   it('matches the company first, then the date, on the emails (#1646)', async () => {
