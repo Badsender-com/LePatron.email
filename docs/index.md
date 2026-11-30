@@ -4,21 +4,22 @@ Complete guide to LePatron.email documentation for developers and AI agents.
 
 ## 📋 Quick Reference
 
-| File                                                         | Purpose                                                 | Primary Audience         |
-| ------------------------------------------------------------ | ------------------------------------------------------- | ------------------------ |
-| [AGENTS.md](../AGENTS.md)                                    | Technical guidelines, conventions, code review criteria | AI agents, developers    |
-| [AI-POLICIES.md](./AI_POLICIES.md)                           | PR structure, quality standards, anti-patterns          | AI agents                |
-| [UX-GUIDELINES.md](./agents/ux-guidelines.md)                | Design system, component reuse, Vuetify patterns        | AI agents, UI developers |
-| [CLAUDE.md](./CLAUDE.md)                                     | Claude Code commands and quick reference                | Claude Code users        |
-| [agents/rights-review.md](./agents/rights-review.md)         | Reviewing a diff's impact on every role                 | AI agents, reviewers     |
-| [CONTRIBUTING.md](./CONTRIBUTING.md)                         | How to contribute to the project                        | Contributors             |
-| [TEMPLATE_DEVELOPER_GUIDE.md](./TEMPLATE_DEVELOPER_GUIDE.md) | Mosaico template development                            | Template developers      |
-| [README.md](./README.md)                                     | Project overview and setup                              | Everyone                 |
-| [adr/](./adr/)                                               | Architecture Decision Records                           | AI agents, developers    |
-| [emails/](./emails/README.md)                                | Emails the platform sends: inventory, audit, refonte    | Developers               |
-| [design-system/06-emails.md](./design-system/06-emails.md)   | Design system rules for the notification emails         | UI developers, designers |
-| [node-upgrades.md](./node-upgrades.md)                       | Node version: where it is set, past upgrades            | Developers               |
-| [../.claude/skills/](../.claude/skills/)                     | Agent skills, including the new feature workflow        | AI agents                |
+| File                                                                                                      | Purpose                                                                     | Primary Audience         |
+| --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------ |
+| [AGENTS.md](../AGENTS.md)                                                                                 | Technical guidelines, conventions, code review criteria                     | AI agents, developers    |
+| [AI-POLICIES.md](./AI_POLICIES.md)                                                                        | PR structure, quality standards, anti-patterns                              | AI agents                |
+| [UX-GUIDELINES.md](./agents/ux-guidelines.md)                                                             | Design system, component reuse, Vuetify patterns                            | AI agents, UI developers |
+| [CLAUDE.md](./CLAUDE.md)                                                                                  | Claude Code commands and quick reference                                    | Claude Code users        |
+| [agents/rights-review.md](./agents/rights-review.md)                                                      | Reviewing a diff's impact on every role                                     | AI agents, reviewers     |
+| [CONTRIBUTING.md](./CONTRIBUTING.md)                                                                      | How to contribute to the project                                            | Contributors             |
+| [TEMPLATE_DEVELOPER_GUIDE.md](./TEMPLATE_DEVELOPER_GUIDE.md)                                              | Mosaico template development                                                | Template developers      |
+| [README.md](./README.md)                                                                                  | Project overview and setup                                                  | Everyone                 |
+| [adr/](./adr/)                                                                                            | Architecture Decision Records                                               | AI agents, developers    |
+| [adr/0030](./adr/0030-the-activity-page-reads-live-scoped-by-capability-with-rollups-for-the-platform.md) | Activity page: live company view, rollups for the platform view, deployment | Developers, operators    |
+| [emails/](./emails/README.md)                                                                             | Emails the platform sends: inventory, audit, refonte                        | Developers               |
+| [design-system/06-emails.md](./design-system/06-emails.md)                                                | Design system rules for the notification emails                             | UI developers, designers |
+| [node-upgrades.md](./node-upgrades.md)                                                                    | Node version: where it is set, past upgrades                                | Developers               |
+| [../.claude/skills/](../.claude/skills/)                                                                  | Agent skills, including the new feature workflow                            | AI agents                |
 
 ## 📚 Documentation Structure
 
@@ -128,6 +129,13 @@ Framing of the image gallery redesign (epic #843), in French. ADRs 0005 and 0006
 - **[README.md](./gallery-redesign/README.md)** - Product context, V1 scope, deferred decisions, where the code lives
 - **[USER_STORIES.md](./gallery-redesign/USER_STORIES.md)** - The original stories, US-00 to US-12, annotated where the build differs
 - **[MOSAICO_COMPAT.md](./gallery-redesign/MOSAICO_COMPAT.md)** - What Mosaico reads from the gallery routes, to keep compatible
+
+#### Activity page (epic #1642)
+
+The page of usage figures by company and by month (`/activity`). [ADR 0030](./adr/0030-the-activity-page-reads-live-scoped-by-capability-with-rollups-for-the-platform.md) and the Activity entries of [GLOSSARY.md](../GLOSSARY.md) describe it as built.
+
+- **Code**: `packages/server/activity/` (routes, service, queries, rollups, CSV), `packages/shared/activity/period.js` (the period, shared by server and page), `packages/ui/routes/activity/` and `packages/ui/components/activity/`
+- **Operations**: `scripts/activity-rollups.js` (nightly job), `scripts/activity-rollups-backfill.js` (one-time backfill), `scripts/check-mailings-without-company.js` (read-only check before release), `scripts/seed-activity-demo.js` (demo data, local databases only)
 
 ### Hidden Configuration
 
