@@ -4,12 +4,12 @@
 
 'use strict';
 
-// While a writer has an email open, someone who may compose can change one of
-// its composed blocks. The writer's editor then holds a pair the email no
-// longer stores, and every save is refused (ADR 0027). The editor tells the
-// server whether it sends its composed blocks as it loaded them, so the
-// refusal names the real cause; on that refusal it offers to reload, and sends
-// nothing more until it is reloaded.
+// While a writer has an email open, one of its composed blocks can be changed
+// elsewhere: by someone who may compose, or in another tab. The writer's editor
+// then holds a pair the email no longer stores, and a save that brings it is
+// refused (ADR 0027). The editor tells the server whether it sends its
+// composed blocks as it loaded them, so the refusal names the real cause; on
+// that refusal it offers to reload, and holds back no later save.
 
 const $ = require('jquery');
 
@@ -25,14 +25,20 @@ const composed = (html) => ({
 });
 const dataWith = (...blocks) => ({ mainBlocks: { blocks } });
 
-// The PUT of the email, answered with `refusal` (a server error code) or a
-// success. Its body is kept, parsed.
+// Each PUT of the email, answered with the next of `refusals` (a server error
+// code) or a success. Its body is kept, parsed. A PATCH of the settings
+// succeeds, and is kept in `sent.patches`.
 function answerSaves(...refusals) {
   const sent = [];
+  sent.patches = [];
   jest.spyOn($, 'ajax').mockImplementation((request) => {
+    const deferred = $.Deferred();
+    if (request.method === 'PATCH') {
+      sent.patches.push(JSON.parse(request.data));
+      return deferred.resolve({}).promise();
+    }
     sent.push(JSON.parse(request.data));
     const refusal = refusals.shift();
-    const deferred = $.Deferred();
     if (refusal) {
       const jqXHR = { responseJSON: { message: refusal } };
       request.error(jqXHR, 'error', 'Refused');
@@ -46,8 +52,9 @@ function answerSaves(...refusals) {
   return sent;
 }
 
-// The editor as the storage plugin sees it, opened on `loaded`.
-function openEditor(loaded) {
+// The editor as the storage plugin sees it, opened on `loaded`, with the
+// settings route on.
+function openEditor(loaded, settingsStore) {
   let content = loaded;
   const viewModel = {
     metadata: {},
@@ -56,10 +63,14 @@ function openEditor(loaded) {
     headCss: () => '',
     t: (key) => key,
     notifier: { success: jest.fn(), error: jest.fn(), warning: jest.fn() },
+    emailMetadataStore: settingsStore,
   };
-  serverStorage({ metadata: { url: { update: '/api/mailings/m/mosaico' } } })(
-    viewModel
-  );
+  serverStorage({
+    metadata: {
+      url: { update: '/api/mailings/m/mosaico' },
+      emailMetadataConfig: { url: { update: '/api/mailings/m/metadata' } },
+    },
+  })(viewModel);
   viewModel.edit = (next) => {
     content = next;
   };
@@ -90,6 +101,17 @@ describe('the save says whether the composed blocks are as loaded', () => {
     editor.save.execute();
 
     expect(sent[0].composedBlocksAsLoaded).toBe(false);
+  });
+
+  // As on the server's gate: an empty composed block is not judged.
+  it('leaves an empty composed block out', () => {
+    const sent = answerSaves();
+    const editor = openEditor(dataWith(composed('a')));
+
+    editor.edit(dataWith(composed('a'), composed('')));
+    editor.save.execute();
+
+    expect(sent[0].composedBlocksAsLoaded).toBe(true);
   });
 
   // What a save stored is what the email holds from then on.
@@ -131,17 +153,58 @@ describe('a composed block changed by someone else', () => {
     expect(page.reload).not.toHaveBeenCalled();
   });
 
-  // Every save would be refused the same way until the email is reloaded.
-  it('sends no other save until the email is reloaded', () => {
-    const sent = answerSaves('BLOCK_BUILDER_STALE');
+  // Nothing is held back: each Save is sent, and each stale refusal offers
+  // to reload again.
+  it('sends the next save as usual', () => {
+    const sent = answerSaves('BLOCK_BUILDER_STALE', 'BLOCK_BUILDER_STALE');
     const editor = openEditor(dataWith(composed('a')));
 
     editor.save.execute();
     editor.save.execute();
 
-    expect(sent).toHaveLength(1);
+    expect(sent).toHaveLength(2);
     expect(window.confirm).toHaveBeenCalledTimes(2);
     expect(editor.save.enabled()).toBe(true);
+  });
+
+  // The server would accept it: the work is not lost to a reload.
+  it('saves once the stale block is removed', () => {
+    const sent = answerSaves('BLOCK_BUILDER_STALE');
+    const editor = openEditor(dataWith(composed('a')));
+
+    editor.save.execute();
+    editor.edit(dataWith());
+    editor.save.execute();
+
+    expect(sent).toHaveLength(2);
+    expect(sent[1].composedBlocksAsLoaded).toBe(true);
+    expect(editor.notifier.success).toHaveBeenCalledWith(
+      'save-message-success'
+    );
+  });
+
+  // The settings are never held hostage by the email's save, a stale refusal
+  // included: a later Save still sends them, and reports their result.
+  it('still saves the settings after a stale refusal', async () => {
+    const sent = answerSaves('BLOCK_BUILDER_STALE', 'BLOCK_BUILDER_STALE');
+    const store = {
+      isDirty: () => true,
+      snapshot: () => 'sent',
+      payload: () => ({ subject: 'Bonjour' }),
+      markSaved: jest.fn(),
+    };
+    const editor = openEditor(dataWith(composed('a')), store);
+    // The PATCH's `then` settles on a later tick, and the PUT waits for it.
+    const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+    editor.save.execute();
+    await settled();
+    editor.save.execute();
+    await settled();
+
+    expect(sent.patches).toHaveLength(2);
+    expect(store.markSaved).toHaveBeenCalledTimes(2);
+    expect(sent).toHaveLength(2);
   });
 
   it('leaves the compose refusal as it was', () => {

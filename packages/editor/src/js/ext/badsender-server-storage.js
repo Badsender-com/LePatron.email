@@ -44,8 +44,8 @@ function loader(opts) {
       name: 'Save', // l10n happens in the template
       enabled: ko.observable(true),
     };
-    // The composed blocks as loaded, to tell a block someone else changed
-    // since from one changed here (stale-composition.js).
+    // The composed blocks as loaded, to tell a block changed elsewhere since
+    // from one changed here (stale-composition.js).
     const compositions = staleComposition(viewModel, viewModel.exportJS());
 
     /**
@@ -98,7 +98,6 @@ function loader(opts) {
     }
 
     saveCmd.execute = function () {
-      if (compositions.holdsSave()) return;
       saveCmd.enabled(false);
       // The i18n key naming what the metadata route refused, or null. Read by
       // onPostSuccess and onPostError, which are the only two places that know
@@ -138,6 +137,9 @@ function loader(opts) {
           contentType: 'application/json',
           data: JSON.stringify(data),
           success: function () {
+            // The pairs sent, not those the server stored after its rebuild, on
+            // purpose: only a composer's save brings a pair to rebuild, and the
+            // gate does not judge a composer; anyone else sends stored pairs.
             compositions.saved(data.data);
             onPostSuccess();
           },
@@ -171,7 +173,7 @@ function loader(opts) {
         if (metadataErrorKey) {
           viewModel.notifier.error(viewModel.t(metadataErrorKey));
         }
-        // Changed by someone else: offers to reload rather than a message.
+        // Changed since it was opened: offers to reload rather than a message.
         if (compositions.refused(jqXHR)) return;
         // A refusal that names its reason (the HTML code block is disabled on
         // the template, or too large) says so instead of the generic message.
