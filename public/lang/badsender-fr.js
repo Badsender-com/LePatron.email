@@ -530,6 +530,7 @@ module.exports = {
   // Prefixed: this dictionary is merged with Mosaico's, where a bare
   // "Error" or "Copy" would collide.
   'quality-action-cancel': 'Annuler',
+  'quality-action-close': 'Fermer',
   'quality-action-ignore': 'Ignorer',
   'quality-ignore-locked':
     "Vous n'avez pas le droit d'ignorer un résultat sur cet email",
