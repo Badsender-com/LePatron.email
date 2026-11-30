@@ -274,6 +274,10 @@ module.exports = {
   'Save block to library': 'Enregistrer ce bloc',
   'Translate block': 'Traduire le bloc',
 
+  // Image toolbar (tmpl/img-wysiwyg.tmpl.html)
+  'Remove Image': "Retirer l'image",
+  'Edit image': "Modifier l'image",
+
   // Comments
   'Comment block': 'Commenter ce bloc',
   'block-tool-comment': 'Commenter',
