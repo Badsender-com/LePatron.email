@@ -16,6 +16,7 @@ const {
   Templates,
   PersonalizedBlocks,
   SignInEvents,
+  Comments,
   Users,
   Logs,
   Groups,
@@ -132,19 +133,34 @@ const customBlocksSeries = (companyId, from, to, templateId) =>
     templateId ? { _template: toObjectId(templateId) } : {}
   );
 
-// Index: SignInEvent `{ _company, createdAt }`. A user is counted once a
-// month: one group per user and month, then one per month.
-function activeUsersSeries(companyId, from, to) {
+// The sources of an active user (ADR 0030): a sign-in, or something created or
+// written in the month: an email, a custom block, a comment or a review
+// decision. Each source is one bounded query on its own index, that gives the
+// distinct users of a Paris month (one group per user and month); the service
+// takes the union by month, so that a user counts once whatever the number of
+// sources they appear in. What is not a source: the calls to an ESP (`Log`),
+// the edit of an email (only the date of the last save is stored, not who
+// saved), the opening of anything.
+//
+// Indexes: SignInEvent `{ _company, createdAt, _user }`, Mailing `{ _company,
+// createdAt, _user }`, PersonalizedBlock `{ _group, createdAt, _user }`,
+// Comment `{ _company, createdAt, _author, isDeleted }`: the match and the
+// group read the index alone, no document is fetched.
+function activeUsersSources(companyId, from, to) {
   const inParis = (operator) => ({
     [operator]: { date: '$createdAt', timezone: ACTIVITY_TIMEZONE },
   });
-  return {
-    model: SignInEvents,
+  const source = (name, model, companyField, userField, extra = {}) => ({
+    name,
+    model,
     pipeline: [
       {
         $match: {
-          _company: toObjectId(companyId),
+          [companyField]: toObjectId(companyId),
           createdAt: { $gte: from, $lt: to },
+          // A document with no author is nobody's activity.
+          [userField]: { $ne: null },
+          ...extra,
         },
       },
       {
@@ -152,18 +168,21 @@ function activeUsersSeries(companyId, from, to) {
           _id: {
             year: inParis('$year'),
             month: inParis('$month'),
-            user: '$_user',
+            user: '$' + userField,
           },
         },
       },
-      {
-        $group: {
-          _id: { year: '$_id.year', month: '$_id.month' },
-          count: { $sum: 1 },
-        },
-      },
     ],
-  };
+  });
+  return [
+    source('signIns', SignInEvents, '_company', '_user'),
+    source('emails', Mailings, '_company', '_user'),
+    source('customBlocks', PersonalizedBlocks, '_group', '_user'),
+    // A deleted comment is gone from the figures.
+    source('comments', Comments, '_company', '_author', {
+      isDeleted: { $ne: true },
+    }),
+  ];
 }
 
 // The oldest sign-in event of the company, whatever the period: the day the
@@ -412,7 +431,7 @@ module.exports = {
   emailsDaily,
   templatesAvailable,
   customBlocksSeries,
-  activeUsersSeries,
+  activeUsersSources,
   firstSignInEvent,
   templateOptions,
 };

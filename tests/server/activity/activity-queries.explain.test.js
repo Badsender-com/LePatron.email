@@ -95,6 +95,14 @@ async function seedVolume() {
       createdAt: at(i),
     }))
   );
+  // The comments and the review decisions: 4000, over the same months.
+  await db.collection('comments').insertMany(
+    docs(4000, (i) => ({
+      _author: new ObjectId(),
+      _company: companies[i % 40],
+      createdAt: at(i),
+    }))
+  );
   await db.collection('signinevents').insertMany(
     docs(20000, (i) => ({
       _user: new ObjectId(),
@@ -222,10 +230,10 @@ describeOnMongo('the query plans of the Activity module', () => {
       'the custom blocks series of a template (#1647)',
       () => queries.customBlocksSeries(company, from, to, new ObjectId()),
     ],
-    [
-      'the active users series (#1647)',
-      () => queries.activeUsersSeries(company, from, to),
-    ],
+    ...[0, 1, 2, 3].map((index) => [
+      `the active users source ${index}`,
+      () => queries.activeUsersSources(company, from, to)[index],
+    ]),
     [
       'the first sign-in event (#1647)',
       () => queries.firstSignInEvent(company),
@@ -417,13 +425,36 @@ describeOnMongo('the query plans of the Activity module', () => {
     expect(Object.keys(pipeline[0].$match)).toEqual(['_company', 'createdAt']);
   });
 
+  it.each([
+    ['sign-ins', 0],
+    ['emails', 1],
+    ['custom blocks', 2],
+    ['comments', 3],
+  ])(
+    'reads the %s of the active users from the index alone: no document is fetched',
+    async (_name, index) => {
+      const stages = await explainOf(
+        queries.activeUsersSources(company, from, to)[index]
+      );
+      expect(stages).toContain('IXSCAN');
+      expect(stages).not.toContain('FETCH');
+      expect(stages).not.toContain('COLLSCAN');
+    }
+  );
+
+  it('names the four sources of an active user, and the calls to an ESP are none', () => {
+    expect(
+      queries.activeUsersSources(company, from, to).map((query) => query.name)
+    ).toEqual(['signIns', 'emails', 'customBlocks', 'comments']);
+  });
+
   it('uses $year and $month with the timezone option, never $dateTrunc (#1646)', () => {
     const text = JSON.stringify(
       [
         queries.emailsSeries(company, from, to),
         queries.emailsSeries(company, from, to, template),
         queries.customBlocksSeries(company, from, to),
-        queries.activeUsersSeries(company, from, to),
+        ...queries.activeUsersSources(company, from, to),
       ].map((query) => query.pipeline)
     );
     expect(text).not.toContain('$dateTrunc');
@@ -484,7 +515,7 @@ describeOnMongo('the query plans of the Activity module', () => {
       [
         queries.emailsSeries(company, from, to),
         queries.customBlocksSeries(company, from, to),
-        queries.activeUsersSeries(company, from, to),
+        ...queries.activeUsersSources(company, from, to),
       ].map(({ model, pipeline }) => model.aggregate(pipeline))
     );
     expect(Date.now() - started).toBeLessThan(800);

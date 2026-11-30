@@ -21,8 +21,10 @@ const SignInEventSchema = Schema(
   { timestamps: { createdAt: true, updatedAt: false } }
 );
 
-// Active users of a company over a date range.
-SignInEventSchema.index({ _company: 1, createdAt: 1 });
+// Active users of a company over a date range: the user is in the index, so
+// that counting them fetches no document. It replaces `{ _company, createdAt }`,
+// its prefix.
+SignInEventSchema.index({ _company: 1, createdAt: 1, _user: 1 });
 // Removal after two years.
 SignInEventSchema.index(
   { createdAt: 1 },
