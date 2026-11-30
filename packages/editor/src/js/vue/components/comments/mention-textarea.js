@@ -11,10 +11,16 @@ let uid = 0;
  * company's users, the name typed after it filters them. A chosen user shows
  * as « @Name » and is told to the panel, which stores the mention.
  *
- * A mention starts a word: « ana@example » suggests no one. At the keyboard:
- * Up and Down move among the suggestions, Enter or Tab choose, Escape closes
- * them without closing the panel. While an input method composes, keys are
- * its own.
+ * A mention starts a word: « ana@example » suggests no one, and a user
+ * without a name is never suggested. At the keyboard: Up and Down move among
+ * the suggestions and Enter chooses; Tab chooses only the person picked with
+ * the arrows, otherwise it closes the list and leaves the field, as Shift+Tab
+ * always does. Escape closes the list without closing the panel; it stays
+ * closed when the caret comes back into a mention, until the next key typed.
+ * While an input method composes, keys are its own.
+ *
+ * For a screen reader, the field is a combobox that owns the list, and a
+ * polite live region says how many people may be mentioned.
  */
 const MentionTextarea = Vue.component('MentionTextarea', {
   props: {
@@ -26,7 +32,8 @@ const MentionTextarea = Vue.component('MentionTextarea', {
     rows: { type: Number, default: 3 },
     t: { type: Function, default: null },
   },
-  data: () => ({ query: null, at: -1, active: 0 }),
+  // `moved`: the user picked someone with the arrows, whom Tab may insert.
+  data: () => ({ query: null, at: -1, active: 0, moved: false }),
   created() {
     uid += 1;
     this.listId = `mention-list-${uid}`;
@@ -41,6 +48,27 @@ const MentionTextarea = Vue.component('MentionTextarea', {
     },
     open() {
       return this.suggestions.length > 0;
+    },
+    // The active suggestion, within the list even before the watcher runs:
+    // a click may narrow the list with no key typed.
+    current() {
+      return Math.min(this.active, this.suggestions.length - 1);
+    },
+    activeId() {
+      return this.open ? `${this.listId}-${this.current}` : null;
+    },
+    status() {
+      const count = this.suggestions.length;
+      if (!count || !this.t) return '';
+      const key =
+        count === 1 ? 'comments-mention-count-one' : 'comments-mention-count';
+      return this.t(key, { count });
+    },
+  },
+  watch: {
+    query() {
+      this.active = 0;
+      this.moved = false;
     },
   },
   methods: {
@@ -65,6 +93,7 @@ const MentionTextarea = Vue.component('MentionTextarea', {
       this.$emit('input', event.target.value);
       this.follow();
       this.active = 0;
+      this.moved = false;
     },
     close() {
       this.query = null;
@@ -73,7 +102,7 @@ const MentionTextarea = Vue.component('MentionTextarea', {
       // Read again where the caret is: it may have moved since the last key
       // typed. What is typed, not the prop: the panel may not have passed it
       // back yet.
-      const context = this.contextAt();
+      const context = user && this.contextAt();
       if (!context) {
         this.close();
         return;
@@ -102,10 +131,14 @@ const MentionTextarea = Vue.component('MentionTextarea', {
         event.preventDefault();
         const step = event.key === 'ArrowDown' ? 1 : -1;
         const count = this.suggestions.length;
-        this.active = (this.active + step + count) % count;
+        this.active = (this.current + step + count) % count;
+        this.moved = true;
+      } else if (event.key === 'Tab' && (event.shiftKey || !this.moved)) {
+        // The focus moves on, as from any field.
+        this.close();
       } else if (event.key === 'Enter' || event.key === 'Tab') {
         event.preventDefault();
-        this.insert(this.suggestions[this.active]);
+        this.insert(this.suggestions[this.current]);
       } else if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
@@ -122,9 +155,13 @@ const MentionTextarea = Vue.component('MentionTextarea', {
         :value="value"
         :placeholder="placeholder"
         :aria-label="label"
+        role="combobox"
+        aria-haspopup="listbox"
         aria-autocomplete="list"
+        aria-multiline="true"
+        :aria-expanded="open ? 'true' : 'false'"
         :aria-controls="open ? listId : null"
-        :aria-activedescendant="open ? listId + '-' + active : null"
+        :aria-activedescendant="activeId"
         @input="onInput"
         @keydown="onKey"
         @keyup="open && follow()"
@@ -138,13 +175,14 @@ const MentionTextarea = Vue.component('MentionTextarea', {
           :key="user._id || user.id"
           role="option"
           class="mention-textarea__option"
-          :aria-selected="i === active ? 'true' : 'false'"
+          :aria-selected="i === current ? 'true' : 'false'"
           @mousedown.prevent="insert(user)"
         >
           <span class="mention-textarea__name">{{ user.name }}</span>
           <span class="mention-textarea__email">{{ user.email }}</span>
         </li>
       </ul>
+      <span class="qc-sr-only" role="status" aria-live="polite">{{ status }}</span>
     </div>
   `,
 });

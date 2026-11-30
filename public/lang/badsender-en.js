@@ -373,6 +373,8 @@ module.exports = {
   'comments-priority': 'Priority',
   'comments-approve-email': 'Approve the email',
   'comments-mention-list': 'People to mention',
+  'comments-mention-count-one': '1 person to mention',
+  'comments-mention-count': '__count__ people to mention',
   'comments-approved-badge': 'Approved',
   'comments-withdraw-confirm': 'Withdraw the approval of this email?',
   'comments-withdrawn': 'Approval withdrawn',
