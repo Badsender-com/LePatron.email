@@ -33,11 +33,8 @@ function commentsLoader(opts) {
       api: createCommentsApi({ apiBaseUrl, mailingId }),
       isOpen: viewModel.showComments,
       selection: viewModel.selectedBlock,
-      // Said once; the panel shows it in place of an empty list, and above a
-      // list that no longer updates.
-      onLoadError: function () {
-        viewModel.notifier.error(viewModel.t('comments-load-error'));
-      },
+      // A load that fails is the panel's to say, in place of the list or above
+      // it: the list only loads while the panel is open, so no toast repeats it.
     });
     const actions = createCommentsActions({
       ajax: $.ajax,

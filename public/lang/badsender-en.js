@@ -286,7 +286,6 @@ module.exports = {
   'comments-title': 'Comments',
   'comments-loading': 'Loading comments...',
   'comments-empty': 'No comments yet',
-  'comments-load-error': 'Error loading comments',
   'comments-count': '{count} unresolved',
   'comments-count-label': 'pending',
   'comments-all-resolved': 'All resolved',

@@ -299,7 +299,6 @@ module.exports = {
   'comments-title': 'Commentaires',
   'comments-loading': 'Chargement des commentaires...',
   'comments-empty': 'Aucun commentaire',
-  'comments-load-error': 'Erreur lors du chargement des commentaires',
   'comments-count': '{count} non résolu(s)',
   'comments-count-label': 'en attente',
   'comments-all-resolved': 'Tous résolus',
