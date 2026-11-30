@@ -11,6 +11,7 @@ module.exports = `
   ref="shell"
   class="comments-panel"
   title-id="comments-panel-title"
+  described-by="comments-panel-title-after"
   :title="t('comments-title')"
   :close-label="t('right-panel-close')"
   :count="approved || !unresolved ? null : unresolved"

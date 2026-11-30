@@ -111,6 +111,8 @@ const CommentsPanel = Vue.component('CommentsPanel', {
       return {
         id,
         label: this.vm.commentBlockLabel(id),
+        // The chip says the type alone, as board c1 draws it.
+        type: this.vm.commentBlockType(id),
         count: this.roots.filter((c) => c.blockId === id).length,
       };
     },

@@ -116,12 +116,19 @@ describe('the comments list', () => {
   it('shows a text as text, mentions by name, never as markup', () => {
     const { root } = mount({
       comments: [
-        comment({ text: '<img src=x onerror=alert(1)> @[Ana](ab12)' }),
+        comment({
+          text: '<img src=x onerror=alert(1)> @[Ana](ab12) @[Boss](cd34)',
+          mentions: ['ab12'],
+        }),
       ],
     });
     const text = root.querySelector('.comment-text');
     expect(text.querySelector('img')).toBeNull();
-    expect(text.querySelector('.comment-mention').textContent).toBe('@Ana');
+    // Only who the comment mentions shows as a mention; the rest stays text.
+    const mentions = text.querySelectorAll('.comment-mention');
+    expect(mentions).toHaveLength(1);
+    expect(mentions[0].textContent).toBe('@Ana');
+    expect(text.textContent).toContain('@[Boss](cd34)');
   });
 
   it('shows the priority of an open comment, red only when blocking', () => {

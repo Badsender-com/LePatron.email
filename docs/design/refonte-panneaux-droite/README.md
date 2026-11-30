@@ -20,7 +20,7 @@ L'ADR 0020 prime sur la note d'une planche : en cas d'écart, c'est l'ADR qui fa
 | `v3-comments-c3` | Relecteur : bloquant ouvert, Approuver désactivé avec la raison                                        |
 | `v3-comments-c5` | Relecteur : nouveaux commentaires arrivés, Approuver disponible                                        |
 | `v3-comments-c4` | Email approuvé : l'approbation comme événement dans le fil                                             |
-| `v3-comments-c6` | Validation levée par un nouveau commentaire                                                            |
+| `v3-comments-c6` | Approbation levée par un nouveau commentaire                                                           |
 | `v3-ai-a1`       | Outils IA : rien de sélectionné                                                                        |
 | `v3-ai-a2`       | Outils IA : champ sélectionné, chaque action nomme sa portée                                           |
 | `v3-ai-a3`       | Générer l'objet : propositions                                                                         |
