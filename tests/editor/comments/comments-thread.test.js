@@ -106,4 +106,27 @@ describe("a comment's text", () => {
   it('is empty without text', () => {
     expect(segmentsOf('')).toEqual([]);
   });
+
+  it('shows as a mention only a person the comment mentions', () => {
+    expect(
+      segmentsOf('@[Ana Lee](abc123) and @[Tom](def456)', ['abc123'])
+    ).toEqual([
+      { text: '@Ana Lee', mention: true },
+      { text: ' and @[Tom](def456)' },
+    ]);
+  });
+
+  it('takes the name the server stored for the person mentioned', () => {
+    const mentions = [{ _id: 'abc123', name: 'Ana Lee', email: 'a@b.c' }];
+    expect(segmentsOf('Hi @[Someone else](abc123)', mentions)).toEqual([
+      { text: 'Hi ' },
+      { text: '@Ana Lee', mention: true },
+    ]);
+  });
+
+  it('keeps the raw text when the comment mentions no one', () => {
+    expect(segmentsOf('Hi @[Ana Lee](abc123)', [])).toEqual([
+      { text: 'Hi @[Ana Lee](abc123)' },
+    ]);
+  });
 });
