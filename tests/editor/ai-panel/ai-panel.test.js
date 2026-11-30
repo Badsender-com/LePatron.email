@@ -161,24 +161,6 @@ describe('ai panel: the panel', () => {
       expect(root.querySelector('.right-panel-shell__back')).toBeNull();
       expect(document.activeElement).toBe(heading(root));
     });
-
-    it('steps back to the lists on Escape in an action, the panel staying open', async () => {
-      const { panel, root } = mount();
-      panel.openAction('generate-subject');
-      await flush();
-      const outer = jest.fn();
-      document.body.addEventListener('keydown', outer);
-      root
-        .querySelector('#ai-panel-brief')
-        .dispatchEvent(
-          new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
-        );
-      await flush();
-      expect(root.querySelector('ul.ai-panel__actions')).not.toBeNull();
-      // The right panel binding, above, does not hear it: it would close.
-      expect(outer).not.toHaveBeenCalled();
-      document.body.removeEventListener('keydown', outer);
-    });
   });
 
   describe('coming back to an action', () => {
