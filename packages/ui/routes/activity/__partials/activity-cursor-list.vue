@@ -60,6 +60,26 @@ export default {
     showPager() {
       return !this.loading && (this.pageNumber > 1 || !!this.nextCursor);
     },
+    // Nested, there is no header of the section: the export sits in the header
+    // row of the table, in a narrow column of its own at the right end, so no
+    // band is added above it and the other columns keep their place.
+    nestedExport() {
+      return this.nested && !!this.exportRoute;
+    },
+    tableHeaders() {
+      if (!this.nestedExport) return this.headers;
+      return [
+        ...this.headers,
+        {
+          text: this.$t('activity.exportCsv'),
+          value: 'export',
+          sortable: false,
+          align: 'end',
+          width: 64,
+          class: 'activity-list__export-head',
+        },
+      ];
+    },
     // The cells the section fills: the columns, not the header actions.
     cellSlots() {
       return Object.keys(this.$scopedSlots).filter((name) =>
@@ -123,7 +143,10 @@ export default {
   <section
     :id="regionId || null"
     class="activity-list"
-    :class="{ 'activity-list--nested': nested }"
+    :class="{
+      'activity-list--nested': nested,
+      'activity-list--nested-export': nestedExport,
+    }"
     :aria-label="nested ? title : null"
     :aria-labelledby="nested ? null : titleId"
     :aria-busy="String(state === 'loading')"
@@ -155,13 +178,6 @@ export default {
         <slot name="actions" />
       </div>
     </header>
-    <div v-else-if="exportRoute" class="activity-list__nested-actions">
-      <activity-export-link
-        :route="exportRoute"
-        :params="params"
-        :list="title"
-      />
-    </div>
 
     <div v-if="state === 'error'" class="activity-list__message" role="alert">
       <v-icon color="error" class="mb-2" v-text="'mdi-alert-circle-outline'" />
@@ -172,7 +188,7 @@ export default {
     </div>
     <template v-else>
       <bs-data-table
-        :headers="headers"
+        :headers="tableHeaders"
         :items="items"
         :loading="loading"
         :items-per-page="25"
@@ -181,6 +197,13 @@ export default {
         :empty-message="emptyMessage"
         class="activity-list__table"
       >
+        <template v-if="nestedExport" #header.export>
+          <activity-export-link
+            :route="exportRoute"
+            :params="params"
+            :list="title"
+          />
+        </template>
         <template v-for="name in cellSlots" #[name]="slotProps">
           <slot :name="name" v-bind="slotProps" />
         </template>
@@ -239,6 +262,18 @@ export default {
       }
     }
 
+    // The export button sits in the header row: that cell has no vertical
+    // padding, so the row keeps the height of every header row.
+    &.activity-list--nested-export {
+      ::v-deep
+        .bs-data-table-wrapper
+        .bs-data-table
+        th.activity-list__export-head {
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+      }
+    }
+
     .activity-list__pager {
       padding: 4px 16px;
       border-top: 1px solid var(--gray-300);
@@ -265,13 +300,6 @@ export default {
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 16px;
-  }
-
-  &__nested-actions {
-    display: flex;
-    justify-content: flex-end;
-    padding: 4px 16px;
-    border-top: 1px solid var(--gray-300);
   }
 
   &__heading {
