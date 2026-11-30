@@ -13,6 +13,7 @@ const months = require('./activity.months.js');
 const queries = require('./activity.queries.js');
 const { logView } = require('./activity.logs.js');
 const rollups = require('./activity.rollups.js');
+const { activeUsersByMonth } = require('./activity.active-users.js');
 const {
   Templates,
   Users,
@@ -144,7 +145,7 @@ async function getCompanySummary({
     runCount(queries.emailsSeries(companyId, start, end, templateId)),
     available.model.countDocuments(available.filter),
     runCount(queries.customBlocksSeries(companyId, start, end, templateId)),
-    runCount(queries.activeUsersSeries(companyId, start, end)),
+    activeUsersByMonth(companyId, start, end),
     first.model
       .findOne(first.filter)
       .sort(first.sort)

@@ -117,6 +117,7 @@ const CUSTOM_BLOCKS = [
   {
     _id: 'b1',
     _group: COMPANY_A,
+    _user: USER_A3,
     _template: TEMPLATE_A1,
     name: 'Hero',
     createdAt: d('2026-03-02T10:00:00Z'),
@@ -131,6 +132,7 @@ const CUSTOM_BLOCKS = [
   {
     _id: 'b3',
     _group: COMPANY_A,
+    _user: USER_A3,
     _template: TEMPLATE_A1,
     name: 'Banner',
     createdAt: d('2026-04-01T10:00:00Z'),
@@ -138,9 +140,38 @@ const CUSTOM_BLOCKS = [
   {
     _id: 'b4',
     _group: COMPANY_B,
+    _user: USER_B1,
     _template: TEMPLATE_B1,
     name: 'Other block',
     createdAt: d('2026-03-04T10:00:00Z'),
+  },
+];
+
+// Comments and review decisions: whoever writes one is active (ADR 0030).
+const COMMENTS = [
+  {
+    _author: USER_A3,
+    _company: COMPANY_A,
+    createdAt: d('2026-02-10T09:00:00Z'),
+  },
+  // 22:30 UTC on 31 March is already April in Paris.
+  {
+    _author: USER_A2,
+    _company: COMPANY_A,
+    decision: 'approved',
+    createdAt: d('2026-03-31T22:30:00Z'),
+  },
+  // Deleted: it disappears from the figures.
+  {
+    _author: USER_A3,
+    _company: COMPANY_A,
+    isDeleted: true,
+    createdAt: d('2026-01-20T09:00:00Z'),
+  },
+  {
+    _author: USER_B1,
+    _company: COMPANY_B,
+    createdAt: d('2026-03-03T09:00:00Z'),
   },
 ];
 
@@ -162,8 +193,12 @@ const EXPECTED_A = {
   // Templates available now: Newsletter and Promo, whatever their date.
   templatesAvailable: 2,
   customBlocks: { '2026-01': 0, '2026-02': 0, '2026-03': 2, '2026-04': 1 },
-  // Distinct users with a sign-in in the month: March has A1, A2 and A3.
-  activeUsers: { '2026-01': 0, '2026-02': 0, '2026-03': 3, '2026-04': 1 },
+  // Distinct users with a sign-in, an email, a custom block or a comment in
+  // the month (the union, one each): January A1 (email); February A3 (comment);
+  // March A1, A2 and A3 (sign-ins; A1 and A2 also made emails, A3 a block);
+  // April A1 (sign-in, email), A2 (email, and the comment of 22:30 UTC on 31
+  // March) and A3 (block).
+  activeUsers: { '2026-01': 1, '2026-02': 1, '2026-03': 3, '2026-04': 3 },
 };
 
 // The emails of company A made from each template, by Paris month.
@@ -217,6 +252,7 @@ module.exports = {
   MAILINGS,
   TEMPLATES,
   CUSTOM_BLOCKS,
+  COMMENTS,
   SIGN_IN_EVENTS,
   EXPECTED_A,
   EXPECTED_A_BY_TEMPLATE,

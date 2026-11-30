@@ -155,8 +155,8 @@ describe('the sign-in event collection', () => {
     expect(options.expireAfterSeconds).toBe(60 * 60 * 24 * 730);
   });
 
-  it('is indexed by company and date, for the active users of a company', () => {
-    expect(indexOf({ _company: 1, createdAt: 1 })).toBeDefined();
+  it('is indexed by company, date and user, so that the active users of a company are counted from the index alone', () => {
+    expect(indexOf({ _company: 1, createdAt: 1, _user: 1 })).toBeDefined();
   });
 
   it('holds ids and a date only', () => {

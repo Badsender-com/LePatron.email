@@ -150,6 +150,9 @@ const CommentSchema = new Schema(
 CommentSchema.index({ _mailing: 1, blockId: 1 }); // getByMailing avec blockId
 CommentSchema.index({ _mailing: 1, isDeleted: 1, resolved: 1 }); // getByMailing, aggregate, countDocuments
 CommentSchema.index({ _company: 1, resolved: 1, createdAt: -1 }); // dashboard company (si utilisé ailleurs)
+// Activity page: the users who wrote a comment or a decision in a month, the
+// deleted ones left out, read from the index alone (ADR 0030).
+CommentSchema.index({ _company: 1, createdAt: 1, _author: 1, isDeleted: 1 });
 CommentSchema.index({ _parentComment: 1, createdAt: 1 }); // deleteWithReplies + chargement des replies
 
 // Virtual for checking if this is a root comment (not a reply)

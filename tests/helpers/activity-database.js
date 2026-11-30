@@ -62,7 +62,16 @@ async function seedFixture(mongoose, fixture) {
     .insertMany(withIds(fixture.TEMPLATES, ['_company']));
   await db
     .collection('personalizedblocks')
-    .insertMany(withIds(fixture.CUSTOM_BLOCKS, ['_group', '_template']));
+    .insertMany(
+      withIds(fixture.CUSTOM_BLOCKS, ['_group', '_template', '_user'])
+    );
+  await db.collection('comments').insertMany(
+    fixture.COMMENTS.map((comment) => ({
+      ...comment,
+      _author: id(comment._author),
+      _company: id(comment._company),
+    }))
+  );
   await db.collection('signinevents').insertMany(
     fixture.SIGN_IN_EVENTS.map((event) => ({
       ...event,

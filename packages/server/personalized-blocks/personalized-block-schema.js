@@ -62,5 +62,8 @@ const PersonalizedBlockSchema = Schema(
 // The Activity page counts the blocks of a company by month, and of one
 // template (ADR 0030). Created in production before the release.
 PersonalizedBlockSchema.index({ _group: 1, createdAt: 1, _template: 1 });
+// Activity page: the users who created a block in a month, read from the index
+// alone (ADR 0030).
+PersonalizedBlockSchema.index({ _group: 1, createdAt: 1, _user: 1 });
 
 module.exports = PersonalizedBlockSchema;
