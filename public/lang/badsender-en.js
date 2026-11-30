@@ -572,11 +572,14 @@ module.exports = {
   'quality-run': 'Run the checks',
   'quality-send-a-test': 'Send a test',
   'quality-ready-to-run': '__count__ checks ready to run',
+  'quality-ready-to-run-one': '1 check ready to run',
   'quality-ready-to-run-text':
     'Links, images, weight, accessibility, writing and code. Links and images are checked online.',
   'quality-not-ready': 'Not ready: __count__ issues to fix',
-  'quality-blocking-text':
+  'quality-blocking-text-one':
     'While the blocking issue remains, the email can be neither downloaded nor sent to the ESP.',
+  'quality-blocking-text':
+    'While the blocking issues remain, the email can be neither downloaded nor sent to the ESP.',
   'quality-not-ready-text':
     'Nothing stops downloading the email or sending a test.',
   'quality-not-run-title': 'A check could not run',
@@ -611,6 +614,7 @@ module.exports = {
   'sending-test-mails': 'Sending test mail…',
   'Saved list of addresses': 'Saved list of addresses',
   'quality-ready-title': 'Ready to go',
+  'quality-stale-ready-title': 'Nothing to fix at the last run',
   'quality-ready-text-one': '1 check run at __when__. No errors or warnings.',
   'quality-ready-text':
     '__count__ checks run at __when__. No errors or warnings.',

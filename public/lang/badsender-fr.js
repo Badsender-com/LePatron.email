@@ -589,11 +589,14 @@ module.exports = {
   'quality-run': 'Lancer le contrôle',
   'quality-send-a-test': 'Envoyer un test',
   'quality-ready-to-run': '__count__ contrôles prêts à être lancés',
+  'quality-ready-to-run-one': '1 contrôle prêt à être lancé',
   'quality-ready-to-run-text':
     'Liens, images, poids, accessibilité, rédaction et code. Les liens et les images sont vérifiés en ligne.',
   'quality-not-ready': 'Pas prêt : __count__ points à corriger',
-  'quality-blocking-text':
+  'quality-blocking-text-one':
     "Tant que le bloquant reste, l'email ne peut être ni téléchargé ni envoyé à l'ESP.",
+  'quality-blocking-text':
+    "Tant que les bloquants restent, l'email ne peut être ni téléchargé ni envoyé à l'ESP.",
   'quality-not-ready-text':
     "Rien n'empêche de télécharger l'email ni d'envoyer un test.",
   'quality-not-run-title': "Un contrôle n'a pas pu s'exécuter",
@@ -627,6 +630,7 @@ module.exports = {
   'Add comment': 'Ajouter un commentaire',
   'sending-test-mails': "Envoi de l'email de test…",
   'quality-ready-title': 'Prêt à partir',
+  'quality-stale-ready-title': 'Rien à corriger au dernier contrôle',
   'quality-ready-text-one':
     '1 contrôle exécuté à __when__. Aucune erreur ni avertissement.',
   'quality-ready-text':

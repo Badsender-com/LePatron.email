@@ -57,6 +57,8 @@ const regularUser = () => userOfRole(ROLES.REGULAR_USER)();
 // of its role (ext/user-can.js). `ignored`, the fingerprints the email already
 // ignores. `strings`, a language of public/lang, translates the drawer as the
 // editor does; `qualitySettings`, the mailing's resolved quality settings.
+// `defer`, how the run is put off (at once by default); `beforeMount`, a
+// last change to the view model before the drawer shows it.
 async function mountDrawer(
   result,
   {
@@ -65,6 +67,8 @@ async function mountDrawer(
     ignored = [],
     strings,
     qualitySettings,
+    defer = (fn) => fn(),
+    beforeMount = () => {},
   } = {}
 ) {
   const vm = fakeViewModel({ blocks: [{ id: 'b1', type: 'heroBlock' }] });
@@ -81,7 +85,7 @@ async function mountDrawer(
   vm.metadata.qualityIgnores = ignored;
   installQualityReview(vm, ko, {
     run: () => result,
-    defer: (fn) => fn(),
+    defer,
     persist: (_url, change) =>
       Promise.resolve(change.ignored ? [change.fingerprint] : []),
     watchContent: (_vm, _ko, onChange) => {
@@ -92,6 +96,7 @@ async function mountDrawer(
   document.body.innerHTML =
     '<div id="root"></div><button id="quality-toggle"></button>' +
     '<div class="editable" data-block-id="b1"></div>';
+  beforeMount(vm);
   const app = new Vue({
     render: (h) => h(QualityDrawer, { props: { vm } }),
   }).$mount('#root');
@@ -348,17 +353,51 @@ describe('QualityDrawer', () => {
     );
   });
 
-  it('never says results of an earlier version are ready', async () => {
+  // A result from before an edit keeps what it said (ADR 0020, block 3).
+  it('keeps the card of an earlier version, neutral, never ready', async () => {
     const { vm, el } = await mountDrawer({
       findings: [],
       checks: [{ ...sizeCheck }],
     });
     vm.quality.run();
     await Vue.nextTick();
-    vm.quality.status('stale');
+    changeContent();
     await Vue.nextTick();
-    expect(el.querySelector('.qc-status')).toBeNull();
+
     expect(el.querySelector('.qc-stale')).not.toBeNull();
+    const card = el.querySelector('.qc-status');
+    // Under the banner.
+    expect(
+      el.querySelector('.qc-stale').compareDocumentPosition(card) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(card.className).toContain('qc-status--stale');
+    expect(card.querySelector('.qc-status__title').textContent).toBe(
+      'quality-stale-ready-title'
+    );
+    expect(card.textContent).not.toContain('quality-ready-title');
+    expect(el.querySelector('[aria-live]').textContent).toBe(
+      'quality-stale-ready-title. The results date from before your last changes'
+    );
+  });
+
+  it('keeps the red card of an earlier version that blocked, under the banner', async () => {
+    const { vm, el } = await mountDrawer({
+      findings: [{ ...linkFinding, blocking: true }],
+      checks: [{ ...sizeCheck }],
+    });
+    vm.quality.run();
+    await Vue.nextTick();
+    changeContent();
+    await Vue.nextTick();
+
+    expect(el.querySelector('.qc-stale')).not.toBeNull();
+    const card = el.querySelector('.qc-status--blocking');
+    expect(card.textContent).toContain('quality-not-ready-one');
+    expect(card.textContent).toContain('quality-blocking-suffix-one');
+    expect(el.querySelector('[aria-live]').textContent).toBe(
+      'quality-not-ready-onequality-blocking-suffix-one. The results date from before your last changes'
+    );
   });
 
   it('says what is left to fix, in red only when something blocks the export (board q2)', async () => {
@@ -371,7 +410,33 @@ describe('QualityDrawer', () => {
     const card = el.querySelector('.qc-status--blocking');
     expect(card.textContent).toContain('quality-not-ready-one');
     expect(card.textContent).toContain('quality-blocking-suffix-one');
-    expect(card.textContent).toContain('quality-blocking-text');
+    expect(card.textContent).toContain('quality-blocking-text-one');
+  });
+
+  it('says what blocks in the singular or the plural, as many as block', async () => {
+    const second = {
+      ...linkFinding,
+      blockId: 'b2',
+      fingerprint: 'unfilled-links|b2|-|x',
+      blocking: true,
+    };
+    const textOf = async (findings) => {
+      const { vm, el } = await mountDrawer(
+        { findings, checks: [{ ...sizeCheck }] },
+        { strings: fr }
+      );
+      vm.quality.run();
+      await Vue.nextTick();
+      return el
+        .querySelector('.qc-status--blocking .qc-status__text')
+        .textContent.trim();
+    };
+    expect(await textOf([{ ...linkFinding, blocking: true }])).toBe(
+      "Tant que le bloquant reste, l'email ne peut être ni téléchargé ni envoyé à l'ESP."
+    );
+    expect(await textOf([{ ...linkFinding, blocking: true }, second])).toBe(
+      "Tant que les bloquants restent, l'email ne peut être ni téléchargé ni envoyé à l'ESP."
+    );
   });
 
   it('sends the test from the foot of the panel, on the send tab (board q4)', async () => {
@@ -398,6 +463,16 @@ describe('QualityDrawer', () => {
     run.click();
     await Vue.nextTick();
     expect(vm.quality.status()).not.toBe('idle');
+  });
+
+  it('says « 1 contrôle prêt à être lancé » in the singular', async () => {
+    const { el } = await mountDrawer(
+      { findings: [], checks: [] },
+      { strings: fr, beforeMount: (vm) => (vm.quality.ruleCount = 1) }
+    );
+    expect(el.querySelector('.qc-drawer__empty-title').textContent.trim()).toBe(
+      '1 contrôle prêt à être lancé'
+    );
   });
 
   it('announces where the email stands, as the card says it', async () => {
@@ -490,9 +565,11 @@ describe('QualityDrawer', () => {
     vm.quality.remoteStatus('running');
     await Vue.nextTick();
 
-    expect(el.querySelector('.qc-drawer__summary')).toBeNull();
-    expect(el.querySelector('.qc-drawer__clean')).toBeNull();
+    expect(el.querySelector('.qc-status')).toBeNull();
     expect(el.querySelector('.qc-remote .qc-spinner')).not.toBeNull();
+    expect(el.querySelector('[aria-live]').textContent).toBe(
+      'Checking links and images…'
+    );
     expect(
       el.querySelector('#qc-tabpanel-send .qc-notice').textContent
     ).toContain('Checking links and images…');
@@ -504,8 +581,9 @@ describe('QualityDrawer', () => {
     await Vue.nextTick();
 
     expect(vm.quality.ready()).toBe(false);
-    expect(el.querySelector('.qc-drawer__summary')).toBeNull();
-    expect(el.querySelector('.qc-drawer__clean')).toBeNull();
+    // No verdict (ADR 0020): no card, nothing announced.
+    expect(el.querySelector('.qc-status')).toBeNull();
+    expect(el.querySelector('[aria-live]').textContent).toBe('');
     expect(el.querySelector('#qc-tabpanel-send .qc-notice')).toBeNull();
   });
 
@@ -543,6 +621,46 @@ describe('QualityDrawer', () => {
     await Vue.nextTick();
     expect(vm.quality.tab()).toBe('send');
     expect(document.activeElement).toBe(el.querySelector('#qc-tab-send'));
+  });
+
+  it('shows the infos of a ready email, opened already when the drawer mounts', async () => {
+    const { vm } = await mountDrawer({
+      findings: [{ ...linkFinding, severity: 'info' }],
+      checks: [{ ...sizeCheck }],
+    });
+    vm.quality.run();
+    expect(vm.quality.ready()).toBe(true);
+    // A second drawer, mounted once the email is ready.
+    document.body.insertAdjacentHTML('beforeend', '<div id="again"></div>');
+    const app = new Vue({
+      render: (h) => h(QualityDrawer, { props: { vm } }),
+    }).$mount('#again');
+    apps.push(app);
+    await Vue.nextTick();
+    expect(app.$el.querySelector('.qc-group--info .qc-row')).not.toBeNull();
+  });
+
+  it('leaves the infos folded once the user folded them, the email ready again', async () => {
+    const info = { ...linkFinding, severity: 'info' };
+    const warning = { ...linkFinding, severity: 'warning' };
+    const result = { findings: [info], checks: [{ ...sizeCheck }] };
+    const { vm, el } = await mountDrawer(result);
+    vm.quality.run();
+    await Vue.nextTick();
+    expect(el.querySelector('.qc-group--info .qc-row')).not.toBeNull();
+
+    el.querySelector('.qc-group--info .qc-group__toggle').click();
+    await Vue.nextTick();
+    expect(el.querySelector('.qc-group--info .qc-row')).toBeNull();
+
+    result.findings = [warning];
+    vm.quality.run();
+    await Vue.nextTick();
+    result.findings = [info];
+    vm.quality.run();
+    await Vue.nextTick();
+    expect(vm.quality.ready()).toBe(true);
+    expect(el.querySelector('.qc-group--info .qc-row')).toBeNull();
   });
 
   it('ignores a finding, keeps it apart, and undoes it', async () => {
@@ -762,7 +880,10 @@ describe('QualityDrawer', () => {
   });
 
   it('tells apart the server refusing too many checks from a failure', async () => {
-    const { vm, el } = await mountDrawer({ findings: [], checks: [] });
+    const { vm, el } = await mountDrawer({
+      findings: [],
+      checks: [{ ...sizeCheck }, { ruleId: 'links', status: 'error' }],
+    });
     vm.quality.run();
     vm.quality.remoteError('too-frequent');
     vm.quality.remoteStatus('error');
@@ -880,5 +1001,51 @@ describe('the quality drawer plugin', () => {
     expect(vm.quality.status.getSubscriptionsCount()).toBe(1);
     plugin.dispose();
     expect(vm.quality.status.getSubscriptionsCount()).toBe(0);
+  });
+});
+
+describe('the card of the checks panel', () => {
+  const {
+    statusCardOf,
+  } = require('../../../packages/editor/src/js/vue/components/quality-drawer/quality-verdict.js');
+  const {
+    railBadgeOf,
+  } = require('../../../packages/editor/src/js/ext/quality/rail-badge.js');
+  const t = (key) => key;
+  const base = { ready: false, issueCount: 0, blockingCount: 0, total: 3 };
+
+  it('has no verdict with every check turned off, as the rail badge', () => {
+    expect(statusCardOf({ ...base, total: 0 }, t)).toBeNull();
+    expect(
+      railBadgeOf({ ...base, status: 'done', ranCount: 0, total: 0 })
+    ).toBeNull();
+  });
+
+  it("waits for the server's checks when nothing was found yet, as the rail badge", () => {
+    expect(statusCardOf({ ...base, remoteStatus: 'running' }, t)).toBeNull();
+    expect(
+      railBadgeOf({
+        ...base,
+        status: 'done',
+        ranCount: 3,
+        remoteStatus: 'running',
+      }).kind
+    ).toBe('running');
+    // What was found already is said meanwhile, by both.
+    const found = { ...base, issueCount: 2, remoteStatus: 'running' };
+    expect(statusCardOf(found, t).kind).toBe('todo');
+    expect(railBadgeOf({ ...found, status: 'done', ranCount: 3 }).kind).toBe(
+      'volume'
+    );
+  });
+
+  it('keeps the colour of an earlier version, a ready one in the neutral look', () => {
+    expect(
+      statusCardOf({ ...base, issueCount: 1, blockingCount: 1, stale: true }, t)
+        .kind
+    ).toBe('blocking');
+    const ready = statusCardOf({ ...base, ready: true, stale: true }, t);
+    expect(ready.kind).toBe('stale');
+    expect(ready.title).not.toBe('quality-ready-title');
   });
 });
