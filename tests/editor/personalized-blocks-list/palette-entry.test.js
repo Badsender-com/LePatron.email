@@ -2,7 +2,9 @@
 
 // What a saved block becomes in the palette, from the entry the library
 // returns. It is the object a click or a drag inserts as it is, so it is where
-// insertion is decided.
+// insertion is decided. What every saved block becomes in the palette (its id,
+// its `blockInformation`) is palette-block.test.js's; this file checks what
+// insertion adds for a composed block.
 
 const {
   generate,
@@ -66,22 +68,5 @@ describe.skip('inserting a saved composed block', () => {
     const entry = paletteEntryOf(TEMPLATE_BLOCK);
 
     expect(entry).toMatchObject({ type: 'heroBlock', title: 'Titre' });
-  });
-
-  // The editor gives an inserted block its own id; one carried over from the
-  // email it was saved from would be shared by every copy.
-  it.each([
-    ['composed', COMPOSED],
-    ['template', TEMPLATE_BLOCK],
-  ])('inserts a %s block without the id it was saved with', (label, item) => {
-    expect(paletteEntryOf(item).id).toBe('');
-  });
-
-  it('keeps what the palette shows about the entry', () => {
-    expect(paletteEntryOf(COMPOSED).blockInformation).toMatchObject({
-      _id: COMPOSED._id,
-      name: 'Essai',
-      category: 'Divers',
-    });
   });
 });
