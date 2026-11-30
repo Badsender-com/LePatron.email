@@ -64,6 +64,14 @@
   }
 }
 
+// Reduced motion: the rail and its markers move at once.
+@media (prefers-reduced-motion: reduce) {
+  .comments-rail,
+  .rail-marker {
+    transition: none;
+  }
+}
+
 .rail-marker {
   position: absolute;
   // A button: no border nor margin, the rail's own font, on one line.
