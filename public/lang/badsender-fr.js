@@ -994,10 +994,10 @@ module.exports = {
     'Google signale ce lien comme dangereux : __label__',
   'Google could not check this link, check it by hand: __label__':
     "Google n'a pas pu vérifier ce lien, vérifiez-le vous-même : __label__",
-  'Share a preview': "Lien d'aperçu",
+  'quality-share-title': "Lien d'aperçu",
   'Anyone with the link sees the last saved version of the email, without an account.':
     "Toute personne qui a le lien voit la dernière version enregistrée de l'email, sans compte.",
-  'Valid for': 'Valable',
+  'quality-share-valid-for': 'Valable',
   '1 day': '1 jour',
   '__count__ days': '__count__ jours',
   'Create a link': 'Créer un lien',
@@ -1006,12 +1006,12 @@ module.exports = {
   'Copy it now: it will not be shown again.':
     'Copiez-le maintenant : il ne sera plus affiché.',
   'Active links': 'Liens actifs',
-  'Turn off': 'Désactiver le lien',
+  'quality-share-turn-off': 'Désactiver le lien',
   'The link could not be created': "Le lien n'a pas pu être créé",
   'Copy failed: select the link and copy it':
     'La copie a échoué : sélectionnez le lien et copiez-le',
   'The link could not be turned off': "Le lien n'a pas pu être désactivé",
-  'Copy link': 'Copier',
+  'quality-share-copy': 'Copier',
   'Created __created__ by __name__, until __date__':
     "Créé le __created__ par __name__, jusqu'au __date__",
   'Created __created__, until __date__':
