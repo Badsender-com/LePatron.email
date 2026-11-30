@@ -68,6 +68,22 @@ describe('the rights matrix', () => {
   });
 });
 
+// Turned on by #1563 (composing is a capability of its own, ADR 0027): the
+// capability joins the table with its row in MATRIX, which says the same as
+// this block, and this block goes.
+describe.skip('block.compose', () => {
+  it.each([
+    [SUPER_ADMIN, true],
+    [GROUP_ADMIN_TECH, true],
+    [GROUP_ADMIN, true],
+    [REGULAR_USER, true],
+    [WRITER, false],
+    [REVIEWER, false],
+  ])('for %s: %s', (role, held) => {
+    expect(roleCan(role, CAPABILITIES.BLOCK_COMPOSE)).toBe(held);
+  });
+});
+
 describe('a right that is not granted is refused', () => {
   it('gives an unknown role nothing', () => {
     expect(capabilitiesOfRole('owner')).toEqual([]);
