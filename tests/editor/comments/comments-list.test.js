@@ -48,29 +48,36 @@ const EVENTS = [
 const t = (key, params = {}) =>
   Object.keys(params).reduce((s, k) => `${s} ${params[k]}`, key);
 
-function mount(props = {}, component = CommentsList) {
+// `slots(h)` gives the scoped slots, drawn with the render's `h`.
+function mount(props = {}, component = CommentsList, slots = () => ({})) {
   const events = [];
   const el = document.createElement('div');
   document.body.appendChild(el);
   const app = new Vue({
-    render: (h) =>
-      h(component, {
-        props: {
-          t,
-          formatDate: () => 'now',
-          labelOf: (id) => `Block ${id}`,
-          blockExists: (id) => id !== 'gone',
-          can: () => false,
-          status: 1,
-          ...props,
-        },
+    // Reactive: a test may change a prop after mounting.
+    data: {
+      props: {
+        t,
+        formatDate: () => 'now',
+        labelOf: (id) => `Block ${id}`,
+        blockExists: (id) => id !== 'gone',
+        can: () => false,
+        status: 1,
+        ...props,
+      },
+    },
+    render(h) {
+      return h(component, {
+        props: this.props,
+        scopedSlots: slots(h),
         on: Object.fromEntries(
           EVENTS.map((name) => [
             name,
             (payload) => events.push([name, payload]),
           ])
         ),
-      }),
+      });
+    },
   }).$mount(el);
   return { app, root: app.$el, events };
 }
@@ -158,7 +165,11 @@ describe('the comments list', () => {
       'comments-resolve',
       'comments-edit',
       'comments-delete',
-    ].forEach((label) => root.querySelector(`[aria-label="${label}"]`).click());
+    ].forEach((label) =>
+      root
+        .querySelector(`.comment-item__actions [aria-label="${label}"]`)
+        .click()
+    );
     expect(events.map(([name]) => name)).toEqual([
       'reply',
       'resolve',
@@ -172,6 +183,104 @@ describe('the comments list', () => {
     const { root } = mount({ comments: [comment()] });
     expect(root.querySelector('[aria-label="comments-edit"]')).toBeNull();
     expect(root.querySelector('[aria-label="comments-delete"]')).toBeNull();
+  });
+
+  it('names the author of the comment each action is on', () => {
+    const { root } = mount({
+      comments: [comment(), comment()],
+      can: () => true,
+    });
+    const author = (button) =>
+      document.getElementById(button.getAttribute('aria-describedby'))
+        .textContent;
+    const replies = [
+      ...root.querySelectorAll(
+        '.comment-item__actions [aria-label="comments-reply"]'
+      ),
+    ];
+    expect(replies.map(author)).toEqual(['Author 2', 'Author 1']);
+    ['comments-resolve', 'comments-edit', 'comments-delete'].forEach(
+      (label) => {
+        const buttons = [
+          ...root.querySelectorAll(
+            `.comment-item__actions [aria-label="${label}"]`
+          ),
+        ];
+        expect(buttons.map(author)).toEqual(['Author 2', 'Author 1']);
+      }
+    );
+  });
+
+  it('names the author of a reply its delete button is on', () => {
+    const parent = comment();
+    const reply = comment({ _parentComment: parent._id });
+    const { root } = mount({ comments: [parent, reply], can: () => true });
+    const button = root.querySelector('.comment-reply__delete');
+    expect(
+      document.getElementById(button.getAttribute('aria-describedby'))
+        .textContent
+    ).toBe('Author 2');
+  });
+
+  it('names each resolved comment its fold button opens, and points at it once open', async () => {
+    const { root } = mount({
+      comments: [comment({ resolved: true }), comment({ resolved: true })],
+    });
+    const toggle = root.querySelector('.comments-list__resolved-toggle');
+    expect(toggle.hasAttribute('aria-controls')).toBe(false);
+    toggle.click();
+    await Vue.nextTick();
+    expect(
+      document.getElementById(toggle.getAttribute('aria-controls'))
+    ).not.toBeNull();
+
+    const folds = [...root.querySelectorAll('.comment-item__fold')];
+    expect(folds.map((b) => b.getAttribute('aria-label'))).toEqual([
+      'comments-details Author 2',
+      'comments-details Author 1',
+    ]);
+    expect(folds[0].hasAttribute('aria-controls')).toBe(false);
+    folds[0].click();
+    await Vue.nextTick();
+    expect(folds[0].getAttribute('aria-expanded')).toBe('true');
+    expect(
+      document.getElementById(folds[0].getAttribute('aria-controls'))
+    ).not.toBeNull();
+  });
+
+  it('puts the edit and the reply under way in their comment alone', () => {
+    const editing = comment({ text: 'Being edited' });
+    const replying = comment({ text: 'Replied to' });
+    const other = comment({ text: 'Left alone' });
+    const form = (h, kind) => ({ comment: c }) =>
+      h('form', { class: `form-${kind}`, attrs: { 'data-for': c._id } });
+    const { root } = mount(
+      {
+        comments: [editing, replying, other],
+        editingId: editing._id,
+        replyingId: replying._id,
+      },
+      CommentsList,
+      (h) => ({ edit: form(h, 'edit'), reply: form(h, 'reply') })
+    );
+    const card = (c) => root.querySelector(`[data-comment-id="${c._id}"]`);
+
+    // The edit takes the text's place; the reply goes under the comment.
+    expect(card(editing).querySelector('.form-edit').dataset.for).toBe(
+      editing._id
+    );
+    expect(card(editing).querySelector('.comment-text')).toBeNull();
+    expect(card(replying).querySelector('.form-reply').dataset.for).toBe(
+      replying._id
+    );
+    expect(card(replying).querySelector('.comment-text').textContent).toBe(
+      'Replied to'
+    );
+    expect(card(other).querySelector('form')).toBeNull();
+    expect(card(other).querySelector('.comment-text').textContent).toBe(
+      'Left alone'
+    );
+    expect(root.querySelectorAll('form')).toHaveLength(2);
   });
 
   it('gives a comment its replies', () => {

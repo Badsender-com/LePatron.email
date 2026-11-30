@@ -81,6 +81,16 @@
       }
     }
 
+    // What follows the title, which a panel may give to describe the dialog.
+    &__after {
+      display: inline-flex;
+      flex: none;
+      align-items: center;
+      gap: 8px;
+
+      &:empty { display: none; }
+    }
+
     // Right after the title.
     &__count {
       flex: none;

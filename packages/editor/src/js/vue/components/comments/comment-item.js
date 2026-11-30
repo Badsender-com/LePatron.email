@@ -54,6 +54,13 @@ const CommentItem = Vue.component('CommentItem', {
     onBlock() {
       return Boolean(this.comment.blockId);
     },
+    // The repeated actions of each card say whose comment they act on.
+    authorId() {
+      return `comment-author-${this.comment._id}`;
+    },
+    bodyId() {
+      return `comment-body-${this.comment._id}`;
+    },
   },
   methods: {
     authorOf(reply) {
@@ -63,7 +70,7 @@ const CommentItem = Vue.component('CommentItem', {
   template: `
     <article class="comment-item" :class="{ 'comment-item--resolved': comment.resolved, 'comment-item--blocking': severity === 'blocking' }" tabindex="-1" :data-comment-id="comment._id">
       <header class="comment-item__head">
-        <span class="comment-item__author">{{ author }}</span>
+        <span :id="authorId" class="comment-item__author">{{ author }}</span>
         <span class="comment-item__date">{{ formatDate(comment.createdAt) }}</span>
         <span class="comment-item__tags">
           <span v-if="severity" class="comment-badge" :class="'comment-badge--' + severity">
@@ -83,8 +90,8 @@ const CommentItem = Vue.component('CommentItem', {
             type="button"
             class="qc-icon-button comment-item__fold"
             :aria-expanded="folded ? 'false' : 'true'"
-            :aria-controls="'comment-body-' + comment._id"
-            :aria-label="t('comments-details')"
+            :aria-controls="folded ? null : bodyId"
+            :aria-label="t('comments-details', { name: author })"
             @click="unfolded = !unfolded"
           >
             <span :class="['lucide', folded ? 'lucide-chevron-right' : 'lucide-chevron-down']" aria-hidden="true"></span>
@@ -92,7 +99,7 @@ const CommentItem = Vue.component('CommentItem', {
         </span>
       </header>
 
-      <div v-if="!folded" :id="'comment-body-' + comment._id" class="comment-item__body">
+      <div v-if="!folded" :id="bodyId" class="comment-item__body">
         <p class="comment-item__target">
           <template v-if="onBlock">
             <span class="lucide lucide-box" aria-hidden="true"></span>
@@ -116,9 +123,9 @@ const CommentItem = Vue.component('CommentItem', {
         <ul v-if="replies.length" class="comment-item__replies">
           <li v-for="reply in replies" :key="reply._id" class="comment-reply">
             <p class="comment-reply__head">
-              <span class="comment-item__author">{{ authorOf(reply) }}</span>
+              <span :id="'comment-author-' + reply._id" class="comment-item__author">{{ authorOf(reply) }}</span>
               <span class="comment-item__date">{{ formatDate(reply.createdAt) }}</span>
-              <button v-if="can('delete', reply)" type="button" class="qc-icon-button comment-reply__delete" :aria-label="t('comments-delete')" :title="t('comments-delete')" @click="$emit('delete', reply)">
+              <button v-if="can('delete', reply)" type="button" class="qc-icon-button comment-reply__delete" :aria-label="t('comments-delete')" :aria-describedby="'comment-author-' + reply._id" :title="t('comments-delete')" @click="$emit('delete', reply)">
                 <span class="lucide lucide-trash-2" aria-hidden="true"></span>
               </button>
             </p>
@@ -130,20 +137,20 @@ const CommentItem = Vue.component('CommentItem', {
 
         <div class="comment-item__actions">
           <template v-if="!comment.resolved">
-            <button type="button" class="qc-icon-button" :aria-label="t('comments-reply')" :title="t('comments-reply')" @click="$emit('reply', comment)">
+            <button type="button" class="qc-icon-button" :aria-label="t('comments-reply')" :aria-describedby="authorId" :title="t('comments-reply')" @click="$emit('reply', comment)">
               <span class="lucide lucide-reply" aria-hidden="true"></span>
             </button>
-            <button type="button" class="qc-icon-button" :aria-label="t('comments-resolve')" :title="t('comments-resolve')" @click="$emit('resolve', comment)">
+            <button type="button" class="qc-icon-button" :aria-label="t('comments-resolve')" :aria-describedby="authorId" :title="t('comments-resolve')" @click="$emit('resolve', comment)">
               <span class="lucide lucide-check" aria-hidden="true"></span>
             </button>
           </template>
-          <button v-else type="button" class="qc-icon-button" :aria-label="t('comments-unresolve')" :title="t('comments-unresolve')" @click="$emit('unresolve', comment)">
+          <button v-else type="button" class="qc-icon-button" :aria-label="t('comments-unresolve')" :aria-describedby="authorId" :title="t('comments-unresolve')" @click="$emit('unresolve', comment)">
             <span class="lucide lucide-rotate-ccw" aria-hidden="true"></span>
           </button>
-          <button v-if="can('edit', comment)" type="button" class="qc-icon-button" :aria-label="t('comments-edit')" :title="t('comments-edit')" @click="$emit('edit', comment)">
+          <button v-if="can('edit', comment)" type="button" class="qc-icon-button" :aria-label="t('comments-edit')" :aria-describedby="authorId" :title="t('comments-edit')" @click="$emit('edit', comment)">
             <span class="lucide lucide-pencil" aria-hidden="true"></span>
           </button>
-          <button v-if="can('delete', comment)" type="button" class="qc-icon-button" :aria-label="t('comments-delete')" :title="t('comments-delete')" @click="$emit('delete', comment)">
+          <button v-if="can('delete', comment)" type="button" class="qc-icon-button" :aria-label="t('comments-delete')" :aria-describedby="authorId" :title="t('comments-delete')" @click="$emit('delete', comment)">
             <span class="lucide lucide-trash-2" aria-hidden="true"></span>
           </button>
         </div>

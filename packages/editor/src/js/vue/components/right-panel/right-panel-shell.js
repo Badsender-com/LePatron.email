@@ -31,6 +31,10 @@ const RightPanelShell = Vue.component('RightPanelShell', {
     countLabel: { type: String, default: '' },
     // A second level: the back arrow, named by this label, emits `back`.
     backLabel: { type: String, default: '' },
+    // The id that describes the dialog, read with its title. What follows the
+    // title (the count, or what the panel puts in its place) is
+    // `<titleId>-after`: a panel whose title says more passes that id.
+    describedBy: { type: String, default: null },
   },
   methods: {
     // The title is announced when the panel changes level.
@@ -41,7 +45,7 @@ const RightPanelShell = Vue.component('RightPanelShell', {
     },
   },
   template: `
-    <section class="right-panel-shell" role="dialog" aria-modal="false" :aria-labelledby="titleId">
+    <section class="right-panel-shell" role="dialog" aria-modal="false" :aria-labelledby="titleId" :aria-describedby="describedBy">
       <header class="right-panel-shell__header">
         <button
           v-if="backLabel"
@@ -55,12 +59,14 @@ const RightPanelShell = Vue.component('RightPanelShell', {
         </button>
         <h2 :id="titleId" ref="title" tabindex="-1" class="right-panel-shell__title">{{ title }}</h2>
         <!-- After the title: the count, or what the panel puts in its place. -->
-        <slot name="title-after">
-          <span v-if="count !== null" class="right-panel-shell__count">
-          <span aria-hidden="true">{{ count }}</span>
-          <span class="qc-sr-only">{{ countLabel || count }}</span>
+        <span :id="titleId + '-after'" class="right-panel-shell__after">
+          <slot name="title-after">
+            <span v-if="count !== null" class="right-panel-shell__count">
+              <span aria-hidden="true">{{ count }}</span>
+              <span class="qc-sr-only">{{ countLabel || count }}</span>
+            </span>
+          </slot>
         </span>
-        </slot>
         <button
           type="button"
           class="qc-icon-button right-panel-shell__close"

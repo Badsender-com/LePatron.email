@@ -130,7 +130,7 @@ const CommentsList = Vue.component('CommentsList', {
         </template>
 
         <section v-if="thread.resolved.length" class="comments-list__resolved">
-          <button type="button" class="comments-list__resolved-toggle" :aria-expanded="showResolved ? 'true' : 'false'" aria-controls="comments-resolved-list" @click="showResolved = !showResolved">
+          <button type="button" class="comments-list__resolved-toggle" :aria-expanded="showResolved ? 'true' : 'false'" :aria-controls="showResolved ? 'comments-resolved-list' : null" @click="showResolved = !showResolved">
             <span :class="['lucide', showResolved ? 'lucide-chevron-down' : 'lucide-chevron-right']" aria-hidden="true"></span>
             {{ t(thread.resolved.length === 1 ? 'comments-resolved-count-one' : 'comments-resolved-count', { count: thread.resolved.length }) }}
           </button>

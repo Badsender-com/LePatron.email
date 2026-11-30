@@ -359,7 +359,7 @@ module.exports = {
   'comments-resolved-count-one': '1 resolved comment',
   'comments-resolved-count': '__count__ resolved comments',
   'comments-approved-the-email': 'approved the email',
-  'comments-details': 'Resolved comment details',
+  'comments-details': "Details of __name__'s resolved comment",
   'comments-load-failed': "Couldn't load the comments",
   'comments-filter-note':
     'Reading filter: you read the comments of the block __block__. Your next comment is on what the « On » field shows, below.',
