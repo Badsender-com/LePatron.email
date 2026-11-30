@@ -24,7 +24,9 @@ ADR 0010 gave the comments, the quality control and the AI panel one place and o
 
 **Approving is a capability of its own**, `mailing.approve`, held by the reviewer and the three admins, not by the writer nor the regular user. See the amendment of ADR 0004. The other decision a comment may carry, `changes_requested`, is not a right: any role that comments may send it, and nothing reads it as one.
 
-**An email is ready when no error or warning is left unignored and every check ran**; an info counts only if it is blocking. It is the rule the top bar badge already called `cleared`, renamed `ready`, and now the one rule for the badge of the rail button, the card of the quality panel and the banner of the send test tab, which counted errors only; red means blocking, the accent means a number. What blocks the download and the ESP export does not change: it reads the blocking findings, not this rule.
+**An email is ready when no error or warning is left unignored and every check ran**; an info counts only if it is blocking. It is the rule the top bar badge already called `cleared`, renamed `ready`, and now the one rule for the badge of the rail button, the card of the quality panel and the banner of the send test tab, which counted errors only. On the badges, red means blocking and the accent means a number; the rule is about the badges, not the banners. With every check turned off there is no verdict, and the rail button has no badge. What blocks the download and the ESP export does not change: it reads the blocking findings, not this rule.
+
+**A result from before an edit keeps what it said, and says it is to re-run.** Nothing is erased until the user runs the checks again: the findings and their counts stay. The rail badge keeps its colour (red for blocking findings, the accent for issues to fix) and shows the re-run arrow in place of the number; an email that was ready takes the neutral look, since it can no longer be said ready. The button's name and tooltip still give the count, then that the results date from before the last changes. The send test banner keeps its message and offers « Relancer le contrôle » and « Voir le contrôle »; « Relancer le contrôle » from the send test tab runs the checks in the background: the tab stays open and sending stays possible. When a check could not run, the banner offers both « Relancer le contrôle » and « Voir les résultats ». Running the checks again by themselves after an edit is investigated in #1704.
 
 **The AI tools are hidden from whoever may not edit the content**, with every way into them: the server tells the editor, once, whether this user may use text generation on this email, from the same rule as the text generation routes. The "Outils IA" button, the panel and the registry of AI actions follow only this flag, `canUseTextGeneration`, and never wait for the current user to load: this amends ADR 0010, where the registry read the `mailing.edit-content` capability.
 
@@ -38,6 +40,7 @@ ADR 0010 gave the comments, the quality control and the AI panel one place and o
 - **An `Approval` model of its own**: "approved" would compare two collections, with their own routes and deletion, for no gain over a `decision` already stored.
 - **An approval created resolved**: it would show folded, and reopening it would put it back in the counters.
 - **A dedicated approval route**: it would change the route list and the guard test for a single flag on a comment; the capability is checked where the comment is created.
+- **Clearing the badge and the banner as soon as the email changes**: the user loses what the last run found, often still true, until they run the checks again; and a grey « to re-run » badge says nothing of how much was left to fix.
 - **Hiding the AI tools in the editor from the user's capabilities**: the capabilities arrive after the editor starts, so the button would appear late and shift its neighbours, and each way in would need its own check.
 
 ## Consequences
@@ -45,6 +48,8 @@ ADR 0010 gave the comments, the quality control and the AI panel one place and o
 - The comments panel is migrated in steps that each leave the editor working: the rail and the controller first, then the views, then the switch; the old panel and its styles are deleted at the end.
 - Approvals already stored as "blocking" or on a block stop counting as soon as the counters exclude approvals; no migration is needed for the counts.
 - The "N errors are still to fix" banner of the send test tab now counts warnings too: its wording changes.
+- Below about 1050 px of window width, the rail covers the right edge of the canvas even with every panel closed; accepted, as for an open panel below about 1450 px.
+- A rail button's name and tooltip say the same words, its panel then what its badge says: the rail's tooltip neither describes the button nor writes to its live region, so a screen reader hears them once.
 - Escape closes the innermost open menu of a panel (the target, the type, the priority) before the panel. The disabled "Approuver l'email" button is described by its visible reason; each rail button names its panel and what its badge says; the new comments pill is announced politely.
 - An approval does not follow the content: an email edited after it was approved stays approved until someone posts a root comment or withdraws the approval.
 - A reviewer may resolve a blocking comment posted by someone else, then approve.
