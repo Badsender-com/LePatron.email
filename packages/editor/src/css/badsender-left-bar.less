@@ -31,7 +31,7 @@
   display: flex;
   gap: 2px;
   padding: 3px;
-  border-radius: 8px;
+  border-radius: @qc-radius-group;
   background: var(--gray-100);
 
   &__item {
@@ -39,7 +39,7 @@
     height: 30px;
     padding: 0 8px;
     border: 0;
-    border-radius: 6px;
+    border-radius: @qc-radius-tool;
     background: transparent;
     color: var(--gray-700);
     font: inherit;
@@ -52,12 +52,12 @@
     &.is-active {
       background: var(--white);
       box-shadow: var(--shadow-1);
-      color: var(--v-primary-base);
+      color: var(--primary);
       font-weight: 600;
     }
 
     &:focus-visible {
-      outline: 2px solid var(--v-primary-base);
+      outline: 2px solid var(--primary);
       outline-offset: 1px;
     }
   }
@@ -76,20 +76,20 @@
     background: transparent;
     color: var(--gray-700);
     font: inherit;
-    font-size: 12.5px;
+    font-size: @qc-font-sm;
     font-weight: 500;
     cursor: pointer;
 
     &:hover { color: var(--gray-900); }
 
     &.is-active {
-      border-bottom-color: var(--v-accent-base);
-      color: var(--v-primary-base);
+      border-bottom-color: var(--accent);
+      color: var(--primary);
       font-weight: 600;
     }
 
     &:focus-visible {
-      outline: 2px solid var(--v-primary-base);
+      outline: 2px solid var(--primary);
       outline-offset: -2px;
     }
   }
@@ -158,7 +158,7 @@
     margin: 0;
     padding: 10px;
     border: 1px solid var(--gray-300);
-    border-radius: 7px;
+    border-radius: @qc-radius-card;
     background: var(--gray-50);
     box-shadow: none;
 
@@ -194,7 +194,7 @@
     backdrop-filter: none;
     overflow: hidden;
     color: var(--gray-900);
-    font-size: 12.5px;
+    font-size: @qc-font-sm;
     font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -203,7 +203,7 @@
   // « Cover (largecoverBlock) »: the type in mono, quieter.
   .block-name__type {
     color: var(--gray-600);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-family: @qc-font-mono;
     font-size: 11px;
     font-weight: 400;
   }
