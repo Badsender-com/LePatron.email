@@ -19,11 +19,11 @@ export default {
       return METRICS[this.metric];
     },
     style() {
-      const color =
-        this.spec.color === 'neutral'
-          ? 'var(--gray-800)'
-          : `var(--v-${this.spec.color}-base)`;
-      return { color, width: `${this.size}px`, height: `${this.size}px` };
+      return {
+        color: this.spec.color,
+        width: `${this.size}px`,
+        height: `${this.size}px`,
+      };
     },
   },
 };

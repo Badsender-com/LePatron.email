@@ -73,7 +73,7 @@ export default {
           card.key === 'activeUsers' && this.footnote ? NOTE_ID : null,
         caption: caption || this.periodLabel,
         style: {
-          borderTopColor: `var(--v-${METRICS[card.key].color}-base)`,
+          borderTopColor: METRICS[card.key].color,
         },
         value: this.error
           ? '–'

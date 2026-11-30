@@ -323,17 +323,40 @@ export function summaryRows(months) {
 }
 
 /**
- * The icon and the theme colour of each metric, the same on its KPI, on the
- * chart and on the title of its list, so that a metric reads the same
- * everywhere. `neutral` is a metric of the integrations with no KPI.
+ * The icon and the colour of each metric: one colour per kind of figure, the
+ * same everywhere it appears (its KPI, its chart, the icon of its title), so
+ * that a figure is recognised at a glance. Defined here and nowhere else:
+ * a component reads `METRICS[metric].color`, it never names a colour.
+ *
+ * A colour is a CSS variable of the theme (`var(--v-<name>-<shade>)`), never a
+ * hex, so that it follows the brand colours the app is given:
+ * - emails, the main metric, take the accent colour of the app, one shade
+ *   darker (`accent-darken1`) because the accent itself is 2.65:1 on white,
+ *   under the 3:1 a bar or a rule needs;
+ * - templates take the secondary colour (a navy);
+ * - custom blocks take the warning colour and active users the success colour,
+ *   one shade darker for the same reason (3.27:1 and 3.89:1). Those two are
+ *   functional colours of the design system, which a company does not
+ *   customize: they do not move with the white-label.
+ * The ESP exports are emails: the colour of the emails. `neutral` is the grey
+ * of the integrations' call log, which has no KPI.
  */
 export const METRICS = {
-  activeUsers: { icon: 'mdi-account-multiple-outline', color: 'primary' },
-  templates: { icon: 'mdi-view-dashboard-outline', color: 'secondary' },
-  emails: { icon: 'mdi-email-outline', color: 'accent' },
-  customBlocks: { icon: 'mdi-view-grid-plus-outline', color: 'info' },
-  espExports: { icon: 'mdi-send-outline', color: 'accent' },
-  apiLogs: { icon: 'mdi-api', color: 'neutral' },
+  emails: { icon: 'mdi-email-outline', color: 'var(--v-accent-darken1)' },
+  customBlocks: {
+    icon: 'mdi-view-grid-plus-outline',
+    color: 'var(--v-warning-darken1)',
+  },
+  activeUsers: {
+    icon: 'mdi-account-multiple-outline',
+    color: 'var(--v-success-darken1)',
+  },
+  templates: {
+    icon: 'mdi-view-dashboard-outline',
+    color: 'var(--v-secondary-base)',
+  },
+  espExports: { icon: 'mdi-send-outline', color: 'var(--v-accent-darken1)' },
+  apiLogs: { icon: 'mdi-api', color: 'var(--gray-800)' },
 };
 
 /**
@@ -490,18 +513,6 @@ export function logStatusOf(status) {
   }
   return { color: 'grey', key: 'logStatusUnknown' };
 }
-
-/**
- * The generic palette of the Platform view's chart, one colour per metric. It
- * does not follow the white-label colours of the company: the operator reads
- * every company side by side, whatever the one they work in.
- */
-export const PLATFORM_PALETTE = {
-  emails: '#2e6fbf',
-  customBlocks: '#7a5bb5',
-  activeUsers: '#1f8a70',
-  templates: '#b7791f',
-};
 
 // What the comparison can rank the companies on, in the order of the KPIs.
 export const COMPARISON_METRICS = [
