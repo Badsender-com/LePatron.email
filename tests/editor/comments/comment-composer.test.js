@@ -104,6 +104,29 @@ describe('the comment form', () => {
     expect(root.querySelectorAll('[role="option"]')).toHaveLength(2);
   });
 
+  it('still names a target block that was deleted', async () => {
+    const { root } = composer({ target: 'gone', labelOf: () => undefined });
+    expect(
+      root.querySelector('.comment-composer__target .comments-menu__value')
+        .textContent
+    ).toBe('comments-block-deleted');
+    root.querySelector('.comment-composer__target button').click();
+    await Vue.nextTick();
+    const options = root.querySelectorAll('[role="option"]');
+    expect(options[1].textContent).toContain('comments-block-deleted');
+  });
+
+  it('reads the note of « Sur » once, from its list', async () => {
+    const { root } = composer();
+    root.querySelector('.comment-composer__target button').click();
+    await Vue.nextTick();
+    const list = root.querySelector(
+      '.comment-composer__target [role="listbox"]'
+    );
+    const note = document.getElementById(list.getAttribute('aria-describedby'));
+    expect(note.textContent).toBe('comments-target-note');
+  });
+
   it('chooses the type and the priority', async () => {
     const { root, events } = composer();
     const [, type, priority] = root.querySelectorAll('.comments-menu__button');
@@ -313,6 +336,26 @@ describe('a reply or an edit in the thread', () => {
     expect(events).toEqual([['cancel', undefined]]);
     expect(panelEscape).not.toHaveBeenCalled();
     document.body.removeEventListener('keydown', panelEscape);
+  });
+
+  it('keeps the reply while an input method composes, Escape being its own', () => {
+    const { root, events } = form();
+    const textarea = root.querySelector('textarea');
+    textarea.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Escape',
+        isComposing: true,
+        bubbles: true,
+      })
+    );
+    textarea.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Escape',
+        keyCode: 229,
+        bubbles: true,
+      })
+    );
+    expect(events).toEqual([]);
   });
 
   it('submits once while on its way', () => {
