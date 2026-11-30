@@ -116,6 +116,11 @@ describeOnMongo('the Platform view', () => {
     });
   });
 
+  it('shows the templates available now for a period that does not include the month they were stored on', async () => {
+    const result = await summary({ from: '2026-02', to: '2026-03' });
+    expect(rowOf(result, ALPHA).templates).toBe(7);
+  });
+
   it('hides the closed companies by default, and shows them on demand', async () => {
     const byDefault = await summary({});
     expect(byDefault.companies.map((row) => row.name)).toEqual(['Alpha']);

@@ -666,19 +666,21 @@ async function getPlatformSummary({
   const wanted = companyIds ? new Set(companyIds) : null;
   const shown = wanted ? options.filter(({ id }) => wanted.has(id)) : options;
 
+  const shownIds = shown.map(({ id }) => id);
   const rollupQuery = queries.platformRollups({
     from: list[0],
     to: list[list.length - 1],
-    // A narrowed view reads only the rollups it shows; the others are read for
-    // the whole platform and kept for the companies of the status.
-    companyIds: wanted ? shown.map(({ id }) => id) : undefined,
+    companyIds: shownIds,
   });
-  const rows = shown.length
-    ? await rollupQuery.model
-        .find(rollupQuery.filter)
-        .select(rollupQuery.select)
-        .lean()
-    : [];
+  const templatesQuery = queries.platformTemplates({ companyIds: shownIds });
+  const [periodRows, templateRows] = shown.length
+    ? await Promise.all(
+        [rollupQuery, templatesQuery].map(({ model, filter, select }) =>
+          model.find(filter).select(select).lean()
+        )
+      )
+    : [[], []];
+  const rows = [...periodRows, ...templateRows];
 
   const byCompany = new Map(
     shown.map((company) => [
