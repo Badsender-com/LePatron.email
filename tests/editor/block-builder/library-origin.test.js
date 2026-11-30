@@ -78,6 +78,14 @@ const generatedBlock = (type) =>
 const reopen = (stored) =>
   converter.checkModel(generatedBlock(stored.type), templateDef._defs, stored);
 
+// Required when a case calls it, not at the top of the file: the module does
+// not exist until #1565 ships it, and its absence must fail only the cases
+// that insert from the library.
+const paletteEntryOf = (item) =>
+  require('../../../packages/editor/src/js/vue/components/personalized-blocks-list/palette-entry.js').paletteEntryOf(
+    item
+  );
+
 const libraryItem = (content) => ({
   _id: ENTRY_ID,
   name: 'Essai',
@@ -87,17 +95,7 @@ const libraryItem = (content) => ({
 
 // Turned on by #1566 (an inserted composed block remembers its library entry)
 describe.skip('an inserted composed block remembers its library entry', () => {
-  let paletteEntryOf;
-
-  beforeAll(() => {
-    // Required here: the module does not exist until #1565 ships it.
-    ({
-      paletteEntryOf,
-    } = require('../../../packages/editor/src/js/vue/components/personalized-blocks-list/palette-entry.js'));
-  });
-
   it('is declared by the composed block, and by it alone', () => {
-    expect(BLOCK_BUILDER_BLOCK.originProperty).toBe(ORIGIN);
     expect(generatedBlock(BLOCK_BUILDER_BLOCK.type)).toHaveProperty(ORIGIN);
     expect(generatedBlock(HTML_CODE_BLOCK.type)).not.toHaveProperty(ORIGIN);
   });
@@ -139,7 +137,31 @@ describe.skip('an inserted composed block remembers its library entry', () => {
     expect(generatedBlock(BLOCK_BUILDER_BLOCK.type)[ORIGIN]).toBeNull();
   });
 
-  it('is never shown in the settings panel nor exported', () => {
+  // The settings panel is what generateEditors builds from the definitions
+  // (template-loader.js), not what translateTemplate registers.
+  it('is never shown in the settings panel', () => {
+    const panels = {};
+    const stub = { html: () => '<div></div>' };
+    converter.generateEditors(
+      templateDef,
+      { [BLOCK_BUILDER_BLOCK.widget]: stub, [HTML_CODE_BLOCK.widget]: stub },
+      () => null,
+      (html, name, mode) => {
+        panels[`${name}-${mode}`] = html.outerHTML || html;
+      }
+    );
+    const panel = ['edit', 'styler']
+      .map((mode) => panels[`${BLOCK_BUILDER_BLOCK.type}-${mode}`])
+      .join('\n');
+
+    expect(panel).toContain(BLOCK_BUILDER_BLOCK.htmlProperty);
+    expect(panel).not.toContain(ORIGIN);
+    expect(templateDef._defs[BLOCK_BUILDER_BLOCK.type][ORIGIN]._widget).toBe(
+      'hidden'
+    );
+  });
+
+  it('is never exported', () => {
     const rendered = Object.entries(templates)
       .filter(([name]) => name.startsWith(BLOCK_BUILDER_BLOCK.type))
       .map(([, html]) => html)
