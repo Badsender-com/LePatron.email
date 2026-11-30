@@ -2,9 +2,10 @@
 
 // Every write of an email's content derives its `libraryEntries` from the
 // `libraryOrigin` of its composed blocks (ADR 0027): the copies too, a
-// translated copy included. The field is indexed, so "which emails use entry
-// X" is a query (#1545, #1546). The save has its own file
-// (library-entries.save.test.js).
+// translated copy included. The model derives it, so each copy is checked on a
+// real email document, validated as a save would before writing. The save has
+// its own file (library-entries.save.test.js), the field and the update guard
+// theirs (library-entries.model.test.js).
 
 jest.mock('../../../packages/server/common/models.common.js', () => ({
   Mailings: { findOne: jest.fn(), create: jest.fn() },
@@ -33,93 +34,81 @@ jest.mock('../../../packages/server/utils/logger.js', () => ({
   error: jest.fn(),
 }));
 
-const mongoose = require('mongoose');
 const {
   Mailings,
   Galleries,
 } = require('../../../packages/server/common/models.common.js');
 const workspaceService = require('../../../packages/server/workspace/workspace.service.js');
-const MailingSchema = require('../../../packages/server/mailing/mailing.schema.js');
 const mailingService = require('../../../packages/server/mailing/mailing.service.js');
 const {
   ENTRY_A,
   ENTRY_B,
+  MAILING_ID,
   composedFrom,
   dataWith,
   sorted,
+  mailingModel,
+  storedMailing,
 } = require('./library-entries.fixtures.js');
 
-const MAILING = '507f1f77bcf86cd799439041';
+const WORKSPACE = '507f1f77bcf86cd799439051';
 const user = {
   id: 'user-1',
-  _id: 'user-1',
+  _id: '507f1f77bcf86cd799439061',
   name: 'Reader',
   group: { id: 'g' },
 };
 
+// What `Mailings.create` runs before writing: the document, validated.
+const created = async (copy) => {
+  const doc = new (mailingModel())(copy);
+  await doc.validate();
+  return doc;
+};
+
 beforeEach(() => {
   jest.resetAllMocks();
-  Mailings.create.mockImplementation(async (copy) => ({
-    ...copy,
-    _id: 'copy',
-  }));
+  Mailings.create.mockImplementation(created);
   Galleries.findOne.mockResolvedValue(null);
-  workspaceService.getWorkspace.mockResolvedValue({ _id: 'w', group: 'g' });
+  workspaceService.getWorkspace.mockResolvedValue({ _id: WORKSPACE });
 });
 
-// Turned on by #1566 (an inserted composed block remembers its library entry)
-describe.skip('the library entries of an email', () => {
-  it('are a field of the email, beside its content, and indexed', () => {
-    expect(MailingSchema.path('libraryEntries')).toBeDefined();
-    expect(MailingSchema.indexes()).toContainEqual([
-      { libraryEntries: 1 },
-      expect.anything(),
-    ]);
-  });
-
+describe('the library entries of an email', () => {
   // A duplicate holds the same blocks, so it lists the same entries: derived
   // again from them, not carried over from what the source listed.
-  it('are those of the blocks, through the duplicate method', () => {
-    const doc = {
-      _id: mongoose.Types.ObjectId(MAILING),
-      name: 'Newsletter',
-      data: dataWith(composedFrom(ENTRY_A), composedFrom(null)),
-      libraryEntries: [ENTRY_B],
-      markModified: jest.fn(),
-    };
+  it('are those of the blocks, through the duplicate method', async () => {
+    const doc = storedMailing(
+      dataWith(composedFrom(ENTRY_A), composedFrom(null)),
+      { libraryEntries: [ENTRY_B] }
+    );
 
-    MailingSchema.methods.duplicate.call(doc, {});
+    doc.duplicate(user);
+    await doc.validate();
 
-    expect(doc.libraryEntries).toEqual([ENTRY_A]);
+    expect(sorted(doc.libraryEntries)).toEqual([ENTRY_A]);
+    expect(doc.data.mainBlocks.blocks[1]).not.toHaveProperty('libraryOrigin');
   });
 
-  it('are derived again for a copy, whatever the source listed', () => {
-    const source = {
-      name: 'Newsletter',
-      data: dataWith(composedFrom(ENTRY_A)),
+  it('are derived again for a copy, whatever the source listed', async () => {
+    const source = storedMailing(dataWith(composedFrom(ENTRY_A)), {
       libraryEntries: [ENTRY_B],
-    };
+    }).toObject();
 
-    const copy = mailingService.buildMailingCopy(source);
+    const copy = await created(mailingService.buildMailingCopy(source));
 
-    expect(copy.libraryEntries).toEqual([ENTRY_A]);
+    expect(sorted(copy.libraryEntries)).toEqual([ENTRY_A]);
   });
 
   it('are derived from the translated content of a translated copy', async () => {
-    const doc = {
-      _id: MAILING,
-      name: 'Newsletter',
-      _workspace: 'w',
-      data: dataWith(composedFrom(ENTRY_A)),
-      libraryEntries: [ENTRY_A],
-    };
-    Mailings.findOne.mockResolvedValue({
-      ...doc,
-      toObject: () => ({ ...doc }),
-    });
+    Mailings.findOne.mockResolvedValue(
+      storedMailing(dataWith(composedFrom(ENTRY_A)), {
+        _workspace: WORKSPACE,
+        libraryEntries: [ENTRY_A],
+      })
+    );
 
-    await mailingService.duplicateWithTranslatedData({
-      mailingId: MAILING,
+    const copy = await mailingService.duplicateWithTranslatedData({
+      mailingId: MAILING_ID,
       user,
       newName: 'Newsletter - EN',
       translatedData: dataWith(
@@ -128,7 +117,7 @@ describe.skip('the library entries of an email', () => {
       ),
     });
 
-    const [[stored]] = Mailings.create.mock.calls;
-    expect(sorted(stored.libraryEntries)).toEqual(sorted([ENTRY_A, ENTRY_B]));
+    expect(Mailings.create).toHaveBeenCalled();
+    expect(sorted(copy.libraryEntries)).toEqual(sorted([ENTRY_A, ENTRY_B]));
   });
 });
