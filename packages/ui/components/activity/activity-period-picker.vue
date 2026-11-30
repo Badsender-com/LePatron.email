@@ -39,6 +39,9 @@ export default {
         text: this.$t(`activity.preset.${preset}`),
       }));
     },
+    // A label of nothing but a non-breaking space: it keeps the year fields level
+    // with the month fields, which have a visible label.
+    blankLabel: () => '\u00a0',
     isCustom() {
       return this.value.preset === PRESETS.CUSTOM;
     },
@@ -125,7 +128,7 @@ export default {
         <bs-select
           :value="draft.fromYear"
           :items="years"
-          label="&nbsp;"
+          :label="blankLabel"
           :aria-label="$t('activity.periodFromYear')"
           item-value="value"
           item-text="text"
@@ -150,7 +153,7 @@ export default {
         <bs-select
           :value="draft.toYear"
           :items="years"
-          label="&nbsp;"
+          :label="blankLabel"
           :aria-label="$t('activity.periodToYear')"
           item-value="value"
           item-text="text"
