@@ -196,16 +196,12 @@
     }
   }
 
-  // A link reads as one without its colour: the accent, on white, falls below
-  // 4.5:1.
   .qc-link-button {
     font-size: 12px;
     font-weight: 500;
-    color: var(--primary);
-    text-decoration: underline;
-    text-underline-offset: 2px;
+    color: var(--accent);
 
-    &:hover { text-decoration-thickness: 2px; }
+    &:hover { text-decoration: underline; }
   }
 
   .qc-icon-button {
