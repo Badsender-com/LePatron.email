@@ -30,6 +30,8 @@ const AiProposalsSteps = Vue.component('AiProposalsSteps', {
     brief: vm.session.state.brief,
     copyError: false,
     undoRefused: false,
+    // The text the proposals would replace, shown above them (board a3).
+    current: vm.session.current ? vm.session.current() : '',
   }),
   computed: {
     state() {
@@ -128,8 +130,11 @@ const AiProposalsSteps = Vue.component('AiProposalsSteps', {
         if (target) target.focus();
       });
     },
-    // A button of the panel's foot.
+    // A button of the panel's foot. One unavailable says so and keeps the
+    // focus, rather than being disabled: the user waits on it.
     onFooter(id) {
+      const button = this.footerButtons.find((b) => b.id === id);
+      if (!button || button.disabled) return;
       if (id === 'next') this.$emit('open-action', this.nextAction);
       else if (id === 'undo') this.undo();
       else if (id === 'generate') this.generate();
@@ -176,6 +181,7 @@ const AiProposalsSteps = Vue.component('AiProposalsSteps', {
       this.undoRefused = !this.session.undo();
       this.$emit('changed');
       if (this.undoRefused) return;
+      if (this.session.current) this.current = this.session.current();
       this.$emit('announce', this.t('ai-panel-undone'));
       this.focusAfterRender('picked');
     },

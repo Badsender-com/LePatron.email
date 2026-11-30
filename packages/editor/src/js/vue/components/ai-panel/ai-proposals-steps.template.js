@@ -44,6 +44,10 @@ module.exports = `
   </template>
 
   <template v-else>
+    <template v-if="labels.current && current">
+      <p class="ai-panel__label">{{ t(labels.current) }}</p>
+      <p class="ai-panel__current">{{ current }}</p>
+    </template>
     <label for="ai-panel-brief" class="ai-panel__label">{{ t('text-generation-brief-label') }}</label>
     <textarea id="ai-panel-brief" ref="brief" class="ai-panel__brief" v-model="brief" rows="2" maxlength="500"
               :placeholder="t('text-generation-brief-placeholder')"></textarea>

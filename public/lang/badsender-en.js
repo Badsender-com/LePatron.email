@@ -1009,6 +1009,8 @@ module.exports = {
   'ai-panel-list-note': 'Nothing changes in the email without your consent.',
   'ai-panel-accept-all-count': 'Accept all (__count__)',
   'ai-panel-done': 'Done',
+  'ai-panel-current-subject': 'Current subject',
+  'ai-panel-current-preheader': 'Current preheader',
   'ai-panel-review': 'Review the corrections',
   'ai-panel-analysis-done': 'Analysis finished',
   'ai-panel-blocks-read-one': '1 block read',

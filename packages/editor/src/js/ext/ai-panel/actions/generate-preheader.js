@@ -50,6 +50,7 @@ module.exports = {
     proposals: 'text-generation-preheaders-title',
     copyHint: 'text-generation-copy-hint-preheader',
     applied: 'text-generation-applied-preheader',
+    current: 'ai-panel-current-preheader',
     // Offered after the subject, as the next step.
     continueWith: 'ai-panel-next-preheader',
     // Urged to write the subject first.
