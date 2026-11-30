@@ -117,7 +117,7 @@ const CommentItem = Vue.component('CommentItem', {
         </p>
 
         <slot name="body">
-          <comment-text :text="comment.text"></comment-text>
+          <comment-text :text="comment.text" :mentions="comment.mentions || []"></comment-text>
         </slot>
 
         <ul v-if="replies.length" class="comment-item__replies">
@@ -129,7 +129,7 @@ const CommentItem = Vue.component('CommentItem', {
                 <span class="lucide lucide-trash-2" aria-hidden="true"></span>
               </button>
             </p>
-            <comment-text :text="reply.text"></comment-text>
+            <comment-text :text="reply.text" :mentions="reply.mentions || []"></comment-text>
           </li>
         </ul>
 

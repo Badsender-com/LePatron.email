@@ -59,7 +59,7 @@ const CommentApproval = Vue.component('CommentApproval', {
           <span v-else>{{ t('comments-approval-lifted', { name: lifted.by || t('comments-anonymous') }) }}</span>
         </p>
         <slot v-if="editing" name="edit"></slot>
-        <comment-text v-else-if="!lifted" class="comment-approval__text" :text="approval.text"></comment-text>
+        <comment-text v-else-if="!lifted" class="comment-approval__text" :text="approval.text" :mentions="approval.mentions || []"></comment-text>
         <ul v-if="replies.length" class="comment-item__replies">
           <li v-for="reply in replies" :key="reply._id" class="comment-reply">
             <p class="comment-reply__head">
@@ -69,7 +69,7 @@ const CommentApproval = Vue.component('CommentApproval', {
                 <span class="lucide lucide-trash-2" aria-hidden="true"></span>
               </button>
             </p>
-            <comment-text :text="reply.text"></comment-text>
+            <comment-text :text="reply.text" :mentions="reply.mentions || []"></comment-text>
           </li>
         </ul>
         <p v-if="(canEdit && !editing) || canWithdraw" class="comment-approval__actions">
