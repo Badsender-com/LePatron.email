@@ -4,14 +4,14 @@
 
 'use strict';
 
-// The Knockout comments panel over the comments store (ADR 0020): what it
-// says when the list fails to load, and where « Afficher » puts the focus.
+// The comments panel over the comments store (ADR 0020): what it says when
+// the list fails to load, and the badge of its rail. Where « Afficher » puts
+// the focus is in comments-panel.test.js, on the Vue panel.
 
 const $ = require('jquery');
 const ko = require('knockout');
 const commentsLoader = require('../../../packages/editor/src/js/ext/badsender-comments.js');
 const { fakeViewModel } = require('../quality/fake-view-model');
-const { comment } = require('./store-harness.js');
 
 function editorWithComments(ajax = () => $.Deferred().promise()) {
   jest.useFakeTimers();
@@ -22,16 +22,6 @@ function editorWithComments(ajax = () => $.Deferred().promise()) {
   commentsLoader({ metadata: { id: 'm1', groupId: 'g1' } })(vm);
   return vm;
 }
-
-// The comments as the panel draws them: a root comment carries its id.
-function drawList(ids) {
-  document.body.innerHTML = `<div id="toolcomments">${ids
-    .map((id) => `<div tabindex="-1" data-comment-id="${id}"></div>`)
-    .join('')}</div>`;
-}
-
-const focusedId = () =>
-  document.activeElement && document.activeElement.dataset.commentId;
 
 beforeAll(() => {
   if (!global.CSS) global.CSS = {};
@@ -58,35 +48,6 @@ describe('a list that fails to load', () => {
     expect(vm.notifier.error).not.toHaveBeenCalled();
     expect(vm.commentsStore.loadFailed()).toBe(true);
     expect(vm.commentsStore.status()).toBe('error');
-  });
-});
-
-describe('showing the new comments', () => {
-  it('focuses the first open one, not a resolved one the list puts last', () => {
-    const vm = editorWithComments();
-    vm.commentsStore.comments([comment('c1')]);
-    vm.commentsStore.pending([
-      comment('z1', { resolved: true }),
-      comment('n2'),
-    ]);
-    drawList(['c1', 'n2', 'z1']);
-
-    vm.showNewComments();
-    jest.runOnlyPendingTimers();
-    expect(focusedId()).toBe('n2');
-  });
-
-  it('focuses a new comment, never a reply the list draws in a thread', () => {
-    const vm = editorWithComments();
-    vm.commentsStore.pending([
-      comment('r1', { _parentComment: 'n1' }),
-      comment('n1'),
-    ]);
-    drawList(['n1']);
-
-    vm.showNewComments();
-    jest.runOnlyPendingTimers();
-    expect(focusedId()).toBe('n1');
   });
 });
 

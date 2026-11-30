@@ -2,6 +2,10 @@
 
 const ko = require('knockout');
 const { findBlockById, goToBlock } = require('../block-navigation.js');
+const { threadOf } = require('./comments-thread.js');
+
+const cssEscape = (value) =>
+  window.CSS && window.CSS.escape ? window.CSS.escape(value) : value;
 
 /**
  * The ways into the comments panel (ADR 0020): a marker of the rail, the
@@ -66,18 +70,24 @@ function installCommentsOpening(viewModel, { store }) {
   };
 
   // The comments held behind the pill join the list; the focus goes to the
-  // first of them, as the pill goes.
+  // first of them the list draws, newest first, as the pill goes. A reply
+  // shows in its comment's card; a resolved comment is folded away, never
+  // focused. Without one, the title says where the user is.
   viewModel.showNewComments = function () {
     const shown = store.showNew();
     if (!shown.length) return;
+    const ids = new Set(shown.map((c) => c._parentComment || c._id));
+    const first = threadOf(store.comments(), store.filter()).items.find((c) =>
+      ids.has(c._id)
+    );
     setTimeout(function () {
-      // A reply shows in its comment's card; else the title says where.
-      const id = shown[0]._parentComment || shown[0]._id;
-      const first =
-        document.querySelector(
-          '#toolcomments [data-comment-id="' + CSS.escape(id) + '"]'
-        ) || document.getElementById('comments-panel-title');
-      if (first) first.focus();
+      const card =
+        (first &&
+          document.querySelector(
+            '#toolcomments [data-comment-id="' + cssEscape(first._id) + '"]'
+          )) ||
+        document.getElementById('comments-panel-title');
+      if (card) card.focus();
     }, 0);
   };
 }

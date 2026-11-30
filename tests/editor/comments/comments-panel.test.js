@@ -80,8 +80,12 @@ async function open({ items = [], role = 'reviewer' } = {}) {
   vm.managesCurrentGroup = () => false;
   vm.notifier = { success: jest.fn(), error: jest.fn(), warning: jest.fn() };
   commentsLoader({ metadata: { id: 'm1', groupId: 'g1' } })(vm);
+  // Where the editor draws the panel: « Afficher » looks for its cards there.
+  const host = document.createElement('div');
+  host.id = 'toolcomments';
+  document.body.appendChild(host);
   const el = document.createElement('div');
-  document.body.appendChild(el);
+  host.appendChild(el);
   const app = new Vue({
     render: (h) => h(CommentsPanel, { props: { vm } }),
   }).$mount(el);
@@ -489,6 +493,41 @@ describe('the comments panel', () => {
       expect(sent).toHaveLength(1);
     }
   );
+
+  describe('showing the new comments', () => {
+    const show = async (vm, root) => {
+      await Vue.nextTick();
+      root.querySelector('.comments-new-pill').click();
+      await Vue.nextTick();
+      jest.runOnlyPendingTimers();
+      return document.activeElement.dataset.commentId;
+    };
+
+    it('focuses the first open one, not a resolved one the list folds', async () => {
+      const shown = comment();
+      const { vm, root } = await open({ items: [shown] });
+      const resolved = comment({ resolved: true });
+      const fresh = comment();
+      vm.commentsStore.pending([resolved, fresh]);
+      expect(await show(vm, root)).toBe(fresh._id);
+    });
+
+    it('focuses the newest first, as the list draws them', async () => {
+      const { vm, root } = await open({ items: [comment()] });
+      const older = comment();
+      const newer = comment();
+      vm.commentsStore.pending([older, newer]);
+      expect(await show(vm, root)).toBe(newer._id);
+    });
+
+    it('focuses a new comment, never a reply the list draws in a thread', async () => {
+      const { vm, root } = await open();
+      const parent = comment();
+      const reply = comment({ _parentComment: parent._id });
+      vm.commentsStore.pending([reply, parent]);
+      expect(await show(vm, root)).toBe(parent._id);
+    });
+  });
 
   it('closes through the right panel', async () => {
     const { vm, root } = await open();
