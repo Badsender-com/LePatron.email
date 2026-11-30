@@ -180,6 +180,17 @@ _Measured in November 2026 on `packages/ui` (counts are of occurrences found in 
 
 ---
 
+### DEBT-021: White text on the accent below AA
+
+|               |                                                                                                                                                                                         |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Severity**  | Medium                                                                                                                                                                                  |
+| **Current**   | The Accent button writes in white on `--accent` (see [02-components.md](./02-components.md)): on the default accent `#00ACDC` that is about 2.65:1, under the 4.5:1 of WCAG AA for text |
+| **Scope**     | Every accent button of the app: Vuetify's `color="accent"` and the editor's `qc-button--cta` (the quality, comments and AI panels)                                                      |
+| **Direction** | Settle it in the design system (a darker accent token, or a text-on-accent token), never screen by screen: a panel that changes its own buttons breaks the family                       |
+
+---
+
 ## Resolved Debts
 
 ### DEBT-020: Alerts and tooltips on Vuetify's defaults
