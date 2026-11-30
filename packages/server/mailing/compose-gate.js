@@ -1,6 +1,6 @@
 'use strict';
 
-const { Forbidden } = require('http-errors');
+const { Conflict, Forbidden } = require('http-errors');
 
 const ERROR_CODES = require('../constant/error-codes.js');
 const {
@@ -24,13 +24,28 @@ const {
  *
  * Nothing is granted by default: anything but an explicit `true` refuses.
  *
+ * A composed block someone else changed while the email was open is refused
+ * the same way: the open editor still sends the pair it loaded, which the email
+ * no longer stores. The editor says so with `composedBlocksAsLoaded` — every
+ * composed block it sends is one it loaded or last saved — and the refusal then
+ * names that cause. The claim comes from the request, so it is read only once
+ * the refusal is decided: it picks the message, never whether the block passes.
+ *
  * @param {Object} params
  * @param {Object} params.data the content about to be written
  * @param {Object} [params.previousData] the content currently stored
  * @param {boolean} params.mayCompose whether the author holds the capability
+ * @param {boolean} [params.composedBlocksAsLoaded] the editor's word that it
+ *   sends its composed blocks as it loaded them; only `true` counts
  * @throws {Forbidden} BLOCK_BUILDER_NOT_PERMITTED
+ * @throws {Conflict} BLOCK_BUILDER_STALE
  */
-function assertMayCompose({ data, previousData, mayCompose }) {
+function assertMayCompose({
+  data,
+  previousData,
+  mayCompose,
+  composedBlocksAsLoaded,
+}) {
   if (mayCompose === true) return;
 
   const stored = new Set(composedBlocksOf(previousData).map(pairKeyOf));
@@ -38,7 +53,12 @@ function assertMayCompose({ data, previousData, mayCompose }) {
   const brought = composedBlocksOf(data).some(
     (block) => htmlOf(block) !== '' && !stored.has(pairKeyOf(block))
   );
-  if (brought) throw new Forbidden(ERROR_CODES.BLOCK_BUILDER_NOT_PERMITTED);
+  if (!brought) return;
+
+  if (composedBlocksAsLoaded === true) {
+    throw new Conflict(ERROR_CODES.BLOCK_BUILDER_STALE);
+  }
+  throw new Forbidden(ERROR_CODES.BLOCK_BUILDER_NOT_PERMITTED);
 }
 
 module.exports = { assertMayCompose };

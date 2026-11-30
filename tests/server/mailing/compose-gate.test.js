@@ -33,12 +33,13 @@ const composed = (content) => {
   return builderBlock(generate(state), serialiseState(state));
 };
 
-const save = ({ data, previousData, mayCompose }) =>
+const save = ({ data, previousData, mayCompose, composedBlocksAsLoaded }) =>
   normalizeAndGuardSyntheticContent({
     data,
     previousData,
     loadFlags: async () => ({ blockBuilderEnabled: true }),
     mayCompose,
+    composedBlocksAsLoaded,
   });
 
 describe('the server refuses a composition from whoever may not compose', () => {
@@ -119,5 +120,75 @@ describe('the server refuses a composition from whoever may not compose', () => 
         mayCompose: false,
       })
     ).rejects.toMatchObject({ message: 'BLOCK_BUILDER_DISABLED' });
+  });
+});
+
+// Someone who may compose changes a composed block while a writer has the email
+// open: the writer's editor still holds the pair it loaded, which the email no
+// longer stores (ADR 0027). The writer composed nothing, so the compose message
+// would name the wrong cause. The editor says whether every composed block it
+// sends is one it loaded; that claim only picks which refusal is answered.
+describe('a composed block changed by someone else since it was loaded', () => {
+  const loaded = composed('Bonjour');
+  const storedSince = dataWith(composed('Changé par une autre personne'));
+
+  it('is refused as changed elsewhere, not as a composition', async () => {
+    await expect(
+      save({
+        data: dataWith({ type: 'textBlock' }, { ...loaded }),
+        previousData: storedSince,
+        mayCompose: false,
+        composedBlocksAsLoaded: true,
+      })
+    ).rejects.toMatchObject({ status: 409, message: 'BLOCK_BUILDER_STALE' });
+  });
+
+  it('is refused as a composition when the editor changed it', async () => {
+    await expect(
+      save({
+        data: dataWith(composed('Au revoir')),
+        previousData: storedSince,
+        mayCompose: false,
+        composedBlocksAsLoaded: false,
+      })
+    ).rejects.toMatchObject({ message: 'BLOCK_BUILDER_NOT_PERMITTED' });
+  });
+
+  // Only an explicit `true` counts, as for `mayCompose`.
+  it.each([undefined, 'true', 1])(
+    'reads %p as a composition brought',
+    async (composedBlocksAsLoaded) => {
+      await expect(
+        save({
+          data: dataWith({ ...loaded }),
+          previousData: storedSince,
+          mayCompose: false,
+          composedBlocksAsLoaded,
+        })
+      ).rejects.toMatchObject({ message: 'BLOCK_BUILDER_NOT_PERMITTED' });
+    }
+  );
+
+  // The claim comes from the request: it changes the message, never the
+  // outcome. A new composition claimed as loaded is refused all the same.
+  it('never lets a composition through on the claim', async () => {
+    await expect(
+      save({
+        data: dataWith(composed('Nouveau')),
+        mayCompose: false,
+        composedBlocksAsLoaded: true,
+      })
+    ).rejects.toThrow();
+  });
+
+  it('leaves whoever may compose unaffected', async () => {
+    await expect(
+      save({
+        data: dataWith({ ...loaded }),
+        previousData: storedSince,
+        mayCompose: true,
+        composedBlocksAsLoaded: true,
+      })
+    ).resolves.toBeUndefined();
   });
 });

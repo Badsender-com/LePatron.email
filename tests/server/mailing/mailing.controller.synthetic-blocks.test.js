@@ -180,12 +180,10 @@ describe('PUT /mailings/:mailingId/mosaico — the right to compose', () => {
     singleColumnRows,
   } = require('../../../packages/shared/block-builder/composition.js');
 
-  const composed = () => {
+  const composed = (content = 'Bonjour') => {
     const state = {
       ...emptyState(),
-      rows: singleColumnRows([
-        { id: 'el-1', type: 'text', content: 'Bonjour' },
-      ]),
+      rows: singleColumnRows([{ id: 'el-1', type: 'text', content }]),
     };
     return builderBlock(generate(state), serialiseState(state));
   };
@@ -218,6 +216,37 @@ describe('PUT /mailings/:mailingId/mosaico — the right to compose', () => {
 
     expect(error).toBeNull();
     expect(mailing.save).toHaveBeenCalled();
+  });
+
+  // Someone who may compose changed the block after the writer opened the
+  // email: the writer's editor sends the pair it loaded (ADR 0027).
+  it('tells a writer the composed block was changed by someone else', async () => {
+    const mailing = mockMailing(dataWith(composed('Changé ailleurs')));
+    mockFlags({ blockBuilderEnabled: true });
+
+    const error = await save(
+      { data: dataWith(composed()), composedBlocksAsLoaded: true },
+      { ...user, role: 'writer' }
+    );
+
+    expect(error).toMatchObject({
+      status: 409,
+      message: 'BLOCK_BUILDER_STALE',
+    });
+    expect(mailing.save).not.toHaveBeenCalled();
+  });
+
+  it('stores nothing a writer claims as loaded but the email never held', async () => {
+    const mailing = mockMailing(dataWith());
+    mockFlags({ blockBuilderEnabled: true });
+
+    const error = await save(
+      { data: dataWith(composed()), composedBlocksAsLoaded: true },
+      { ...user, role: 'writer' }
+    );
+
+    expect(error).not.toBeNull();
+    expect(mailing.save).not.toHaveBeenCalled();
   });
 
   it('accepts a new composed block from a regular user', async () => {

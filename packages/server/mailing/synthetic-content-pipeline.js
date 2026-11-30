@@ -55,16 +55,21 @@ function assertSizes(data) {
  *   any costs no query
  * @param {boolean} params.mayCompose whether the author holds `block.compose`;
  *   anything but `true` refuses a new or changed composed block
+ * @param {boolean} [params.composedBlocksAsLoaded] the editor's word that the
+ *   composed blocks it sends are the ones it loaded; names the refusal only
+ *   (compose-gate.js)
  * @throws {BadRequest} HTML_CODE_BLOCK_TOO_LARGE, BLOCK_BUILDER_TOO_LARGE or
  *   SYNTHETIC_CONTENT_TOO_LARGE
  * @throws {Forbidden} HTML_CODE_BLOCK_DISABLED, BLOCK_BUILDER_DISABLED or
  *   BLOCK_BUILDER_NOT_PERMITTED
+ * @throws {Conflict} BLOCK_BUILDER_STALE
  */
 async function normalizeAndGuardSyntheticContent({
   data,
   previousData,
   loadFlags,
   mayCompose,
+  composedBlocksAsLoaded,
 }) {
   if (!hasSyntheticBlock(data)) return;
 
@@ -77,7 +82,7 @@ async function normalizeAndGuardSyntheticContent({
   assertSizes(data);
 
   assertSyntheticHtmlAllowed({ data, previousData, flags });
-  assertMayCompose({ data, previousData, mayCompose });
+  assertMayCompose({ data, previousData, mayCompose, composedBlocksAsLoaded });
 }
 
 module.exports = { normalizeAndGuardSyntheticContent };

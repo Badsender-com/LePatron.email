@@ -534,6 +534,7 @@ async function updateMosaico(req, res) {
     previousData: mailing.data,
     loadFlags,
     mayCompose: can(user, CAPABILITIES.BLOCK_COMPOSE),
+    composedBlocksAsLoaded: req.body.composedBlocksAsLoaded,
   });
   await assertHeadCssFlag(req.body, mailing, loadFlags);
 
