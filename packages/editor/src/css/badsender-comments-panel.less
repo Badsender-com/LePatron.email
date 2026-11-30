@@ -205,12 +205,17 @@
     }
 
     // Its tags stay on the line of who wrote it, as on board c1: a long
-    // name gives way, cut short.
+    // name gives way, cut short. Too many tags for the width (« Important »,
+    // « Changements demandés » and the type) wrap among themselves, on the
+    // right, and leave the author and the date on their line.
     &__tags {
       display: inline-flex;
-      flex: none;
+      flex: 0 1 auto;
+      flex-wrap: wrap;
+      justify-content: flex-end;
       align-items: center;
       gap: 6px;
+      min-width: 0;
       margin-left: auto;
     }
 
