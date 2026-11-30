@@ -463,8 +463,10 @@ describe('the rail follows the email (ADR 0020, P4, after the review)', () => {
 
   it('places itself again when the canvas has slid, not on any transition', () => {
     const { rail, email, scroller } = mountIn(['b1'], { b1: { count: 1 } });
+    // The canvas makes room for an open panel with its right padding, which
+    // slides: its transition, not the email's, places the rail again.
     const area = document.createElement('div');
-    area.id = 'main-edit-area';
+    area.id = 'main-wysiwyg-area';
     document.body.appendChild(area);
     email.getBoundingClientRect = () => ({ right: 1100 });
     scroller.getBoundingClientRect = () => ({ left: 0 });
