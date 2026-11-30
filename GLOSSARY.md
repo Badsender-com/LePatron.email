@@ -124,7 +124,7 @@ A record, kept two years, of one sign-in: which user, which company, when. It ho
 _Avoid_: Login log, session
 
 **Period**:
-The range of Paris calendar months the Activity page shows, from a first to a last month, both included, 24 months at most. It opens on the current month. Chosen in one select: presets (this month, previous month, this quarter, current year, previous year, all) or a custom range of months.
+The range of Paris calendar months the Activity page shows, from a first to a last month, both included, 20 years at most (a safety limit). It opens on the current month. Chosen in one select: presets (this month, previous month, this quarter, current year, previous year, since the start, which begins at the first month that holds data) or a custom range of months.
 _UI_: Période
 _Avoid_: Time window, date range
 
