@@ -22,11 +22,13 @@
  *   - 3 templates, 2 ESP profiles (placeholder key), 3 folders in the
  *     company's first workspace;
  *   - about 70 emails over the last 14 months, uneven (one empty month, one
- *     peak), some exported to an ESP, 12 custom blocks, 30 call log entries,
- *     and sign-in events of 5 users over the last 6 months.
+ *     peak), some exported to an ESP, 12 custom blocks, 26 comments and
+ *     review decisions over the last 12 months, 30 call log entries, and
+ *     sign-in events of 5 users over the last 6 months (the earlier months
+ *     have active users from what was created and written only).
  *
  * Every document it creates is recognizable: a name starting with `[seed]`
- * (emails, templates, blocks, folders, profiles, log queries) or an e-mail
+ * (emails, templates, blocks, comments, folders, profiles, log queries) or an e-mail
  * `seed-*@example.com` (users, and the sign-in events of those users).
  * `--reset` removes exactly those documents of that company, nothing else. It
  * does not touch the rollups: run the two rollup scripts again afterwards.
@@ -280,7 +282,24 @@ function buildDataset({ now = new Date() } = {}) {
     });
   });
 
-  return { months: monthsList, emails, blocks, logs, signIns };
+  // Comments and review decisions on some emails, over the last twelve months,
+  // by several authors: the months before the first sign-in have only these,
+  // the emails and the blocks to give active users. Generated last, so that
+  // the dates above do not move.
+  const reviewers = ['reviewer', 'admin', 'writer', 'regular'];
+  const comments = Array.from({ length: 26 }, (_, index) => {
+    const email = pick(emails);
+    return {
+      text: `${MARK} Comment ${index + 1}`,
+      email: email.name,
+      author: pick(reviewers),
+      decision:
+        index % 5 === 4 ? pick(['approved', 'changes_requested']) : null,
+      createdAt: dateIn(pick(monthsList.slice(-12)), random, now),
+    };
+  });
+
+  return { months: monthsList, emails, blocks, logs, signIns, comments };
 }
 
 const seedEmailOf = (key) => `seed-${key}@example.com`;
@@ -510,6 +529,40 @@ async function seed({ company, models }) {
     }))
   );
 
+  // The comments hang on seeded emails, found by name now they exist.
+  const mailingOf = Object.fromEntries(
+    (
+      await models.Mailings.collection
+        .find(
+          { _company: companyId, name: MARKED },
+          { projection: { name: 1 } }
+        )
+        .toArray()
+    ).map(({ _id, name }) => [name, _id])
+  );
+  await upsertAll(
+    'comments',
+    models.Comments.collection,
+    dataset.comments
+      .filter((comment) => mailingOf[comment.email])
+      .map((comment) => ({
+        filter: { _company: companyId, text: comment.text },
+        set: {
+          _mailing: mailingOf[comment.email],
+          _author: userId[comment.author],
+          authorName: nameOf[comment.author],
+          decision: comment.decision,
+          category: 'general',
+          severity: 'info',
+          resolved: false,
+          isDeleted: false,
+          createdAt: comment.createdAt,
+          updatedAt: comment.createdAt,
+        },
+        onInsert: { mentions: [] },
+      }))
+  );
+
   return stats;
 }
 
@@ -551,6 +604,10 @@ async function reset({ company, models }) {
   await run('logs', models.Logs.collection, {
     _user: { $in: userIds },
     query: MARKED,
+  });
+  await run('comments', models.Comments.collection, {
+    _company: companyId,
+    text: MARKED,
   });
   await run('signInEvents', models.SignInEvents.collection, {
     _user: { $in: userIds },
