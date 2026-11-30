@@ -2,7 +2,7 @@ const Vue = require('vue/dist/vue.common');
 const _ = require('lodash');
 const { QualityGroup } = require('./quality-group');
 const { QualitySummary, readyInfosKey } = require('./quality-summary');
-const { verdictOf } = require('./quality-verdict');
+const { statusCardOf } = require('./quality-verdict');
 const { SEVERITY_ORDER, SEVERITY_META } = require('./quality-meta');
 const { findingItems, checkItems, rowPanelId } = require('./quality-items');
 const { commentDraftFor } = require('./quality-actions');
@@ -100,31 +100,42 @@ const QualityChecksPanel = Vue.component('QualityChecksPanel', {
     },
     liveMessage() {
       if (this.status === 'running') return this.t('Running checks…');
-      if (this.remoteStatus === 'running') {
-        return this.t('Checking links and images…');
-      }
       if (!this.hasResults) return '';
-      // Results of an earlier version keep what they said, and say they
-      // are to run again; they never say the email is ready.
-      const stale =
-        this.status === 'stale'
-          ? this.t('The results date from before your last changes')
-          : '';
-      if (stale && this.ready) return stale;
-      // Said as the card says it (quality-verdict.js).
-      const verdict = verdictOf(
+      const stale = this.status === 'stale';
+      // Said as the card says it (quality-verdict.js): results of an earlier
+      // version keep what they said, and say they are to run again; they
+      // never say the email is ready. No check, no verdict: nothing to say.
+      const card = statusCardOf(
         {
           ready: this.ready,
           issueCount: this.issueCount,
           blockingCount: this.blockingCount,
+          total: this.checks.length,
+          remoteStatus: this.remoteStatus,
+          stale,
         },
         this.t
       );
       const infos =
-        verdict.kind === 'ready' && this.counts.info
+        card && card.textKey === 'quality-ready-text' && this.counts.info
           ? this.t(readyInfosKey(this.counts.info), { count: this.counts.info })
           : '';
-      return [verdict.title, infos, stale].filter(Boolean).join('. ');
+      return [
+        card && card.title,
+        infos,
+        stale && this.t('The results date from before your last changes'),
+        this.remoteStatus === 'running' &&
+          this.t('Checking links and images…'),
+      ]
+        .filter(Boolean)
+        .join('. ');
+    },
+    readyToRunText() {
+      const count = this.vm.quality.ruleCount;
+      return this.t(
+        count === 1 ? 'quality-ready-to-run-one' : 'quality-ready-to-run',
+        { count }
+      );
     },
   },
   watch: {
@@ -144,9 +155,10 @@ const QualityChecksPanel = Vue.component('QualityChecksPanel', {
         if (head) head.focus();
       });
     },
-    // A ready email leaves only its infos to read (board q3): they show.
+    // A ready email leaves only its infos to read (board q3): they show
+    // when it turns ready, unless the user folded them.
     ready(isReady) {
-      if (isReady) this.openGroups.info = true;
+      if (isReady) this.openInfos();
     },
     items(items) {
       const all = items.concat(this.ignoredItems);
@@ -158,6 +170,9 @@ const QualityChecksPanel = Vue.component('QualityChecksPanel', {
   created() {
     // A timer: not state.
     this.undoTimer = null;
+    // The groups the user folded, by severity: never unfolded for them.
+    this.foldedByUser = {};
+    if (this.ready) this.openInfos();
   },
   beforeDestroy() {
     clearHighlight();
@@ -167,12 +182,13 @@ const QualityChecksPanel = Vue.component('QualityChecksPanel', {
     t(key, params) {
       return this.vm.t(key, params);
     },
-    run() {
-      clearHighlight();
-      this.vm.quality.run();
+    openInfos() {
+      if (!this.foldedByUser.info) this.openGroups.info = true;
     },
     toggleGroup(severity) {
-      this.openGroups[severity] = !this.openGroups[severity];
+      const open = !this.openGroups[severity];
+      if (!open) this.foldedByUser[severity] = true;
+      this.openGroups[severity] = open;
     },
     toggle(item) {
       this.expandedId = this.expandedId === item.id ? null : item.id;
@@ -226,7 +242,7 @@ const QualityChecksPanel = Vue.component('QualityChecksPanel', {
            contrôle » is the panel's foot. -->
       <div v-if="status === 'idle'" class="qc-drawer__empty">
         <span class="lucide lucide-shield-check qc-drawer__empty-icon" aria-hidden="true"></span>
-        <p class="qc-drawer__empty-title">{{ t('quality-ready-to-run', { count: vm.quality.ruleCount }) }}</p>
+        <p class="qc-drawer__empty-title">{{ readyToRunText }}</p>
         <p class="qc-drawer__empty-text">{{ t('quality-ready-to-run-text') }}</p>
         <p v-if="vm.quality.turnedOffCount > 0" class="qc-drawer__empty-text qc-turned-off">{{ t('__count__ checks turned off by your company or this template', { count: vm.quality.turnedOffCount }) }}</p>
       </div>

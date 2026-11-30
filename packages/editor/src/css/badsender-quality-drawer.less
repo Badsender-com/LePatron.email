@@ -113,7 +113,17 @@
   }
 
   &--todo .qc-status__icon { color: @qc-warning; }
-  &--incomplete .qc-status__icon { color: var(--gray-600); }
+  // A check that could not run, or a ready email whose results predate the
+  // last changes: neither ready nor to fix.
+  &--incomplete .qc-status__icon,
+  &--stale .qc-status__icon { color: var(--gray-600); }
+
+  // Focused when a run from the foot ends (quality-drawer.js).
+  &:focus { outline: none; }
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
 }
 
 .qc-running-label {
