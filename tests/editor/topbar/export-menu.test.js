@@ -5,7 +5,8 @@
 'use strict';
 
 // The menu of « Exporter » in the top bar: a disclosure the button opens
-// and closes, that Escape and the focus leaving close.
+// and closes, that Escape, the focus leaving and a way out chosen close. Its
+// template, bound, is in export-menu-template.test.js.
 
 const ko = require('knockout');
 const {
@@ -69,10 +70,12 @@ describe('the export menu', () => {
     expect(menu.open()).toBe(false);
   });
 
-  it('closes when a way out is chosen', () => {
+  it('closes when a way out is chosen, and gives the focus back to its button', () => {
     const { menu, $ } = setUp();
     menu.toggle(null, { currentTarget: $('trigger') });
-    menu.close();
+    $('item').focus();
+    menu.choose();
     expect(menu.open()).toBe(false);
+    expect(document.activeElement).toBe($('trigger'));
   });
 });
