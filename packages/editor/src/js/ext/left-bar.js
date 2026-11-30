@@ -46,10 +46,15 @@ function leftBar(viewModel) {
   };
 
   // The tabs and their sub-tabs, built once: Knockout keeps their buttons,
-  // and the focus with them, as they change state.
-  function subTab(label, observable, value) {
+  // and the focus with them, as they change state. A sub-tab controls its
+  // panel, which it labels: the blocks' panels name its id; Mosaico's
+  // (content, styles, the two galleries) are tab panels of jQuery UI's hidden
+  // lists, labelled by links that say the same words.
+  function subTab(label, observable, value, controls) {
     return {
+      id: 'left-bar-subtab-' + controls,
       label: label,
+      controls: controls,
       active: ko.pureComputed(function () {
         return observable() === value;
       }),
@@ -82,17 +87,28 @@ function leftBar(viewModel) {
       subTab(
         'left-bar-template-blocks',
         viewModel.blocksActiveTab,
-        'TEMPLATE_BLOCKS'
+        'TEMPLATE_BLOCKS',
+        'toolblocks-template'
       ),
-      subTab('left-bar-saved-blocks', viewModel.blocksActiveTab, 'CUSTOM_BLOCKS'),
+      subTab(
+        'left-bar-saved-blocks',
+        viewModel.blocksActiveTab,
+        'CUSTOM_BLOCKS',
+        'toolblocks-saved'
+      ),
     ]),
     tab('images', 'left-bar-images', 'toolimages', [
-      subTab('gallery-mailing', viewModel.selectedImageTab, 0),
-      subTab('gallery-template', viewModel.selectedImageTab, 1),
+      subTab('gallery-mailing', viewModel.selectedImageTab, 0, 'toolimagesgallery'),
+      subTab(
+        'gallery-template',
+        viewModel.selectedImageTab,
+        1,
+        'toolimagesgallerytemplate'
+      ),
     ]),
     tab('settings', 'left-bar-settings', 'toolcontents', [
-      subTab('left-bar-content', viewModel.selectedTool, CONTENT),
-      subTab('left-bar-styles', viewModel.selectedTool, STYLE),
+      subTab('left-bar-content', viewModel.selectedTool, CONTENT, 'toolcontents'),
+      subTab('left-bar-styles', viewModel.selectedTool, STYLE, 'toolstyles'),
     ]),
   ];
 

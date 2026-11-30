@@ -9,7 +9,7 @@
   </div>
   <!-- ko foreach: $root.leftBarTabs -->
   <div class="left-bar-subtabs" role="tablist" data-bind="visible: active(), attr: { 'aria-label': $root.t(label) }, foreach: subTabs">
-    <button type="button" role="tab" class="left-bar-subtabs__item" data-bind="click: select, event: { keydown: $root.leftBarTabKeydown }, css: { 'is-active': active() }, attr: { 'aria-selected': active() ? 'true' : 'false', tabindex: active() ? 0 : -1 }, text: $root.t(label)"></button>
+    <button type="button" role="tab" class="left-bar-subtabs__item" data-bind="click: select, event: { keydown: $root.leftBarTabKeydown }, css: { 'is-active': active() }, attr: { id: id, 'aria-selected': active() ? 'true' : 'false', tabindex: active() ? 0 : -1, 'aria-controls': controls }, text: $root.t(label)"></button>
   </div>
   <!-- /ko -->
 </div>
@@ -35,7 +35,8 @@
   </div>
 
   <div id="toolblocks" data-bind="scrollable: true">
-    <div data-bind="visible: $root.blocksActiveTab() === 'TEMPLATE_BLOCKS'">
+    <!-- The « Blocs » sub-tabs' panels; tab panels only where the tabs show. -->
+    <div id="toolblocks-template" data-bind="visible: $root.blocksActiveTab() === 'TEMPLATE_BLOCKS', attr: { role: $root.isReadOnly() ? null : 'tabpanel', 'aria-labelledby': $root.isReadOnly() ? null : 'left-bar-subtab-toolblocks-template' }">
       <label class="left-bar-search">
         <span class="lucide lucide-search" aria-hidden="true"></span>
         <input type="search" class="left-bar-search__input" data-bind="textInput: $root.blockSearch, attr: { placeholder: $root.t('left-bar-block-search'), 'aria-label': $root.t('left-bar-block-search') }" />
@@ -83,7 +84,7 @@
 
       </div>
     </div>
-    <div class="block-list" data-bind="visible: $root.blocksActiveTab() === 'CUSTOM_BLOCKS'">
+    <div id="toolblocks-saved" class="block-list" data-bind="visible: $root.blocksActiveTab() === 'CUSTOM_BLOCKS', attr: { role: $root.isReadOnly() ? null : 'tabpanel', 'aria-labelledby': $root.isReadOnly() ? null : 'left-bar-subtab-toolblocks-saved' }">
       <!-- Add the Vue.js component here -->
       <div id="personalizedBlocksPlugin">
         <personalized-blocks-plugin />

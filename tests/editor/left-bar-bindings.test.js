@@ -91,6 +91,81 @@ describe('the bound tabs of the left bar', () => {
   });
 });
 
+// The opening tag of a panel, bound alone: its children need Mosaico.
+function boundPanel(id, vm) {
+  const tag = new RegExp(`<div id="${id}"[^>]*>`).exec(toolbox)[0];
+  const host = document.createElement('div');
+  host.innerHTML = `${tag}</div>`;
+  document.body.appendChild(host);
+  ko.applyBindings(vm, host);
+  return host.firstElementChild;
+}
+
+describe('the sub-tabs and their panels', () => {
+  const subTabsOf = (root) => [
+    ...root.querySelectorAll('.left-bar-subtabs button'),
+  ];
+
+  it('each controls a panel of the toolbox, by its id', () => {
+    const { root } = bind();
+    const parsed = document.createElement('div');
+    parsed.innerHTML = toolbox;
+    const controlled = subTabsOf(root).map((button) => {
+      expect(button.id).toBe(
+        `left-bar-subtab-${button.getAttribute('aria-controls')}`
+      );
+      return button.getAttribute('aria-controls');
+    });
+    expect(controlled).toEqual([
+      'toolblocks-template',
+      'toolblocks-saved',
+      'toolimagesgallery',
+      'toolimagesgallerytemplate',
+      'toolcontents',
+      'toolstyles',
+    ]);
+    controlled.forEach((id) =>
+      expect(parsed.querySelector(`#${id}`)).not.toBeNull()
+    );
+  });
+
+  it('labels the blocks’ panels, tab panels, by their sub-tab', () => {
+    const { root, vm } = bind();
+    ['toolblocks-template', 'toolblocks-saved'].forEach((id) => {
+      const panel = boundPanel(id, vm);
+      expect(panel.getAttribute('role')).toBe('tabpanel');
+      const tab = root.querySelector(
+        `#${panel.getAttribute('aria-labelledby')}`
+      );
+      expect(tab.getAttribute('aria-controls')).toBe(id);
+    });
+  });
+
+  it('makes no tab panel of them for a read-only user, who has no tabs', () => {
+    const { vm } = bind({ readOnly: true });
+    const panel = boundPanel('toolblocks-template', vm);
+    expect(panel.hasAttribute('role')).toBe(false);
+    expect(panel.hasAttribute('aria-labelledby')).toBe(false);
+  });
+
+  // jQuery UI makes Mosaico's panels tab panels, labelled by the links of its
+  // hidden lists: they say the words of the left bar's sub-tabs.
+  it('leaves Mosaico’s panels labelled by the same words as the sub-tabs', () => {
+    const { root } = bind();
+    const parsed = document.createElement('div');
+    parsed.innerHTML = toolbox;
+    subTabsOf(root)
+      .slice(2)
+      .forEach((button) => {
+        const id = button.getAttribute('aria-controls');
+        const link = parsed.querySelector(`a[href="#${id}"]`);
+        expect(link.getAttribute('data-bind')).toContain(
+          `text: $root.t('${button.textContent}')`
+        );
+      });
+  });
+});
+
 describe('the hidden lists the tabs drive', () => {
   const root = document.createElement('div');
   root.innerHTML = toolbox;
