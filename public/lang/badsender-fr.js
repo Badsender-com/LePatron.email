@@ -590,6 +590,7 @@ module.exports = {
   'Required tracking parameters missing: __keys__':
     'Paramètres de tracking obligatoires manquants : __keys__',
   'Test email': "Tester l'email",
+  'quality-panel-title': "Tester l'email",
   'Run quality checks': 'Lancer le contrôle qualité',
   'Links, images and weight are checked before you send a test.':
     "Les liens, les images et le poids de l'email sont vérifiés avant l'envoi d'un test.",

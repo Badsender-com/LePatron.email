@@ -720,4 +720,57 @@ describe('QualityDrawer', () => {
     expect(drawer.status).toBe(before);
     expect(vm.quality.status.getSubscriptionsCount()).toBe(0);
   });
+
+  it('closes through the right panel, from the close button of its shell', async () => {
+    const { vm, el } = await mountDrawer({ findings: [], checks: [] });
+    vm.rightPanel.hide = jest.fn();
+    el.querySelector('.right-panel-shell__close').click();
+    expect(vm.rightPanel.hide).toHaveBeenCalledTimes(1);
+  });
+
+  it('names its tabs after its title, which has its own words', async () => {
+    const { el } = await mountDrawer(
+      { findings: [], checks: [] },
+      { strings: fr }
+    );
+    const tabs = el.querySelector('.qc-tabs');
+    expect(tabs.getAttribute('aria-labelledby')).toBe('qc-drawer-title');
+    const title = document.getElementById('qc-drawer-title');
+    expect(title.textContent.trim()).toBe(fr['quality-panel-title']);
+    expect(en['quality-panel-title']).toBeTruthy();
+  });
+
+  it('shows the state of the review from its first render', () => {
+    const vm = fakeViewModel();
+    vm.currentUser = ko.observable(null);
+    vm.userCan = () => false;
+    installQualityReview(vm, ko, {
+      run: () => ({ findings: [], checks: [] }),
+      defer: (fn) => fn(),
+      watchContent: () => () => {},
+    });
+    vm.quality.tab('send');
+    // Created, not mounted: what it holds is already the view model's.
+    const drawer = new (Vue.extend(QualityDrawer))({ propsData: { vm } });
+    expect(drawer.tab).toBe('send');
+    drawer.$destroy();
+  });
+});
+
+describe('the quality drawer plugin', () => {
+  it('lets go of the view model when the editor disposes of it', () => {
+    const plugin = require('../../../packages/editor/src/js/vue/qualityDrawerPlugin.js');
+    const vm = fakeViewModel();
+    vm.currentUser = ko.observable(null);
+    vm.userCan = () => false;
+    vm.metadata.url = {};
+    plugin.viewModel(vm, ko);
+    // As toolbox.tmpl.html holds it.
+    document.body.innerHTML =
+      '<div id="quality-drawer"><quality-drawer-plugin /></div>';
+    plugin.init(vm);
+    expect(vm.quality.status.getSubscriptionsCount()).toBe(1);
+    plugin.dispose();
+    expect(vm.quality.status.getSubscriptionsCount()).toBe(0);
+  });
 });
