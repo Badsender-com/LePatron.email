@@ -390,6 +390,8 @@ module.exports = {
   'comments-approved-badge': 'Validé',
   'comments-withdraw-confirm': "Retirer l'approbation de cet email ?",
   'comments-withdrawn': 'Approbation retirée',
+  // The place of a block in its name, « Content · bloc 3 », in the three
+  // right panels (ext/comments/comments-blocks.js).
   'comments-block-place': 'bloc __place__',
   'comments-new-one': '1 nouveau commentaire · Afficher',
   'comments-new': '__count__ nouveaux commentaires · Afficher',

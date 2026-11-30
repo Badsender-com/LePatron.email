@@ -365,6 +365,11 @@ _Avoid_: Toolbar, dock
 The column beside the email, in the canvas, with a marker on each block that has unresolved comments.
 _Avoid_: Panel rail (the rail of the panel buttons)
 
+**Block name**:
+How the right panels name a block of the email: its type and its place among the email's blocks, « Content · bloc 3 »; a block outside the main list (a header, a footer) by its type alone.
+_UI_: Content · bloc 3
+_Avoid_: Hero #2 (numbering among the blocks of a type)
+
 ### Comments
 
 **Comment**:
