@@ -1,3 +1,8 @@
+// On the bar's dark ground: a hovered control, and a control that is on
+// (the open history). Read by the name and the right of the bar too.
+@on-dark-hover: rgba(255, 255, 255, 0.12);
+@on-dark-active: rgba(255, 255, 255, 0.22);
+
 #toolbar {
   // Back, the name, then the right of the bar (boards « Éditeur v2 »).
   padding: 0 0 0 8px;
@@ -19,8 +24,8 @@
     text-decoration: none;
 
     &:hover {
-      background: rgba(255, 255, 255, 0.1);
-      color: white;
+      background: @on-dark-hover;
+      color: var(--white);
     }
 
     &:focus-visible {
