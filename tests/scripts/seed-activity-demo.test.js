@@ -97,6 +97,24 @@ describe('the data set of the Activity dev seed', () => {
     expect(new Set(sizes).size).toBeGreaterThan(2);
   });
 
+  it('has comments and decisions by several authors on seeded emails, over twelve months, none in the future', () => {
+    const { comments, emails, months } = data;
+    expect(comments.length).toBeGreaterThan(10);
+    expect(new Set(comments.map((c) => c.author)).size).toBeGreaterThan(2);
+    expect(comments.some((c) => c.decision)).toBe(true);
+    const names = new Set(emails.map((email) => email.name));
+    comments.forEach((c) => {
+      expect(c.text.startsWith('[seed]')).toBe(true);
+      expect(names.has(c.email)).toBe(true);
+      expect(c.createdAt.getTime()).toBeLessThanOrEqual(now.getTime());
+    });
+    // They reach months before the first sign-in, which only they and the
+    // emails and blocks give active users.
+    const first = Math.min(...data.signIns.map((e) => e.createdAt.getTime()));
+    expect(comments.some((c) => c.createdAt.getTime() < first)).toBe(true);
+    expect(months).toHaveLength(14);
+  });
+
   it('uses only example.com addresses for its users', () => {
     expect('seed-writer@example.com').toMatch(SEED_EMAIL);
     expect('seed-writer@client.example.net').not.toMatch(SEED_EMAIL);
