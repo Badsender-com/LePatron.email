@@ -551,7 +551,7 @@ export default {
       :aria-busy="String(state === 'loading')"
     >
       <header class="activity-platform__section-header">
-        <div>
+        <div class="activity-platform__heading">
           <h2 class="activity-platform__title">
             {{ $t('activity.companiesTitle') }}
           </h2>
@@ -796,14 +796,23 @@ export default {
     color: var(--gray-900);
   }
 
-  // The title on the left, the export at the right end, as the other lists.
+  // The title on the left, the export at the right end of its line, as the
+  // other lists (the heading wraps its own text, the button keeps its edge).
   &__section-header {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
-    justify-content: space-between;
     gap: 16px;
     margin-bottom: 16px;
+
+    > :last-child {
+      margin-left: auto;
+    }
+  }
+
+  &__heading {
+    flex: 1 1 320px;
+    min-width: 0;
   }
 
   &__message {

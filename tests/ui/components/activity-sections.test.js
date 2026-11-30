@@ -1297,11 +1297,56 @@ describe('the CSV export of the lists (#1653)', () => {
       );
     });
 
+    it('every list puts it at the right end of the line of its title, whatever the length of the hint', () => {
+      const cursorList = read(
+        'routes/activity/__partials/activity-cursor-list.vue'
+      );
+      const header = cursorList.match(
+        /<header v-if="!nested"[\s\S]*?<\/header>/
+      )[0];
+      // In the header, after the other actions (a filter, then the button)...
+      expect(header).toMatch(
+        /<slot name="actions" \/>\s*<activity-export-link/
+      );
+      // ...and nowhere outside it but the header cell of a nested table.
+      const outside = cursorList.replace(header, '');
+      expect(outside.match(/<activity-export-link/g)).toHaveLength(1);
+      expect(outside).toMatch(/#header\.export>\s*<activity-export-link/);
+      // The heading takes the room that is left and wraps its text, the
+      // actions keep their size and their right edge: a long hint (the call
+      // log's) cannot push the button onto a line of its own.
+      expect(cursorList).toMatch(
+        /&__heading\s*\{[^}]*flex:\s*1 1 320px;\s*min-width:\s*0/
+      );
+      expect(cursorList).toMatch(
+        /&__actions\s*\{[^}]*flex:\s*none;[^}]*margin-left:\s*auto/
+      );
+    });
+
+    it('the logs list adds its filter to the same actions, before the button, and is the shared list', () => {
+      const logs = partial('activity-logs-list.vue');
+      expect(logs).toMatch(
+        /<activity-cursor-list[\s\S]*:export-route="exportRoute"/
+      );
+      expect(logs).toMatch(/<template v-if="canReadWithoutUser" #actions>/);
+      expect(logs).not.toMatch(/<activity-export-link/);
+    });
+
+    it('the users list of the Platform view is the shared list too, so its export sits in the same place', () => {
+      const view = partial('activity-platform-view.vue');
+      expect(view).toMatch(
+        /<activity-cursor-list[\s\S]*:export-route="usersCsv"/
+      );
+    });
+
     it('the companies table of the Platform view has the export at the right of its title, not on a line of its own', () => {
       const view = partial('activity-platform-view.vue');
       expect(view).not.toMatch(/activity-platform__export/);
       expect(view).toMatch(
-        /&__section-header\s*\{\s*display:\s*flex;[^}]*justify-content:\s*space-between/
+        /&__section-header\s*\{\s*display:\s*flex;[\s\S]*?> :last-child\s*\{\s*margin-left:\s*auto/
+      );
+      expect(view).toMatch(
+        /&__heading\s*\{\s*flex:\s*1 1 320px;\s*min-width:\s*0/
       );
     });
 
