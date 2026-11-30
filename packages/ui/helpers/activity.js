@@ -1,19 +1,205 @@
 import { CAPABILITIES } from '../../shared/access/roles.js';
+import {
+  ACTIVITY_TIMEZONE,
+  MAX_MONTHS,
+  PRESETS,
+  addMonths,
+  monthCount,
+  monthOf,
+  presetRange,
+  rangeProblem,
+} from '../../shared/activity/period.js';
 import { Status } from './constants/status.js';
 import en from './locales/en.js';
 import fr from './locales/fr.js';
 
 const MESSAGES = { en, fr };
-// The timezone of the months, shared with the server (activity.months.js).
-const ACTIVITY_TIMEZONE = 'Europe/Paris';
 
 // Helpers of the Activity page (ADR 0030): the figures and the text its
 // sections show, kept pure so they are tested on values. Months are
 // 'YYYY-MM' strings, already in Europe/Paris when they leave the server.
 
-// The periods the page offers, in months. The server refuses more than 24.
-export const PERIOD_OPTIONS = [3, 6, 12, 24];
-export const DEFAULT_PERIOD = 12;
+// The period of the page: a shortcut, and the first and last month it stands
+// for (both included, Paris calendar months). The bounds are computed once,
+// for the server and for here (packages/shared/activity/period.js).
+export { PRESETS, MAX_MONTHS };
+
+// The shortcuts, in the order they are shown; the current month is the default.
+export const PERIOD_SHORTCUTS = [
+  PRESETS.CURRENT,
+  PRESETS.PREVIOUS,
+  PRESETS.THREE,
+  PRESETS.SIX,
+  PRESETS.YEAR,
+  PRESETS.PREVIOUS_YEAR,
+  PRESETS.ALL,
+  PRESETS.CUSTOM,
+];
+export const DEFAULT_PRESET = PRESETS.CURRENT;
+
+// The months shown on the chart at least: a period of one month is one bar,
+// which compares nothing.
+export const CHART_MONTHS = 6;
+
+/**
+ * @param {string} preset one of PRESETS
+ * @param {Date} [now]
+ * @returns {{preset: string, from: string, to: string}} the period a shortcut
+ *   stands for
+ */
+export function periodOfPreset(preset, now) {
+  return { preset, ...presetRange(preset, now) };
+}
+
+/**
+ * The period the page opens with: the current month.
+ *
+ * @param {Date} [now]
+ * @returns {{preset: string, from: string, to: string}}
+ */
+export function defaultPeriod(now) {
+  return periodOfPreset(DEFAULT_PRESET, now);
+}
+
+/**
+ * Why a custom range cannot be used, as the key of its message under
+ * `activity.`, or null when it can.
+ *
+ * @param {string} from 'YYYY-MM'
+ * @param {string} to 'YYYY-MM'
+ * @param {Date} [now]
+ * @returns {?string}
+ */
+export function customRangeProblem(from, to, now) {
+  const problem = rangeProblem(from, to, now);
+  if (!problem) return null;
+  return {
+    format: 'periodInvalid',
+    order: 'periodInverted',
+    future: 'periodFuture',
+    tooLong: 'periodTooLong',
+  }[problem];
+}
+
+/**
+ * The years a custom range offers: the ones of the window of data the page can
+ * read (the last 24 months), oldest first.
+ *
+ * @param {Date} [now]
+ * @returns {number[]}
+ */
+export function yearOptions(now) {
+  const current = monthOf(now || new Date());
+  const first = Number(addMonths(current, -(MAX_MONTHS - 1)).slice(0, 4));
+  const last = Number(current.slice(0, 4));
+  const years = [];
+  for (let year = first; year <= last; year += 1) years.push(year);
+  return years;
+}
+
+/**
+ * @param {string} locale
+ * @returns {Array<{value: number, text: string}>} the twelve months, 1 to 12,
+ *   named in the language of the viewer
+ */
+export function monthOptions(locale) {
+  return Array.from({ length: 12 }, (_, index) => ({
+    value: index + 1,
+    text: capitalized(
+      new Intl.DateTimeFormat(locale, {
+        month: 'long',
+        timeZone: 'UTC',
+      }).format(new Date(Date.UTC(2026, index, 1))),
+      locale
+    ),
+  }));
+}
+
+function capitalized(text, locale) {
+  return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
+}
+
+/**
+ * The months of the window the page asks the server for: the period, widened
+ * to at least CHART_MONTHS ending on its last month, so that the chart has
+ * something to compare. Never more than the 24 months the server allows.
+ *
+ * @param {{from: string, to: string}} period
+ * @returns {{from: string, to: string}}
+ */
+export function chartWindow({ from, to }) {
+  const wanted = addMonths(to, -(CHART_MONTHS - 1));
+  return { from: from < wanted ? from : wanted, to };
+}
+
+/**
+ * @param {Array<Object>} months rows of the summary, oldest first
+ * @param {{from: string, to: string}} period
+ * @returns {Array<Object>} the rows inside the period: the figures, the table
+ */
+export function rowsInPeriod(months, { from, to }) {
+  return months.filter((row) => row.month >= from && row.month <= to);
+}
+
+/**
+ * The positions on the chart of the months outside the period, which it fades.
+ *
+ * @param {Array<Object>} months rows of the chart, oldest first
+ * @param {{from: string, to: string}} period
+ * @returns {number[]}
+ */
+export function fadedIndexes(months, { from, to }) {
+  const indexes = [];
+  months.forEach((row, index) => {
+    if (row.month < from || row.month > to) indexes.push(index);
+  });
+  return indexes;
+}
+
+/**
+ * `all` starts at the first month that holds something: the months before it,
+ * empty, are left out (never the last one, so that a period is never empty).
+ *
+ * @param {Array<Object>} months rows of the summary, oldest first
+ * @param {string[]} keys the figures that count as data
+ * @returns {Array<Object>}
+ */
+export function withoutLeadingEmptyMonths(months, keys) {
+  const first = months.findIndex((row) => keys.some((key) => row[key] > 0));
+  return months.slice(first === -1 ? Math.max(months.length - 1, 0) : first);
+}
+
+/**
+ * @param {Array<Object>} months rows of the summary, oldest first, of the whole
+ *   window of an `all` period
+ * @param {string[]} keys the figures that count as data
+ * @returns {boolean} whether the window may hide older data: its first month
+ *   holds something, so the 24 months cap may have cut the history
+ */
+export function mayHideOlderData(months, keys) {
+  return months.length >= MAX_MONTHS && keys.some((key) => months[0][key] > 0);
+}
+
+/**
+ * The months of a period in words, for the KPIs and the notes.
+ *
+ * @param {string} from 'YYYY-MM'
+ * @param {string} to 'YYYY-MM'
+ * @param {string} locale
+ * @returns {string} 'April 2026', or 'Jan 2025 – Apr 2026'
+ */
+export function periodRangeText(from, to, locale) {
+  if (from === to) return formatMonth(from, locale);
+  const short = (month) =>
+    new Intl.DateTimeFormat(locale, {
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }).format(firstOf(month));
+  return `${short(from)} – ${short(to)}`;
+}
+
+export { monthCount };
 
 // A month names its first day, read in UTC so no zone moves it.
 const firstOf = (month) => {

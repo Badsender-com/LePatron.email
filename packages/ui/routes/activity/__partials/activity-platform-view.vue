@@ -1,5 +1,6 @@
 <script>
 import { mapGetters } from 'vuex';
+import ActivityPeriodPicker from '~/components/activity/activity-period-picker.vue';
 import ActivityChart from '~/components/activity/activity-chart.vue';
 import ActivityExportLink from '~/components/activity/activity-export-link.vue';
 import BsDataTable from '~/components/data-table/bs-data-table.vue';
@@ -16,10 +17,9 @@ import { CAN, USER } from '~/store/user.js';
 import { CAPABILITIES } from '../../../../shared/access/roles.js';
 import {
   COMPARISON_METRICS,
-  DEFAULT_PERIOD,
   ALL_COMPANIES,
   DEFAULT_PLATFORM_STATUSES,
-  PERIOD_OPTIONS,
+  PRESETS,
   PLATFORM_PALETTE,
   PLATFORM_STATUS_OPTIONS,
   companyIdsOf,
@@ -27,6 +27,7 @@ import {
   formatCount,
   formatDateTime,
   formatMonth,
+  periodRangeText,
   sectionState,
   selectCompanies,
   selectStatuses,
@@ -51,11 +52,16 @@ export default {
     ActivityChart,
     ActivityCursorList,
     ActivityKpis,
+    ActivityPeriodPicker,
     BsDataTable,
     BsSelect,
   },
+  props: {
+    // { preset, from, to }: kept by the page, so that going to a company and
+    // back keeps it.
+    period: { type: Object, required: true },
+  },
   data: () => ({
-    period: DEFAULT_PERIOD,
     // The active companies alone, until the status filter adds others; every
     // company, until the company filter names some.
     filters: {
@@ -95,11 +101,20 @@ export default {
         items: this.companies,
       });
     },
-    periodItems() {
-      return PERIOD_OPTIONS.map((count) => ({
-        value: count,
-        text: this.$t('activity.periodMonths', { count }),
-      }));
+    periodLabel() {
+      return this.period.preset === PRESETS.CURRENT
+        ? this.$t('activity.periodThisMonth')
+        : periodRangeText(this.period.from, this.period.to, this.locale);
+    },
+    lastMonthText() {
+      return formatMonth(this.period.to, this.locale);
+    },
+    // `All` stops at 24 months: this view cannot tell whether older figures
+    // exist (it reads rollups, not the emails), so it always says so.
+    periodNote() {
+      return this.period.preset === PRESETS.ALL
+        ? this.$t('activity.periodAllCapped')
+        : '';
     },
     statusItems() {
       return PLATFORM_STATUS_OPTIONS.map((value) => ({
@@ -204,7 +219,8 @@ export default {
     // CSV download of it carries (the same rows).
     exportParams() {
       const params = {
-        months: this.period,
+        from: this.period.from,
+        to: this.period.to,
         status: this.filters.statuses.join(','),
       };
       const companyIds = companyIdsOf(this.filters.companies);
@@ -340,6 +356,12 @@ export default {
     <!-- The look of the filters of the email listing: a bordered panel, the
          labels above the fields. -->
     <section class="activity-filters" :aria-label="$t('activity.filters')">
+      <activity-period-picker
+        :value="period"
+        :note="periodNote"
+        class="activity-filters__period"
+        @input="$emit('period', $event)"
+      />
       <bs-select
         :value="filters.companies"
         :items="companyItems"
@@ -362,14 +384,6 @@ export default {
         small-chips
         dense
         @input="filters.statuses = selectStatuses($event)"
-      />
-      <bs-select
-        v-model="period"
-        :items="periodItems"
-        :label="$t('activity.period')"
-        item-value="value"
-        item-text="text"
-        dense
       />
     </section>
 
@@ -429,7 +443,8 @@ export default {
 
     <activity-kpis
       :months="kpiMonths"
-      :period="period"
+      :period-label="periodLabel"
+      :last-month="lastMonthText"
       :loading="loading"
       :error="failed"
       :templates-available="totals ? totals.templates : 0"
@@ -779,13 +794,18 @@ export default {
 // The panel of the email listing's filters (mailings-filters.vue).
 .activity-filters {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 360px));
+  grid-template-columns: repeat(2, minmax(0, 360px));
   gap: 0 16px;
   align-items: start;
   padding: 16px 16px 0;
   background: rgba(0, 0, 0, 0.02);
   border: 1px solid var(--gray-300);
   border-radius: 10px;
+}
+
+// The period takes the whole width of the panel, above the other filters.
+.activity-filters__period {
+  grid-column: 1 / -1;
 }
 
 @media (max-width: 960px) {

@@ -123,6 +123,11 @@ _Avoid_: Last activity (that date says when a user was last seen, not which mont
 A record, kept two years, of one sign-in: which user, which company, when. It holds no other data.
 _Avoid_: Login log, session
 
+**Period**:
+The range of Paris calendar months the Activity page shows, from a first to a last month, both included, 24 months at most. It opens on the current month.
+_UI_: Période
+_Avoid_: Time window, date range
+
 **Rollup**:
 The count of one metric for one company in one month, computed ahead of time so that the Platform view reads small documents instead of scanning every company's emails.
 _Avoid_: Aggregate, snapshot, cache
