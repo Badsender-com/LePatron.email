@@ -93,6 +93,16 @@ export default {
       if (this.loading) return this.$t('activity.loading');
       return this.failed ? '' : this.$t('activity.updated');
     },
+    // The hint says only the active companies are shown: true for the default
+    // selection alone, so it goes as soon as another status is ticked.
+    onlyActiveShown() {
+      return (
+        this.filters.statuses.length === DEFAULT_PLATFORM_STATUSES.length &&
+        DEFAULT_PLATFORM_STATUSES.every((status) =>
+          this.filters.statuses.includes(status)
+        )
+      );
+    },
     ...mapGetters(USER, { can: CAN }),
     locale() {
       return this.$i18n.locale;
@@ -411,7 +421,7 @@ export default {
         <v-icon x-small class="mr-1" v-text="'mdi-information-outline'" />
         {{ periodNote }}
       </p>
-      <p class="activity-filters__note">
+      <p v-if="onlyActiveShown" class="activity-filters__note">
         <v-icon x-small class="mr-1" v-text="'mdi-information-outline'" />
         {{ $t('activity.statusFilterHint') }}
       </p>
