@@ -48,11 +48,6 @@ const CommentComposer = Vue.component('CommentComposer', {
     busy: { type: Boolean, default: false },
     t: { type: Function, required: true },
   },
-  created() {
-    uid += 1;
-    // Kept focusable while disabled, so that its reason is read from it.
-    this.reasonId = `comments-approve-blocked-${uid}`;
-  },
   computed: {
     targets() {
       const options = [
@@ -63,16 +58,19 @@ const CommentComposer = Vue.component('CommentComposer', {
           icon: 'lucide-mail',
         },
       ];
+      // A block deleted since it was chosen has no label left.
+      const blockLabel = (id) =>
+        this.labelOf(id) || this.t('comments-block-deleted');
       const blockOption = (id, hintKey) => ({
         value: id,
-        label: this.labelOf(id),
+        label: blockLabel(id),
         hint: this.t(hintKey),
         icon: 'lucide-box',
       });
       if (this.selected) {
         options.push({
           ...blockOption(this.selected.id, 'comments-target-selected'),
-          label: this.selected.label || this.labelOf(this.selected.id),
+          label: this.selected.label || blockLabel(this.selected.id),
         });
       }
       if (this.target && (!this.selected || this.selected.id !== this.target)) {
@@ -94,6 +92,11 @@ const CommentComposer = Vue.component('CommentComposer', {
         label: this.t(`comments-severity-${value}`),
       }));
     },
+  },
+  created() {
+    uid += 1;
+    // Kept focusable while disabled, so that its reason is read from it.
+    this.reasonId = `comments-approve-blocked-${uid}`;
   },
   methods: {
     focus() {

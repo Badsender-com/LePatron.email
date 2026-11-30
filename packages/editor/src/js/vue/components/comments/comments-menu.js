@@ -12,7 +12,8 @@ let uid = 0;
  * At the keyboard: Enter, Space or Down opens on the chosen option, Up on the
  * last; Up, Down, Home and End move, Enter or Space choose, Escape and Tab
  * close. Escape stops here:
- * the panel would close otherwise (its binding listens to it).
+ * the panel would close otherwise (its binding listens to it). The note
+ * describes the list, so that it is read once, not with each option.
  */
 const CommentsMenu = Vue.component('CommentsMenu', {
   props: {
@@ -23,10 +24,6 @@ const CommentsMenu = Vue.component('CommentsMenu', {
     note: { type: String, default: '' },
   },
   data: () => ({ open: false, active: 0 }),
-  created() {
-    uid += 1;
-    this.listId = `comments-menu-${uid}`;
-  },
   computed: {
     chosen() {
       return (
@@ -34,6 +31,11 @@ const CommentsMenu = Vue.component('CommentsMenu', {
         this.options[0]
       );
     },
+  },
+  created() {
+    uid += 1;
+    this.listId = `comments-menu-${uid}`;
+    this.noteId = `${this.listId}-note`;
   },
   beforeDestroy() {
     document.removeEventListener('mousedown', this.onOutside, true);
@@ -116,7 +118,7 @@ const CommentsMenu = Vue.component('CommentsMenu', {
         <span :class="['lucide', open ? 'lucide-chevron-up' : 'lucide-chevron-down', 'comments-menu__chevron']" aria-hidden="true"></span>
       </button>
       <div v-if="open" class="comments-menu__popup" @keydown="onListKey">
-        <ul :id="listId" role="listbox" :aria-label="label" class="comments-menu__list">
+        <ul :id="listId" role="listbox" :aria-label="label" :aria-describedby="note ? noteId : null" class="comments-menu__list">
           <li
             v-for="(option, i) in options"
             ref="option"
@@ -136,7 +138,7 @@ const CommentsMenu = Vue.component('CommentsMenu', {
             <span v-if="option.value === value" class="lucide lucide-check" aria-hidden="true"></span>
           </li>
         </ul>
-        <p v-if="note" class="comments-menu__note">{{ note }}</p>
+        <p v-if="note" :id="noteId" class="comments-menu__note">{{ note }}</p>
       </div>
     </div>
   `,

@@ -23,8 +23,11 @@ const CommentInlineForm = Vue.component('CommentInlineForm', {
     this.$refs.text.focus();
   },
   methods: {
+    // While an input method composes, Escape cancels the composition, not
+    // what is being written.
     onKey(event) {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (event.isComposing || event.keyCode === 229) return;
       event.stopPropagation();
       this.$emit('cancel');
     },
