@@ -338,6 +338,66 @@ describe('the comments panel', () => {
     expect(del[0].url).toBe(`/api/comments/${own._id}`);
   });
 
+  describe('a refresh while a reply is written (ADR 0020)', () => {
+    const replyWith = async (root, text) => {
+      root.querySelector('[aria-label="comments-reply"]').click();
+      await Vue.nextTick();
+      const textarea = root.querySelector('.comment-inline-form textarea');
+      textarea.value = text;
+      textarea.dispatchEvent(new Event('input'));
+      await Vue.nextTick();
+    };
+
+    it.each([
+      ['resolved', (items) => (items[0] = { ...items[0], resolved: true })],
+      ['deleted', (items) => items.splice(0, 1)],
+    ])(
+      'keeps the card and the text of a comment %s meanwhile',
+      async (_label, change) => {
+        const items = [comment()];
+        const { vm, root } = await open({ items });
+        await replyWith(root, 'On it');
+        change(items);
+        await vm.commentsStore.refresh();
+        await flush();
+        await Vue.nextTick();
+        expect(root.querySelectorAll('.comment-item')).toHaveLength(1);
+        expect(root.querySelector('.comment-item--resolved')).toBeNull();
+        expect(root.querySelector('.comment-inline-form textarea').value).toBe(
+          'On it'
+        );
+      }
+    );
+
+    it('keeps the comment being edited as it is', async () => {
+      const items = [comment({ text: 'Before' })];
+      const { vm, root } = await open({ items });
+      root.querySelector('[aria-label="comments-edit"]').click();
+      await Vue.nextTick();
+      items.splice(0, 1);
+      await vm.commentsStore.refresh();
+      await flush();
+      await Vue.nextTick();
+      expect(root.querySelector('.comment-inline-form textarea').value).toBe(
+        'Before'
+      );
+    });
+
+    it('closes the reply once the new comments shown take its comment away', async () => {
+      const items = [comment()];
+      const { vm, root } = await open({ items });
+      await replyWith(root, 'On it');
+      items.splice(0, 1, comment());
+      await vm.commentsStore.refresh();
+      await flush();
+      await Vue.nextTick();
+      root.querySelector('.comments-new-pill').click();
+      await Vue.nextTick();
+      expect(root.querySelector('.comment-inline-form')).toBeNull();
+      expect(vm.commentsStore.replyingTo()).toBeNull();
+    });
+  });
+
   it('closes through the right panel', async () => {
     const { vm, root } = await open();
     root.querySelector('.right-panel-shell__close').click();
