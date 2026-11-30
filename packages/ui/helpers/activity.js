@@ -325,37 +325,41 @@ export function summaryRows(months) {
 /**
  * The icon and the colour of each metric: one colour per kind of figure, the
  * same everywhere it appears (its KPI, its chart, the icon of its title), so
- * that a figure is recognised at a glance. Defined here and nowhere else:
- * a component reads `METRICS[metric].color`, it never names a colour.
+ * that a figure is recognised at a glance. Defined here and nowhere else: a
+ * component reads `METRICS[metric].color`, it never names a colour.
  *
- * A colour is a CSS variable of the theme (`var(--v-<name>-<shade>)`), never a
- * hex, so that it follows the brand colours the app is given:
- * - emails, the main metric, take the accent colour of the app, one shade
- *   darker (`accent-darken1`) because the accent itself is 2.65:1 on white,
- *   under the 3:1 a bar or a rule needs;
- * - templates take the secondary colour (a navy);
- * - custom blocks take the warning colour and active users the success colour,
- *   one shade darker for the same reason (3.27:1 and 3.89:1). Those two are
- *   functional colours of the design system, which a company does not
- *   customize: they do not move with the white-label.
- * The ESP exports are emails: the colour of the emails. `neutral` is the grey
- * of the integrations' call log, which has no KPI.
+ * Every colour is a BASE token of the design system (docs/design-system/
+ * 01-tokens.md), as a variable of the theme, never a hex and never a shade
+ * Vuetify generates (`darken`, `lighten`):
+ * - emails (and the ESP exports, which are emails): `accent`, the colour of the
+ *   app, the main metric;
+ * - custom blocks: `warning`, the amber of the theme (a brand token, not used
+ *   here as a warning);
+ * - active users: `secondary`, a navy;
+ * - templates: `primary`, the dark teal, the quietest of the four.
+ * accent, secondary and primary are the brand colours a company can customize
+ * (white-label); warning is a fixed token of the theme. On white, the accent
+ * is 2.65:1, the warning 2.37:1, the secondary 7.98:1 and the primary 13.92:1:
+ * the two lightest are under the 3:1 of a fill, so the colour never carries a
+ * figure alone: the value and the name are in the ink of the page (the
+ * glyph of an icon too), and a chart comes with its data table.
+ * `neutral` is the grey of the integrations' call log, which has no KPI.
  */
 export const METRICS = {
-  emails: { icon: 'mdi-email-outline', color: 'var(--v-accent-darken1)' },
+  emails: { icon: 'mdi-email-outline', color: 'var(--v-accent-base)' },
   customBlocks: {
     icon: 'mdi-view-grid-plus-outline',
-    color: 'var(--v-warning-darken1)',
+    color: 'var(--v-warning-base)',
   },
   activeUsers: {
     icon: 'mdi-account-multiple-outline',
-    color: 'var(--v-success-darken1)',
+    color: 'var(--v-secondary-base)',
   },
   templates: {
     icon: 'mdi-view-dashboard-outline',
-    color: 'var(--v-secondary-base)',
+    color: 'var(--v-primary-base)',
   },
-  espExports: { icon: 'mdi-send-outline', color: 'var(--v-accent-darken1)' },
+  espExports: { icon: 'mdi-send-outline', color: 'var(--v-accent-base)' },
   apiLogs: { icon: 'mdi-api', color: 'var(--gray-800)' },
 };
 

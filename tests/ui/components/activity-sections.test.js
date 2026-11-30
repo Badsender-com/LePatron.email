@@ -609,8 +609,8 @@ describe('the icon and colour of a metric', () => {
     expect(new Set(icons).size).toBe(KEYS.length);
   });
 
-  // The colours the app is given, shade by shade, from the same helper that
-  // writes them to the page (an independent source for the expected values).
+  // The colours the app is given, from the helper that writes them to the page
+  // (an independent source for the expected values).
   const brand = () => {
     const found = {};
     require('../../../packages/server/helpers/brand-colors.js')
@@ -622,35 +622,39 @@ describe('the icon and colour of a metric', () => {
       });
     return found;
   };
-  const luminance = (hex) => {
-    const [r, g, b] = [1, 3, 5]
-      .map((at) => parseInt(hex.slice(at, at + 2), 16) / 255)
-      .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
-  const contrastOnWhite = (hex) => 1.05 / (luminance(hex) + 0.05);
-  const variableOf = (metric) =>
-    /^var\((--v-[\w-]+)\)$/.exec(helpers.METRICS[metric].color)[1];
+  const FOUR = ['emails', 'customBlocks', 'activeUsers', 'templates'];
+  const BASE_TOKEN = /^var\(--v-(primary|secondary|accent|warning)-base\)$/;
 
-  it('gives each of the four metrics one colour, a variable of the theme, and four colours that differ', () => {
-    const four = ['emails', 'customBlocks', 'activeUsers', 'templates'];
-    four.forEach((key) => expect(variableOf(key)).toBeTruthy());
-    const values = four.map((key) => brand()[variableOf(key)]);
+  it('takes the colour of every metric from a base token of the design system, never a shade or a hex', () => {
+    Object.keys(helpers.METRICS).forEach((key) => {
+      const { color } = helpers.METRICS[key];
+      if (key === 'apiLogs') return expect(color).toBe('var(--gray-800)');
+      expect(color).toMatch(BASE_TOKEN);
+      expect(color).not.toMatch(/darken|lighten|#/);
+    });
+  });
+
+  it('gives the four metrics four colours that differ, and none of the functional colours', () => {
+    const colors = FOUR.map((key) => helpers.METRICS[key].color);
+    expect(new Set(colors).size).toBe(4);
+    colors.forEach((color) => expect(color).not.toMatch(/success|error|info/));
+    const values = colors.map(
+      (color) => brand()[/\((--[\w-]+)\)/.exec(color)[1]]
+    );
     values.forEach((value) => expect(value).toMatch(/^#[0-9a-f]{6}$/i));
     expect(new Set(values).size).toBe(4);
   });
 
   it('keeps the emails on the accent of the app and the ESP exports on the emails', () => {
-    expect(variableOf('emails')).toMatch(/^--v-accent-/);
+    expect(helpers.METRICS.emails.color).toBe('var(--v-accent-base)');
     expect(helpers.METRICS.espExports.color).toBe(helpers.METRICS.emails.color);
   });
 
-  it('draws bars and rules at 3:1 or more on white', () => {
-    ['emails', 'customBlocks', 'activeUsers', 'templates'].forEach((key) => {
-      expect(contrastOnWhite(brand()[variableOf(key)])).toBeGreaterThanOrEqual(
-        3
-      );
-    });
+  it('keeps the figure and the glyph in the ink of the page: the colour is never alone', () => {
+    const icon = read('components/activity/activity-metric-icon.vue');
+    expect(icon).toMatch(/color: var\(--gray-900\) !important/);
+    expect(read(SECTIONS.kpis)).toMatch(/color: var\(--gray-900\)/);
+    expect(read('components/activity/activity-chart.vue')).toMatch(/<table/);
   });
 
   it('hands the chart of a metric the colour of its KPI, wherever it is drawn', () => {
@@ -659,7 +663,7 @@ describe('the icon and colour of a metric', () => {
       /borderTopColor: METRICS\[card\.key\]\.color/
     );
     expect(read('components/activity/activity-metric-icon.vue')).toMatch(
-      /color: this\.spec\.color/
+      /'--metric-color': this\.spec\.color/
     );
     // The chart reads a theme variable from the page, so it follows the brand.
     expect(read('components/activity/activity-chart.vue')).toMatch(
