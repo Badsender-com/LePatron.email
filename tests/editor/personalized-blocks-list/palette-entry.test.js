@@ -17,6 +17,9 @@ const {
   paletteEntryOf,
 } = require('../../../packages/editor/src/js/vue/components/personalized-blocks-list/palette-entry.js');
 const {
+  toPaletteBlock,
+} = require('../../../packages/editor/src/js/vue/components/personalized-blocks-list/palette-block.js');
+const {
   rebuildComposedMarkup,
 } = require('../../../packages/server/mailing/builder-block-integrity.js');
 
@@ -93,6 +96,56 @@ describe('inserting a saved composed block', () => {
     expect(paletteEntryOf(orphan).blockInformation.userDetails).toEqual({
       name: 'admin',
     });
+  });
+});
+
+describe('a saved composed block the refresh cannot handle', () => {
+  const FAILING_STATE = JSON.stringify({ v: 1, elements: [] });
+
+  // A fresh palette-entry module whose refresh throws on one entry only.
+  const paletteEntryWithFailingRefresh = () => {
+    let isolated;
+    jest.isolateModules(() => {
+      jest.doMock('../../../packages/shared/block-builder/refresh.js', () => {
+        const actual = jest.requireActual(
+          '../../../packages/shared/block-builder/refresh.js'
+        );
+        return {
+          refreshForInsertion: (pair) => {
+            if (pair.builderState === FAILING_STATE) {
+              throw new Error('refresh failed');
+            }
+            return actual.refreshForInsertion(pair);
+          },
+        };
+      });
+      isolated = require('../../../packages/editor/src/js/vue/components/personalized-blocks-list/palette-entry.js');
+    });
+    return isolated.paletteEntryOf;
+  };
+
+  afterEach(() => {
+    jest.dontMock('../../../packages/shared/block-builder/refresh.js');
+  });
+
+  it('is offered as stored, and the other entries are still listed', () => {
+    const failing = libraryItem({
+      type: 'blockBuilderBlock',
+      id: 'ko_blockBuilderBlock_4',
+      builderState: FAILING_STATE,
+      builderHtml: '<p>stored</p>',
+    });
+    const offer = paletteEntryWithFailingRefresh();
+
+    const listed = [COMPOSED, failing, TEMPLATE_BLOCK].map(offer);
+
+    expect(listed).toHaveLength(3);
+    expect(listed[0].builderHtml).toBe(generate(parseState(STALE_STATE)));
+    expect(listed[1]).toMatchObject({
+      builderState: FAILING_STATE,
+      builderHtml: '<p>stored</p>',
+    });
+    expect(listed[2]).toEqual(toPaletteBlock(TEMPLATE_BLOCK));
   });
 });
 

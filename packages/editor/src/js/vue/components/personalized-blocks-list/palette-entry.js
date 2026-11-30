@@ -15,6 +15,23 @@ const { toPaletteBlock } = require('./palette-block.js');
 const { htmlProperty, stateProperty } = BLOCK_BUILDER_BLOCK;
 
 /**
+ * The pair refreshed, or as stored when the refresh fails. The list maps every
+ * entry through here, and one entry the refresh cannot handle must not empty
+ * the whole library: offered as stored, it is judged by the server at the
+ * save, as before the refresh existed.
+ *
+ * @param {{builderState: string, builderHtml: string}} pair
+ * @returns {{builderState: string, builderHtml: string}}
+ */
+function refreshedOrAsStored(pair) {
+  try {
+    return refreshForInsertion(pair);
+  } catch (error) {
+    return pair;
+  }
+}
+
+/**
  * @param {Object} item an entry of `GET /personalized-blocks`
  * @returns {Object} the block to insert, with what the palette shows about
  *   the entry under `blockInformation` (palette-block.js)
@@ -26,7 +43,7 @@ function paletteEntryOf(item) {
   // A composed block is rendered by the current generator as soon as the list
   // offers it, so what the canvas shows once it is dropped is what the save
   // stores (ADR 0027).
-  const refreshed = refreshForInsertion({
+  const refreshed = refreshedOrAsStored({
     builderState: entry[stateProperty],
     builderHtml: entry[htmlProperty],
   });
