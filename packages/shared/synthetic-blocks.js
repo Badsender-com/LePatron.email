@@ -121,13 +121,15 @@ const BLOCK_BUILDER_BLOCK = Object.freeze({
   // the panel.
   stateProperty: 'builderState',
 
-  // The library entry the block was inserted from, empty for a block composed
-  // in the email (ADR 0027). Nothing reads it yet: it is kept so synchronised
-  // blocks and usage statistics can one day account for the blocks inserted
-  // from now on. DECLARED for the same reason as the state — the reverse pass
-  // of checkModel deletes what no definition declares, which is exactly what
-  // erases the palette's `blockInformation` at the first reopening — and never
-  // rendered, so it shows nowhere and is never exported.
+  // The library origin: the library entry the block was inserted from, empty
+  // for a block composed in the email (ADR 0027). Only the server reads it, to
+  // derive the email's `libraryEntries` (server/mailing/library-entries.js),
+  // so that synchronised blocks and usage statistics can one day account for
+  // the blocks inserted from now on; it stores no empty one. DECLARED for the
+  // same reason as the state: the reverse pass of checkModel judges a stored
+  // property no definition declares incompatible, which is why the loader
+  // strips the palette's undeclared `blockInformation` before checkModel.
+  // Never rendered, so it shows nowhere and is never exported.
   originProperty: 'libraryOrigin',
 
   widget: 'blockBuilder',

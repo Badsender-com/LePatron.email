@@ -186,6 +186,10 @@ A block an author stored in the company's block library, for one template, to in
 _UI_: Bloc personnalisé, Enregistrer dans la bibliothèque de blocs
 _Avoid_: Personalized block (the code's name, `PersonalizedBlock`), custom block
 
+**Library origin**:
+The library entry a composed block was inserted from, kept on the block (`libraryOrigin`) and never shown. A block composed in the email has none. Not the block's origin in the other sense, template block or composed block. The email lists the entries its composed blocks name, in `libraryEntries`, derived by the server.
+_Avoid_: Origin (alone), source, link
+
 **Composition**:
 What a composed block holds: the rows, their columns, the elements inside them, and the block's own styling. Always rows in memory. Stored as a serialised string whose version says its shape: `v: 1` for one row of one column with no row setting, written as a flat list of elements; `v: 2`, written as rows, for anything else.
 
