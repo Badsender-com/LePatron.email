@@ -67,9 +67,14 @@ const AiCorrectionsSteps = Vue.component('AiCorrectionsSteps', {
       return this.state.target.kind === 'email';
     },
     // The undo hint once there is something to undo.
+    // Something Ctrl+Z still acts on: an accepted correction, or one taken
+    // back (from the editor or by « Annuler »), which Ctrl+Z re-applies.
     hasAccepted() {
       return this.state.corrections.some(
-        (c) => c.status === 'accepted' || c.status === 'undone'
+        (c) =>
+          c.status === 'accepted' ||
+          c.status === 'undone' ||
+          c.status === 'reverted'
       );
     },
     // The corrections by block on the whole email; one group otherwise.
