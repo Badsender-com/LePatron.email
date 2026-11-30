@@ -32,7 +32,7 @@ A member of a company who edits the content of emails and declines them into var
 _UI_: Rédacteur
 
 **Reviewer**:
-A member of a company who reads, comments, approves, tests and exports emails, and changes none.
+A member of a company who reads, comments, approves, tests and exports emails, and changes none. Reads the image gallery, and changes nothing in it.
 _UI_: Relecteur
 _Avoid_: Validator, viewer
 

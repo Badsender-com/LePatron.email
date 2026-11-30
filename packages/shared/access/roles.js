@@ -72,22 +72,25 @@ const ALL_CAPABILITIES = Object.freeze(
 
 const C = CAPABILITIES;
 
-// What every role holds: comment, send tests, export, the gallery.
+// What every role holds: comment, send tests, export.
 const MEMBER_CAPABILITIES = [
   C.MAILING_COMMENT,
   C.MAILING_SEND_TEST,
   C.MAILING_EXPORT,
-  C.GALLERY_MANAGE,
 ];
 
-// Reads, comments, approves, sends tests and exports. Writes no email.
+// Reads, comments, approves, sends tests and exports. Writes no email, so
+// does not manage the gallery either: it reads it (ADR 0004, amendment of
+// 2026-11-30).
 const REVIEWER_CAPABILITIES = MEMBER_CAPABILITIES.concat([C.MAILING_APPROVE]);
 
 // Edits the content and declines the existing emails into variants (copy,
 // duplicate). Starts no email from a template and deletes nothing; the
 // structure and the style are locked in the editor. Does not approve: whoever
 // designs an email does not say it may be sent (ADR 0020).
+// Manages the gallery, as every role that writes an email does.
 const WRITER_CAPABILITIES = MEMBER_CAPABILITIES.concat([
+  C.GALLERY_MANAGE,
   C.MAILING_EDIT_CONTENT,
   C.MAILING_ORGANIZE,
   C.FOLDER_MANAGE,
