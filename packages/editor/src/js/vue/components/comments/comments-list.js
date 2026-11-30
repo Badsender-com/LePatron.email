@@ -124,11 +124,19 @@ const CommentsList = Vue.component('CommentsList', {
             :approval="item"
             :lifted="approval.liftedBy[item._id] || null"
             :can-withdraw="can('delete', item)"
+            :can="can"
+            :editing="editingId === item._id"
             :replies="thread.repliesOf(item._id)"
             :t="t"
             :format-date="formatDate"
             @withdraw="$emit('delete', $event)"
-          ></comment-approval>
+            @edit="$emit('edit', $event)"
+            @delete="$emit('delete', $event)"
+          >
+            <template v-slot:edit>
+              <slot name="edit" :comment="item"></slot>
+            </template>
+          </comment-approval>
           <comment-item
             v-else
             :key="item._id"

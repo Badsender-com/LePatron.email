@@ -134,7 +134,8 @@ const CommentsPanel = Vue.component('CommentsPanel', {
     can(action, comment) {
       if (this.userKey < 0) return false;
       if (action === 'delete') return this.vm.canDeleteComment(comment);
-      return this.vm.isCommentAuthor(comment);
+      // An approval, only while its author may still approve (ADR 0020).
+      return this.vm.canEditComment(comment);
     },
     close() {
       this.vm.rightPanel.hide();

@@ -62,6 +62,20 @@
       background: var(--gray-50);
     }
 
+    // Its text being edited, and the replies written under it before it
+    // became an event, take the width of the card.
+    &__body > .comment-inline-form,
+    &__body > .comment-item__replies {
+      align-self: stretch;
+    }
+
+    // « Modifier » and « Retirer l'approbation ».
+    &__actions {
+      display: flex;
+      gap: 12px;
+      margin: 0;
+    }
+
     &__lifted {
       display: flex;
       gap: 8px;

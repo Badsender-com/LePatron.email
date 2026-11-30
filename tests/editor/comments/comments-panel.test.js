@@ -57,6 +57,8 @@ function server(items) {
       const id = /comments\/([^/]+)/.exec(options.url)[1];
       const found = items.find((c) => c._id === id) || {};
       options.success({ ...found, resolved: /\/resolve$/.test(options.url) });
+    } else if (options.method === 'DELETE') {
+      options.success({});
     } else if (/\/comments$/.test(options.url)) {
       options.success({ items });
     } else if (/counts$|unresolved-count$/.test(options.url)) {
@@ -280,6 +282,60 @@ describe('the comments panel', () => {
     expect(root.querySelector('.comment-item__target').textContent).toContain(
       'comments-block-place'
     );
+  });
+
+  it('lets the author of an approval edit its text, in the panel form', async () => {
+    const approval = comment({ decision: 'approved', text: 'Bon pour envoi' });
+    const { root } = await open({ items: [approval] });
+    $.ajax.mockClear();
+    root.querySelector('.comment-approval__edit').click();
+    await Vue.nextTick();
+    const textarea = root.querySelector(
+      '.comment-approval .comment-inline-form textarea'
+    );
+    expect(textarea.value).toBe('Bon pour envoi');
+    textarea.value = 'Bon pour envoi, merci';
+    textarea.dispatchEvent(new Event('input'));
+    await Vue.nextTick();
+    root
+      .querySelector('.comment-inline-form')
+      .dispatchEvent(new Event('submit'));
+    await flush();
+    const patch = $.ajax.mock.calls.find(
+      ([options]) => options.method === 'PATCH'
+    );
+    expect(patch[0].url).toBe(`/api/comments/${approval._id}`);
+    expect(JSON.parse(patch[0].data).text).toBe('Bon pour envoi, merci');
+    await Vue.nextTick();
+    expect(root.querySelector('.comment-inline-form')).toBeNull();
+  });
+
+  it('offers no « Modifier » on an approval to whoever did not write it', async () => {
+    const { root } = await open({
+      items: [comment({ decision: 'approved', _author: { id: 'u2' } })],
+    });
+    expect(root.querySelector('.comment-approval')).not.toBeNull();
+    expect(root.querySelector('.comment-approval__edit')).toBeNull();
+  });
+
+  it('keeps a reply written under an approval, which its author may delete', async () => {
+    const approval = comment({ decision: 'approved', _author: { id: 'u2' } });
+    const own = comment({ _parentComment: approval._id, text: 'Thanks' });
+    const other = comment({
+      _parentComment: approval._id,
+      _author: { id: 'u3' },
+    });
+    jest.spyOn(window, 'confirm').mockImplementation(() => true);
+    const { root } = await open({ items: [approval, own, other] });
+    const replies = root.querySelectorAll('.comment-approval .comment-reply');
+    expect(replies).toHaveLength(2);
+    expect(replies[1].querySelector('.comment-reply__delete')).toBeNull();
+    replies[0].querySelector('.comment-reply__delete').click();
+    await flush();
+    const del = $.ajax.mock.calls.find(
+      ([options]) => options.method === 'DELETE'
+    );
+    expect(del[0].url).toBe(`/api/comments/${own._id}`);
   });
 
   it('closes through the right panel', async () => {
