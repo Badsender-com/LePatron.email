@@ -4,10 +4,8 @@ const { Conflict, Forbidden } = require('http-errors');
 
 const ERROR_CODES = require('../constant/error-codes.js');
 const {
-  composedBlocksOf,
-  pairKeyOf,
-  htmlOf,
-} = require('./synthetic-block-guard.js');
+  judgedComposedPairsOf,
+} = require('../../shared/synthetic-block-walk.js');
 
 /**
  * Throws when `data` brings a composition its author may not write: a composed
@@ -24,9 +22,9 @@ const {
  *
  * Nothing is granted by default: anything but an explicit `true` refuses.
  *
- * A composed block someone else changed while the email was open is refused
- * the same way: the open editor still sends the pair it loaded, which the email
- * no longer stores. The editor says so with `composedBlocksAsLoaded` — every
+ * A composed block changed elsewhere while the email was open (by someone
+ * else, or in another tab) is refused the same way: the open editor still
+ * sends the pair it loaded, which the email no longer stores. The editor says so with `composedBlocksAsLoaded` — every
  * composed block it sends is one it loaded or last saved — and the refusal then
  * names that cause. The claim comes from the request, so it is read only once
  * the refusal is decided: it picks the message, never whether the block passes.
@@ -48,11 +46,10 @@ function assertMayCompose({
 }) {
   if (mayCompose === true) return;
 
-  const stored = new Set(composedBlocksOf(previousData).map(pairKeyOf));
-
-  const brought = composedBlocksOf(data).some(
-    (block) => htmlOf(block) !== '' && !stored.has(pairKeyOf(block))
-  );
+  // The pairs the editor judges too, when it says its composed blocks are as
+  // loaded (stale-composition.js): one rule on both sides.
+  const stored = new Set(judgedComposedPairsOf(previousData));
+  const brought = judgedComposedPairsOf(data).some((pair) => !stored.has(pair));
   if (!brought) return;
 
   if (composedBlocksAsLoaded === true) {
