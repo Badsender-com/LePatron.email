@@ -28,6 +28,21 @@ function targetOfBlock(block) {
 }
 
 /**
+ * The block a field of a block is in, as a target of its own: the list offers
+ * its actions after the field's (board a2). Null for any other target.
+ *
+ * @param {{ kind: string, blockId?: string, blockType?: string }} target
+ */
+function blockOfField(target) {
+  if (!target || target.kind !== 'blockField') return null;
+  return {
+    kind: 'block',
+    blockId: target.blockId,
+    blockType: target.blockType,
+  };
+}
+
+/**
  * Whether an action opened on `a` and one opened on `b` work on the same thing:
  * the same block, or the same field of a block. The whole email and its
  * subject and preheader fields are one: the subject and preheader actions
@@ -69,4 +84,10 @@ const FIELD_TARGETS = Object.freeze({
   },
 });
 
-module.exports = { EMAIL, targetOfBlock, sameTarget, FIELD_TARGETS };
+module.exports = {
+  EMAIL,
+  targetOfBlock,
+  blockOfField,
+  sameTarget,
+  FIELD_TARGETS,
+};
