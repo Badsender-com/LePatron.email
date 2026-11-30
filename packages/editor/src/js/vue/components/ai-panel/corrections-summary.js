@@ -60,11 +60,13 @@ function blocksReadOf(state) {
 }
 
 // What the analysis read (board a5): « 3 blocs, 27 champs relus » on the
-// whole email, the fields alone on a field or a block.
+// whole email, the fields alone on a field or a block. Nothing read has its
+// own key: French says « 0 champ relu », English « 0 fields read ».
 function readSummaryOf(state, tCount) {
-  const fields = tCount('ai-panel-fields-read', state.fieldsRead || 0);
+  const said = (key, count) => tCount(count === 0 ? `${key}-zero` : key, count);
+  const fields = said('ai-panel-fields-read', state.fieldsRead || 0);
   if (!state.progress) return fields;
-  return `${tCount('ai-panel-blocks-count', blocksReadOf(state))}, ${fields}`;
+  return `${said('ai-panel-blocks-count', blocksReadOf(state))}, ${fields}`;
 }
 
 /**
