@@ -140,6 +140,16 @@ body {
   border: 0;
 }
 
+// The focus of a text field (docs/design-system/02-components.md): the border
+// turns to the accent, with a light halo of it. One look for every field of
+// the editor's bars and panels. The accent is under 3:1 on white: the border
+// alone is a weak sign of focus (DEBT-021).
+.field-focus() {
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
 .makeDroppable() {
   .resetFont();
   font-weight: bold;

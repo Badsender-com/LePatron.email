@@ -97,10 +97,7 @@
     font-family: inherit;
     font-size: 0.875rem;
 
-    &:focus {
-      border-color: var(--accent);
-      outline: none;
-    }
+    &:focus { .field-focus(); }
 
     &--invalid {
       border-color: @qc-error;
@@ -129,10 +126,9 @@
   }
 
   &:focus {
+    .field-focus();
     padding: 0 36px 0 12px;
     border-width: 1px;
-    border-color: var(--accent);
-    outline: none;
   }
 }
 

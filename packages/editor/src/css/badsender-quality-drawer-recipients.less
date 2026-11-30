@@ -33,11 +33,8 @@
     background: var(--white);
     cursor: text;
 
-    // A text field: its border turns to the accent, as the left bar's.
-    &:focus-within {
-      border-color: var(--accent);
-      outline: none;
-    }
+    // A text field: the focus of every field.
+    &:focus-within { .field-focus(); }
 
     &--invalid {
       border-color: @qc-error;

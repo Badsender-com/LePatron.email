@@ -208,8 +208,8 @@
       border-radius: @qc-radius;
       resize: vertical;
 
-      // A text field: its border turns to the accent, as the left bar's.
-      &:focus { border-color: var(--accent); outline: none; box-shadow: none; }
+      // A text field: the focus of every field.
+      &:focus { .field-focus(); }
     }
 
     &__intro {

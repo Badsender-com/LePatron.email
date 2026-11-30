@@ -2,7 +2,7 @@
 // THE SEARCH FIELDS OF THE LEFT BAR — one field for « Blocs du template »,
 // « Enregistrés » and the two galleries of « Images »: 34px, a 7px radius,
 // the icon then the text at the same places, 14px from the bar's edges as
-// the cards below, and one focus: the border turns to the accent. Imported
+// the cards below, and the focus of every text field (.field-focus()). Imported
 // after badsender-left-bar.less.
 ////////
 
@@ -25,12 +25,6 @@
   &:hover { border-color: var(--gray-400); }
 }
 
-.left-bar-search-focus() {
-  border-color: var(--v-accent-base);
-  outline: none;
-  box-shadow: none;
-}
-
 // ===== « Blocs du template »: the field is a label, its icon inside =====
 #main-toolbox .left-bar-search {
   .left-bar-search-box();
@@ -44,7 +38,7 @@
 
   > .lucide { flex: none; font-size: 14px; }
 
-  &:focus-within { .left-bar-search-focus(); }
+  &:focus-within { .field-focus(); }
 
   &__input {
     flex: 1;
@@ -83,11 +77,7 @@
 
     &:hover:not(:focus) { border-color: var(--gray-400) !important; }
 
-    &:focus {
-      border-color: var(--v-accent-base) !important;
-      outline: none !important;
-      box-shadow: none !important;
-    }
+    &:focus { .field-focus() !important; }
   }
 
   > label {
@@ -127,7 +117,7 @@
 
     &:focus,
     &:focus-visible {
-      .left-bar-search-focus();
+      .field-focus();
       background: var(--white);
     }
   }
