@@ -262,18 +262,18 @@ const SendTestPanel = Vue.component('SendTestPanel', {
         v-else-if="banner === 'results'"
         class="qc-notice qc-notice--stacked"
         :class="blockingCount > 0 ? 'qc-notice--error' : issueCount > 0 ? 'qc-notice--warning' : ''"
-        role="status"
       >
         <span class="lucide" :class="bannerIcon" aria-hidden="true"></span>
-        <span class="qc-notice__text">{{ bannerText }}</span>
+        <!-- What is said, without the buttons that follow it. -->
+        <span class="qc-notice__text" role="status">{{ bannerText }}</span>
         <span class="qc-notice__actions">
           <button v-if="canRerun" type="button" class="qc-link-button" @click="$emit('run-checks')">{{ t('send-test-banner-rerun') }}</button>
           <button type="button" class="qc-link-button" @click="$emit('show-results')">{{ t(seeKey) }}</button>
         </span>
       </div>
-      <div v-else-if="banner === 'idle'" class="qc-notice" role="status">
+      <div v-else-if="banner === 'idle'" class="qc-notice">
         <span class="lucide lucide-info" aria-hidden="true"></span>
-        <span class="qc-notice__text">{{ t('The quality checks have not run on this version yet') }}
+        <span class="qc-notice__text"><span role="status">{{ t('The quality checks have not run on this version yet') }}</span>
           <button type="button" class="qc-link-button" @click="$emit('run-checks')">{{ t('Run quality checks') }}</button></span>
       </div>
 

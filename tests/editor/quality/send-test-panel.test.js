@@ -479,6 +479,11 @@ describe('SendTestPanel', () => {
     );
     el.querySelector('.qc-notice .qc-link-button').click();
     expect(events.runChecks).toBe(true);
+    // Its button is not read with what the notice says.
+    expect(el.querySelector('.qc-notice [role="status"]').textContent).toBe(
+      'The quality checks have not run on this version yet'
+    );
+    expect(el.querySelector('[role="status"] .qc-link-button')).toBeNull();
   });
 
   it('offers to run the checks again, or to see them, once the email changed', async () => {
@@ -487,6 +492,7 @@ describe('SendTestPanel', () => {
       issueCount: 2,
       checks: [{ status: 'passed' }],
     });
+    expect(el.querySelector('[role="status"] .qc-link-button')).toBeNull();
     const [rerun, see] = el.querySelectorAll('.qc-notice .qc-link-button');
     rerun.click();
     expect(events.runChecks).toBe(true);
