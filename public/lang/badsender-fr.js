@@ -1033,6 +1033,8 @@ module.exports = {
   'ai-panel-correct-email': "Corriger tout l'email",
   'ai-panel-correct-field-desc': 'Orthographe et grammaire du champ',
   'ai-panel-correct-block-desc': 'Les champs de texte du bloc',
+  'ai-panel-correct-block-desc-count': 'Les __count__ champs de texte du bloc',
+  'ai-panel-correct-block-desc-count-one': 'Le champ de texte du bloc',
   'ai-panel-correct-email-desc': 'Orthographe et grammaire, bloc par bloc',
   'ai-panel-subject-desc': 'Trois propositions à partir du contenu',
   'ai-panel-preheader-desc': "En cohérence avec l'objet",

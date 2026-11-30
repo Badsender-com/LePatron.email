@@ -6,8 +6,8 @@
  * the right panels' shell (ADR 0020); buttons, notices and spinner come from
  * their shared kit (badsender-right-panel-ui.less).
  *
- * Two views: the lists of actions (the selected element's, the whole email's,
- * one markup for both), and the steps of the action under way, rendered by the
+ * Two views: the lists of actions (the selected field's, its block's, the
+ * whole email's, one markup for all), and the steps of the action under way, rendered by the
  * component of its family (ai-proposals-steps.js for text generation).
  */
 
@@ -25,45 +25,36 @@ module.exports = `
   <div class="ai-panel__body">
     <p class="qc-sr-only" aria-live="polite">{{ liveMessage }}</p>
 
-    <!-- The list (boards a1, a2): what the selection offers, the action of
-         the finest selection first and set forth, then the whole email's. -->
+    <!-- The lists (boards a1, a2): what the selection offers, the action of
+         the finest selection first and set forth — a field's, then its
+         block's —, then the whole email's. Each button is named by its
+         action, its description said apart. -->
     <template v-if="!session">
       <p v-if="target.kind === 'email'" class="ai-panel__invite">
         <span class="lucide lucide-box" aria-hidden="true"></span>
         {{ t('ai-panel-select-invite') }}
       </p>
-      <template v-else>
-        <h3 id="ai-panel-target-actions" class="ai-panel__section">
-          {{ target.kind === 'block' ? t('ai-panel-selected-block') : t('ai-panel-selected-field') }}<span v-if="blockOf(target)" class="ai-panel__section-meta"> · {{ blockOf(target) }}</span>
+      <template v-for="(section, s) in sections">
+        <h3 :id="section.id" :key="section.id" class="ai-panel__section">
+          {{ t(section.title) }}<span v-for="name in section.meta" class="ai-panel__section-meta"> · {{ name }}</span>
         </h3>
-        <ul v-if="targetActions.length" class="ai-panel__actions" aria-labelledby="ai-panel-target-actions">
-          <li v-for="(item, i) in targetActions" :key="item.id">
-            <button type="button" class="ai-panel__action" :class="{ 'ai-panel__action--first': i === 0 }" @click="openAction(item.id, target)">
+        <ul v-if="section.actions.length" :key="section.id + '-list'" class="ai-panel__actions" :aria-labelledby="section.id">
+          <li v-for="(item, i) in section.actions" :key="item.id">
+            <button type="button" class="ai-panel__action" :class="{ 'ai-panel__action--first': s === 0 && i === 0 && section.target.kind !== 'email' }"
+                    :aria-labelledby="section.id + '-' + item.id + '-name'"
+                    :aria-describedby="descriptionOf(item, section.target) ? section.id + '-' + item.id + '-desc' : null"
+                    @click="openAction(item.id, section.target)">
               <span :class="['lucide', iconOf(item.id), 'ai-panel__action-icon']" aria-hidden="true"></span>
               <span class="ai-panel__action-text">
-                <span class="ai-panel__action-name">{{ nameOf(item.id, target) }}</span>
-                <span v-if="descriptionOf(item.id, target)" class="ai-panel__action-desc">{{ descriptionOf(item.id, target) }}</span>
+                <span :id="section.id + '-' + item.id + '-name'" class="ai-panel__action-name">{{ nameOf(item.id, section.target) }}</span>
+                <span v-if="descriptionOf(item, section.target)" :id="section.id + '-' + item.id + '-desc'" class="ai-panel__action-desc">{{ descriptionOf(item, section.target) }}</span>
               </span>
               <span class="lucide lucide-chevron-right ai-panel__action-chevron" aria-hidden="true"></span>
             </button>
-            <p v-if="!item.canApply" class="ai-panel__hint">{{ t('ai-panel-copy-only') }}</p>
           </li>
         </ul>
-        <p v-else class="ai-panel__hint">{{ t('ai-panel-no-action-yet') }}</p>
+        <p v-else-if="section.empty" :key="section.id + '-empty'" class="ai-panel__hint">{{ t(section.empty) }}</p>
       </template>
-      <h3 id="ai-panel-email-actions" class="ai-panel__section">{{ t('ai-panel-whole-email') }}</h3>
-      <ul class="ai-panel__actions" aria-labelledby="ai-panel-email-actions">
-        <li v-for="item in actions" :key="item.id">
-          <button type="button" class="ai-panel__action" @click="openAction(item.id)">
-            <span :class="['lucide', iconOf(item.id), 'ai-panel__action-icon']" aria-hidden="true"></span>
-            <span class="ai-panel__action-text">
-              <span class="ai-panel__action-name">{{ nameOf(item.id, { kind: 'email' }) }}</span>
-              <span class="ai-panel__action-desc">{{ item.canApply ? descriptionOf(item.id, { kind: 'email' }) : t('ai-panel-copy-only') }}</span>
-            </span>
-            <span class="lucide lucide-chevron-right ai-panel__action-chevron" aria-hidden="true"></span>
-          </button>
-        </li>
-      </ul>
       <p class="ai-panel__note">{{ t('ai-panel-list-note') }}</p>
     </template>
 

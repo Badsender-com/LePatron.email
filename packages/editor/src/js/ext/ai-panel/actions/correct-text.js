@@ -38,5 +38,10 @@ module.exports = {
       block: 'ai-panel-correct-block-desc',
       email: 'ai-panel-correct-email-desc',
     },
+    // A block's says how many text fields it reads, when the panel knows:
+    // the key, and the key with `-one` for a single field.
+    describeCountByKind: {
+      block: 'ai-panel-correct-block-desc-count',
+    },
   },
 };
