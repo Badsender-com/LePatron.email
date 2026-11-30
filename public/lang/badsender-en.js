@@ -541,9 +541,11 @@ module.exports = {
   'quality-category-copy': 'Copy',
   'quality-category-performance': 'Performance',
   'quality-ready-title': 'Ready to go',
+  'quality-ready-text-one': '1 check run at __when__. No errors or warnings.',
   'quality-ready-text':
     '__count__ checks run at __when__. No errors or warnings.',
-  'quality-ready-infos': '__count__ info(s) to read if you wish.',
+  'quality-ready-infos-one': '1 info to read if you wish.',
+  'quality-ready-infos': '__count__ infos to read if you wish.',
   '__count__ issues are still to fix: you can send a test anyway':
     '__count__ issue(s) to fix: you can send a test anyway',
   'A check could not run: you can send a test anyway':

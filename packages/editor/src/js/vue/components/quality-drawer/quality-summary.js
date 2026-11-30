@@ -2,6 +2,11 @@ const Vue = require('vue/dist/vue.common');
 const { SEVERITY_ORDER, SEVERITY_META } = require('./quality-meta');
 const { formatTime } = require('./quality-items');
 
+// The infos a ready email leaves, in the singular or the plural: the card
+// and the announcement of the checks panel say them alike.
+const readyInfosKey = (count) =>
+  count === 1 ? 'quality-ready-infos-one' : 'quality-ready-infos';
+
 // The head of the results: whether they still describe the email, what they
 // count by severity (or that the email is ready), and how the server's checks
 // went.
@@ -27,6 +32,10 @@ const QualitySummary = Vue.component('QualitySummary', {
         (s) => s !== 'success' && (s !== 'not-run' || this.counts[s] > 0)
       );
     },
+    // A run with no check (every one turned off) has nothing to count.
+    hasCounts() {
+      return this.checksTotal > 0 || this.pills.some((s) => this.counts[s] > 0);
+    },
     lastRunLabel() {
       return this.ranAt ? formatTime(this.ranAt) : '';
     },
@@ -35,6 +44,9 @@ const QualitySummary = Vue.component('QualitySummary', {
         ? this.t('Too many checks in a short time: try again in a few minutes')
         : this.t('The links and images could not be checked');
     },
+  },
+  methods: {
+    readyInfosKey,
   },
   created() {
     // A constant the template reads: not state.
@@ -50,8 +62,10 @@ const QualitySummary = Vue.component('QualitySummary', {
         </button>
       </div>
 
-      <!-- Results of an earlier version never say the email is ready. -->
-      <div v-if="!ready || status === 'stale'" class="qc-drawer__summary">
+      <!-- Results of an earlier version never say the email is ready. While
+           the server's checks run, only their spinner: no count yet, no
+           verdict. Every check turned off: nothing counted. -->
+      <div v-if="(!ready || status === 'stale') && remoteStatus !== 'running' && hasCounts" class="qc-drawer__summary">
         <span class="qc-pills">
           <span
             v-for="severity in pills"
@@ -68,12 +82,12 @@ const QualitySummary = Vue.component('QualitySummary', {
           <span class="lucide lucide-refresh-cw" aria-hidden="true"></span>{{ t('Re-run') }}
         </button>
       </div>
-      <div v-else-if="remoteStatus !== 'running'" class="qc-drawer__clean">
+      <div v-else-if="ready && status !== 'stale'" class="qc-drawer__clean">
         <span class="qc-drawer__clean-icon" aria-hidden="true"><span class="lucide lucide-check"></span></span>
         <p class="qc-drawer__clean-title">{{ t('quality-ready-title') }}</p>
         <p class="qc-drawer__clean-text">
-          {{ t('quality-ready-text', { count: checksTotal, when: lastRunLabel }) }}
-          <template v-if="counts.info"> {{ t('quality-ready-infos', { count: counts.info }) }}</template>
+          {{ t(checksTotal === 1 ? 'quality-ready-text-one' : 'quality-ready-text', { count: checksTotal, when: lastRunLabel }) }}
+          <template v-if="counts.info"> {{ t(readyInfosKey(counts.info), { count: counts.info }) }}</template>
         </p>
       </div>
 
@@ -87,4 +101,4 @@ const QualitySummary = Vue.component('QualitySummary', {
   `,
 });
 
-module.exports = { QualitySummary };
+module.exports = { QualitySummary, readyInfosKey };
