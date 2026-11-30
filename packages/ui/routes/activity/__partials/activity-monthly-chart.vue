@@ -151,6 +151,7 @@ export default {
       </div>
       <div
         v-else-if="state === 'empty'"
+        role="status"
         class="activity-monthly-chart__message"
       >
         <v-icon class="mb-2" v-text="'mdi-chart-bar'" />

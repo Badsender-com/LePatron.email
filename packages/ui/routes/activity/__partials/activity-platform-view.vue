@@ -88,6 +88,11 @@ export default {
     requestCount: 0,
   }),
   computed: {
+    // The polite announcement of a change of figures, for a screen reader.
+    statusMessage() {
+      if (this.loading) return this.$t('activity.loading');
+      return this.failed ? '' : this.$t('activity.updated');
+    },
     ...mapGetters(USER, { can: CAN }),
     locale() {
       return this.$i18n.locale;
@@ -414,6 +419,9 @@ export default {
 
     <!-- Where the figures come from: this view reads figures computed every
          night, the Company view reads the database live. -->
+    <p class="bs-visually-hidden" role="status" aria-live="polite">
+      {{ statusMessage }}
+    </p>
     <div class="activity-platform__fresh" aria-live="polite">
       <template v-if="hasFigures || loading">
         <div>
@@ -591,8 +599,10 @@ export default {
           <v-chip
             small
             label
-            :color="item.status === 'inactive' ? 'grey' : 'success'"
             outlined
+            :class="`activity-platform__chip--${
+              item.status === 'inactive' ? 'grey' : 'success'
+            }`"
           >
             {{ statusText(item.status) }}
           </v-chip>
@@ -667,8 +677,10 @@ export default {
         <v-chip
           small
           label
-          :color="item.isDeactivated ? 'warning' : 'success'"
           outlined
+          :class="`activity-platform__chip--${
+            item.isDeactivated ? 'warning' : 'success'
+          }`"
         >
           {{
             item.isDeactivated
@@ -682,6 +694,22 @@ export default {
 </template>
 
 <style lang="scss" scoped>
+// The text of an outlined chip takes the base colour of the theme, under 4.5:1
+// on white: the dark "ink" tokens of the feedback colours carry the text.
+.activity-platform__chip {
+  &--success.v-chip.v-chip--outlined {
+    color: var(--success-ink);
+  }
+
+  &--warning.v-chip.v-chip--outlined {
+    color: var(--warning-ink);
+  }
+
+  &--grey.v-chip.v-chip--outlined {
+    color: var(--gray-800);
+  }
+}
+
 .activity-platform {
   display: flex;
   flex-direction: column;

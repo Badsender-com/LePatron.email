@@ -1573,3 +1573,40 @@ describe('the period of the page', () => {
     });
   });
 });
+
+// The accessibility pass of #1654.
+describe('the accessibility pass', () => {
+  it('announces a change of figures politely in both views', () => {
+    [SECTIONS.page, SECTIONS.platform].forEach((file) => {
+      const template = templateOf(read(file));
+      expect(template).toMatch(/role="status" aria-live="polite"/);
+      expect(template).toMatch(/statusMessage/);
+    });
+  });
+
+  it('points aria-controls at the region of the open month only', () => {
+    const template = templateOf(read(SECTIONS.summary));
+    expect(template).toMatch(
+      /aria-controls="[^"]*item\.month === selectedMonth/
+    );
+  });
+
+  it('can take the focus on the title of a list it moves the focus to', () => {
+    expect(templateOf(read(SECTIONS.cursorList))).toMatch(
+      /<h2[^>]*:tabindex="titleId \? -1 : null"/
+    );
+  });
+
+  it('draws the text of the status chips with the dark ink tokens', () => {
+    const source = read(SECTIONS.platform);
+    expect(source).toMatch(/var\(--success-ink\)/);
+    expect(source).toMatch(/var\(--warning-ink\)/);
+    expect(templateOf(source)).not.toMatch(/<v-chip[^>]*:color=/);
+  });
+
+  it('skips the chart animation for a user who asks for reduced motion', () => {
+    expect(read('components/activity/activity-chart.vue')).toMatch(
+      /prefers-reduced-motion: reduce/
+    );
+  });
+});

@@ -118,12 +118,18 @@ export default {
       );
       return `rgba(${r}, ${g}, ${b}, ${alpha})`;
     },
+    reducedMotion() {
+      return Boolean(
+        window.matchMedia &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      );
+    },
     // One colour per bar: the picked one in full, the rest faded.
     barColors(set) {
       const color = this.themeColor(set.color || 'accent');
       if (this.type !== 'bar' || this.selectedIndex < 0) return color;
       return set.data.map((_, index) =>
-        index === this.selectedIndex ? color : this.fade(color, 0.55)
+        index === this.selectedIndex ? color : this.fade(color, 0.7)
       );
     },
     highlight() {
@@ -162,7 +168,7 @@ export default {
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          animation: { duration: 200 },
+          animation: this.reducedMotion() ? false : { duration: 200 },
           onClick: (event, elements, chart) =>
             this.pick(event, elements, chart),
           onHover: (event, elements, chart) => {

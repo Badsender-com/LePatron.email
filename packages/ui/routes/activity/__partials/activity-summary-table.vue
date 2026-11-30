@@ -144,7 +144,11 @@ export default {
           class="activity-summary__month"
           :aria-label="$t('activity.viewEmails', { month: monthText(item) })"
           :aria-expanded="String(item.month === selectedMonth)"
-          :aria-controls="`activity-month-region-${item.month}`"
+          :aria-controls="
+            item.month === selectedMonth
+              ? `activity-month-region-${item.month}`
+              : null
+          "
           @click.stop="toggleMonth(item)"
         >
           <v-icon
