@@ -17,8 +17,7 @@ const MAX_MONTHS = 24;
 const PRESETS = Object.freeze({
   CURRENT: 'current',
   PREVIOUS: 'previous',
-  THREE: 'three',
-  SIX: 'six',
+  QUARTER: 'quarter',
   YEAR: 'year',
   PREVIOUS_YEAR: 'previousYear',
   ALL: 'all',
@@ -162,10 +161,13 @@ function presetRange(preset, now) {
       const previous = addMonths(current, -1);
       return { from: previous, to: previous };
     }
-    case PRESETS.THREE:
-      return { from: addMonths(current, -2), to: current };
-    case PRESETS.SIX:
-      return { from: addMonths(current, -5), to: current };
+    case PRESETS.QUARTER: {
+      // The first month of the calendar quarter (January, April, July or
+      // October), up to the current month: one month in the first month of a
+      // quarter.
+      const first = Math.floor((Number(current.slice(5)) - 1) / 3) * 3 + 1;
+      return { from: `${year}-${String(first).padStart(2, '0')}`, to: current };
+    }
     case PRESETS.YEAR:
       return { from: `${year}-01`, to: current };
     case PRESETS.PREVIOUS_YEAR: {

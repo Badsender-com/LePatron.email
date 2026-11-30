@@ -42,8 +42,8 @@ describe('the shortcuts', () => {
   it.each([
     [PRESETS.CURRENT, '2026-04', '2026-04'],
     [PRESETS.PREVIOUS, '2026-03', '2026-03'],
-    [PRESETS.THREE, '2026-02', '2026-04'],
-    [PRESETS.SIX, '2025-11', '2026-04'],
+    // April is the first month of the second quarter: one month.
+    [PRESETS.QUARTER, '2026-04', '2026-04'],
     [PRESETS.YEAR, '2026-01', '2026-04'],
     [PRESETS.PREVIOUS_YEAR, '2025-01', '2025-12'],
     [PRESETS.ALL, '2024-05', '2026-04'],
@@ -61,8 +61,9 @@ describe('the shortcuts', () => {
       from: '2026-01',
       to: '2026-01',
     });
-    expect(range(PRESETS.THREE, january)).toEqual({
-      from: '2025-11',
+    // January opens the first quarter: one month, never the quarter before.
+    expect(range(PRESETS.QUARTER, january)).toEqual({
+      from: '2026-01',
       to: '2026-01',
     });
     expect(range(PRESETS.PREVIOUS_YEAR, january)).toEqual({
@@ -87,6 +88,45 @@ describe('the shortcuts', () => {
           period.MAX_MONTHS
         );
       });
+  });
+});
+
+describe('the current quarter', () => {
+  const quarterOf = (iso) => period.presetRange(PRESETS.QUARTER, new Date(iso));
+
+  it.each([
+    ['2026-01-10T12:00:00Z', '2026-01', '2026-01'],
+    ['2026-02-10T12:00:00Z', '2026-01', '2026-02'],
+    ['2026-03-10T12:00:00Z', '2026-01', '2026-03'],
+    ['2026-04-10T12:00:00Z', '2026-04', '2026-04'],
+    ['2026-05-10T12:00:00Z', '2026-04', '2026-05'],
+    ['2026-06-10T12:00:00Z', '2026-04', '2026-06'],
+    ['2026-07-10T12:00:00Z', '2026-07', '2026-07'],
+    ['2026-08-10T12:00:00Z', '2026-07', '2026-08'],
+    ['2026-09-10T12:00:00Z', '2026-07', '2026-09'],
+    ['2026-10-10T12:00:00Z', '2026-10', '2026-10'],
+    ['2026-11-10T12:00:00Z', '2026-10', '2026-11'],
+    ['2026-12-10T12:00:00Z', '2026-10', '2026-12'],
+  ])('on %s it is %s to %s', (iso, from, to) => {
+    expect(quarterOf(iso)).toEqual({ from, to });
+  });
+
+  it('follows the Paris month, not the UTC one, at the turn of a quarter', () => {
+    // 22:30 UTC on 31 March is 00:30 on 1 April in Paris: the second quarter.
+    expect(quarterOf('2026-03-31T22:30:00Z')).toEqual({
+      from: '2026-04',
+      to: '2026-04',
+    });
+  });
+
+  it('is never in the previous year nor longer than three months', () => {
+    for (let month = 1; month <= 12; month += 1) {
+      const { from, to } = quarterOf(
+        `2026-${String(month).padStart(2, '0')}-15T12:00:00Z`
+      );
+      expect(from.slice(0, 4)).toBe('2026');
+      expect(period.monthCount(from, to)).toBeLessThanOrEqual(3);
+    }
   });
 });
 

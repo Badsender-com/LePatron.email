@@ -1441,8 +1441,7 @@ describe('the period of the page', () => {
     expect(helpers.PERIOD_SHORTCUTS).toEqual([
       'current',
       'previous',
-      'three',
-      'six',
+      'quarter',
       'year',
       'previousYear',
       'all',
@@ -1451,11 +1450,10 @@ describe('the period of the page', () => {
   });
 
   it('turns a shortcut into its months', () => {
-    expect(helpers.periodOfPreset('three', NOW)).toEqual({
-      preset: 'three',
-      from: '2026-02',
-      to: '2026-04',
-    });
+    // In November the quarter is October and November.
+    expect(
+      helpers.periodOfPreset('quarter', new Date('2026-11-10T12:00:00Z'))
+    ).toEqual({ preset: 'quarter', from: '2026-10', to: '2026-11' });
     expect(helpers.periodOfPreset('previousYear', NOW)).toEqual({
       preset: 'previousYear',
       from: '2025-01',
@@ -1489,8 +1487,14 @@ describe('the period of the page', () => {
     expect(helpers.isSingleMonth(helpers.periodOfPreset('previous', NOW))).toBe(
       true
     );
-    expect(helpers.isSingleMonth(helpers.periodOfPreset('three', NOW))).toBe(
-      false
+    expect(
+      helpers.isSingleMonth(
+        helpers.periodOfPreset('quarter', new Date('2026-11-10T12:00:00Z'))
+      )
+    ).toBe(false);
+    // The first month of a quarter is one month: charted by day, like the current month.
+    expect(helpers.isSingleMonth(helpers.periodOfPreset('quarter', NOW))).toBe(
+      true
     );
   });
 
