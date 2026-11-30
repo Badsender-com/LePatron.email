@@ -117,6 +117,15 @@ describe('the tools of a block, by the keyboard', () => {
     );
   });
 
+  // Tab follows what the eye reads: « Commenter » is shown last, so it comes
+  // last in the markup, with no CSS `order` to move it.
+  it('reaches « Commenter » last, where it is shown', () => {
+    const actions = actionsOf(renderTools(ROLES.SUPER_ADMIN));
+    expect(actions[actions.length - 1].classList.contains('comment')).toBe(
+      true
+    );
+  });
+
   it('names « Commenter » by its visible label', () => {
     const tools = renderTools(ROLES.REVIEWER);
     const comment = tools.querySelector('.tool.comment');
