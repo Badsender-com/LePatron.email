@@ -13,6 +13,8 @@ const {
   readSummaryOf,
   footerOf,
 } = require('../../../packages/editor/src/js/vue/components/ai-panel/corrections-summary');
+const fr = require('../../../public/lang/badsender-fr.js');
+const en = require('../../../public/lang/badsender-en.js');
 
 const t = (key, params = {}) =>
   Object.keys(params).reduce((s, k) => `${s} ${params[k]}`, key);
@@ -109,6 +111,23 @@ describe('the summary of a correction', () => {
     expect(
       readSummaryOf(stateOf({ progress: null, fieldsRead: 2 }), tCount)
     ).toBe('ai-panel-fields-read 2');
+  });
+
+  it('says nothing read with its own words: « 0 champ relu », « 0 bloc »', () => {
+    const tCount = (key, count) => `${key} ${count}`;
+    expect(
+      readSummaryOf(
+        stateOf({ progress: { done: 0, total: 3 }, fieldsRead: 0 }),
+        tCount
+      )
+    ).toBe('ai-panel-blocks-count-zero 0, ai-panel-fields-read-zero 0');
+  });
+
+  it('has the words of nothing read in both languages', () => {
+    expect(fr['ai-panel-fields-read-zero']).toBe('0 champ relu');
+    expect(fr['ai-panel-blocks-count-zero']).toBe('0 bloc');
+    expect(en['ai-panel-fields-read-zero']).toBe('0 fields read');
+    expect(en['ai-panel-blocks-count-zero']).toBe('0 blocks');
   });
 });
 
