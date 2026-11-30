@@ -73,6 +73,11 @@ function commentsLoader(opts) {
       api: createCommentsApi({ apiBaseUrl, mailingId }),
       isOpen: viewModel.showComments,
       selection: viewModel.selectedBlock,
+      // Said once; the panel shows it in place of an empty list, and above a
+      // list that no longer updates.
+      onLoadError: function () {
+        viewModel.notifier.error(viewModel.t('comments-load-error'));
+      },
     });
     viewModel.commentsStore = store;
     viewModel.comments = store.comments;
@@ -80,16 +85,12 @@ function commentsLoader(opts) {
     viewModel.commentCounts = store.counts;
     // The filter of the list only reads; the target of a new comment is apart.
     viewModel.selectedBlockForComments = store.filter;
-    viewModel.commentTarget = store.target;
     viewModel.newCommentText = store.draftText;
     viewModel.newCommentCategory = store.draftCategory;
     viewModel.newCommentSeverity = store.draftSeverity;
-    // A draft the quality control must not take the panel from.
-    viewModel.hasCommentDraft = function () {
-      return viewModel.showComments() && store.hasDraft();
-    };
-    viewModel.replyingTo = ko.observable(null);
-    viewModel.editingComment = ko.observable(null);
+    // A refresh leaves the comment replied to or edited as it is.
+    viewModel.replyingTo = store.replyingTo;
+    viewModel.editingComment = store.editingComment;
     viewModel.editCommentText = ko.observable('');
     viewModel.isCommentTextareaFocused = ko.observable(false);
 
@@ -243,16 +244,14 @@ function commentsLoader(opts) {
     });
     viewModel.commentsRail = rail;
 
-    /**
-// ===== METHODS =====
+    // ===== METHODS =====
 
     /**
-     * The list, as at an opening; the counters follow it once loaded.
+     * The list, as at an opening; the counters follow it once loaded. A
+     * failure is said by the store (onLoadError above).
      */
     viewModel.loadComments = function () {
-      return store.load().catch(function () {
-        viewModel.notifier.error(viewModel.t('comments-load-error'));
-      });
+      return store.load().catch(function () {});
     };
 
     /**
@@ -479,11 +478,9 @@ function commentsLoader(opts) {
         contentType: 'application/json',
         data: JSON.stringify(data),
         success: function (comment) {
-          store.upsert(comment);
-          store.clearDraft();
-          // The next comment follows the selection again.
-          if (!parent) store.followSelection();
-          viewModel.replyingTo(null);
+          // The draft empties, the reply closes, the next comment follows
+          // the selection again.
+          store.posted(comment);
           viewModel.clearTrackedMentions();
           viewModel.loadCommentCounts();
           viewModel.notifier.success(viewModel.t('comments-created'));
@@ -707,23 +704,29 @@ function commentsLoader(opts) {
     };
 
     /**
-     * Filter comments to the last selected block
-     */
-    /**
      * The comments held behind the pill join the list; the focus goes to the
-     * first of them, as the pill goes.
+     * first of them the list shows, in its order, as the pill goes. A reply
+     * has no place of its own in the list: it is drawn in its thread.
      */
     viewModel.showNewComments = function () {
-      const shown = store.showNew();
-      if (!shown.length) return;
+      const shownIds = store.showNew().map(function (c) {
+        return c._id;
+      });
+      const first = viewModel.filteredComments().find(function (c) {
+        return shownIds.indexOf(c._id) !== -1;
+      });
+      if (!first) return;
       setTimeout(function () {
-        const first = document.querySelector(
-          '#toolcomments [data-comment-id="' + CSS.escape(shown[0]._id) + '"]'
+        const item = document.querySelector(
+          '#toolcomments [data-comment-id="' + CSS.escape(first._id) + '"]'
         );
-        if (first) first.focus();
+        if (item) item.focus();
       }, 0);
     };
 
+    /**
+     * Filter comments to the last selected block
+     */
     viewModel.filterToCurrentBlock = function () {
       const blockId = viewModel.lastSelectedBlock();
       if (blockId) {

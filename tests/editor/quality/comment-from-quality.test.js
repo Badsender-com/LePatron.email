@@ -46,7 +46,7 @@ describe('createCommentFromQc', () => {
     vm.createCommentFromQc(draft());
 
     expect(vm.showComments()).toBe(true);
-    expect(vm.commentTarget()).toBe('b1');
+    expect(vm.commentsStore.target()).toBe('b1');
     expect(vm.selectedBlockForComments()).toBeNull();
     expect(vm.newCommentText()).toBe(draft().text);
     expect(vm.newCommentSeverity()).toBe('blocking');
@@ -68,7 +68,7 @@ describe('createCommentFromQc', () => {
     vm.createCommentFromQc(draft({ blockId: 'gone' }));
 
     expect(vm.showComments()).toBe(true);
-    expect(vm.commentTarget()).toBeNull();
+    expect(vm.commentsStore.target()).toBeNull();
     expect(vm.selectBlock).not.toHaveBeenCalled();
   });
 });
