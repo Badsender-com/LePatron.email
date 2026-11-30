@@ -17,6 +17,7 @@ const {
 const {
   normalizeAndGuardSyntheticContent,
 } = require('../mailing/synthetic-content-pipeline.js');
+const { assertSyntheticBlockAtRootOnly } = require('./library-content.js');
 
 module.exports = {
   getPersonalizedBlocks,
@@ -205,6 +206,7 @@ async function addPersonalizedBlock(
   assertObjectIds(groupId, templateId);
   await assertTemplateInGroup(templateId, groupId);
   const content = withoutBlockInformation(block.content);
+  assertSyntheticBlockAtRootOnly(content);
   await normalizeAndGuardBlockContent({ content, templateId, mayCompose });
 
   const newBlock = await PersonalizedBlocks.create({
@@ -236,6 +238,7 @@ async function updatePersonalizedBlock(
   const changes = updatableOf(updatedBlock);
   if ('content' in changes) {
     changes.content = withoutBlockInformation(changes.content);
+    assertSyntheticBlockAtRootOnly(changes.content);
   }
 
   if (hasSyntheticBlock(changes.content)) {
