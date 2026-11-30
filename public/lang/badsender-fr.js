@@ -16,7 +16,6 @@ module.exports = {
   'save-message-error': "Une erreur est survenue lors de l'enregistrement :(",
 
   // gallery
-  'gallery-title': 'Galeries :',
   'gallery-mailing': 'Dans cet email',
   'gallery-mailing-loading': "Chargement de la galerie de l'email…",
   'gallery-mailing-empty': "La galerie de l'email est vide",
@@ -272,7 +271,7 @@ module.exports = {
   'snackbar-error': "Une erreur s'est produite. Veuillez réessayer.",
 
   // Block toolbar
-  'Save block to library': 'Enregistrer dans la bibliothèque de blocs',
+  'Save block to library': 'Enregistrer ce bloc',
   'Translate block': 'Traduire le bloc',
 
   // Comments
