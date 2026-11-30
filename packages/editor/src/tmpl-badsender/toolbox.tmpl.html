@@ -87,6 +87,14 @@
             </div>
             <span class="block-name"
               data-bind="text: $root.t('__name__', { name: ko.utils.unwrapObservable(blockInformation.name) })">__name__</span>
+            <!-- A composed entry is the one that reopens in the Block Builder (ADR 0027):
+                 the only difference of origin the list shows. Template entries carry no mark. -->
+            <!-- ko if: type === 'blockBuilderBlock' -->
+            <div class="saved-block-origin" data-saved-block-origin="composed">
+              <span class="lucide lucide-layout-template" aria-hidden="true"></span>
+              <span data-bind="text: $root.t('saved-block-origin-composed')">Composed block</span>
+            </div>
+            <!-- /ko -->
             <div class="block-content-custom">
               <span class="block-content-custom-text"
                 data-bind="text: $root.t('__name__', { name: ko.utils.unwrapObservable(blockInformation.category) })">__name__</span>

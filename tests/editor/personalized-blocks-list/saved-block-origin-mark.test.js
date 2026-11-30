@@ -73,9 +73,7 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-// Turned on by #1567 (the saved-block list tells a composed block from a
-// template block)
-describe.skip('the saved-block list tells a composed block from a template block', () => {
+describe('the saved-block list tells a composed block from a template block', () => {
   const MARK = '[data-saved-block-origin="composed"]';
 
   it('marks a composed entry', () => {
