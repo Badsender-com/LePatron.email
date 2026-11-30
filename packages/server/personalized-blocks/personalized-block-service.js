@@ -9,6 +9,7 @@ const mongoose = require('mongoose');
 const ERROR_CODES = require('../constant/error-codes.js');
 const { NotFound, BadRequest } = require('http-errors');
 const logger = require('../utils/logger');
+const { escapeRegex } = require('../utils/query-scalars.js');
 const {
   hasSyntheticBlock,
   asModel,
@@ -49,8 +50,24 @@ function assertObjectIds(...ids) {
   }
 }
 
+/**
+ * The search as typed, matched literally and case-insensitively.
+ *
+ * @param {*} searchTerm
+ * @returns {string} a pattern, or '' for no search
+ * @throws {BadRequest} INVALID_REQUEST unless the search is text
+ */
+function searchPatternOf(searchTerm) {
+  if (searchTerm === undefined || searchTerm === null) return '';
+  if (typeof searchTerm !== 'string') {
+    throw new BadRequest(ERROR_CODES.INVALID_REQUEST);
+  }
+  return searchTerm && escapeRegex(searchTerm);
+}
+
 async function getPersonalizedBlocks(groupId, templateId, searchTerm = '') {
   assertObjectIds(groupId, templateId);
+  const search = searchPatternOf(searchTerm);
   try {
     // Initialize MongoDB aggregation query
     const query = [];
@@ -88,7 +105,7 @@ async function getPersonalizedBlocks(groupId, templateId, searchTerm = '') {
     });
 
     // Step 4: Conditionally filter results based on the search term
-    if (searchTerm) {
+    if (search) {
       query.push({
         // Search in the "name" field of users
         // Search in the "name" field of blocks
@@ -96,9 +113,9 @@ async function getPersonalizedBlocks(groupId, templateId, searchTerm = '') {
         // The 'i' option makes the search case-insensitive "block" will match "Block", "BLOCK", and "bLoCk".
         $match: {
           $or: [
-            { name: { $regex: searchTerm, $options: 'i' } },
-            { category: { $regex: searchTerm, $options: 'i' } },
-            { 'userDetails.name': { $regex: searchTerm, $options: 'i' } },
+            { name: { $regex: search, $options: 'i' } },
+            { category: { $regex: search, $options: 'i' } },
+            { 'userDetails.name': { $regex: search, $options: 'i' } },
           ],
         },
       });
