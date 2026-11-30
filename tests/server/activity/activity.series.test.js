@@ -38,7 +38,12 @@ describeOnMongo('the series of a company', () => {
   afterAll(() => disconnect(mongoose));
 
   const summaryOf = (companyId) =>
-    getCompanySummary({ companyId, months: 4, now: FIXED_NOW });
+    getCompanySummary({
+      companyId,
+      from: '2026-01',
+      to: '2026-04',
+      now: FIXED_NOW,
+    });
 
   it('returns one row per month of the period, empty months included', async () => {
     const summary = await summaryOf(fixture.COMPANY_A);
@@ -65,7 +70,8 @@ describeOnMongo('the series of a company', () => {
     // in January.
     const short = await getCompanySummary({
       companyId: fixture.COMPANY_A,
-      months: 1,
+      from: '2026-04',
+      to: '2026-04',
       now: FIXED_NOW,
     });
     expect(short.templatesAvailable).toBe(
@@ -92,7 +98,8 @@ describeOnMongo('the series of a company', () => {
     const summary = await getCompanySummary({
       companyId: fixture.COMPANY_A,
       templateId: fixture.TEMPLATE_A1,
-      months: 4,
+      from: '2026-01',
+      to: '2026-04',
       now: FIXED_NOW,
     });
     // b1 (March) and b3 (April) are on Newsletter, b2 (March) is on Promo.
@@ -117,7 +124,8 @@ describeOnMongo('the series of a company', () => {
     const summary = await getCompanySummary({
       companyId: fixture.COMPANY_A,
       templateId: fixture.TEMPLATE_A2,
-      months: 4,
+      from: '2026-01',
+      to: '2026-04',
       now: FIXED_NOW,
     });
     expect(byMonth(summary, 'emails')).toEqual(
@@ -134,7 +142,8 @@ describeOnMongo('the series of a company', () => {
       const refused = await getCompanySummary({
         companyId: fixture.COMPANY_A,
         templateId,
-        months: 4,
+        from: '2026-01',
+        to: '2026-04',
         now: FIXED_NOW,
       }).catch((error) => error);
       expect(refused.status).toBe(404);
@@ -155,7 +164,8 @@ describeOnMongo('the series of a company', () => {
       getCompanySummary({
         companyId: fixture.COMPANY_A,
         templateId: { $ne: null },
-        months: 4,
+        from: '2026-01',
+        to: '2026-04',
         now: FIXED_NOW,
       })
     ).rejects.toThrow();
@@ -191,17 +201,36 @@ describeOnMongo('the series of a company', () => {
 
   it('refuses a company id that is not a string', async () => {
     await expect(
-      getCompanySummary({ companyId: { $ne: null }, months: 4, now: FIXED_NOW })
-    ).rejects.toThrow();
-  });
-
-  it('refuses a period above 24 months', async () => {
-    await expect(
       getCompanySummary({
-        companyId: fixture.COMPANY_A,
-        months: 25,
+        companyId: { $ne: null },
+        from: '2026-01',
+        to: '2026-04',
         now: FIXED_NOW,
       })
     ).rejects.toThrow();
+  });
+
+  it('refuses a period above 24 months, and one that ends before it starts or in the future', async () => {
+    await expect(
+      getCompanySummary({
+        companyId: fixture.COMPANY_A,
+        from: '2024-04',
+        to: '2026-04',
+        now: FIXED_NOW,
+      })
+    ).rejects.toThrow();
+    for (const [from, to] of [
+      ['2026-03', '2026-01'],
+      ['2026-04', '2026-05'],
+    ]) {
+      await expect(
+        getCompanySummary({
+          companyId: fixture.COMPANY_A,
+          from,
+          to,
+          now: FIXED_NOW,
+        })
+      ).rejects.toThrow();
+    }
   });
 });
