@@ -1106,8 +1106,6 @@ export default {
   },
   activity: {
     title: 'Activity',
-    viewCompany: 'Company view',
-    viewPlatform: 'Platform view',
     subtitle:
       'Active users, templates, emails and custom blocks, over the period.',
     period: 'Period',
@@ -1124,10 +1122,10 @@ export default {
     periodThisMonth: 'This month',
     periodFrom: 'From',
     periodTo: 'To',
-    periodFromMonth: 'First month: month',
-    periodFromYear: 'First month: year',
-    periodToMonth: 'Last month: month',
-    periodToYear: 'Last month: year',
+    periodFromMonth: 'Month of the first month',
+    periodFromYear: 'Year of the first month',
+    periodToMonth: 'Month of the last month',
+    periodToYear: 'Year of the last month',
     periodInvalid: 'Choose a first and a last month.',
     periodInverted: 'The first month must not come after the last one.',
     periodFuture: 'The last month cannot be in the future.',

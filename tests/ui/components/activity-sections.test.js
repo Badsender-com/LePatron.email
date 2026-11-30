@@ -203,15 +203,20 @@ describe('every section of the page', () => {
     );
   });
 
-  it('has its keys in both locale files', () => {
+  it('has the same keys in both locale files, activity and settings navigation', () => {
     const fr = require('../../../packages/ui/helpers/locales/fr.js').default;
     const en = require('../../../packages/ui/helpers/locales/en.js').default;
-    ['title', 'viewCompany', 'viewPlatform', 'empty', 'error', 'retry'].forEach(
-      (key) => {
-        expect(fr.activity).toHaveProperty(key);
-        expect(en.activity).toHaveProperty(key);
-      }
-    );
+    const flatten = (object, prefix = '') =>
+      Object.entries(object).flatMap(([key, value]) =>
+        value && typeof value === 'object'
+          ? flatten(value, `${prefix}${key}.`)
+          : [`${prefix}${key}`]
+      );
+    ['activity', 'settingsNav'].forEach((namespace) => {
+      expect(flatten(fr[namespace]).sort()).toEqual(
+        flatten(en[namespace]).sort()
+      );
+    });
   });
 });
 

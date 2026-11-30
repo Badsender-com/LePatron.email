@@ -1392,8 +1392,6 @@ export default {
   },
   activity: {
     title: 'Activité',
-    viewCompany: 'Vue entreprise',
-    viewPlatform: 'Vue plateforme',
     subtitle:
       'Utilisateurs actifs, templates, emails et blocs personnalisés, sur la période.',
     period: 'Période',
@@ -1410,10 +1408,10 @@ export default {
     periodThisMonth: 'Ce mois-ci',
     periodFrom: 'Du',
     periodTo: 'Au',
-    periodFromMonth: 'Premier mois : mois',
-    periodFromYear: 'Premier mois : année',
-    periodToMonth: 'Dernier mois : mois',
-    periodToYear: 'Dernier mois : année',
+    periodFromMonth: 'Mois du premier mois',
+    periodFromYear: 'Année du premier mois',
+    periodToMonth: 'Mois du dernier mois',
+    periodToYear: 'Année du dernier mois',
     periodInvalid: 'Choisissez un premier et un dernier mois.',
     periodInverted: 'Le premier mois ne peut pas suivre le dernier.',
     periodFuture: 'Le dernier mois ne peut pas être dans le futur.',
