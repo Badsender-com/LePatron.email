@@ -174,6 +174,28 @@ describe('the comments panel', () => {
     ]);
   });
 
+  it('approves with « Bon pour envoi », and leaves the draft in its field', async () => {
+    const { vm, root, posted } = await open();
+    vm.commentsStore.draftText('Fix the price');
+    vm.commentsStore.setTarget('b1');
+    await Vue.nextTick();
+    root.querySelector('.comment-composer__approve').click();
+    await flush();
+    expect(posted).toEqual([
+      expect.objectContaining({
+        text: 'comments-decision-approve-default-text',
+        decision: 'approved',
+        blockId: null,
+      }),
+    ]);
+    expect(vm.commentsStore.draftText()).toBe('Fix the price');
+    expect(vm.commentsStore.target()).toBe('b1');
+    expect(vm.notifier.success).toHaveBeenCalledWith(
+      'comments-approval-posted'
+    );
+    expect(vm.notifier.success).not.toHaveBeenCalledWith('comments-created');
+  });
+
   it('keeps the focus in the panel when a comment leaves its place', async () => {
     const { root } = await open({ items: [comment()] });
     root.querySelector('[aria-label="comments-resolve"]').click();

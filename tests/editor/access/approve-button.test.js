@@ -179,9 +179,7 @@ describe('editing an approval', () => {
       }
       return $.Deferred().promise();
     });
-    vm.startEditComment(approval);
-    vm.editCommentText('Bon pour envoi');
-    vm.saveEditComment();
+    vm.editComment(approval, 'Bon pour envoi', []);
     expect(vm.notifier.error).toHaveBeenCalledWith(key);
   });
 });

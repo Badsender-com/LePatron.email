@@ -11,18 +11,26 @@
  */
 
 // What the user is told when the server refuses a new comment: an approval
-// over an open blocking comment, or by someone who may not approve, says why.
+// over an open blocking comment, or by someone who may not approve, or a
+// reply to an approval, says why.
 const CREATE_ERROR_KEYS = {
   COMMENT_APPROVAL_BLOCKED: 'comments-approve-blocked',
   COMMENT_APPROVAL_FORBIDDEN: 'comments-approve-forbidden',
+  COMMENT_APPROVAL_NO_REPLY: 'comments-approval-no-reply',
 };
 
-function createErrorKey(xhr) {
+// An approval edited by an author who may no longer approve says why.
+const UPDATE_ERROR_KEYS = {
+  COMMENT_APPROVAL_FORBIDDEN: 'comments-approval-edit-forbidden',
+};
+
+const errorKey = (keys, fallback) => (xhr) => {
   const code = xhr && xhr.responseJSON && xhr.responseJSON.message;
-  return Object.prototype.hasOwnProperty.call(CREATE_ERROR_KEYS, code)
-    ? CREATE_ERROR_KEYS[code]
-    : 'comments-create-error';
-}
+  return Object.prototype.hasOwnProperty.call(keys, code) ? keys[code] : fallback;
+};
+
+const createErrorKey = errorKey(CREATE_ERROR_KEYS, 'comments-create-error');
+const updateErrorKey = errorKey(UPDATE_ERROR_KEYS, 'comments-update-error');
 
 /**
  * @param {Object} options
@@ -86,7 +94,11 @@ function createCommentsActions({
           data: comment,
         },
         {
-          done: 'comments-created',
+          // An approval is said as such: « Email approuvé ».
+          done:
+            comment.decision === 'approved'
+              ? 'comments-approval-posted'
+              : 'comments-created',
           failed: createErrorKey,
           success: (created) => {
             store.upsert(created);
@@ -105,7 +117,7 @@ function createCommentsActions({
         },
         {
           done: 'comments-updated',
-          failed: 'comments-update-error',
+          failed: updateErrorKey,
           success: (updated) => store.upsert(updated),
         }
       );
@@ -157,4 +169,4 @@ function createCommentsActions({
   };
 }
 
-module.exports = { createCommentsActions, createErrorKey };
+module.exports = { createCommentsActions, createErrorKey, updateErrorKey };
