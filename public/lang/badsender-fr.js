@@ -387,6 +387,8 @@ module.exports = {
   'comments-priority': 'Priorité',
   'comments-approve-email': "Approuver l'email",
   'comments-mention-list': 'Personnes à mentionner',
+  'comments-mention-count-one': '1 personne à mentionner',
+  'comments-mention-count': '__count__ personnes à mentionner',
   'comments-approved-badge': 'Validé',
   'comments-withdraw-confirm': "Retirer l'approbation de cet email ?",
   'comments-withdrawn': 'Approbation retirée',
