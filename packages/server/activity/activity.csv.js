@@ -11,7 +11,7 @@
  * Cells follow RFC 4180 (comma, double quotes, CRLF) with a UTF-8 byte order
  * mark so that Excel reads the accents. A text cell that starts with `=`, `+`,
  * `-`, `@`, a tab or a carriage return would be run as a formula by a
- * spreadsheet (names, categories and campaigns are typed by users): it is
+ * spreadsheet (names, descriptions and campaigns are typed by users): it is
  * prefixed with a quote, the OWASP mitigation for CSV injection. Numbers are
  * not text and are left alone.
  */

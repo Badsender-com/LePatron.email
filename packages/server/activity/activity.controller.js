@@ -545,14 +545,15 @@ async function exportCompanyEmails(req, res) {
  * @apiGroup Activity
  *
  * @apiDescription The whole list of `/activity/company/custom-blocks`.
- *   Columns: name, category, template, author, created_at.
+ *   Columns: name, description (the `category` field of the block), template,
+ *   author, created_at.
  */
 async function exportCompanyCustomBlocks(req, res) {
   const companyId = companyIdOf(req);
   const templateId = templateIdOf(req.query);
   await exportPages(res, {
     list: 'custom-blocks',
-    header: ['name', 'category', 'template', 'author', 'created_at'],
+    header: ['name', 'description', 'template', 'author', 'created_at'],
     fetchPage: (cursor) =>
       service.listCustomBlocks({
         companyId,

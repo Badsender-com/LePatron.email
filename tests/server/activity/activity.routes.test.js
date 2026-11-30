@@ -1188,7 +1188,7 @@ describe('the CSV exports of the Activity lists (#1653)', () => {
         '/api/activity/company/custom-blocks.csv'
       );
       expect(res.text).toBe(
-        `${BOM}name,category,template,author,created_at\r\n` +
+        `${BOM}name,description,template,author,created_at\r\n` +
           '"Hero, large",Headers,Newsletter,Ada Admin,2026-02-02T10:00:00.000Z\r\n'
       );
     });
