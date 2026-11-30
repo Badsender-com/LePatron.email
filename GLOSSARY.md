@@ -101,21 +101,21 @@ _Avoid_: Audit log, activity log
 ### Activity
 
 **Activity page**:
-The page that shows how a company uses the platform, by month: active users, templates, emails and custom blocks created. It reads the database live; the Metabase dashboards of the CRM module are another thing.
+The page that shows how a company uses the platform over a period: active users, templates available, emails and custom blocks created, with the lists behind the figures and a CSV export of each. A company's view reads the database live, the platform's view reads rollups. It lives in the settings navigation; the Metabase dashboards of the CRM module are another thing.
 _UI_: Activité
 _Avoid_: Dashboard, statistics page, analytics
 
 **Company view**:
-The Activity page of one company, which a company admin or a tech admin opens locked to their own company, and a super admin opens by narrowing to a company.
+The Activity page of one company, which a company admin or a tech admin opens locked to their own company, and a super admin opens by narrowing to a company. It charts the emails created, by month, or by day when the period is a single month.
 _UI_: Vue entreprise
 
 **Platform view**:
-The Activity page across every company, with a comparison. A super admin sees it by default, whatever their selected company.
+The Activity page across every company, with a comparison between companies. A super admin lands on it by default, whatever their selected company; it lists the active companies unless other statuses are ticked.
 _UI_: Vue plateforme
 _Avoid_: Global view, admin view
 
 **Active user**:
-A user with at least one sign-in in the month, counted from the sign-in events; history starts the day they began to be recorded.
+A user with at least one sign-in in the month, counted from the sign-in events; history starts the day they began to be recorded. Over a period of several months the page shows the figure of the period's last month, never a sum.
 _UI_: Utilisateur actif
 _Avoid_: Last activity (that date says when a user was last seen, not which months they were active)
 
@@ -124,9 +124,14 @@ A record, kept two years, of one sign-in: which user, which company, when. It ho
 _Avoid_: Login log, session
 
 **Period**:
-The range of Paris calendar months the Activity page shows, from a first to a last month, both included, 24 months at most. It opens on the current month.
+The range of Paris calendar months the Activity page shows, from a first to a last month, both included, 24 months at most. It opens on the current month. Chosen in one select: presets (this month, previous month, 3 or 6 months, year, previous year, all) or a custom range of months.
 _UI_: Période
 _Avoid_: Time window, date range
+
+**Templates available**:
+The number of templates a company can use now, a total with no period; the template filter of the page does not narrow it.
+_UI_: Templates disponibles
+_Avoid_: Templates created
 
 **Rollup**:
 The count of one metric for one company in one month, computed ahead of time so that the Platform view reads small documents instead of scanning every company's emails.
