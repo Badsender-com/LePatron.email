@@ -1405,6 +1405,11 @@ describe('the period of the page', () => {
       expect(template()).toMatch(/mdi-arrow-right/);
     });
 
+    it('levels the year fields with a real blank label, not the text of an entity', () => {
+      expect(template()).not.toMatch(/label="&nbsp;"/);
+      expect(picker()).toMatch(/blankLabel: \(\) => '\\u00a0'/);
+    });
+
     it('leaves its fields to the row of the page, and casts no shadow', () => {
       expect(picker()).toMatch(/display:\s*contents/);
       expect(picker()).not.toMatch(/box-shadow:(?!\s*none)/);
