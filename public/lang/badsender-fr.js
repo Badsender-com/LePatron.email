@@ -584,8 +584,6 @@ module.exports = {
   'quality-badge-stale': 'À relancer',
   '__count__ checks not run': '__count__ contrôle(s) non exécuté(s)',
   '__count__ ignored findings': '__count__ résultat(s) ignoré(s)',
-  '__passed__ of __total__ checks passed':
-    '__passed__ contrôle(s) réussi(s) sur __total__',
   'The results date from before your last changes':
     "Les résultats datent d'avant vos dernières modifications",
   'This check was cancelled': 'Ce contrôle a été annulé',

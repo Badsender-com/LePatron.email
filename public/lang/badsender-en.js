@@ -566,8 +566,6 @@ module.exports = {
   'quality-badge-stale': 'Re-run needed',
   '__count__ checks not run': '__count__ checks not run',
   '__count__ ignored findings': '__count__ ignored findings',
-  '__passed__ of __total__ checks passed':
-    '__passed__ of __total__ checks passed',
   'The results date from before your last changes':
     'The results date from before your last changes',
   'This check was cancelled': 'This check was cancelled',
@@ -591,7 +589,7 @@ module.exports = {
   'Required tracking parameters missing: __keys__':
     'Required tracking parameters missing: __keys__',
   'Test email': 'Test email',
-  'quality-panel-title': 'Test the email',
+  'quality-panel-title': 'Test email',
   'Run quality checks': 'Run quality checks',
   'Links, images and weight are checked before you send a test.':
     'Links, images and weight are checked before you send a test.',
