@@ -20,7 +20,7 @@ import {
   ALL_COMPANIES,
   DEFAULT_PLATFORM_STATUSES,
   PRESETS,
-  PLATFORM_PALETTE,
+  METRICS,
   PLATFORM_STATUS_OPTIONS,
   companyIdsOf,
   comparisonRows,
@@ -152,7 +152,8 @@ export default {
         {
           label: this.$t(`activity.${this.metricLabelKey(this.metric)}`),
           data: this.ranked.map((row) => row[this.metric]),
-          color: PLATFORM_PALETTE[this.metric],
+          // The colour of the metric chosen, as on its KPI.
+          color: METRICS[this.metric].color,
         },
       ];
     },
@@ -163,6 +164,13 @@ export default {
         (row) => `${row.name}: ${formatCount(row[this.metric], this.locale)}`
       );
       return `${label}. ${parts.join('; ')}`;
+    },
+    // The company whose users are listed stands out on the chart by opacity:
+    // the other bars fade, in the same colour.
+    chartSelected() {
+      return this.usersOf
+        ? this.ranked.findIndex(({ id }) => id === this.usersOf.id)
+        : -1;
     },
     chartState() {
       return sectionState({
@@ -524,6 +532,7 @@ export default {
           :caption="$t('activity.comparisonCaption')"
           :category-label="$t('activity.companyName')"
           :format-value="formatValue"
+          :selected-index="chartSelected"
           @select="pick"
         />
       </div>

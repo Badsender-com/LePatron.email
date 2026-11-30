@@ -300,8 +300,13 @@ describe('the states and accessibility of a section', () => {
     );
   });
 
-  it('chart: draws the Platform view in the generic palette (#1652)', () => {
-    expect(read(SECTIONS.platform)).toMatch(/palette/i);
+  it('chart: draws the Platform view in the colour of the metric it compares, not a palette of its own (#1652)', () => {
+    const source = read(SECTIONS.platform);
+    expect(source).toMatch(/color: METRICS\[this\.metric\]\.color/);
+    expect(source).not.toMatch(/palette/i);
+    expect(
+      require('../../../packages/ui/helpers/activity.js')
+    ).not.toHaveProperty('PLATFORM_PALETTE');
   });
 });
 
@@ -585,17 +590,87 @@ describe('the icon and colour of a metric', () => {
     expect(new Set(icons).size).toBe(KEYS.length);
   });
 
-  it('keeps the colours of the four KPIs, and the emails in the accent of the chart', () => {
-    expect(helpers.METRICS.emails.color).toBe('accent');
-    expect(helpers.METRICS.activeUsers.color).toBe('primary');
-    expect(helpers.METRICS.templates.color).toBe('secondary');
-    expect(helpers.METRICS.customBlocks.color).toBe('info');
+  // The colours the app is given, shade by shade, from the same helper that
+  // writes them to the page (an independent source for the expected values).
+  const brand = () => {
+    const found = {};
+    require('../../../packages/server/helpers/brand-colors.js')
+      .asCssCustomProperties()
+      .forEach((line) => {
+        const [, name, value] =
+          /^(--v-[\w-]+): (#[0-9a-f]{6})$/i.exec(line) || [];
+        if (name) found[name] = value;
+      });
+    return found;
+  };
+  const luminance = (hex) => {
+    const [r, g, b] = [1, 3, 5]
+      .map((at) => parseInt(hex.slice(at, at + 2), 16) / 255)
+      .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrastOnWhite = (hex) => 1.05 / (luminance(hex) + 0.05);
+  const variableOf = (metric) =>
+    /^var\((--v-[\w-]+)\)$/.exec(helpers.METRICS[metric].color)[1];
+
+  it('gives each of the four metrics one colour, a variable of the theme, and four colours that differ', () => {
+    const four = ['emails', 'customBlocks', 'activeUsers', 'templates'];
+    four.forEach((key) => expect(variableOf(key)).toBeTruthy());
+    const values = four.map((key) => brand()[variableOf(key)]);
+    values.forEach((value) => expect(value).toMatch(/^#[0-9a-f]{6}$/i));
+    expect(new Set(values).size).toBe(4);
+  });
+
+  it('keeps the emails on the accent of the app and the ESP exports on the emails', () => {
+    expect(variableOf('emails')).toMatch(/^--v-accent-/);
+    expect(helpers.METRICS.espExports.color).toBe(helpers.METRICS.emails.color);
+  });
+
+  it('draws bars and rules at 3:1 or more on white', () => {
+    ['emails', 'customBlocks', 'activeUsers', 'templates'].forEach((key) => {
+      expect(contrastOnWhite(brand()[variableOf(key)])).toBeGreaterThanOrEqual(
+        3
+      );
+    });
+  });
+
+  it('hands the chart of a metric the colour of its KPI, wherever it is drawn', () => {
+    expect(read(SECTIONS.page)).toMatch(/color: METRICS\.emails\.color/);
+    expect(read(SECTIONS.kpis)).toMatch(
+      /borderTopColor: METRICS\[card\.key\]\.color/
+    );
+    expect(read('components/activity/activity-metric-icon.vue')).toMatch(
+      /color: this\.spec\.color/
+    );
+    // The chart reads a theme variable from the page, so it follows the brand.
+    expect(read('components/activity/activity-chart.vue')).toMatch(
+      /var\\\(\(--\[\\w-\]\+\)\\\)/
+    );
+  });
+
+  it('names no colour of a metric in a component', () => {
+    [
+      'page',
+      'kpis',
+      'chart',
+      'platform',
+      'summary',
+      'blocks',
+      'emails',
+    ].forEach((name) => {
+      expect(templateOf(read(SECTIONS[name]))).not.toMatch(
+        /color="(accent|info|secondary)"/
+      );
+    });
+    expect(read(SECTIONS.platform)).not.toMatch(/#[0-9a-f]{6}/i);
   });
 
   it('kpis, chart and lists take their icon and colour from the same place', () => {
     const kpis = read(SECTIONS.kpis);
     expect(kpis).toMatch(/METRICS/);
-    expect(kpis).not.toMatch(/color: '(primary|secondary|accent|info)'/);
+    expect(kpis).not.toMatch(
+      /color: '(primary|secondary|accent|info|success|warning)'/
+    );
     expect(read(SECTIONS.page)).toMatch(/METRICS/);
     expect(templateOf(read(SECTIONS.page))).toMatch(/metric="emails"/);
     expect(templateOf(read(SECTIONS.blocks))).toMatch(/metric="customBlocks"/);

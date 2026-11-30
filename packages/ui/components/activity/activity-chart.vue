@@ -98,13 +98,15 @@ export default {
     this.chart = null;
   },
   methods: {
-    // The value of a theme colour, `--v-<name>-base`, as the page shows it.
-    // A colour that is not a theme name (`#rrggbb`) is used as it is: the
-    // Platform view's generic palette.
+    // The colour a dataset names, as the page shows it: a CSS variable of the
+    // theme (`var(--v-accent-darken1)`, what METRICS holds) is read from the
+    // page, so that the chart follows the brand colours; a theme colour name
+    // (`accent`) reads its base; `#rrggbb` is used as it is.
     themeColor(name) {
       if (/^#[0-9a-f]{6}$/i.test(name)) return name;
+      const variable = /^var\((--[\w-]+)\)$/.exec(name);
       return getComputedStyle(this.$el)
-        .getPropertyValue(`--v-${name}-base`)
+        .getPropertyValue(variable ? variable[1] : `--v-${name}-base`)
         .trim();
     },
     // A theme colour as `rgba()`, to fade the bars that are not picked.
