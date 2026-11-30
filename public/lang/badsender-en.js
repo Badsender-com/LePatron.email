@@ -221,7 +221,7 @@ module.exports = {
   'personalized-blocks-loading': 'Loading saved blocks…',
   'personalized-blocks-empty': 'No saved blocks for this template.',
   'personalized-blocks-empty-search': 'No results found for your search.',
-  'personalized-blocks-search-placeholder': 'Search...',
+  'personalized-blocks-search-placeholder': 'Search a block…',
 
   // Content feed toolbar/toolbox tooltips (raw-string keys, same convention as "Comment block")
   'Content feed available for this block':
@@ -705,7 +705,7 @@ module.exports = {
     '__count__ issues to fix: open the quality control',
   'Go to block': 'Go to block',
   'This check could not run': 'This check could not run',
-  'Required tracking parameters': 'Required tracking parameters',
+  'Required tracking parameters': 'Tracking parameters',
   'All required tracking parameters are filled in':
     'All required tracking parameters are filled in',
   'quality-title-links': 'Links',
