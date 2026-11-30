@@ -953,6 +953,118 @@ describe('QualityDrawer', () => {
     expect(el.querySelector('.qc-undo')).toBeNull();
   });
 
+  describe('the focus around Ignore and Undo', () => {
+    const secondFinding = {
+      ...linkFinding,
+      titleKey: 'Second',
+      blockId: 'b2',
+      fingerprint: 'unfilled-links|b2|-|x',
+    };
+    const headTitled = (el, title) =>
+      Array.from(el.querySelectorAll('.qc-row__head')).find(
+        (head) =>
+          head.querySelector('.qc-row__title').firstChild.textContent === title
+      );
+
+    async function ignoreRow(el, title) {
+      headTitled(el, title).click();
+      await Vue.nextTick();
+      buttonNamed(el, 'quality-action-ignore').focus();
+      buttonNamed(el, 'quality-action-ignore').click();
+      await Vue.nextTick();
+      await Vue.nextTick();
+    }
+
+    it('goes to the next row once a row is ignored', async () => {
+      const { vm, el } = await mountDrawer({
+        findings: [linkFinding, secondFinding],
+        checks: [],
+      });
+      vm.quality.run();
+      await Vue.nextTick();
+      await ignoreRow(el, 'Links');
+      expect(document.activeElement).toBe(headTitled(el, 'Second'));
+    });
+
+    it('goes to the row before when the last one is ignored', async () => {
+      const { vm, el } = await mountDrawer({
+        findings: [linkFinding, secondFinding],
+        checks: [],
+      });
+      vm.quality.run();
+      await Vue.nextTick();
+      await ignoreRow(el, 'Second');
+      expect(document.activeElement).toBe(headTitled(el, 'Links'));
+    });
+
+    it('goes to the ignored group when no row is left', async () => {
+      const { vm, el } = await mountDrawer({
+        findings: [linkFinding],
+        checks: [],
+      });
+      vm.quality.run();
+      await Vue.nextTick();
+      await ignoreRow(el, 'Links');
+      expect(document.activeElement).toBe(
+        el.querySelector('.qc-group--ignored .qc-group__toggle')
+      );
+    });
+
+    it('says what was ignored in a status region already there', async () => {
+      const { vm, el } = await mountDrawer({
+        findings: [linkFinding],
+        checks: [],
+      });
+      vm.quality.run();
+      await Vue.nextTick();
+      const region = el.querySelector('.qc-undo-region');
+      expect(region.getAttribute('role')).toBe('status');
+      expect(region.textContent.trim()).toBe('');
+
+      await ignoreRow(el, 'Links');
+      expect(el.querySelector('.qc-undo-region')).toBe(region);
+      expect(region.textContent).toContain('Ignored: Links');
+    });
+
+    it('gives the focus back to the restored row after Undo', async () => {
+      const { vm, el } = await mountDrawer({
+        findings: [linkFinding, secondFinding],
+        checks: [],
+      });
+      vm.quality.run();
+      await Vue.nextTick();
+      await ignoreRow(el, 'Links');
+      // Folded meanwhile: the row is shown again for the focus.
+      el.querySelector('.qc-group--error .qc-group__toggle').click();
+      await Vue.nextTick();
+
+      el.querySelector('.qc-undo .qc-link-button').click();
+      await Vue.nextTick();
+      await Vue.nextTick();
+      expect(document.activeElement).toBe(headTitled(el, 'Links'));
+    });
+
+    it('moves the focus off Undo when the notice goes', async () => {
+      jest.useFakeTimers();
+      const { vm, el } = await mountDrawer({
+        findings: [linkFinding],
+        checks: [],
+      });
+      vm.quality.run();
+      await Vue.nextTick();
+      await ignoreRow(el, 'Links');
+      el.querySelector('.qc-undo .qc-link-button').focus();
+
+      jest.advanceTimersByTime(8000);
+      await Vue.nextTick();
+      await Vue.nextTick();
+      expect(el.querySelector('.qc-undo')).toBeNull();
+      expect(document.activeElement).toBe(
+        el.querySelector('.qc-group--ignored .qc-group__toggle')
+      );
+    });
+  });
+
   it('hides "Ignore" when the choice could not be stored', async () => {
     const { vm, el } = await mountDrawer(
       { findings: [linkFinding], checks: [] },

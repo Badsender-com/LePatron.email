@@ -6,11 +6,17 @@ const { statusCardOf } = require('./quality-verdict');
 const { SEVERITY_ORDER, SEVERITY_META } = require('./quality-meta');
 const { findingItems, checkItems, rowPanelId } = require('./quality-items');
 const { commentDraftFor } = require('./quality-actions');
+const {
+  activeRowIds,
+  headOfRow,
+  focusTargetAfter,
+  ignoredToggle,
+} = require('./quality-row-focus');
 const { RightPanelState } = require('../right-panel/right-panel-state');
 const { goToBlock, findBlockById } = require('../../../ext/block-navigation');
 
 const HIGHLIGHT_CLASS = 'qc-highlight';
-// How long "Ignored. Undo" stays under the list.
+// How long "Ignored. Undo" stays at the bottom of the panel.
 const UNDO_DELAY_MS = 8000;
 
 function clearHighlight() {
@@ -217,13 +223,31 @@ const QualityChecksPanel = Vue.component('QualityChecksPanel', {
       }
       this.vm.createCommentFromQc(draft);
     },
+    // The ignored row leaves the list with the button that had the focus:
+    // the focus goes to the next row, the one before when it was the last,
+    // the ignored group's title when none is left, as a resolved comment's.
     ignore(item) {
+      const before = activeRowIds(this.$el);
+      const at = before.indexOf(item.id);
       this.vm.quality.ignore(item.finding);
       clearTimeout(this.undoTimer);
       this.undo = item;
-      this.undoTimer = setTimeout(() => {
-        this.undo = null;
-      }, UNDO_DELAY_MS);
+      this.undoTimer = setTimeout(() => this.dropUndo(), UNDO_DELAY_MS);
+      this.$nextTick(() => {
+        const target = focusTargetAfter(this.$el, before, at);
+        if (target) target.focus();
+      });
+    },
+    // The notice goes: a focus on its « Annuler » goes to the ignored group.
+    dropUndo() {
+      const notice = this.$el.querySelector('.qc-undo');
+      const hadFocus = notice && notice.contains(document.activeElement);
+      this.undo = null;
+      if (!hadFocus) return;
+      this.$nextTick(() => {
+        const toggle = ignoredToggle(this.$el);
+        if (toggle) toggle.focus();
+      });
     },
     unignore(item) {
       this.vm.quality.unignore(item.finding);
@@ -233,12 +257,19 @@ const QualityChecksPanel = Vue.component('QualityChecksPanel', {
         this.undo = null;
       }
     },
+    // The row is back in its group, unfolded for it, and takes the focus.
     undoIgnore() {
-      this.unignore(this.undo);
+      const item = this.undo;
+      this.unignore(item);
+      this.openGroups[item.severity] = true;
+      this.$nextTick(() => {
+        const head = headOfRow(this.$el, item.id);
+        if (head) head.focus();
+      });
     },
   },
   template: `
-    <div class="qc-panel">
+    <div class="qc-panel qc-panel--checks">
       <!-- Before a run (board q1): what will be checked; « Lancer le
            contrôle » is the panel's foot. -->
       <div v-if="status === 'idle'" class="qc-drawer__empty">
@@ -307,9 +338,11 @@ const QualityChecksPanel = Vue.component('QualityChecksPanel', {
           ></quality-group>
         </div>
 
-        <div v-if="undo" class="qc-undo" role="status">
-          <span>{{ t('Ignored: __title__', { title: undo.title }) }}</span>
-          <button type="button" class="qc-link-button" @click="undoIgnore">{{ t('quality-action-undo') }}</button>
+        <div class="qc-undo-region" role="status">
+          <div v-if="undo" class="qc-undo">
+            <span>{{ t('Ignored: __title__', { title: undo.title }) }}</span>
+            <button type="button" class="qc-link-button" @click="undoIgnore">{{ t('quality-action-undo') }}</button>
+          </div>
         </div>
 
       </template>

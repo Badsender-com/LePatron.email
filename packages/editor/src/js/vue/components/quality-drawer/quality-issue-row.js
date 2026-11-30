@@ -40,7 +40,7 @@ const QualityIssueRow = Vue.component('QualityIssueRow', {
     },
   },
   template: `
-    <div class="qc-row" :class="{ 'qc-row--expanded': expanded, 'qc-row--ignored': ignored }">
+    <div class="qc-row" :class="{ 'qc-row--expanded': expanded, 'qc-row--ignored': ignored }" :data-row-id="item.id">
       <button
         type="button"
         class="qc-row__head"

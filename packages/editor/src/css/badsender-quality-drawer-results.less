@@ -181,7 +181,21 @@
   }
 }
 
-// "Ignored. Undo", under the list for a few seconds.
+// The checks grow with their list rather than shrink to the panel: the
+// panel's body scrolls them, and the undo notice below sticks to its bottom.
+.qc-panel.qc-panel--checks {
+  flex: 1 0 auto;
+}
+
+// "Ignored. Undo", for a few seconds, held at the bottom of the panel's
+// scrolling body so it is seen wherever the list is scrolled. Its region is
+// always there, so what appears in it is announced.
+.qc-undo-region {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+}
+
 .qc-undo {
   display: flex;
   align-items: center;
