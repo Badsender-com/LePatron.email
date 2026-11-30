@@ -16,6 +16,15 @@
 const fs = require('fs');
 const path = require('path');
 const ko = require('knockout');
+const {
+  isComposedBlock,
+  paletteLabelKeyFor,
+  paletteIconFor,
+} = require('../../../packages/editor/src/js/ext/synthetic-blocks/block-state.js');
+const {
+  BLOCK_BUILDER_BLOCK,
+  HTML_CODE_BLOCK,
+} = require('../../../packages/editor/src/js/ext/synthetic-blocks/block-types.js');
 
 const TOOLBOX = path.join(
   __dirname,
@@ -62,6 +71,10 @@ function renderList(entries) {
       deleteBlock: () => false,
       editBlock: () => false,
       managesBlockLibrary: () => false,
+      // The view-model's own helpers (viewmodel.js), read off the descriptor.
+      isComposedBlock,
+      syntheticBlockLabelKey: paletteLabelKeyFor,
+      syntheticBlockIcon: paletteIconFor,
       dragging: ko.observable(false),
     },
     list
@@ -83,13 +96,29 @@ describe('the saved-block list tells a composed block from a template block', ()
 
     const mark = composed.querySelector(MARK);
     expect(mark).not.toBeNull();
-    expect(mark.textContent.trim()).toBe('saved-block-origin-composed');
+    // The palette's own label and icon, from the block's descriptor
+    expect(mark.textContent.trim()).toBe(BLOCK_BUILDER_BLOCK.paletteLabelKey);
+    expect(
+      mark
+        .querySelector('.lucide')
+        .classList.contains(BLOCK_BUILDER_BLOCK.paletteIcon)
+    ).toBe(true);
+    // Says what it means, so it does not read as a category
+    expect(mark.getAttribute('title')).toBe(
+      'saved-block-origin-composed-tooltip'
+    );
   });
 
   it('leaves a template entry unmarked', () => {
     const [template] = renderList([entry('Bandeau', 'heroBlock')]);
 
     expect(template.querySelector(MARK)).toBeNull();
+  });
+
+  it('leaves a saved HTML code block unmarked', () => {
+    const [htmlCode] = renderList([entry('Pied légal', HTML_CODE_BLOCK.type)]);
+
+    expect(htmlCode.querySelector(MARK)).toBeNull();
   });
 
   it('keeps both origins in one list, in the order given', () => {
@@ -101,6 +130,20 @@ describe('the saved-block list tells a composed block from a template block', ()
     expect(items.map((item) => item.textContent)).toEqual([
       expect.stringContaining('Deux colonnes'),
       expect.stringContaining('Bandeau'),
+    ]);
+
+    const reversed = renderList([
+      entry('Bandeau', 'heroBlock'),
+      entry('Deux colonnes', 'blockBuilderBlock'),
+    ]);
+
+    expect(reversed.map((item) => item.textContent)).toEqual([
+      expect.stringContaining('Bandeau'),
+      expect.stringContaining('Deux colonnes'),
+    ]);
+    expect(reversed.map((item) => item.querySelector(MARK) !== null)).toEqual([
+      false,
+      true,
     ]);
   });
 });

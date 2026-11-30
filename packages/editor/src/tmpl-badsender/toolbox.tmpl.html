@@ -88,11 +88,15 @@
             <span class="block-name"
               data-bind="text: $root.t('__name__', { name: ko.utils.unwrapObservable(blockInformation.name) })">__name__</span>
             <!-- A composed entry is the one that reopens in the Block Builder (ADR 0027):
-                 the only difference of origin the list shows. Template entries carry no mark. -->
-            <!-- ko if: type === 'blockBuilderBlock' -->
-            <div class="saved-block-origin" data-saved-block-origin="composed">
-              <span class="lucide lucide-layout-template" aria-hidden="true"></span>
-              <span data-bind="text: $root.t('saved-block-origin-composed')">Composed block</span>
+                 the only difference of origin the list shows. Template entries, and the
+                 saved HTML code block, carry no mark. Icon and label are the palette's own
+                 (the block's descriptor); the tooltip says what the mark means. -->
+            <!-- ko if: $root.isComposedBlock($data) -->
+            <div class="saved-block-origin" data-saved-block-origin="composed"
+              title="Opens in the Block Builder"
+              data-bind="attr: { title: $root.t('saved-block-origin-composed-tooltip') }, tooltips: {}">
+              <span class="lucide" aria-hidden="true" data-bind="css: $root.syntheticBlockIcon($data)"></span>
+              <span data-bind="text: $root.t($root.syntheticBlockLabelKey($data))">Composed block</span>
             </div>
             <!-- /ko -->
             <div class="block-content-custom">
