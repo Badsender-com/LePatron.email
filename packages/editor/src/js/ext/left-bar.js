@@ -17,6 +17,7 @@
  */
 
 const ko = require('knockout');
+const { templateBlockName } = require('./block-type-name.js');
 
 const BLOCKS = 0;
 const CONTENT = 1;
@@ -137,9 +138,7 @@ function leftBar(viewModel) {
   // A template block's name, as the settings title it (« Cover »), in the
   // user's language; empty when the template names it not.
   viewModel.blockLabel = function (blockDef) {
-    const names = viewModel.templateBlockNames || {};
-    const name = names[ko.utils.unwrapObservable(blockDef.type)];
-    return name ? viewModel.ut('template', name) : '';
+    return templateBlockName(viewModel, ko.utils.unwrapObservable(blockDef.type));
   };
 
   // What a card says: « Cover (largecoverBlock) », the type alone when the

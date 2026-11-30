@@ -2,6 +2,7 @@
 
 const { formatBlockName, getBlockType } = require('../comments-utils.js');
 const { findBlockById, goToBlock } = require('../block-navigation.js');
+const { templateBlockName } = require('../block-type-name.js');
 
 const unwrap = (value) => (typeof value === 'function' ? value() : value);
 
@@ -29,16 +30,10 @@ function mainBlockIds(viewModel) {
   }
 }
 
-// The name the template gives a type (« Cover »), in the user's language, as
-// the settings and the left bar's cards title it; the type made readable when
-// the template names it not.
+// The template's name of a type, as the left bar's cards say it; the type
+// made readable when the template names it not.
 function nameOfType(viewModel, type) {
-  const names = viewModel.templateBlockNames || {};
-  const name = names[type];
-  if (name && typeof viewModel.ut === 'function') {
-    return viewModel.ut('template', name);
-  }
-  return formatBlockName(type);
+  return templateBlockName(viewModel, type) || formatBlockName(type);
 }
 
 /**
