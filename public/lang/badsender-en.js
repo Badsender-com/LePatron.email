@@ -259,7 +259,7 @@ module.exports = {
   'snackbar-error': 'An error occurred. Please try again.',
 
   // Block toolbar
-  'Save block to library': 'Save block to library',
+  'Save block to library': 'Save this block',
   'Translate block': 'Translate block',
 
   // Comments
