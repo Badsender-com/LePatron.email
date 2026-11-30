@@ -4,6 +4,7 @@ const { BadRequest } = require('http-errors');
 
 const ERROR_CODES = require('../constant/error-codes.js');
 const { descriptorOf } = require('../mailing/synthetic-block-guard.js');
+const { BLOCK_BUILDER_BLOCK } = require('../../shared/synthetic-blocks.js');
 
 // A library entry is one block, and the synthetic-content pipeline judges it
 // as that block (`asModel`): its template flag, its markup rebuilt from its
@@ -50,21 +51,28 @@ const withoutBlockInformation = (content) => {
   return block;
 };
 
+const { originProperty } = BLOCK_BUILDER_BLOCK;
+
 /**
  * A block as the library stores it: without the library entry it was itself
  * inserted from (ADR 0027). That origin names the block it was copied from in
  * an email; kept in a new entry, it would name an entry the new one is not.
- * Dropped here rather than in the editor, which the server does not trust.
+ * Dropped from any block, a template block included: no template block
+ * declares it, so one inserted later would carry a property checkModel does
+ * not know, and the email would open as obsolete. Dropped here rather than in
+ * the editor, which the server does not trust.
  *
  * @param {Object} content one block
  * @returns {Object} the same block, without its origin
  */
 function withoutOrigin(content) {
-  const descriptor = descriptorOf(content);
-  if (!descriptor || !descriptor.originProperty) return content;
-  if (!Object.prototype.hasOwnProperty.call(content, descriptor.originProperty))
+  if (!content || typeof content !== 'object' || Array.isArray(content)) {
     return content;
-  const { [descriptor.originProperty]: _origin, ...rest } = content;
+  }
+  if (!Object.prototype.hasOwnProperty.call(content, originProperty)) {
+    return content;
+  }
+  const { [originProperty]: _origin, ...rest } = content;
   return rest;
 }
 

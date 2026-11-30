@@ -100,11 +100,13 @@ describe('a block saved to the library keeps no origin of its own', () => {
     expect($set.content).not.toHaveProperty('libraryOrigin');
   });
 
-  it('leaves a template block as it is', async () => {
-    const content = { type: 'heroBlock', id: '', libraryOrigin: 'x' };
+  // No template block declares an origin: one kept in the entry would open
+  // every email it is later inserted into as obsolete.
+  it('drops a stray one from a template block too', async () => {
+    const content = { type: 'heroBlock', id: '', title: 'Bonjour' };
 
     await service.addPersonalizedBlock(
-      { name: 'n', content },
+      { name: 'n', content: { ...content, libraryOrigin: ORIGIN_ENTRY } },
       GROUP,
       TEMPLATE,
       USER
