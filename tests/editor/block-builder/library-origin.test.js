@@ -7,7 +7,7 @@
 // A composed block inserted from the block library remembers the entry it came
 // from (ADR 0027), so that synchronised blocks (#1545) and usage statistics
 // (#1546) can one day account for the blocks inserted from now on. Nothing
-// shows it and nothing uses it yet.
+// shows it; only the server reads it, to list the email's library entries.
 //
 // Run against the REAL converter and checkModel, like builder-state-survives:
 // the reverse pass of checkModel deletes from stored content every property
@@ -37,6 +37,7 @@ const {
 } = require('../../../packages/editor/src/js/vue/components/personalized-blocks-list/palette-entry.js');
 const converter = require('../../../packages/editor/src/js/converter/main.js');
 const modelDef = require('../../../packages/editor/src/js/converter/model.js');
+const initializeEditor = require('../../../packages/editor/src/js/viewmodel.js');
 
 const ORIGIN = 'libraryOrigin';
 const ENTRY_ID = '6af8d97d5a86a79f311eaf47';
@@ -137,6 +138,23 @@ describe('an inserted composed block remembers its library entry', () => {
     expect(verdict).toBeLessThan(2);
   });
 
+  // The server stores no empty origin (library-entries.js): a block composed
+  // in the email, or saved before the origin existed, is stored without the
+  // property. checkModel adds it back, empty, and the email opens with no
+  // dialog.
+  it('is added back, empty and silently, to a block stored without one', () => {
+    const stored = {
+      type: BLOCK_BUILDER_BLOCK.type,
+      builderHtml: '<p>x</p>',
+      builderState: '{"v":1,"elements":[]}',
+    };
+
+    const verdict = reopen(stored);
+
+    expect(stored[ORIGIN]).toBeNull();
+    expect(verdict).toBeLessThan(2);
+  });
+
   it('is generated empty, so a block composed in the email has none', () => {
     expect(generatedBlock(BLOCK_BUILDER_BLOCK.type)[ORIGIN]).toBeNull();
   });
@@ -172,5 +190,36 @@ describe('an inserted composed block remembers its library entry', () => {
       .join('\n');
 
     expect(rendered).not.toContain(ORIGIN);
+  });
+});
+
+// Mosaico's own block duplication (the toolbar's clone tool), run on the
+// editor's real content model and view-model: the copy is still a block that
+// came from that entry (ADR 0027, Consequences).
+describe('a composed block duplicated within the email', () => {
+  it('keeps its library origin', () => {
+    const content = converter.wrappedResultModel(templateDef);
+    const unwrapped = content._unwrap();
+    unwrapped.mainBlocks.blocks = [
+      {
+        ...generatedBlock(BLOCK_BUILDER_BLOCK.type),
+        builderHtml: '<p>x</p>',
+        builderState: '{"v":1,"elements":[]}',
+        [ORIGIN]: ENTRY_ID,
+      },
+    ];
+    content._wrap(unwrapped);
+    // The palette's blocks, as the loader passes them.
+    const viewModel = initializeEditor(
+      content,
+      [generatedBlock(BLOCK_BUILDER_BLOCK.type)],
+      (path) => path
+    );
+
+    viewModel.duplicateBlock(0, content().mainBlocks());
+
+    const blocks = content._unwrap().mainBlocks.blocks;
+    expect(blocks).toHaveLength(2);
+    expect(blocks.map((block) => block[ORIGIN])).toEqual([ENTRY_ID, ENTRY_ID]);
   });
 });
