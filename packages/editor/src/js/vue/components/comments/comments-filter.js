@@ -13,7 +13,8 @@ const CommentsFilter = Vue.component('CommentsFilter', {
     // The block id read, or null for all.
     filter: { type: String, default: null },
     allCount: { type: Number, default: 0 },
-    // The block selected in the canvas: { id, label, count }, or null.
+    // The block selected in the canvas: { id, label, type, count }, or null.
+    // Its chip names it by its type alone (board c1), its note by its name.
     block: { type: Object, default: null },
     t: { type: Function, required: true },
   },
@@ -32,7 +33,7 @@ const CommentsFilter = Vue.component('CommentsFilter', {
         :aria-pressed="filter === block.id ? 'true' : 'false'"
         @click="$emit('filter', block.id)"
       >
-        <span :class="['lucide', filter === block.id ? 'lucide-check' : 'lucide-box']" aria-hidden="true"></span>{{ block.label }} · {{ block.count }}
+        <span :class="['lucide', filter === block.id ? 'lucide-check' : 'lucide-box']" aria-hidden="true"></span>{{ block.type || block.label }} · {{ block.count }}
       </button>
       <span v-else class="comments-filter__chip comments-filter__chip--none">{{ t('comments-filter-no-block') }}</span>
       <p v-if="filter && block && filter === block.id" class="comments-filter__note">{{ t('comments-filter-note', { block: block.label }) }}</p>

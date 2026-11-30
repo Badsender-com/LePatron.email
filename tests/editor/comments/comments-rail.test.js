@@ -231,7 +231,9 @@ describe('the comment markers rail in the editor (ADR 0020, P4)', () => {
     expect(vm.commentsRail.markers()).toEqual([
       expect.objectContaining({ blockId: 'b1', count: 2, active: true }),
     ]);
-    expect(vm.commentsRail.markers()[0].label).toBe('Hero');
+    expect(vm.commentsRail.markers()[0].label).toBe(
+      'Hero · comments-block-place'
+    );
     expect(scroller.querySelector('[data-block-id="b1"]')).not.toBeNull();
   });
 
@@ -245,17 +247,19 @@ describe('the comment markers rail in the editor (ADR 0020, P4)', () => {
   });
 
   it('names a block as the comments panel does', async () => {
-    canvas(['b1', 'b2']);
+    canvas(['b1', 'b2', 'b3']);
     const { vm } = editor({
       blocks: [
-        { id: 'b1', type: 'heroBlock' },
-        { id: 'b2', type: 'heroBlock' },
+        { id: 'b1', type: 'coverBlock' },
+        { id: 'b2', type: 'contentBlock' },
+        { id: 'b3', type: 'contentBlock' },
       ],
     });
-    await load(vm, [comment('c1', 'b2')]);
-    vm.lastSelectedBlock('b2');
-    expect(vm.commentsRail.markers()[0].label).toBe('Hero #2');
-    expect(vm.commentsRail.markers()[0].label).toBe(vm.currentBlockLabel());
+    vm.t = (key, params = {}) => `bloc ${params.place}`;
+    await load(vm, [comment('c1', 'b2'), comment('c2', 'b3')]);
+    const labels = vm.commentsRail.markers().map((marker) => marker.label);
+    expect(labels).toEqual(['Content · bloc 2', 'Content · bloc 3']);
+    expect(labels).toEqual(['b2', 'b3'].map(vm.commentBlockLabel));
   });
 
   it('does not depend on the content: adding a block leaves the markers be', async () => {

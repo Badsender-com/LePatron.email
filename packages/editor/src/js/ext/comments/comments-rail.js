@@ -191,8 +191,8 @@ function createCommentsRail(
       .map((id) => {
         const marker = Object.assign(markerOf(id), {
           // Read from the content, which the markers do not follow: a block
-          // added or edited does not draw the rail again. Its number among
-          // blocks of its type is read again at the next measure.
+          // added or edited does not draw the rail again. Its place among the
+          // blocks of the email is read again at the next measure.
           label: ko.ignoreDependencies(labelOf, null, [id]),
           position: where[id].top,
           count: countOf(all[id]),
