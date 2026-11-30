@@ -16,6 +16,9 @@
 // Throttle of the scroll updates, about one frame.
 const SCROLL_THROTTLE_MS = 16;
 const MARKER_HEIGHT = 28;
+// The top bar, when its CSS variable is not set: the fallback of the rail's
+// own CSS (badsender-comments.less, `.comments-rail`).
+const DEFAULT_TOP_BAR = 50;
 // Room kept below the canvas for the bottom bar.
 const BOTTOM_BAR = 60;
 const RAIL_GAP = 8;
@@ -67,7 +70,7 @@ function createCommentsRail(
           .getComputedStyle(win.document.documentElement)
           .getPropertyValue('--top-bar-height'),
         10
-      ) || 40;
+      ) || DEFAULT_TOP_BAR;
     const visibleHeight = win.innerHeight - BOTTOM_BAR - topBar;
     // Matched by attribute, never put into a selector: a block id comes from
     // stored comments.
@@ -94,15 +97,34 @@ function createCommentsRail(
   }
 
   // The email's content grew or shrank, or a preview switched: its size
-  // changes with no scroll nor resize of the window. Only while the page is
-  // drawn; the editor also places the rail on a preview switch.
+  // changes with no scroll nor resize of the window. A block moved (« Monter »,
+  // a drag) changes no size: its place changes with the content. Only while
+  // the page is drawn; the editor also places the rail on a preview switch.
+  // The canvas drawn again brings another email, watched in its turn.
+  let watched = null;
   let sizeObserver = null;
+  let contentObserver = null;
   function watchSize(container) {
-    if (sizeObserver || typeof win.ResizeObserver !== 'function') return;
     const email = container.querySelector('replacedbody');
-    if (!email) return;
-    sizeObserver = new win.ResizeObserver(() => onScroll());
-    sizeObserver.observe(email);
+    if (!email || email === watched) return;
+    unwatch();
+    watched = email;
+    if (typeof win.ResizeObserver === 'function') {
+      sizeObserver = new win.ResizeObserver(() => onScroll());
+      sizeObserver.observe(email);
+    }
+    if (typeof win.MutationObserver === 'function') {
+      contentObserver = new win.MutationObserver(() => onScroll());
+      contentObserver.observe(email, { childList: true, subtree: true });
+    }
+  }
+
+  function unwatch() {
+    if (sizeObserver) sizeObserver.disconnect();
+    if (contentObserver) contentObserver.disconnect();
+    sizeObserver = null;
+    contentObserver = null;
+    watched = null;
   }
 
   // Beside the email shown, kept inside the canvas.
@@ -199,8 +221,7 @@ function createCommentsRail(
       if (listened) listened.removeEventListener('scroll', onScroll);
       LAYOUT_EVENTS.forEach((type) => win.removeEventListener(type, onLayout));
       listened = null;
-      if (sizeObserver) sizeObserver.disconnect();
-      sizeObserver = null;
+      unwatch();
     },
   };
 }
