@@ -2,6 +2,8 @@
 
 Every PR opened by an agent says what it saw in the running app, not only what the tests say. The agent runs a smoke on the PR branch and puts the proof in the PR description: a before/after when something changed on screen, a screenshot of what is new, or a video when the change is a movement.
 
+The Claude Code skill [`smoke-and-captures`](../../.claude/skills/smoke-and-captures/SKILL.md) runs this page: its scripts start the base and PR branches side by side, sign in, walk and check the paths of a plan, capture both sides, and clean up. An agent without it follows the steps below by hand.
+
 ## When it applies
 
 - **Something visible changes** (`packages/ui`, `packages/editor`, an email template, the block builder, a platform email): smoke, and before/after captures.
