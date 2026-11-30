@@ -144,6 +144,18 @@ describe('QualityDrawer', () => {
     expect(el.querySelector('.qc-row__block').textContent).toContain('Hero');
   });
 
+  it('starts the line of a finding with its block when it has no title', async () => {
+    const { vm, el } = await mountDrawer({
+      findings: [{ ...linkFinding, titleKey: '' }],
+      checks: [],
+    });
+    vm.quality.run();
+    await Vue.nextTick();
+    const line = el.querySelector('.qc-row__line').textContent.trim();
+    expect(line).toBe('Hero');
+    expect(el.querySelector('.qc-row__sep')).toBeNull();
+  });
+
   it('folds the passed checks and the infos, and unfolds them on demand', async () => {
     const { vm, el } = await mountDrawer({
       findings: [linkFinding],
