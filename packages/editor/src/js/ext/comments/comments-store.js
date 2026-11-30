@@ -1,6 +1,15 @@
 'use strict';
 
 const { normalizeComment } = require('./comments-api.js');
+const { createCommentDraft } = require('./comments-draft.js');
+const {
+  isUnresolved,
+  countByBlock,
+  mergeComments,
+  applyHeldBack,
+  sameList,
+  sameObjects,
+} = require('./comments-list.js');
 
 /**
  * The comments' state (ADR 0020), out of any component: Knockout observables
@@ -12,22 +21,18 @@ const { normalizeComment } = require('./comments-api.js');
  * - While the panel is open and the tab visible, the list refreshes every 30
  *   seconds, one request at a time. A comment that changed takes its new
  *   version at its place; the others stay as they are, so a view draws again
- *   only what changed. New comments wait behind a pill until the user shows
- *   them. A refresh sent before one of the user's own changes is dropped.
- * - The filter of the list only reads. The target of a new comment follows
- *   the canvas selection; the user may change it until the next selection.
+ *   only what changed. A reply or a deletion applies at once; new root
+ *   comments wait behind a pill until the user shows them. A comment the user
+ *   is replying to or editing stays as it is until that input closes or the
+ *   user shows the new ones. A refresh sent before one of the user's own
+ *   changes, or before a load, is dropped.
+ * - A load that fails, or a refresh refused, is said once (`loadFailed`,
+ *   `onLoadError`): the list shown no longer updates.
+ * - The filter of the list only reads. The comment being written, and its
+ *   target, are the draft's (comments-draft.js).
  */
 
 const REFRESH_MS = 30 * 1000;
-const APPROVED = 'approved';
-const SEVERITY_RANK = { info: 0, important: 1, blocking: 2 };
-
-const isRoot = (c) => !c._parentComment;
-// Never a reply nor an approval, as the server counts them.
-const isUnresolved = (c) => !c.resolved && isRoot(c) && c.decision !== APPROVED;
-const unwrap = (value) => (typeof value === 'function' ? value() : value);
-const idOfBlock = (block) => (block ? unwrap(block.id) || null : null);
-const sameComment = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 // The session ended or the access went: refreshing again is pointless.
 const isRefusal = (error) => error && [401, 403].includes(error.status);
 
@@ -38,6 +43,8 @@ const isRefusal = (error) => error && [401, 403].includes(error.status);
  * @param {Function} options.isOpen - observable, the panel is open
  * @param {Function} options.selection - observable, the selected block
  * @param {Function} [options.isPageHidden] - the browser tab is hidden
+ * @param {Function} [options.onLoadError] - the list failed to load, or a
+ *   refresh was refused: called once until a load succeeds
  * @param {Object} [options.timers] - every(fn, ms) / stop(id)
  */
 function createCommentsStore(
@@ -47,6 +54,7 @@ function createCommentsStore(
     isOpen,
     selection,
     isPageHidden = () => document.hidden,
+    onLoadError = () => {},
     // Not keyed `setInterval`: the build would name the arrow after its key
     // and call the browser's timer on another `this`, which it refuses.
     timers = {
@@ -62,19 +70,32 @@ function createCommentsStore(
   const status = ko.observable(false);
   // The list loaded once: the counters come from it from then on.
   const listLoaded = ko.observable(false);
+  const loadFailed = ko.observable(false);
   const serverCounts = ko.observable({});
   const serverUnresolved = ko.observable(0);
   const filter = ko.observable(null);
-  const target = ko.observable(null);
-  const draftText = ko.observable('');
-  const draftSeverity = ko.observable('info');
-  const draftCategory = ko.observable('general');
+  const draft = createCommentDraft(ko, { selection });
+  // The comment the user is replying to, and the one they are editing.
+  const replyingTo = ko.observable(null);
+  const editingComment = ko.observable(null);
   let interval = null;
   let inFlight = false;
-  // Bumped by every change the user makes, and every load: a refresh sent
-  // before one is out of date.
+  // Bumped by every change the user makes: a list asked before one may miss
+  // it.
   let changes = 0;
+  // Bumped by every load: an answer to an older one is out of date.
+  let loads = 0;
+  let loading = false;
+  // What the server said of a protected comment, applied once it is not.
+  let heldBack = new Map();
   let disposed = false;
+
+  const protectedIds = ko.pureComputed(
+    () =>
+      new Set(
+        [replyingTo(), editingComment()].filter(Boolean).map((c) => c._id)
+      )
+  );
 
   // Every comment known, those held behind the pill included.
   const allComments = ko.pureComputed(() => comments().concat(pending()));
@@ -85,24 +106,10 @@ function createCommentsStore(
       : serverUnresolved()
   );
 
-  // Per block, from the list once loaded: never the whole email's comments.
-  const counts = ko.pureComputed(() => {
-    if (!listLoaded()) return serverCounts();
-    const byBlock = {};
-    allComments()
-      .filter((c) => c.blockId && isUnresolved(c))
-      .forEach((c) => {
-        const entry = byBlock[c.blockId] || { count: 0, maxSeverity: 'info' };
-        entry.count += 1;
-        if (SEVERITY_RANK[c.severity] > SEVERITY_RANK[entry.maxSeverity]) {
-          entry.maxSeverity = c.severity;
-        }
-        byBlock[c.blockId] = entry;
-      });
-    return byBlock;
-  });
-
-  const hasDraft = ko.pureComputed(() => draftText().trim() !== '');
+  // Per block, from the list once loaded.
+  const counts = ko.pureComputed(() =>
+    listLoaded() ? countByBlock(allComments()) : serverCounts()
+  );
 
   function start() {
     api.counts().then(
@@ -115,63 +122,79 @@ function createCommentsStore(
     );
   }
 
+  function failed(error) {
+    if (isRefusal(error)) stopRefreshing();
+    if (loadFailed()) return;
+    loadFailed(true);
+    onLoadError(error);
+  }
+
+  // The server's list over the comments shown, the protected ones kept.
+  function merge(items, { showAll = false } = {}) {
+    const merged = mergeComments(comments(), items, protectedIds());
+    heldBack = merged.heldBack;
+    const shown = showAll ? merged.shown.concat(merged.waiting) : merged.shown;
+    if (!sameObjects(shown, comments())) comments(shown);
+    const waiting = showAll ? [] : merged.waiting;
+    if (!sameList(waiting, pending())) pending(waiting);
+  }
+
+  // What was held back of comments no longer protected applies now.
+  function release(ids) {
+    const gone = ids.filter((id) => heldBack.has(id));
+    if (!gone.length) return;
+    comments(applyHeldBack(comments(), heldBack, gone));
+    pending(applyHeldBack(pending(), heldBack, gone));
+    gone.forEach((id) => heldBack.delete(id));
+  }
+
   function load() {
-    const sent = ++changes;
+    const sent = ++loads;
+    const changesAtSend = changes;
+    loading = true;
     // Reopened: the list shown stays while it reloads.
     if (!listLoaded()) status('loading');
     return api.list().then(
       (items) => {
-        if (disposed) return undefined;
+        // Disposed, or overtaken by a newer load: that one answers.
+        if (disposed || sent !== loads) return undefined;
         // The user changed something meanwhile: this list may miss it.
-        if (sent !== changes) return load();
-        comments(items || []);
-        pending([]);
+        if (changesAtSend !== changes) return load();
+        loading = false;
+        merge(items || [], { showAll: true });
         listLoaded(true);
+        loadFailed(false);
         status(comments().length);
         return undefined;
       },
       (error) => {
-        if (disposed) return;
+        if (disposed || sent !== loads) return;
+        loading = false;
         status(listLoaded() ? comments().length : false);
+        failed(error);
         throw error;
       }
     );
   }
 
-  // The server's list: a changed comment takes its new version at its place,
-  // a deleted one goes, a reply to a comment shown joins it, a new comment
-  // waits.
-  function merge(items) {
-    const fresh = new Map(items.map((c) => [c._id, c]));
-    const current = comments();
-    const next = current
-      .filter((c) => fresh.has(c._id))
-      .map((c) => (sameComment(c, fresh.get(c._id)) ? c : fresh.get(c._id)));
-    const shown = new Set(next.map((c) => c._id));
-    const arrived = items.filter((c) => !shown.has(c._id));
-    const replies = arrived.filter(
-      (c) => !isRoot(c) && shown.has(c._parentComment)
-    );
-    const held = arrived.filter((c) => replies.indexOf(c) === -1);
-    const all = next.concat(replies);
-    if (all.length !== current.length || all.some((c, i) => c !== current[i])) {
-      comments(all);
-    }
-    if (!sameComment(held, pending())) pending(held);
-  }
-
   function refresh() {
-    if (disposed || inFlight || isPageHidden()) return Promise.resolve();
+    if (disposed || inFlight || loading || isPageHidden()) {
+      return Promise.resolve();
+    }
+    // Never loaded: nothing to hold new comments behind.
+    if (!listLoaded()) return load().catch(() => {});
     const sent = changes;
+    const sentLoads = loads;
     inFlight = true;
     return api.list().then(
       (items) => {
         inFlight = false;
-        if (!disposed && isOpen() && sent === changes) merge(items || []);
+        const current = sent === changes && sentLoads === loads;
+        if (!disposed && isOpen() && current) merge(items || []);
       },
       (error) => {
         inFlight = false;
-        if (isRefusal(error)) stopRefreshing();
+        if (!disposed && isRefusal(error)) failed(error);
       }
     );
   }
@@ -196,78 +219,78 @@ function createCommentsStore(
     }
   });
 
-  // A new selection in the canvas is the target, whatever was chosen before.
-  const selectionSub = selection.subscribe((block) => target(idOfBlock(block)));
+  // A reply or an edit closed: what the server said of its comment applies.
+  const protectedSub = protectedIds.subscribe((ids) =>
+    release(Array.from(heldBack.keys()).filter((id) => !ids.has(id)))
+  );
+
+  function upsert(comment) {
+    changes++;
+    const next = normalizeComment(comment);
+    // The user's version is the latest one.
+    heldBack.delete(next._id);
+    const index = comments().findIndex((c) => c._id === next._id);
+    if (index === -1) comments.push(next);
+    else comments.splice(index, 1, next);
+    pending.remove((c) => c._id === next._id);
+    return next;
+  }
 
   return {
+    ...draft,
     comments,
     pending,
     allComments,
     pendingCount: ko.pureComputed(() => pending().length),
     status,
+    loadFailed,
     counts,
     unresolvedCount,
     filter,
-    target,
-    draftText,
-    draftSeverity,
-    draftCategory,
-    hasDraft,
+    replyingTo,
+    editingComment,
     start,
     load,
     refresh,
-    // The held comments join the list; the filter shows them all.
+    // The held comments join the list, and what was held back of a comment
+    // replied to or edited applies; the filter shows them all.
     showNew() {
       if (!pending().length) return [];
+      release(Array.from(heldBack.keys()));
       const shownNow = pending();
       comments(comments().concat(shownNow));
       pending([]);
       filter(null);
+      const isShown = (c) => c && comments().some((s) => s._id === c._id);
+      if (replyingTo() && !isShown(replyingTo())) replyingTo(null);
+      if (editingComment() && !isShown(editingComment())) editingComment(null);
       return shownNow;
     },
     // A comment the user posted or changed, as the server answered it.
-    upsert(comment) {
-      changes++;
-      const next = normalizeComment(comment);
-      const index = comments().findIndex((c) => c._id === next._id);
-      if (index === -1) comments.push(next);
-      else comments.splice(index, 1, next);
-      pending.remove((c) => c._id === next._id);
+    upsert,
+    // A comment the user posted: the draft empties, the reply closes, and the
+    // next comment follows the selection again.
+    posted(comment) {
+      const next = upsert(comment);
+      draft.clearDraft();
+      if (!next._parentComment) draft.followSelection();
+      replyingTo(null);
       return next;
     },
     // A comment deleted, with its replies.
     remove(commentId) {
       changes++;
+      heldBack.delete(commentId);
       const gone = (c) => c._id === commentId || c._parentComment === commentId;
       comments.remove(gone);
       pending.remove(gone);
-    },
-    setTarget(blockId) {
-      target(blockId || null);
-    },
-    // Back to the block selected, as after posting a comment.
-    followSelection() {
-      target(idOfBlock(selection()));
-    },
-    // "Add a comment" of a quality finding: its block as the target, its text
-    // after what the user was writing, its priority and type. Never posted.
-    draftFromQuality(draft) {
-      target(draft.blockId || null);
-      const current = draftText().trim();
-      draftText(current ? `${current}\n\n${draft.text}` : draft.text);
-      if (draft.severity) draftSeverity(draft.severity);
-      if (draft.category) draftCategory(draft.category);
-    },
-    clearDraft() {
-      draftText('');
-      draftSeverity('info');
-      draftCategory('general');
     },
     dispose() {
       disposed = true;
       stopRefreshing();
       openSub.dispose();
-      selectionSub.dispose();
+      draft.dispose();
+      protectedSub.dispose();
     },
   };
 }

@@ -17,7 +17,7 @@ const comment = (id, fields = {}) => ({
   ...fields,
 });
 
-function mount({ items = [] } = {}) {
+function mount({ items = [], ...options } = {}) {
   const {
     createCommentsStore,
   } = require('../../../packages/editor/src/js/ext/comments/comments-store.js');
@@ -36,6 +36,7 @@ function mount({ items = [] } = {}) {
     isOpen,
     selection,
     isPageHidden: () => page.hidden,
+    ...options,
   });
   return {
     store,
@@ -49,4 +50,13 @@ function mount({ items = [] } = {}) {
 
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 
-module.exports = { REFRESH_MS, comment, mount, settle };
+// A list() the test answers by hand, call by call.
+function answeredByHand(api) {
+  const calls = [];
+  api.list.mockImplementation(
+    () => new Promise((resolve, reject) => calls.push({ resolve, reject }))
+  );
+  return calls;
+}
+
+module.exports = { REFRESH_MS, answeredByHand, comment, mount, settle };
