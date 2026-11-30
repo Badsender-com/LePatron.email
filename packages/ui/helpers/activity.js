@@ -37,10 +37,6 @@ export const PERIOD_SHORTCUTS = [
 ];
 export const DEFAULT_PRESET = PRESETS.CURRENT;
 
-// The months shown on the chart at least: a period of one month is one bar,
-// which compares nothing.
-export const CHART_MONTHS = 6;
-
 /**
  * @param {string} preset one of PRESETS
  * @param {Date} [now]
@@ -120,40 +116,12 @@ function capitalized(text, locale) {
 }
 
 /**
- * The months of the window the page asks the server for: the period, widened
- * to at least CHART_MONTHS ending on its last month, so that the chart has
- * something to compare. Never more than the 24 months the server allows.
- *
- * @param {{from: string, to: string}} period
- * @returns {{from: string, to: string}}
- */
-export function chartWindow({ from, to }) {
-  const wanted = addMonths(to, -(CHART_MONTHS - 1));
-  return { from: from < wanted ? from : wanted, to };
-}
-
-/**
  * @param {Array<Object>} months rows of the summary, oldest first
  * @param {{from: string, to: string}} period
  * @returns {Array<Object>} the rows inside the period: the figures, the table
  */
 export function rowsInPeriod(months, { from, to }) {
   return months.filter((row) => row.month >= from && row.month <= to);
-}
-
-/**
- * The positions on the chart of the months outside the period, which it fades.
- *
- * @param {Array<Object>} months rows of the chart, oldest first
- * @param {{from: string, to: string}} period
- * @returns {number[]}
- */
-export function fadedIndexes(months, { from, to }) {
-  const indexes = [];
-  months.forEach((row, index) => {
-    if (row.month < from || row.month > to) indexes.push(index);
-  });
-  return indexes;
 }
 
 /**
@@ -315,6 +283,35 @@ export function chartAlternative({ metricLabel, months, locale }) {
       `${formatMonth(month, locale)}: ${formatCount(value, locale)}`
   );
   return [metricLabel, ...values].join('. ') + '.';
+}
+
+/**
+ * A daily chart in words, for those who cannot see it.
+ *
+ * @param {Object} chart
+ * @param {string} chart.metricLabel
+ * @param {string} chart.month 'YYYY-MM', the month the days belong to
+ * @param {Array<{day: number, value: number}>} chart.days
+ * @param {string} chart.locale
+ * @returns {string} eg. 'Emails created, April 2026. 1: 0. 2: 3.'
+ */
+export function dayAlternative({ metricLabel, month, days, locale }) {
+  const values = days.map(
+    ({ day, value }) => `${day}: ${formatCount(value, locale)}`
+  );
+  return (
+    [`${metricLabel}, ${formatMonth(month, locale)}`, ...values].join('. ') +
+    '.'
+  );
+}
+
+/**
+ * @param {{from: string, to: string}} period
+ * @returns {boolean} whether the period is exactly one calendar month: the
+ *   chart then draws its days
+ */
+export function isSingleMonth({ from, to }) {
+  return from === to;
 }
 
 /**

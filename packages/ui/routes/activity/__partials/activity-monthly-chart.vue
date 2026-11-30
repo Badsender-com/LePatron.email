@@ -3,6 +3,7 @@ import ActivityChart from '~/components/activity/activity-chart.vue';
 import ActivityMetricIcon from '~/components/activity/activity-metric-icon.vue';
 import {
   chartAlternative,
+  dayAlternative,
   formatCount,
   formatMonthShort,
   isEmptySeries,
@@ -29,8 +30,11 @@ export default {
     metric: { type: String, default: '' },
     // The month picked on the page: its bar stands out.
     selectedMonth: { type: String, default: '' },
-    // Positions of the months outside the period shown: drawn faint.
-    fadedIndexes: { type: Array, default: () => [] },
+    // A period of a single month is drawn by day: `days` is `{ day, emails }`
+    // for each day of `dayMonth` ('YYYY-MM'). The months are drawn otherwise.
+    days: { type: Array, default: null },
+    dayMonth: { type: String, default: '' },
+    categoryLabel: { type: String, default: '' },
     loading: { type: Boolean, default: false },
     error: { type: Boolean, default: false },
   },
@@ -38,34 +42,58 @@ export default {
     locale() {
       return this.$i18n.locale;
     },
+    daily() {
+      return Array.isArray(this.days);
+    },
+    // What is drawn: a bar per day, or a bar per month.
+    rows() {
+      return this.daily ? this.days : this.months;
+    },
     state() {
       const empty = isEmptySeries(
-        this.months,
+        this.rows,
         this.series.map(({ key }) => key)
       );
       return sectionState({
         loading: this.loading,
         error: this.error,
-        items: empty ? [] : this.months,
+        items: empty ? [] : this.rows,
       });
     },
+    // A month is picked in the table and on the monthly chart; the days of a
+    // month are not picked.
     selectedIndex() {
-      return selectedIndexOf(this.months, this.selectedMonth);
+      return this.daily ? -1 : selectedIndexOf(this.months, this.selectedMonth);
     },
     labels() {
-      return this.months.map(({ month }) =>
-        formatMonthShort(month, this.locale)
-      );
+      return this.daily
+        ? this.days.map(({ day }) => String(day))
+        : this.months.map(({ month }) => formatMonthShort(month, this.locale));
     },
     datasets() {
       return this.series.map(({ key, label, color }) => ({
         label,
-        data: this.months.map((row) => row[key]),
+        data: this.rows.map((row) => row[key]),
         color,
       }));
     },
     // The key figures in words: the chart's text alternative.
     alternative() {
+      if (this.daily) {
+        return this.series
+          .map(({ key, label }) =>
+            dayAlternative({
+              metricLabel: label,
+              month: this.dayMonth,
+              days: this.days.map((row) => ({
+                day: row.day,
+                value: row[key],
+              })),
+              locale: this.locale,
+            })
+          )
+          .join(' ');
+      }
       return this.series
         .map(({ key, label }) =>
           chartAlternative({
@@ -82,6 +110,7 @@ export default {
   },
   methods: {
     pick(index) {
+      if (this.daily) return;
       this.$emit('select', monthAt(this.months, index));
     },
     formatValue(value) {
@@ -134,10 +163,9 @@ export default {
         :datasets="datasets"
         :alternative="alternative"
         :caption="caption"
-        :category-label="$t('activity.month')"
+        :category-label="categoryLabel || $t('activity.month')"
         :format-value="formatValue"
         :selected-index="selectedIndex"
-        :faded-indexes="fadedIndexes"
         @select="pick"
       />
     </div>

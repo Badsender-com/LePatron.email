@@ -7,11 +7,10 @@ import { CAN, USER } from '~/store/user.js';
 import { CAPABILITIES } from '../../../shared/access/roles.js';
 import {
   PRESETS,
-  chartWindow,
   defaultPeriod,
-  fadedIndexes,
   formatMonth,
   mayHideOlderData,
+  isSingleMonth,
   periodRangeText,
   rowsInPeriod,
   withoutLeadingEmptyMonths,
@@ -32,7 +31,6 @@ import ActivityLogsList from './__partials/activity-logs-list.vue';
 import ActivityPlatformView from './__partials/activity-platform-view.vue';
 
 const DATA_KEYS = ['emails', 'customBlocks', 'activeUsers'];
-const CHART_MIN = 6;
 
 // The Activity page (epic #1642, ADR 0030). A super admin (and the bootstrap
 // account) opens the Platform view, every company from the rollups, whatever
@@ -61,8 +59,12 @@ export default {
     // The shortcut and the months it stands for. Kept here, above both views,
     // so that going from the Platform view to a company keeps it.
     period: defaultPeriod(),
-    // The rows the server sent: the period, widened for the chart.
+    // The rows the server sent: the months of the period.
     months: [],
+    // For a period of one month: its emails by day, else null.
+    days: null,
+    // Why a custom range was not taken, under the filters.
+    periodProblem: '',
     // The sign-in history starts on this day (a date string), or never.
     historyStartsOn: null,
     templatesAvailable: 0,
@@ -143,15 +145,9 @@ export default {
         ? { from: rows[0].month, to: rows[rows.length - 1].month }
         : this.period;
     },
-    // The chart goes on before a short period, to have bars to compare.
-    chartMonths() {
-      if (this.period.preset !== PRESETS.ALL) return this.months;
-      return this.periodMonths.length >= CHART_MIN
-        ? this.periodMonths
-        : this.months.slice(-CHART_MIN);
-    },
-    chartFaded() {
-      return fadedIndexes(this.chartMonths, this.shownPeriod);
+    // A period of one month is drawn by day (the server sends its days).
+    dailyChart() {
+      return isSingleMonth(this.period) && Array.isArray(this.days);
     },
     periodLabel() {
       return this.period.preset === PRESETS.CURRENT
@@ -224,7 +220,7 @@ export default {
       this.loading = true;
       this.failed = false;
       try {
-        const { from, to } = chartWindow(this.period);
+        const { from, to } = this.period;
         const params = { from, to };
         if (this.companyId) params.companyId = this.companyId;
         if (this.templateId) params.templateId = this.templateId;
@@ -237,6 +233,7 @@ export default {
           throw new Error('Unexpected summary');
         }
         this.months = summary.months;
+        this.days = Array.isArray(summary.days) ? summary.days : null;
         this.historyStartsOn = summary.activeUsersHistoryStartsOn || null;
         this.templatesAvailable = summary.templatesAvailable || 0;
         this.templateOptions = summary.templateOptions || [];
@@ -282,20 +279,34 @@ export default {
         <!-- The look of the filters of the email listing: a bordered panel,
              the labels above the fields (bs-select). -->
         <section class="activity-filters" :aria-label="$t('activity.filters')">
-          <activity-period-picker
-            v-model="period"
-            :note="periodNote"
-            class="activity-filters__period"
-          />
-          <bs-select
-            v-model="templateId"
-            :items="templateItems"
-            :label="$t('activity.template')"
-            :hint="$t('activity.templateFilterHint')"
-            item-value="value"
-            item-text="text"
-            dense
-          />
+          <div class="activity-filters__row">
+            <activity-period-picker
+              v-model="period"
+              @problem="periodProblem = $event"
+            />
+            <bs-select
+              v-model="templateId"
+              class="activity-filters__field"
+              :items="templateItems"
+              :label="$t('activity.template')"
+              item-value="value"
+              item-text="text"
+              dense
+            />
+          </div>
+          <!-- What would make a field taller sits under the row, not in it. -->
+          <p v-if="periodProblem" class="activity-filters__note" role="alert">
+            <v-icon x-small class="mr-1" v-text="'mdi-alert-circle-outline'" />
+            {{ periodProblem }}
+          </p>
+          <p v-else-if="periodNote" class="activity-filters__note">
+            <v-icon x-small class="mr-1" v-text="'mdi-information-outline'" />
+            {{ periodNote }}
+          </p>
+          <p class="activity-filters__note">
+            <v-icon x-small class="mr-1" v-text="'mdi-information-outline'" />
+            {{ $t('activity.templateFilterHint') }}
+          </p>
         </section>
         <activity-kpis
           :months="periodMonths"
@@ -308,12 +319,26 @@ export default {
         />
         <div class="activity-charts">
           <activity-monthly-chart
-            :months="chartMonths"
-            :faded-indexes="chartFaded"
+            :months="periodMonths"
+            :days="dailyChart ? days : null"
+            :day-month="shownPeriod.to"
+            :category-label="dailyChart ? $t('activity.day') : ''"
             :series="emailsSeries"
-            :title="$t('activity.chartTitle')"
-            :hint="$t('activity.chartHint')"
-            :caption="$t('activity.tableCaption')"
+            :title="
+              dailyChart
+                ? $t('activity.chartTitleDaily')
+                : $t('activity.chartTitle')
+            "
+            :hint="
+              dailyChart
+                ? $t('activity.chartHintDaily')
+                : $t('activity.chartHint')
+            "
+            :caption="
+              dailyChart
+                ? $t('activity.tableCaptionDaily')
+                : $t('activity.tableCaption')
+            "
             metric="emails"
             :selected-month="selectedMonth"
             :company-id="companyId || ''"
@@ -354,17 +379,34 @@ export default {
   color: var(--gray-700);
 }
 
-// The panel of the email listing's filters (mailings-filters.vue).
+// The panel of the email listing's filters (mailings-filters.vue): the fields
+// on one line on a desktop, the notes under them.
 .activity-filters {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 360px));
-  gap: 0 16px;
-  align-items: start;
   margin-bottom: 24px;
-  padding: 16px 16px 0;
+  padding: 16px 16px 4px;
   background: rgba(0, 0, 0, 0.02); // as the email listing's filters panel
   border: 1px solid var(--gray-300);
   border-radius: 10px;
+
+  &__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0 16px;
+  }
+
+  &__field {
+    flex: 0 1 280px;
+    min-width: 200px;
+  }
+
+  &__note {
+    display: flex;
+    align-items: center;
+    margin: 0 0 12px;
+    font-size: 0.75rem;
+    color: var(--gray-800);
+  }
 }
 
 .activity-charts {
@@ -378,16 +420,5 @@ export default {
   flex-direction: column;
   gap: 32px;
   margin-top: 32px;
-}
-
-// The period takes the whole width of the panel, above the other filters.
-.activity-filters__period {
-  grid-column: 1 / -1;
-}
-
-@media (max-width: 960px) {
-  .activity-filters {
-    grid-template-columns: 1fr;
-  }
 }
 </style>

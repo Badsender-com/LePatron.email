@@ -1245,19 +1245,7 @@ describe('the period of the page', () => {
     });
   });
 
-  it('widens a short period to six months on the chart, ending on its last month', () => {
-    expect(helpers.chartWindow({ from: '2026-04', to: '2026-04' })).toEqual({
-      from: '2025-11',
-      to: '2026-04',
-    });
-    // Longer than six months: the period itself.
-    expect(helpers.chartWindow({ from: '2025-01', to: '2025-12' })).toEqual({
-      from: '2025-01',
-      to: '2025-12',
-    });
-  });
-
-  it('keeps the months of the period for the table, and fades the others on the chart', () => {
+  it('keeps the months of the period for the table and the KPIs', () => {
     const rows = [
       '2025-11',
       '2025-12',
@@ -1266,12 +1254,51 @@ describe('the period of the page', () => {
       '2026-03',
       '2026-04',
     ].map((month) => ({ month, emails: 1 }));
-    const period = { from: '2026-03', to: '2026-04' };
-    expect(helpers.rowsInPeriod(rows, period).map((row) => row.month)).toEqual([
-      '2026-03',
-      '2026-04',
-    ]);
-    expect(helpers.fadedIndexes(rows, period)).toEqual([0, 1, 2, 3]);
+    expect(
+      helpers
+        .rowsInPeriod(rows, { from: '2026-03', to: '2026-04' })
+        .map((row) => row.month)
+    ).toEqual(['2026-03', '2026-04']);
+  });
+
+  it('draws the days only for a period of exactly one month', () => {
+    expect(helpers.isSingleMonth({ from: '2026-04', to: '2026-04' })).toBe(
+      true
+    );
+    expect(helpers.isSingleMonth({ from: '2026-03', to: '2026-04' })).toBe(
+      false
+    );
+    expect(helpers.isSingleMonth(helpers.periodOfPreset('previous', NOW))).toBe(
+      true
+    );
+    expect(helpers.isSingleMonth(helpers.periodOfPreset('three', NOW))).toBe(
+      false
+    );
+  });
+
+  it('describes a daily chart in words, in the language of the viewer', () => {
+    const days = [
+      { day: 1, value: 0 },
+      { day: 2, value: 1200 },
+    ];
+    expect(
+      helpers.dayAlternative({
+        metricLabel: 'Emails created',
+        month: '2026-04',
+        days,
+        locale: 'en',
+      })
+    ).toBe('Emails created, April 2026. 1: 0. 2: 1,200.');
+    expect(
+      helpers
+        .dayAlternative({
+          metricLabel: 'Emails créés',
+          month: '2026-04',
+          days,
+          locale: 'fr',
+        })
+        .startsWith('Emails créés, avril 2026. 1: 0.')
+    ).toBe(true);
   });
 
   it('starts `All` at the first month that holds something, never with no month at all', () => {
@@ -1358,28 +1385,80 @@ describe('the period of the page', () => {
 
   describe('the picker', () => {
     const picker = () => read('components/activity/activity-period-picker.vue');
+    const template = () => templateOf(picker());
 
-    it('shows every shortcut at once as toggle buttons that say which one is pressed', () => {
-      expect(picker()).toMatch(/aria-pressed/);
-      expect(picker()).toMatch(/role="group"/);
-      expect(picker()).toMatch(/v-for="shortcut in shortcuts"/);
+    it('is a select like the Template filter: the same component, labelled', () => {
+      expect(picker()).toMatch(/components\/form\/bs-select/);
+      expect(template()).toMatch(/<bs-select[^>]*activity-period__preset/);
+      expect(template()).toMatch(/:label="\$t\('activity.period'\)"/);
+      expect(template()).not.toMatch(/<button/);
+      expect(picker()).not.toMatch(/aria-pressed/);
     });
 
-    it('takes the accent outline of the app on focus, and casts no shadow', () => {
-      expect(picker()).toMatch(
-        /&:focus-visible\s*\{\s*outline:\s*2px solid var\(--v-accent-base\);\s*outline-offset:\s*1px/
-      );
+    it('offers the shortcuts in order, through the helper', () => {
+      expect(picker()).toMatch(/PERIOD_SHORTCUTS\.map/);
+    });
+
+    it('adds fields for `Custom` alone, month and year of each end', () => {
+      expect(template()).toMatch(/v-if="isCustom"/);
+      expect(template().match(/<bs-select/g)).toHaveLength(5);
+      expect(template()).toMatch(/mdi-arrow-right/);
+    });
+
+    it('leaves its fields to the row of the page, and casts no shadow', () => {
+      expect(picker()).toMatch(/display:\s*contents/);
       expect(picker()).not.toMatch(/box-shadow:(?!\s*none)/);
-    });
-
-    it('becomes a list on a phone, and shows the range only for `Custom`', () => {
-      expect(picker()).toMatch(/xsOnly/);
-      expect(picker()).toMatch(/v-if="isCustom"/);
     });
 
     it('never hands the page a range the server would refuse', () => {
       expect(picker()).toMatch(/customRangeProblem/);
       expect(picker()).toMatch(/if \(!this\.problem\)/);
+      expect(picker()).toMatch(/\$emit\('problem'/);
+    });
+  });
+
+  describe('the filters row', () => {
+    ['page', 'platform'].forEach((name) => {
+      it(`${name}: holds the fields on one line, the notes under them`, () => {
+        const source = read(SECTIONS[name]);
+        expect(templateOf(source)).toMatch(/activity-filters__row/);
+        expect(source).toMatch(/&__row \{\s*display: flex;\s*flex-wrap: wrap;/);
+        expect(templateOf(source)).toMatch(/activity-filters__note/);
+        // No hint inside a field: it would make the row taller.
+        expect(templateOf(source)).not.toMatch(/<bs-select[^>]*:hint=/);
+      });
+    });
+
+    it('says what the template filter leaves alone under the row', () => {
+      expect(templateOf(read(SECTIONS.page))).toMatch(
+        /\$t\('activity\.templateFilterHint'\)/
+      );
+    });
+  });
+
+  describe('the daily chart', () => {
+    it('is drawn from the days of the summary, for one month, and not by picking a month', () => {
+      const chart = read(SECTIONS.chart);
+      expect(chart).toMatch(/days: \{ type: Array, default: null \}/);
+      expect(chart).toMatch(/if \(this\.daily\) return;/);
+      expect(read(SECTIONS.page)).toMatch(/:days="dailyChart \? days : null"/);
+    });
+
+    it('has its own title, hint and caption in both languages, and no faded context months', () => {
+      ['fr', 'en'].forEach((locale) => {
+        const {
+          activity,
+        } = require(`../../../packages/ui/helpers/locales/${locale}.js`).default;
+        [
+          'chartTitleDaily',
+          'chartHintDaily',
+          'tableCaptionDaily',
+          'day',
+        ].forEach((key) => expect(activity).toHaveProperty(key));
+      });
+      expect(read('components/activity/activity-chart.vue')).not.toMatch(
+        /fadedIndexes/
+      );
     });
   });
 
@@ -1394,6 +1473,7 @@ describe('the period of the page', () => {
 
     it('asks the server for a range of months, not for a number of months', () => {
       expect(read(SECTIONS.page)).toMatch(/const params = \{ from, to \}/);
+      expect(read(SECTIONS.page)).not.toMatch(/chartWindow/);
       expect(read(SECTIONS.platform)).toMatch(/from: this\.period\.from/);
       expect(read(SECTIONS.platform)).not.toMatch(/months: this\.period/);
     });

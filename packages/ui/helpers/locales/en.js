@@ -1122,6 +1122,8 @@ export default {
       custom: 'Custom',
     },
     periodThisMonth: 'This month',
+    periodFrom: 'From',
+    periodTo: 'To',
     periodFromMonth: 'First month: month',
     periodFromYear: 'First month: year',
     periodToMonth: 'Last month: month',
@@ -1148,6 +1150,11 @@ export default {
     chartHint:
       'Emails still in the application, counted by month of creation (Paris time).',
     tableCaption: 'Emails created, by month',
+    chartTitleDaily: 'Emails created, by day',
+    chartHintDaily:
+      'Emails still in the application, counted by day of creation (Paris time), for the month chosen.',
+    tableCaptionDaily: 'Emails created, by day',
+    day: 'Day',
     month: 'Month',
     empty: 'No data over this period.',
     filters: 'Filters',

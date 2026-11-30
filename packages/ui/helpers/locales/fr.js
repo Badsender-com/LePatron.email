@@ -1408,6 +1408,8 @@ export default {
       custom: 'Personnalisé',
     },
     periodThisMonth: 'Ce mois-ci',
+    periodFrom: 'Du',
+    periodTo: 'Au',
     periodFromMonth: 'Premier mois : mois',
     periodFromYear: 'Premier mois : année',
     periodToMonth: 'Dernier mois : mois',
@@ -1434,6 +1436,11 @@ export default {
     chartHint:
       "Emails encore présents dans l'application, comptés par mois de création (heure de Paris).",
     tableCaption: 'Emails créés, par mois',
+    chartTitleDaily: 'Emails créés, par jour',
+    chartHintDaily:
+      "Emails encore présents dans l'application, comptés par jour de création (heure de Paris), pour le mois choisi.",
+    tableCaptionDaily: 'Emails créés, par jour',
+    day: 'Jour',
     month: 'Mois',
     empty: 'Aucune donnée sur cette période.',
     filters: 'Filtres',
