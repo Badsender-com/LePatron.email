@@ -1,5 +1,4 @@
 const axios = require('axios');
-const isEmail = require('validator/lib/isEmail');
 const { getEmailGroups, sendTestEmails } = require('../../utils/apis');
 
 // Sending a test email, as the quality drawer does it. The server route
@@ -12,14 +11,6 @@ const addressesOf = (value) =>
     .split(';')
     .map((address) => address.trim())
     .filter(Boolean);
-
-/**
- * Whether every address of a semicolon-separated list is an email. An empty
- * list is valid: a saved list of addresses may be enough.
- */
-function areEmails(value) {
-  return addressesOf(value).every((address) => isEmail(address));
-}
 
 /**
  * The list as the server reads it: it splits on ";" and checks each part as
@@ -66,7 +57,6 @@ function sendTestEmail(vm, { recipients, emailsGroupId, html }) {
 }
 
 module.exports = {
-  areEmails,
   normalizeRecipients,
   fetchEmailGroups,
   sendTestEmail,

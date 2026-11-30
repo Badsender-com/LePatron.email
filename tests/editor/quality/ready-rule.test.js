@@ -189,6 +189,7 @@ describe('the ready rule (ADR 0020)', () => {
         'send-test-banner-stale',
         'send-test-banner-rerun',
         'send-test-banner-see-checks',
+        'send-test-banner-see-results',
         'quality-ready-text-one',
         'quality-ready-text',
         'quality-ready-infos-one',
@@ -221,7 +222,10 @@ describe('the ready rule (ADR 0020)', () => {
       });
       expect(text()).toContain('send-test-banner-not-run');
       expect(text()).not.toContain('send-test-banner-not-run-one');
-      expect(actions()).toEqual(['send-test-banner-rerun', 'See the results']);
+      expect(actions()).toEqual([
+        'send-test-banner-rerun',
+        'send-test-banner-see-results',
+      ]);
       app.$destroy();
       app = await mountBanner({
         status: 'done',

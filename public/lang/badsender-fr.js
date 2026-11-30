@@ -210,7 +210,6 @@ module.exports = {
     "Une erreur s'est produite lors de la communication avec l'API.",
 
   // test list
-  'send-test-success': 'Email envoyé avec succès',
   'send-test-error': "Erreur lors de l'envoi de l'email :(",
 
   // SaveBlockModal translations
@@ -612,15 +611,10 @@ module.exports = {
   'quality-send-test': 'Envoyer le test',
   'sending-test-mails': "Envoi de l'email de test…",
   'quality-send-again': 'Envoyer à nouveau',
-  'quality-see-checks': 'Voir le contrôle',
   'quality-share-definitive':
     'Désactiver un lien est définitif : il ne fonctionnera plus.',
   'quality-recipients-help':
     "Tapez une adresse puis Entrée, ou le nom d'une liste enregistrée.",
-  'quality-send-not-ready-one':
-    "L'email n'est pas encore prêt (1 point à corriger). Vous pouvez quand même envoyer un test.",
-  'quality-send-not-ready':
-    "L'email n'est pas encore prêt (__count__ points à corriger). Vous pouvez quand même envoyer un test.",
   'quality-test-sent-one': 'Test envoyé à 1 destinataire à __when__.',
   'quality-recipient-remove-list': 'Retirer la liste __name__',
   'quality-recipients-invalid': "« __value__ » n'est pas une adresse email.",
@@ -628,8 +622,14 @@ module.exports = {
   'quality-recipients-count': '__count__ destinataires.',
   'quality-share-definitive-short': '· définitif, le lien ne fonctionnera plus',
   'quality-share-revoked': 'Lien désactivé.',
+  'quality-test-sent-subject': 'Objet : « __subject__ ».',
+  'quality-test-failed-one':
+    "1 adresse n'a pas pu recevoir le test : __list__.",
+  'quality-test-failed':
+    "__count__ adresses n'ont pas pu recevoir le test : __list__.",
+  'quality-recipients-list-replaced':
+    'Liste __previous__ remplacée par __name__.',
   'Add comment': 'Ajouter un commentaire',
-  'sending-test-mails': "Envoi de l'email de test…",
   'quality-ready-title': 'Prêt à partir',
   'quality-stale-ready-title': 'Rien à corriger au dernier contrôle',
   'quality-ready-text-one':
@@ -656,6 +656,7 @@ module.exports = {
     "Ces résultats datent d'avant vos dernières modifications.",
   'send-test-banner-rerun': 'Relancer le contrôle',
   'send-test-banner-see-checks': 'Voir le contrôle',
+  'send-test-banner-see-results': 'Voir les résultats',
   'quality-badge-stale': 'À relancer',
   '__count__ checks not run': '__count__ contrôle(s) non exécuté(s)',
   '__count__ ignored findings': '__count__ résultat(s) ignoré(s)',
