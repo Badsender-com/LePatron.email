@@ -16,6 +16,11 @@ const {
  * under their count; and the states of the shell while it loads, when it is
  * empty, or when it could not load.
  *
+ * Above the list, held at the top of the body while it scrolls (board c5):
+ * the pill, and the banner of a list that no longer updates. Their live
+ * regions, and the one that says it loads, stay in the page whatever the
+ * state: a live region added with its content is not always announced.
+ *
  * It only shows and asks: every action is an event the panel carries out.
  * The comment being edited and the reply being written are the panel's,
  * given through the `edit` and `reply` slots.
@@ -31,6 +36,8 @@ const CommentsList = Vue.component('CommentsList', {
     filter: { type: String, default: null },
     // The store's status: false, 'loading', 'error', or the count loaded.
     status: { type: [Boolean, String, Number], default: false },
+    // The store's `loadFailed`: with a list shown, it no longer updates.
+    loadFailed: { type: Boolean, default: false },
     pendingCount: { type: Number, default: 0 },
     editingId: { type: String, default: null },
     replyingId: { type: String, default: null },
@@ -51,6 +58,10 @@ const CommentsList = Vue.component('CommentsList', {
     },
     loading() {
       return this.status === 'loading';
+    },
+    // A list is shown, but a refresh was refused: it no longer updates.
+    stale() {
+      return this.loadFailed && !this.loading && this.status !== 'error';
     },
     // What a comment asks, carried up as is.
     itemListeners() {
@@ -75,7 +86,23 @@ const CommentsList = Vue.component('CommentsList', {
   },
   template: `
     <div class="comments-list">
-      <right-panel-state v-if="loading" kind="loading" :text="t('comments-loading')"></right-panel-state>
+      <p class="comments-list__status qc-sr-only" role="status">{{ loading ? t('comments-loading') : '' }}</p>
+      <div class="comments-list__top">
+        <div class="comments-list__stale" role="status">
+          <template v-if="stale">
+            <span class="lucide lucide-triangle-alert" aria-hidden="true"></span>
+            <span class="comments-list__stale-text">{{ t('comments-stale') }}</span>
+            <button type="button" class="qc-link-button" @click="$emit('retry')">{{ t('comments-retry') }}</button>
+          </template>
+        </div>
+        <div class="comments-list__pill" aria-live="polite" aria-atomic="true">
+          <button v-if="pendingCount && !loading && status !== 'error'" type="button" class="comments-new-pill" @click="$emit('show-new')">
+            <span class="lucide lucide-arrow-up" aria-hidden="true"></span>{{ t(pendingCount === 1 ? 'comments-new-one' : 'comments-new', { count: pendingCount }) }}
+          </button>
+        </div>
+      </div>
+
+      <right-panel-state v-if="loading" kind="loading" :text="t('comments-loading')" aria-hidden="true"></right-panel-state>
       <right-panel-state
         v-else-if="status === 'error'"
         kind="error"
@@ -85,14 +112,6 @@ const CommentsList = Vue.component('CommentsList', {
       ></right-panel-state>
 
       <template v-else>
-        <!-- Always in the page: a live region added with its content is not
-             always announced. -->
-        <div class="comments-list__pill" aria-live="polite" aria-atomic="true">
-          <button v-if="pendingCount" type="button" class="comments-new-pill" @click="$emit('show-new')">
-            <span class="lucide lucide-arrow-up" aria-hidden="true"></span>{{ t(pendingCount === 1 ? 'comments-new-one' : 'comments-new', { count: pendingCount }) }}
-          </button>
-        </div>
-
         <template v-if="empty">
           <right-panel-state v-if="filter" kind="compact" icon="lucide-box" :text="t('comments-empty-block')"></right-panel-state>
           <right-panel-state v-else kind="empty" icon="lucide-message-square" :title="t('comments-empty')" :text="t('comments-empty-text')"></right-panel-state>

@@ -43,6 +43,7 @@ const CommentsPanel = Vue.component('CommentsPanel', {
     comments: [],
     allComments: [],
     status: false,
+    loadFailed: false,
     pendingCount: 0,
     unresolved: 0,
     filter: null,
@@ -66,6 +67,7 @@ const CommentsPanel = Vue.component('CommentsPanel', {
     this.mirror(store.comments, (v) => (this.comments = frozen(v)));
     this.mirror(store.allComments, (v) => (this.allComments = frozen(v)));
     this.mirror(store.status, (v) => (this.status = v));
+    this.mirror(store.loadFailed, (v) => (this.loadFailed = v));
     this.mirror(store.pendingCount, (v) => (this.pendingCount = v));
     this.mirror(store.unresolvedCount, (v) => (this.unresolved = v));
     this.mirror(store.filter, (v) => (this.filter = v));

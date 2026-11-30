@@ -353,6 +353,53 @@ describe('the states of the list', () => {
     expect(root.querySelector('.right-panel-state--loading')).not.toBeNull();
   });
 
+  it('says it loads in a live region already in the page', async () => {
+    const { app, root } = mount({ status: 1 });
+    const region = root.querySelector('.comments-list__status');
+    expect(region.getAttribute('role')).toBe('status');
+    expect(region.textContent.trim()).toBe('');
+
+    app.props.status = 'loading';
+    await Vue.nextTick();
+    expect(root.querySelector('.comments-list__status')).toBe(region);
+    expect(region.textContent.trim()).toBe('comments-loading');
+    // The visible state is not read a second time.
+    expect(
+      root
+        .querySelector('.right-panel-state--loading')
+        .getAttribute('aria-hidden')
+    ).toBe('true');
+  });
+
+  it('keeps the live region of the pill while it loads or fails', () => {
+    ['loading', 'error', 1].forEach((status) => {
+      const { root } = mount({ status });
+      expect(
+        root.querySelector('.comments-list__pill[aria-live="polite"]')
+      ).not.toBeNull();
+    });
+  });
+
+  it('says above the list it no longer updates, and offers to retry', () => {
+    const { root, events } = mount({ comments: [comment()], loadFailed: true });
+    const banner = root.querySelector('.comments-list__stale');
+    expect(banner.textContent).toContain('comments-stale');
+    banner.querySelector('button').click();
+    expect(events).toEqual([['retry', undefined]]);
+    expect(root.querySelectorAll('.comment-item')).toHaveLength(1);
+  });
+
+  it('says nothing of updates while the list updates, or in place of the error', () => {
+    expect(
+      mount({ comments: [comment()] }).root.querySelector(
+        '.comments-list__stale button'
+      )
+    ).toBeNull();
+    const failed = mount({ status: 'error', loadFailed: true }).root;
+    expect(failed.querySelector('.comments-list__stale button')).toBeNull();
+    expect(failed.querySelector('.right-panel-state--error')).not.toBeNull();
+  });
+
   it('offers to retry a failed load', () => {
     const { root, events } = mount({ status: 'error' });
     root.querySelector('.right-panel-state--error button').click();

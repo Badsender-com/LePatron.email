@@ -42,6 +42,7 @@ module.exports = `
     :all-comments="allComments"
     :filter="filter"
     :status="status"
+    :load-failed="loadFailed"
     :pending-count="pendingCount"
     :editing-id="edit ? edit.comment._id : null"
     :replying-id="reply ? reply.comment._id : null"
