@@ -64,6 +64,14 @@ const ShareLinkPanel = Vue.component('ShareLinkPanel', {
     days() {
       return this.expiry ? this.expiry.code : SHARE_LINK_EXPIRY.defaultDays;
     },
+    activeLinks() {
+      return this.links.filter((link) => !this.isExpired(link));
+    },
+    // Expired while the tab was shown: out of « Liens actifs », said apart
+    // until the next visit, when the server lists them no more.
+    expiredLinks() {
+      return this.links.filter((link) => this.isExpired(link));
+    },
   },
   watch: {
     active: {
@@ -115,7 +123,9 @@ const ShareLinkPanel = Vue.component('ShareLinkPanel', {
         date: this.formatDate(link.expiresAt),
       };
       if (this.isExpired(link)) {
-        return this.t('quality-share-expired', params);
+        return link.createdBy
+          ? this.t('quality-share-expired-by', params)
+          : this.t('quality-share-expired', params);
       }
       return link.createdBy
         ? this.t('Created __created__ by __name__, until __date__', params)
@@ -241,11 +251,11 @@ const ShareLinkPanel = Vue.component('ShareLinkPanel', {
         <p v-if="!created.copyable" class="qc-field__help">{{ t('Copy it now: it will not be shown again.') }}</p>
       </div>
 
-      <ul v-if="links.length" class="qc-share__list" :aria-label="t('Active links')">
-        <li v-for="link in links" :key="link.id" class="qc-share__item" :class="{ 'qc-share__item--expired': isExpired(link) }">
+      <ul v-if="activeLinks.length" class="qc-share__list" :aria-label="t('Active links')">
+        <li v-for="link in activeLinks" :key="link.id" class="qc-share__item">
           <span class="qc-share__meta">{{ describe(link) }}</span>
           <button
-            v-if="link.url && !isExpired(link)"
+            v-if="link.url"
             type="button"
             class="qc-link-button"
             :aria-label="t('Copy the link: __link__', { link: describe(link) })"
@@ -261,7 +271,6 @@ const ShareLinkPanel = Vue.component('ShareLinkPanel', {
             aria-hidden="true"
             :value="link.url"
           >
-          <template v-if="!isExpired(link)">
           <button
             type="button"
             class="qc-link-button qc-link-button--danger"
@@ -271,11 +280,15 @@ const ShareLinkPanel = Vue.component('ShareLinkPanel', {
             @click="revoke(link)"
           >{{ t('quality-share-turn-off') }}</button>
           <span class="qc-share__definitive" aria-hidden="true">{{ t('quality-share-definitive-short') }}</span>
-          </template>
+        </li>
+      </ul>
+      <ul v-if="expiredLinks.length" class="qc-share__list" :aria-label="t('quality-share-expired-links')">
+        <li v-for="link in expiredLinks" :key="link.id" class="qc-share__item qc-share__item--expired">
+          <span class="qc-share__meta">{{ describe(link) }}</span>
         </li>
       </ul>
       <!-- Decision 5: anyone may turn a link off, for good, and is told so. -->
-      <p v-if="links.length" id="qc-share-definitive" class="qc-sr-only">{{ t('quality-share-definitive') }}</p>
+      <p v-if="activeLinks.length" id="qc-share-definitive" class="qc-sr-only">{{ t('quality-share-definitive') }}</p>
       <p class="qc-sr-only" aria-live="polite">{{ revokedMessage }}</p>
     </section>
   `,

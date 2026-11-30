@@ -1031,6 +1031,9 @@ module.exports = {
   'Created __created__, until __date__':
     "Créé le __created__, jusqu'au __date__",
   'quality-share-expired': 'Créé le __created__, expiré depuis le __date__',
+  'quality-share-expired-by':
+    'Créé le __created__ par __name__, expiré depuis le __date__',
+  'quality-share-expired-links': 'Liens expirés',
   'Turn off the link: __link__': 'Désactiver le lien : __link__',
   'This email already has __count__ active links: turn one off first':
     "Cet email a déjà __count__ liens actifs : désactivez-en un d'abord",
