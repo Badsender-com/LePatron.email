@@ -107,6 +107,9 @@ describeOnMongo('the query plans of the Platform view (#1652)', () => {
       })
     ));
 
+  it('reads the templates totals of some companies through an index', () =>
+    noScan(queries.platformTemplates({ companyIds: someCompanies })));
+
   it('reads a page of the users of a company through the company index', () =>
     noScan(queries.companyUsersPage(bigCompany, null, 26)));
 

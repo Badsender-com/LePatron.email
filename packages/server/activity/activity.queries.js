@@ -342,12 +342,30 @@ function platformCompanies(statuses) {
   };
 }
 
+const PERIOD_METRICS = Object.values(ROLLUP_METRICS).filter(
+  (metric) => metric !== ROLLUP_METRICS.TEMPLATES
+);
+
+// The templates total is a figure of now, stored on the month a run made it:
+// the period of the page does not apply, the latest one does. Index: Rollup
+// `{ _company, metric, month }`.
+function platformTemplates({ companyIds }) {
+  return {
+    model: Rollups,
+    filter: {
+      metric: ROLLUP_METRICS.TEMPLATES,
+      _company: { $in: companyIds.map(toObjectId) },
+    },
+    select: '_company metric month value computedAt',
+  };
+}
+
 // The rollups of a range of months, every company or the ones named. Index:
 // Rollup `{ month, metric }`, the range on the month then the metrics.
 function platformRollups({ from, to, companyIds }) {
   const filter = {
     month: { $gte: from, $lte: to },
-    metric: { $in: Object.values(ROLLUP_METRICS) },
+    metric: { $in: PERIOD_METRICS },
   };
   if (companyIds) filter._company = { $in: companyIds.map(toObjectId) };
   return {
@@ -380,6 +398,7 @@ module.exports = {
   DEFAULT_PLATFORM_STATUSES,
   platformCompanies,
   platformRollups,
+  platformTemplates,
   companyUsersPage,
   MAX_COMPANY_USERS,
   USERS_PER_LOG_QUERY,

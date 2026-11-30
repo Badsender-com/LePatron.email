@@ -115,8 +115,23 @@ async function computeRollups({
       );
     }
   }
-  if (operations.length) await Rollups.bulkWrite(operations);
+  if (operations.length) await writeOperations(operations);
   return { computedAt, written: operations.length };
+}
+
+// An upsert that loses a race with another run (the nightly job and a forced
+// refresh overlapping) can fail on the unique index with a duplicate key on
+// MongoDB 4.0: the document exists by now, so the same upserts are retried once
+// and update it.
+async function writeOperations(operations) {
+  try {
+    await Rollups.bulkWrite(operations);
+  } catch (error) {
+    if (error?.code !== 11000 && !/E11000/.test(error?.message || '')) {
+      throw error;
+    }
+    await Rollups.bulkWrite(operations);
+  }
 }
 
 /**
@@ -145,6 +160,10 @@ async function recomputeRecentRollups({ now = new Date() } = {}) {
  * @returns {Promise<{computedAt: Date, months: string[]}>}
  */
 async function backfillRollupRange({ from, to }) {
+  const problem = months.rangeProblem(from, to);
+  if (problem) {
+    throw new RangeError(`The range ${from} to ${to} is not valid: ${problem}`);
+  }
   const list = [];
   for (let month = from; month <= to; month = months.addMonths(month)) {
     list.push(month);

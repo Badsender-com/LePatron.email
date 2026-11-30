@@ -256,6 +256,27 @@ describe('the Activity routes: who may call what', () => {
       expect(service.refreshRollups).toHaveBeenCalledTimes(1);
     });
 
+    it('runs one recomputation at a time: concurrent requests share it', async () => {
+      let finish;
+      service.refreshRollups.mockReturnValue(
+        new Promise((resolve) => {
+          finish = resolve;
+        })
+      );
+      const app = appAs(requestUserOf(SUPER_ADMIN));
+      const first = request(app)
+        .post(URL)
+        .then((res) => res);
+      const second = request(app)
+        .post(URL)
+        .then((res) => res);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      finish({ computedAt: new Date() });
+      const [a, b] = await Promise.all([first, second]);
+      expect([a.status, b.status]).toEqual([200, 200]);
+      expect(service.refreshRollups).toHaveBeenCalledTimes(1);
+    });
+
     it('is open to the bootstrap account', async () => {
       const res = await request(appAs(BOOTSTRAP_ACCOUNT)).post(URL);
       expect(res.status).toBe(200);

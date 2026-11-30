@@ -215,6 +215,15 @@ describeOnMongo('the backfill script', () => {
       backfillRollups({ from: '2026-04', to: '2026-01' })
     ).rejects.toThrow();
   });
+
+  it('refuses a range that reaches into the future, or that is not made of months', async () => {
+    await expect(
+      backfillRollups({ from: '2026-01', to: '2999-01' })
+    ).rejects.toThrow(/future/);
+    await expect(
+      backfillRollups({ from: '2026-1', to: '2026-04' })
+    ).rejects.toThrow(/format/);
+  });
 });
 
 // Turned on by #1646 (company view tracer ships the read-only check)

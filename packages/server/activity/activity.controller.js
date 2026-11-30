@@ -450,8 +450,17 @@ function usersCompanyIdOf({ query, user }) {
  *
  * @apiSuccess {Date} computedAt when the rollups were computed
  */
+// One recomputation at a time: a second request while one runs waits for it
+// and gets its answer, instead of starting a second platform-wide aggregation.
+let refreshInFlight = null;
+
 async function refreshRollups(req, res) {
-  const { computedAt } = await service.refreshRollups();
+  if (!refreshInFlight) {
+    refreshInFlight = service.refreshRollups().finally(() => {
+      refreshInFlight = null;
+    });
+  }
+  const { computedAt } = await refreshInFlight;
   res.json({ computedAt });
 }
 
