@@ -23,8 +23,13 @@
 // White, as a mail client shows an email that sets no background of its own:
 // the canvas was white before it turned grey. A template's body background,
 // inline on `replacedbody`, still wins.
+// Never narrower than the email: on a canvas narrower than the email and the
+// room made for an open panel, the card overflows the canvas rather than the
+// email the card, and the canvas, adding its padding to what it scrolls, lets
+// the whole email be scrolled out from under the panel.
 #main-wysiwyg-area replacedbody {
   background-color: var(--white);
+  min-width: min-content;
   min-height: calc(100% - 2 * @canvas-email-top);
   margin: @canvas-email-top auto !important;
   box-shadow: var(--shadow-1);
