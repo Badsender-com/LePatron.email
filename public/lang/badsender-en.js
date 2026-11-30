@@ -1000,6 +1000,9 @@ module.exports = {
   'Created __created__, until __date__': 'Created __created__, until __date__',
   'Turn off the link: __link__': 'Turn off the link: __link__',
   'quality-share-expired': 'Created __created__, expired since __date__',
+  'quality-share-expired-by':
+    'Created __created__ by __name__, expired since __date__',
+  'quality-share-expired-links': 'Expired links',
   'This email already has __count__ active links: turn one off first':
     'This email already has __count__ active links: turn one off first',
   'Copy the link: __link__': 'Copy the link: __link__',
