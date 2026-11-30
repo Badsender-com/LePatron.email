@@ -11,10 +11,13 @@
 //
 // Run against the REAL converter and checkModel, like builder-state-survives:
 // the reverse pass of checkModel deletes from stored content every property
-// the block definitions do not declare. That is what erases the library's
-// `blockInformation` from an inserted block at the first reopening — found by
-// saving, reopening and saving again in the editor — and what the origin has
-// to survive.
+// the block definitions do not declare, and judges the email incompatible
+// (verdict 2, the incompatible-template dialog). The library's
+// `blockInformation` is declared by no definition: the loader reads it from the
+// stored JSON, then strips it from the stored blocks before checkModel
+// (template-loader.js), so the reopened content no longer holds it and the next
+// save drops it. The origin is declared by the composed block instead, so it
+// goes through checkModel as it is.
 
 const jQuery = require('jquery');
 const ko = require('knockout');
