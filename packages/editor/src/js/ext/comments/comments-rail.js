@@ -168,11 +168,12 @@ function createCommentsRail(
 
   // One marker per block, kept from a measure to the next: the rail's buttons
   // are not rendered again on each scroll, and keep the focus. Its values are
-  // updated in place; `view` tells the template.
+  // updated in place; `view` tells the template. A block whose comments are
+  // all resolved loses its marker.
   const byBlock = new Map();
   function markerOf(id) {
     if (!byBlock.has(id)) {
-      byBlock.set(id, { blockId: id, label: labelOf(id), view: ko.observable() });
+      byBlock.set(id, { blockId: id, view: ko.observable() });
     }
     return byBlock.get(id);
   }
@@ -181,16 +182,25 @@ function createCommentsRail(
     const all = counts();
     const where = positions();
     const active = target();
-    return blockIds()
+    const ids = blockIds();
+    byBlock.forEach((marker, id) => {
+      if (!ids.includes(id)) byBlock.delete(id);
+    });
+    return ids
       .filter((id) => where[id] && where[id].visible)
       .map((id) => {
         const marker = Object.assign(markerOf(id), {
+          // Read from the content, which the markers do not follow: a block
+          // added or edited does not draw the rail again. Its number among
+          // blocks of its type is read again at the next measure.
+          label: ko.ignoreDependencies(labelOf, null, [id]),
           position: where[id].top,
           count: countOf(all[id]),
           maxSeverity: severityOf(all[id]),
           active: active === id,
         });
         marker.view({
+          label: marker.label,
           position: marker.position,
           count: marker.count,
           maxSeverity: marker.maxSeverity,

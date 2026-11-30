@@ -244,6 +244,32 @@ describe('the comment markers rail in the editor (ADR 0020, P4)', () => {
     expect(remove).toHaveBeenCalledWith('scroll', expect.any(Function));
   });
 
+  it('names a block as the comments panel does', async () => {
+    canvas(['b1', 'b2']);
+    const { vm } = editor({
+      blocks: [
+        { id: 'b1', type: 'heroBlock' },
+        { id: 'b2', type: 'heroBlock' },
+      ],
+    });
+    await load(vm, [comment('c1', 'b2')]);
+    vm.lastSelectedBlock('b2');
+    expect(vm.commentsRail.markers()[0].label).toBe('Hero #2');
+    expect(vm.commentsRail.markers()[0].label).toBe(vm.currentBlockLabel());
+  });
+
+  it('does not depend on the content: adding a block leaves the markers be', async () => {
+    canvas(['b1']);
+    const { vm, mainBlocks } = editor();
+    await load(vm, [comment('c1', 'b1')]);
+    const evaluated = jest.fn();
+    const subscription = vm.commentsRail.markers.subscribe(evaluated);
+    expect(vm.commentsRail.markers()).toHaveLength(1);
+    mainBlocks().blocks.push(ko.observable({ id: 'b2', type: 'textBlock' }));
+    expect(evaluated).not.toHaveBeenCalled();
+    subscription.dispose();
+  });
+
   // The rail is placed from the email shown, whose right edge the test moves.
   function withEmail(right) {
     const scroller = canvas(['b1']);
@@ -493,5 +519,15 @@ describe('the rail follows the email (ADR 0020, P4, after the review)', () => {
     // Compared by identity: two empty emails are equal nodes.
     expect(watched).toHaveLength(1);
     expect(watched[0]).toBe(redrawn);
+  });
+
+  it('keeps no marker of a block whose comments are gone', () => {
+    const { rail, counts } = mountIn(['b1'], { b1: { count: 1 } });
+    const first = rail.markers()[0];
+    counts({});
+    expect(rail.markers()).toEqual([]);
+    // Back with new comments: a marker of its own, not the one kept.
+    counts({ b1: { count: 1 } });
+    expect(rail.markers()[0]).not.toBe(first);
   });
 });

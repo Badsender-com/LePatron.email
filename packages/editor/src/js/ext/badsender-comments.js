@@ -216,7 +216,16 @@ function commentsLoader(opts) {
     // ===== COMMENTS RAIL =====
     // The comment markers beside the email (ADR 0020): a module of its own,
     // which stays in Knockout when the panel moves to Vue.
+    // Named as the panel names it (currentBlockLabel): its type, numbered
+    // among the blocks of the same type.
     const labelOfBlock = function (blockId) {
+      try {
+        const blocks = viewModel.content().mainBlocks().blocks();
+        const label = getBlockLabelWithNumber(blocks, blockId);
+        if (label) return label;
+      } catch (e) {
+        // A model being rebuilt: named from the block found, below.
+      }
       const block = findBlockById(viewModel, blockId);
       // A block outside the lists (the header, the footer): its type is in
       // its id, ko_<type>_<n>.
@@ -224,11 +233,7 @@ function commentsLoader(opts) {
         const match = /^ko_(.+)_\d+$/.exec(blockId);
         return match ? formatBlockName(match[1]) : blockId;
       }
-      let blockType = ko.unwrap(block._type || block.type);
-      if (typeof blockType === 'object' && blockType !== null) {
-        blockType = blockType.name || blockType.label;
-      }
-      return formatBlockName(blockType || 'Block');
+      return formatBlockName(getBlockType(block) || 'Block');
     };
     const rail = createCommentsRail(ko, {
       counts: viewModel.commentCounts,
