@@ -115,7 +115,7 @@ _UI_: Vue plateforme
 _Avoid_: Global view, admin view
 
 **Active user**:
-A user with at least one sign-in in the month, counted from the sign-in events; history starts the day they began to be recorded. Over a period of several months the page shows the figure of the period's last month, never a sum.
+A user who, in the Paris month, signed in at least once or created an email, a custom block, a comment or a review decision; counted once a month, whatever the conditions met. Sign-ins come from the sign-in events (recorded since the release day); contributions give a history before that. Over a period of several months the page shows the figure of the period's last month, never a sum.
 _UI_: Utilisateur actif
 _Avoid_: Last activity (that date says when a user was last seen, not which months they were active)
 
