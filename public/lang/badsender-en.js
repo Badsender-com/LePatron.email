@@ -376,6 +376,8 @@ module.exports = {
   'comments-approved-badge': 'Approved',
   'comments-withdraw-confirm': 'Withdraw the approval of this email?',
   'comments-withdrawn': 'Approval withdrawn',
+  // The place of a block in its name, « Content · block 3 », in the three
+  // right panels (ext/comments/comments-blocks.js).
   'comments-block-place': 'block __place__',
   'comments-new-one': '1 new comment · Show',
   'comments-new': '__count__ new comments · Show',
