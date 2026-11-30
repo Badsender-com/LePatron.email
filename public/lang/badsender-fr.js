@@ -375,6 +375,7 @@ module.exports = {
   'comments-approved-the-email': "a approuvé l'email",
   'comments-details': 'Détails du commentaire résolu de __name__',
   'comments-load-failed': 'Impossible de charger les commentaires',
+  'comments-stale': 'Les commentaires ne se mettent plus à jour.',
   'comments-filter-note':
     "Filtre de lecture : vous lisez les commentaires du bloc __block__. Votre prochain commentaire porte sur ce qu'indique le champ « Sur », plus bas.",
   'comments-target': 'Sur',

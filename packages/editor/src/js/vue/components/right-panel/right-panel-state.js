@@ -6,6 +6,11 @@ const Vue = require('vue/dist/vue.common');
  * The states of a right panel's body (ADR 0020, board v3-shell), the same in
  * the three panels: loading, empty at full size, empty and compact (under a
  * filter), and a loading error with « Réessayer ».
+ *
+ * The loading state carries no live region: drawn with its text, it would
+ * not always be announced. The panel says it loads in a live region of its
+ * own, always in the page, whose text it changes (comments-list.js). The
+ * error is an alert, which is announced as it appears.
  */
 const RightPanelState = Vue.component('RightPanelState', {
   props: {
@@ -19,7 +24,7 @@ const RightPanelState = Vue.component('RightPanelState', {
     retryLabel: { type: String, default: '' },
   },
   template: `
-    <div class="right-panel-state" :class="'right-panel-state--' + kind" :role="kind === 'error' ? 'alert' : kind === 'loading' ? 'status' : null">
+    <div class="right-panel-state" :class="'right-panel-state--' + kind" :role="kind === 'error' ? 'alert' : null">
       <span v-if="kind === 'loading'" class="lucide lucide-loader right-panel-state__spinner" aria-hidden="true"></span>
       <span v-else-if="kind === 'error'" class="lucide lucide-alert-circle right-panel-state__icon" aria-hidden="true"></span>
       <span v-else-if="icon" :class="['lucide', icon, 'right-panel-state__icon']" aria-hidden="true"></span>

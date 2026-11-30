@@ -84,9 +84,35 @@
     gap: 12px;
     padding: 12px 16px 16px;
 
-    // Kept in the page for its live region; no gap while empty.
-    &__pill:empty {
+    // The pill and the banner of a list that no longer updates: held at the
+    // top of the body while it scrolls (board c5), over the comments. Their
+    // live regions stay in the page; no gap while both are empty.
+    &__top {
+      position: sticky;
+      top: 8px;
+      z-index: 1;
       margin-bottom: -12px;
+    }
+
+    &__stale:not(:empty),
+    &__pill:not(:empty) {
+      margin-bottom: 12px;
+    }
+
+    &__stale {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: @qc-radius;
+      // Solid: the comments scroll under it.
+      background: color-mix(in srgb, #ffb400 14%, var(--white));
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+      color: @qc-warning-text;
+      font-size: 12px;
+
+      > .lucide { color: @qc-warning; }
     }
 
     &__resolved {

@@ -361,6 +361,7 @@ module.exports = {
   'comments-approved-the-email': 'approved the email',
   'comments-details': "Details of __name__'s resolved comment",
   'comments-load-failed': "Couldn't load the comments",
+  'comments-stale': 'The comments no longer update.',
   'comments-filter-note':
     'Reading filter: you read the comments of the block __block__. Your next comment is on what the « On » field shows, below.',
   'comments-target': 'On',
