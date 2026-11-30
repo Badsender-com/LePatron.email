@@ -61,7 +61,7 @@ function renderList(entries) {
       addBlock: () => false,
       deleteBlock: () => false,
       editBlock: () => false,
-      managesCurrentGroup: () => false,
+      managesBlockLibrary: () => false,
       dragging: ko.observable(false),
     },
     list
