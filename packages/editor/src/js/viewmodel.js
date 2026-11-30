@@ -11,6 +11,7 @@ var console = require('console');
 var performanceAwareCaller = require('./timed-call.js').timedCall;
 const {
   isSyntheticBlock,
+  isComposedBlock,
   offersBlockTranslation,
   isEmptySyntheticBlock,
   emptyLabelKeyFor,
@@ -151,6 +152,12 @@ function initializeEditor(content, blockDefs, thumbPathConverter, galleryUrl) {
   viewModel.offersBlockTranslation = offersBlockTranslation;
   viewModel.syntheticBlockLabelKey = paletteLabelKeyFor;
   viewModel.syntheticBlockIcon = paletteIconFor;
+
+  // The saved-block list marks a composed entry (toolbox.tmpl.html, ADR 0027):
+  // it is the one that reopens in the Block Builder. Not canComposeBlock, which
+  // also asks for the right to compose: the mark says where a block comes from,
+  // whoever looks at it.
+  viewModel.isComposedBlock = isComposedBlock;
 
   // A synthetic block with no markup yet renders nothing at all — its content
   // is wrapped in a `ko if` by data-ko-display — and

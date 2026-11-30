@@ -15,8 +15,8 @@
     <!-- Duplicate block -->
     <div title="Duplicate block" class="tool clone" data-bind="attr: { title: $root.t('Duplicate block') }, click: $root.duplicateBlock.bind($element, $index, $parent)"><span class="lucide lucide-fw lucide-copy"></span></div>
     <!-- /ko -->
-    <!-- Save block to library: its own capability, the one the server asks for, outside the structure tools -->
-    <!-- ko if: $root.userCan('block-library.add') -->
+    <!-- Save block to library: its own capability, the one the server asks for, outside the structure tools; a composed block also asks to compose -->
+    <!-- ko if: $root.offersSaveToLibrary($rawData) -->
     <div title="Save block to library" class="tool save" data-bind="attr: { title: $root.t('Save block to library') }, click: $root.saveBlock.bind($element, $rawData, $parent)"><span class="lucide lucide-fw lucide-bookmark-plus"></span></div>
     <!-- /ko -->
     <!-- ko if: $root.userCan('mailing.edit-structure') -->

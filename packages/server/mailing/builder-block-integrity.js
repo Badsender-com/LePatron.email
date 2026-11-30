@@ -6,7 +6,7 @@ const ERROR_CODES = require('../constant/error-codes.js');
 const logger = require('../utils/logger.js');
 const { BLOCK_BUILDER_BLOCK } = require('../../shared/synthetic-blocks.js');
 const {
-  findSyntheticBlocks,
+  composedBlocksOf,
   pairKeyOf,
   htmlOf,
   stateOf,
@@ -34,17 +34,25 @@ const { generate } = require('../../shared/block-builder/generate.js');
 // refused rather than rebuilt into nothing: emptied, the block would be saved
 // empty by the next autosave, and the composition lost for good.
 
-const { type, flag, htmlProperty, stateProperty } = BLOCK_BUILDER_BLOCK;
+const { flag, htmlProperty, stateProperty } = BLOCK_BUILDER_BLOCK;
+
+// Nothing to rebuild from, and nothing that would be lost: an empty block, or
+// every element removed in the editor.
+const unreadable = (block, { state, empty }) =>
+  !state && !empty && !(htmlOf(block) === '' && stateOf(block) === '');
 
 /**
- * The composed blocks of a content model, walked as the guard walks them.
- * A single block goes through `asModel` (synthetic-block-guard.js) first.
+ * Whether a composed block holds something its state cannot account for —
+ * corrupt, or written by a newer version. An empty block, or one whose every
+ * element was removed in the editor, has nothing to rebuild from and nothing
+ * to lose, and is readable.
  *
- * @param {Object} data mailing.data
- * @returns {Array<Object>}
+ * @param {Object} block a composed block
+ * @returns {boolean}
  */
-const composedBlocksOf = (data) =>
-  findSyntheticBlocks(data).filter((block) => block.type === type);
+function isUnreadableComposition(block) {
+  return unreadable(block, readState(block[stateProperty]));
+}
 
 /**
  * The markup a composed block's state generates.
@@ -55,13 +63,9 @@ const composedBlocksOf = (data) =>
  *   something its state cannot account for
  */
 function markupFromState(block) {
-  const { state, empty } = readState(block[stateProperty]);
-  if (state) return generate(state);
-
-  // Nothing to rebuild from, and nothing that would be lost: an empty block,
-  // or every element removed in the editor.
-  const isEmpty = htmlOf(block) === '' && stateOf(block) === '';
-  if (isEmpty || empty) return '';
+  const read = readState(block[stateProperty]);
+  if (read.state) return generate(read.state);
+  if (!unreadable(block, read)) return '';
 
   logger.warn('Refused a composed block whose state cannot be read', {
     stateLength: stateOf(block).length,
@@ -130,4 +134,8 @@ function rebuildComposedMarkup(data, previousData) {
   }, 0);
 }
 
-module.exports = { rebuildComposedMarkup, assertComposedBlocksAllowed };
+module.exports = {
+  rebuildComposedMarkup,
+  assertComposedBlocksAllowed,
+  isUnreadableComposition,
+};

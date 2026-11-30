@@ -14,6 +14,7 @@ const {
   FolderModel,
   CommentModel,
   TaxonomyItemModel,
+  PersonalizedBlocksModel,
 } = require('../constant/model.names');
 const logger = require('../utils/logger.js');
 const AIFeatureTypes = require('../constant/ai-feature-type');
@@ -30,6 +31,7 @@ const {
 const {
   MAILING_LIST_PROJECTION,
 } = require('../constant/mailing-list-projection.js');
+const { deriveLibraryEntries } = require('./library-entries.js');
 
 const { Schema, Types } = mongoose;
 const { ObjectId } = Schema.Types;
@@ -163,9 +165,35 @@ const MailingSchema = Schema(
     espIds: {
       type: [],
     },
+    // The library entries the email's composed blocks were inserted from
+    // (ADR 0027), each once: derived by the model from `data` at every write
+    // of it (library-entries.js), never taken from a request. Outside `data`,
+    // so checkModel never sees it. Kept out of every response until #1546
+    // decides who may see where an entry is used: unselected by default, and
+    // dropped by toJSON for a document that just derived it.
+    libraryEntries: {
+      type: [{ type: ObjectId, ref: PersonalizedBlocksModel }],
+      default: [],
+      select: false,
+    },
   },
-  { timestamps: true, toJSON: { virtuals: true } }
+  {
+    timestamps: true,
+    toJSON: {
+      virtuals: true,
+      transform: (_doc, ret) => {
+        delete ret.libraryEntries;
+        return ret;
+      },
+    },
+    // Derived, so never a reason to refuse a save: setting an array would
+    // otherwise make every save of the content check and bump the version,
+    // and turn two saves in a row into a VersionError.
+    skipVersioning: { libraryEntries: true },
+  }
 );
+
+deriveLibraryEntries(MailingSchema);
 
 MailingSchema.pre('find', function () {
   this._startTime = Date.now();
@@ -245,6 +273,9 @@ MailingSchema.index({ _company: 1, _emailType: 1 });
 MailingSchema.index({ _company: 1, plannedSendDate: -1 });
 MailingSchema.index({ _user: 1 });
 MailingSchema.index({ _parentFolder: 1 });
+// "Which emails use library entry X" (ADR 0027), for synchronised blocks
+// (#1545) and usage statistics (#1546). Multikey.
+MailingSchema.index({ libraryEntries: 1 });
 
 MailingSchema.statics.findForApi = async function findForApi(query = {}) {
   return this.find(query, MAILING_LIST_PROJECTION);

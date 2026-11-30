@@ -41,6 +41,8 @@ const HTML_CODE_BLOCK = Object.freeze({
   // pasted HTML to the LLM and have it rewritten.
   htmlProperty: 'htmlCode',
   stateProperty: null,
+  // Only composed blocks remember the library entry they came from (ADR 0027).
+  originProperty: null,
 
   // The property editor widget. Mosaico passes any unknown `widget:` declaration
   // straight through and looks plugin widgets up before its own
@@ -118,6 +120,17 @@ const BLOCK_BUILDER_BLOCK = Object.freeze({
   // property editor returns '' — it lives in the model without showing up in
   // the panel.
   stateProperty: 'builderState',
+
+  // The library origin: the library entry the block was inserted from, empty
+  // for a block composed in the email (ADR 0027). Only the server reads it, to
+  // derive the email's `libraryEntries` (server/mailing/library-entries.js),
+  // so that synchronised blocks and usage statistics can one day account for
+  // the blocks inserted from now on; it stores no empty one. DECLARED for the
+  // same reason as the state: the reverse pass of checkModel judges a stored
+  // property no definition declares incompatible, which is why the loader
+  // strips the palette's undeclared `blockInformation` before checkModel.
+  // Never rendered, so it shows nowhere and is never exported.
+  originProperty: 'libraryOrigin',
 
   widget: 'blockBuilder',
 
