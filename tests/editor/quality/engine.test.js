@@ -40,6 +40,8 @@ describe('runQualityChecks', () => {
 
   it('completes each finding with its rule, block label and fingerprint', () => {
     const vm = fakeViewModel({ blocks: heroBlocks });
+    // The block's name, as the other right panels give it (ADR 0020).
+    vm.t = (key, params = {}) => `bloc ${params.place}`;
     const { findings } = runQualityChecks(vm, { rules: [reportEveryBlock] });
 
     expect(findings).toHaveLength(2);
@@ -50,7 +52,7 @@ describe('runQualityChecks', () => {
       messageKey: 'Fake',
       params: {},
       blockId: 'ko_heroBlock_2',
-      blockLabel: 'Hero #2',
+      blockLabel: 'Hero · bloc 2',
       propertyPath: 'text',
     });
   });

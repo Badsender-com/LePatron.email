@@ -18,10 +18,7 @@ const {
   injectBlockTranslations,
 } = require('../../utils/block-content-extractor');
 const { goToBlock, findBlockById } = require('../block-navigation');
-const {
-  getBlockLabelWithNumber,
-  formatBlockName,
-} = require('../comments-utils');
+const { blockName } = require('../comments/comments-blocks');
 
 const unwrap = ko.utils.unwrapObservable;
 
@@ -35,19 +32,6 @@ const blocksOf = (container) => {
   const value = unwrap(container);
   return (value && unwrap(value.blocks)) || [];
 };
-
-/**
- * The blocks of the email, from every container of the content
- * (`mainBlocks`, `headerBlocks`…), in the order the quality engine numbers
- * them (quality/context.js). Not the template's fixed blocks.
- */
-function containerBlocks(viewModel) {
-  const content = viewModel.content() || {};
-  return _.flatMap(
-    Object.keys(content).filter((key) => /Blocks$/.test(key)),
-    (key) => blocksOf(content[key])
-  );
-}
 
 /**
  * A block of the email by its id, as the observable its fields are written
@@ -163,17 +147,9 @@ function createEditorAccess(viewModel) {
         .filter(Boolean)
         .map(([blockId, blockType]) => ({ blockId, blockType }));
     },
-    // How the quality drawer and the comments name a block: « Texte 2 ».
-    blockLabel(blockId) {
-      // A fixed block of the template (a header, a footer) is named by type.
-      const match = BLOCK_ID.exec(blockId);
-      return (
-        getBlockLabelWithNumber(containerBlocks(viewModel), blockId) ||
-        (match ? formatBlockName(match[1]) : blockId)
-      );
-    },
-    // Only the blocks of the email can be reached, not the template's fixed
-    // ones (a header, a footer).
+    // As the other right panels name a block (ADR 0020): « Text · bloc 2 ».
+    blockLabel: (blockId) => blockName(viewModel, blockId),
+    // Any block of the email, the template's fixed ones included.
     canGoToBlock: (blockId) => Boolean(findBlockById(viewModel, blockId)),
     goToBlock: (blockId) => goToBlock(viewModel, blockId),
     // The text fields of a block, with their HTML, as the rendering shows them.
