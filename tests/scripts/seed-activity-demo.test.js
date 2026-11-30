@@ -1,0 +1,104 @@
+'use strict';
+
+// The dev seed of the Activity page (scripts/seed-activity-demo.js): what it
+// refuses, and the shape of the data set it writes. The writing itself runs
+// against the local dev database only, never in a test.
+
+const {
+  assertSafeTarget,
+  buildDataset,
+  SEED_EMAIL,
+} = require('../../scripts/seed-activity-demo.js');
+
+describe('the target of the Activity dev seed', () => {
+  it.each([
+    'mongodb://localhost:27017/lepatron',
+    'mongodb://127.0.0.1:27017/lepatron',
+    'mongodb://user:secret@localhost:27017/lepatron?authSource=admin',
+  ])('accepts %s', (uri) => {
+    expect(() =>
+      assertSafeTarget({ nodeEnv: 'development', uri })
+    ).not.toThrow();
+  });
+
+  it.each([
+    'mongodb://db.example.net:27017/lepatron',
+    'mongodb://localhost:27017,db.example.net:27017/lepatron',
+    'mongodb+srv://cluster.example.net/lepatron',
+    '',
+    undefined,
+  ])('refuses %s', (uri) => {
+    expect(() => assertSafeTarget({ nodeEnv: 'development', uri })).toThrow(
+      /not on localhost/
+    );
+  });
+
+  it('refuses production, even on localhost', () => {
+    expect(() =>
+      assertSafeTarget({
+        nodeEnv: 'production',
+        uri: 'mongodb://localhost:27017/lepatron',
+      })
+    ).toThrow(/production/);
+  });
+});
+
+describe('the data set of the Activity dev seed', () => {
+  const now = new Date('2026-11-30T10:00:00Z');
+  const data = buildDataset({ now });
+
+  it('is the same every time', () => {
+    expect(buildDataset({ now })).toEqual(data);
+  });
+
+  it('marks every name it writes', () => {
+    [...data.emails, ...data.blocks].forEach(({ name }) =>
+      expect(name).toMatch(/^\[seed\]/)
+    );
+    data.logs.forEach(({ query }) => expect(query).toMatch(/^\[seed\]/));
+  });
+
+  it('has a light, uneven volume over 14 months, with an empty month and a peak', () => {
+    expect(data.emails.length).toBeGreaterThanOrEqual(40);
+    expect(data.emails.length).toBeLessThanOrEqual(80);
+    expect(data.blocks.length).toBeGreaterThanOrEqual(8);
+    expect(data.blocks.length).toBeLessThanOrEqual(15);
+    expect(data.logs.length).toBeGreaterThanOrEqual(20);
+    expect(data.logs.length).toBeLessThanOrEqual(40);
+    const perMonth = Object.fromEntries(data.months.map((m) => [m, 0]));
+    data.emails.forEach(({ createdAt }) => {
+      perMonth[createdAt.toISOString().slice(0, 7)] += 1;
+    });
+    expect(data.months).toHaveLength(14);
+    const counts = Object.values(perMonth);
+    expect(counts).toContain(0);
+    expect(Math.max(...counts)).toBeGreaterThan(10);
+  });
+
+  it('never dates anything in the future', () => {
+    [
+      ...data.emails,
+      ...data.blocks,
+      ...data.logs,
+      ...data.signIns,
+    ].forEach(({ createdAt }) =>
+      expect(createdAt.getTime()).toBeLessThanOrEqual(now.getTime())
+    );
+  });
+
+  it('has several active users that change from one month to the next', () => {
+    const perMonth = {};
+    data.signIns.forEach(({ user, createdAt }) => {
+      const month = createdAt.toISOString().slice(0, 7);
+      (perMonth[month] = perMonth[month] || new Set()).add(user);
+    });
+    const sizes = Object.values(perMonth).map((users) => users.size);
+    expect(sizes.length).toBe(6);
+    expect(new Set(sizes).size).toBeGreaterThan(2);
+  });
+
+  it('uses only example.com addresses for its users', () => {
+    expect('seed-writer@example.com').toMatch(SEED_EMAIL);
+    expect('seed-writer@client.example.net').not.toMatch(SEED_EMAIL);
+  });
+});
