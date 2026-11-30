@@ -849,7 +849,7 @@ export default {
 // on one line on a desktop, the notes under them.
 .activity-filters {
   padding: 16px 16px 4px;
-  background: rgba(0, 0, 0, 0.02);
+  background: var(--surface-muted);
   border: 1px solid var(--gray-300);
   border-radius: 10px;
 
@@ -863,6 +863,11 @@ export default {
   &__field {
     flex: 0 1 280px;
     min-width: 200px;
+
+    // On a phone every field takes the line, like the period select.
+    @media (max-width: 600px) {
+      flex-basis: 100%;
+    }
   }
 
   &__note {

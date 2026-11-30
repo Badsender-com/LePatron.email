@@ -311,7 +311,7 @@ export default {
             <v-icon x-small class="mr-1" v-text="'mdi-information-outline'" />
             {{ periodNote }}
           </p>
-          <p class="activity-filters__note">
+          <p v-if="templateId" class="activity-filters__note">
             <v-icon x-small class="mr-1" v-text="'mdi-information-outline'" />
             {{ $t('activity.templateFilterHint') }}
           </p>
@@ -392,7 +392,7 @@ export default {
 .activity-filters {
   margin-bottom: 24px;
   padding: 16px 16px 4px;
-  background: rgba(0, 0, 0, 0.02); // as the email listing's filters panel
+  background: var(--surface-muted);
   border: 1px solid var(--gray-300);
   border-radius: 10px;
 
@@ -406,6 +406,11 @@ export default {
   &__field {
     flex: 0 1 280px;
     min-width: 200px;
+
+    // On a phone every field takes the line, like the period select.
+    @media (max-width: 600px) {
+      flex-basis: 100%;
+    }
   }
 
   &__note {
