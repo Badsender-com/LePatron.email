@@ -475,6 +475,103 @@ describe('QualityDrawer', () => {
     );
   });
 
+  // A run put off until `flush`, as the editor puts it off to the next tick.
+  const deferred = () => {
+    const queue = [];
+    return {
+      defer: (fn) => queue.push(fn),
+      flush: () => queue.splice(0).forEach((fn) => fn()),
+    };
+  };
+  const footButton = (el) =>
+    el.querySelector('.right-panel-shell__footer button');
+
+  it('offers to stop the checks while they run, in its own button', async () => {
+    const run = deferred();
+    const { vm, el } = await mountDrawer(
+      { findings: [], checks: [{ ...sizeCheck }] },
+      { strings: fr, defer: run.defer }
+    );
+    const start = footButton(el);
+    start.click();
+    await Vue.nextTick();
+
+    const stop = footButton(el);
+    expect(stop).not.toBe(start);
+    expect(stop.textContent.trim()).toBe('Arrêter le contrôle');
+    expect(en['quality-run-stop']).toBe('Stop the checks');
+    stop.click();
+    await Vue.nextTick();
+    expect(vm.quality.status()).toBe('idle');
+  });
+
+  it('does not stop the run on the second click of a double click', async () => {
+    const run = deferred();
+    const { vm, el } = await mountDrawer(
+      { findings: [], checks: [{ ...sizeCheck }] },
+      { defer: run.defer }
+    );
+    footButton(el).dispatchEvent(
+      new MouseEvent('click', { bubbles: true, detail: 1 })
+    );
+    await Vue.nextTick();
+    // The second click lands on what took the first one's place.
+    footButton(el).dispatchEvent(
+      new MouseEvent('click', { bubbles: true, detail: 2 })
+    );
+    await Vue.nextTick();
+    expect(vm.quality.status()).toBe('running');
+  });
+
+  it('keeps the focus on the foot while the checks run, then gives it to the card', async () => {
+    const run = deferred();
+    const { vm, el } = await mountDrawer(
+      { findings: [linkFinding], checks: [{ ...sizeCheck }] },
+      { defer: run.defer }
+    );
+    vm.quality.open('checks');
+    await Vue.nextTick();
+    footButton(el).focus();
+    footButton(el).click();
+    await Vue.nextTick();
+    await Vue.nextTick();
+    expect(document.activeElement).toBe(footButton(el));
+    expect(document.activeElement.textContent).toContain('quality-run-stop');
+
+    run.flush();
+    await Vue.nextTick();
+    await Vue.nextTick();
+    expect(document.activeElement).toBe(el.querySelector('.qc-status'));
+  });
+
+  it('gives the focus back to « Lancer le contrôle » once stopped', async () => {
+    const run = deferred();
+    const { vm, el } = await mountDrawer(
+      { findings: [], checks: [{ ...sizeCheck }] },
+      { defer: run.defer }
+    );
+    vm.quality.open('checks');
+    await Vue.nextTick();
+    footButton(el).click();
+    await Vue.nextTick();
+    await Vue.nextTick();
+    footButton(el).click();
+    await Vue.nextTick();
+    await Vue.nextTick();
+    expect(document.activeElement).toBe(footButton(el));
+    expect(document.activeElement.textContent).toContain('quality-run');
+  });
+
+  it('has no checks foot on the send tab', async () => {
+    const { vm, el } = await mountDrawer({ findings: [], checks: [] });
+    vm.quality.tab('send');
+    await Vue.nextTick();
+    const foot = el.querySelector('.right-panel-shell__footer');
+    expect(foot.textContent).not.toContain('quality-run');
+    expect(foot.querySelectorAll('button')).toHaveLength(1);
+    expect(foot.querySelector('button').getAttribute('type')).toBe('submit');
+  });
+
   it('announces where the email stands, as the card says it', async () => {
     const { vm, el } = await mountDrawer({
       findings: [linkFinding],
@@ -621,6 +718,25 @@ describe('QualityDrawer', () => {
     await Vue.nextTick();
     expect(vm.quality.tab()).toBe('send');
     expect(document.activeElement).toBe(el.querySelector('#qc-tab-send'));
+  });
+
+  it('moves to the first and the last tab with Home and End', async () => {
+    const { vm, el } = await mountDrawer({ findings: [], checks: [] });
+    const press = (key) =>
+      el
+        .querySelector('.qc-tabs')
+        .dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    press('End');
+    await Vue.nextTick();
+    expect(vm.quality.tab()).toBe('send');
+    expect(document.activeElement).toBe(el.querySelector('#qc-tab-send'));
+    press('End');
+    await Vue.nextTick();
+    expect(vm.quality.tab()).toBe('send');
+    press('Home');
+    await Vue.nextTick();
+    expect(vm.quality.tab()).toBe('checks');
+    expect(document.activeElement).toBe(el.querySelector('#qc-tab-checks'));
   });
 
   it('shows the infos of a ready email, opened already when the drawer mounts', async () => {

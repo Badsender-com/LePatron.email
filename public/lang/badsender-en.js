@@ -570,6 +570,7 @@ module.exports = {
   'quality-category-copy': 'Copy',
   'quality-category-performance': 'Performance',
   'quality-run': 'Run the checks',
+  'quality-run-stop': 'Stop the checks',
   'quality-send-a-test': 'Send a test',
   'quality-ready-to-run': '__count__ checks ready to run',
   'quality-ready-to-run-one': '1 check ready to run',
