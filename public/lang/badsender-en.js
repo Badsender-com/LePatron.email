@@ -394,6 +394,7 @@ module.exports = {
   'comments-approval-edit-forbidden':
     'You may no longer approve: this approval can no longer be edited.',
   'comments-approval-no-reply': 'An approval takes no reply.',
+  'comments-approval-posted': 'Email approved',
   'comments-decision-approved': 'Approved',
   'comments-decision-changes-requested': 'Changes requested',
   'toolbox-readonly-all':

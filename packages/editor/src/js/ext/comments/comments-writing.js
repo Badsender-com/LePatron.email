@@ -7,7 +7,7 @@ const {
 
 /**
  * What the comments panel writes, on the view model (ADR 0020): the draft
- * on its target or an approval, a reply, an edit. Mentions are shown
+ * on its target, an approval, a reply, an edit. Mentions are shown
  * « @Name » while written and stored « @[Name](id) ». Each resolves to
  * whether it was written; what was written stays when it was not.
  *
@@ -25,29 +25,26 @@ function installCommentsWriting(viewModel, { store, actions }) {
   };
 
   /**
-   * Posts the draft on its target, or approves the email. Resolves to
-   * whether it was posted; the draft stays when it was not.
+   * Posts the draft on its target. Resolves to whether it was posted; the
+   * draft stays when it was not.
+   *
+   * Approving never takes the draft: the approval says « Bon pour envoi »,
+   * on the whole email, and the draft stays in its field (ADR 0020).
    */
   viewModel.createComment = function (decision) {
-    let text = viewModel.newCommentText().trim();
+    if (decision === 'approved') return approve();
+    const text = viewModel.newCommentText().trim();
     if (!text) {
-      // Approving needs no written comment: its default text says it.
-      if (decision !== 'approved') {
-        viewModel.notifier.error(viewModel.t('comments-text-required'));
-        return Promise.resolve(false);
-      }
-      text = viewModel.t('comments-decision-approve-default-text');
+      viewModel.notifier.error(viewModel.t('comments-text-required'));
+      return Promise.resolve(false);
     }
     const written = mentionsOf(text, viewModel.trackedMentions());
     return actions
       .create({
         text: written.text,
         mentions: written.mentions,
-        // An approval has neither type nor priority (ADR 0020).
-        category:
-          decision === 'approved' ? 'general' : viewModel.newCommentCategory(),
-        severity:
-          decision === 'approved' ? 'info' : viewModel.newCommentSeverity(),
+        category: viewModel.newCommentCategory(),
+        severity: viewModel.newCommentSeverity(),
         decision: typeof decision === 'string' ? decision : null,
         blockId: store.target(),
       })
@@ -62,6 +59,23 @@ function installCommentsWriting(viewModel, { store, actions }) {
         function () {
           return false;
         }
+      );
+  };
+
+  // An approval has neither type, priority nor block (ADR 0020).
+  const approve = function () {
+    return actions
+      .create({
+        text: viewModel.t('comments-decision-approve-default-text'),
+        mentions: [],
+        category: 'general',
+        severity: 'info',
+        decision: 'approved',
+        blockId: null,
+      })
+      .then(
+        () => true,
+        () => false
       );
   };
 

@@ -409,6 +409,7 @@ module.exports = {
   'comments-approval-edit-forbidden':
     "Vous n'avez plus le droit d'approuver : cette approbation ne peut plus être modifiée.",
   'comments-approval-no-reply': 'Une approbation ne reçoit pas de réponse.',
+  'comments-approval-posted': 'Email approuvé',
   'comments-decision-approved': 'Validé',
   'comments-decision-changes-requested': 'Changements demandés',
   'toolbox-readonly-all':

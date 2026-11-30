@@ -62,6 +62,41 @@ describe('the comments actions', () => {
     expect(store.upsert).not.toHaveBeenCalled();
   });
 
+  it('says « Email approuvé » for an approval, not « Commentaire ajouté »', async () => {
+    const { actions, notifier } = setup({ response: { _id: 'a1' } });
+    await actions.create({ text: 'Bon pour envoi', decision: 'approved' });
+    expect(notifier.success).toHaveBeenCalledWith('comments-approval-posted');
+    expect(notifier.success).not.toHaveBeenCalledWith('comments-created');
+  });
+
+  it.each([
+    ['COMMENT_APPROVAL_NO_REPLY', 'comments-approval-no-reply'],
+    ['SOMETHING_ELSE', 'comments-create-error'],
+  ])('says why the server refused a reply: %s', async (code, key) => {
+    const { actions, notifier } = setup({
+      answer: 'error',
+      response: { message: code },
+    });
+    await expect(
+      actions.create({ text: 'Ok', parentCommentId: 'a1' })
+    ).rejects.toBeTruthy();
+    expect(notifier.error).toHaveBeenCalledWith(key);
+  });
+
+  it.each([
+    ['COMMENT_APPROVAL_FORBIDDEN', 'comments-approval-edit-forbidden'],
+    ['SOMETHING_ELSE', 'comments-update-error'],
+  ])('says why the server refused an edit: %s', async (code, key) => {
+    const { actions, notifier } = setup({
+      answer: 'error',
+      response: { message: code },
+    });
+    await expect(
+      actions.update({ _id: 'a1' }, 'Bon pour envoi')
+    ).rejects.toBeTruthy();
+    expect(notifier.error).toHaveBeenCalledWith(key);
+  });
+
   it('asks before deleting, and deletes nothing when told no', async () => {
     const { actions, calls } = setup({ confirm: () => false });
     expect(await actions.remove({ _id: 'c1' })).toBe(false);
