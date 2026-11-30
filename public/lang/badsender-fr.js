@@ -587,6 +587,7 @@ module.exports = {
   'quality-category-copy': 'Rédaction',
   'quality-category-performance': 'Performance',
   'quality-run': 'Lancer le contrôle',
+  'quality-run-stop': 'Arrêter le contrôle',
   'quality-send-a-test': 'Envoyer un test',
   'quality-ready-to-run': '__count__ contrôles prêts à être lancés',
   'quality-ready-to-run-one': '1 contrôle prêt à être lancé',

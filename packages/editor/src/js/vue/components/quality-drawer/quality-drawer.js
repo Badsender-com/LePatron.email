@@ -51,11 +51,22 @@ const QualityDrawer = Vue.component('QualityDrawer', {
     open(isOpen) {
       if (!isOpen) clearHighlight();
     },
+    // A run started from the foot: its button gives way to « Arrêter le
+    // contrôle », then to the results. The focus, left on nothing when its
+    // button goes, follows: to the stop button, then to the card that says
+    // where the email stands.
+    status(value) {
+      if (!this.footRun) return;
+      if (value !== 'running') this.footRun = false;
+      this.$nextTick(() => this.focusAfterRun(value));
+    },
   },
   // Mirrored at creation, as the AI panel does: the first render already
   // shows the view model's state; nothing here needs the DOM.
   created() {
     this.tabs = TABS;
+    // Whether the running run was started from the foot: not state.
+    this.footRun = false;
     const q = this.vm.quality;
     // Each observable feeds its own field: a change repaints only what it
     // touches, instead of every list on every notification.
@@ -115,6 +126,30 @@ const QualityDrawer = Vue.component('QualityDrawer', {
     run() {
       clearHighlight();
       this.vm.quality.run();
+    },
+    runFromFoot() {
+      this.footRun = true;
+      this.run();
+    },
+    // The second click of a double click on « Lancer le contrôle » lands on
+    // the stop button, which took its place: it is not a request to stop.
+    stop(event) {
+      if (event && event.detail > 1) return;
+      this.vm.quality.cancel();
+    },
+    focusAfterRun(status) {
+      const active = document.activeElement;
+      // The user went elsewhere meanwhile: the focus stays where they put it.
+      if (active && active !== document.body) return;
+      if (!this.open || this.tab !== 'checks') return;
+      const card =
+        status !== 'running' &&
+        status !== 'idle' &&
+        this.$el.querySelector('#qc-tabpanel-checks .qc-status');
+      // No card (every check turned off): « Relancer ».
+      const target =
+        card || this.$refs[`foot-${status}`] || this.$refs['foot-done'];
+      if (target) target.focus();
     },
     // Run from the "Send a test" tab: in the background, the user stays on
     // the tab and its banner follows the run.
@@ -190,20 +225,22 @@ const QualityDrawer = Vue.component('QualityDrawer', {
         @run-checks="runFromSend"
       ></send-test-panel>
 
-      <!-- The checks' actions, in the panel's foot (boards q1 to q3). -->
+      <!-- The checks' actions, in the panel's foot (boards q1 to q3). Each
+           state has its own button (key): one reused button would take the
+           second click of a double click as « Arrêter ». -->
       <template v-if="tab === 'checks'" v-slot:footer>
-        <button v-if="status === 'idle'" type="button" class="qc-button qc-button--cta" @click="run">
+        <button v-if="status === 'idle'" key="run" ref="foot-idle" type="button" class="qc-button qc-button--cta" @click="runFromFoot">
           <span class="lucide lucide-play" aria-hidden="true"></span>{{ t('quality-run') }}
         </button>
-        <button v-else-if="status === 'running'" type="button" class="qc-button qc-button--outline" @click="vm.quality.cancel()">
-          {{ t('quality-action-cancel') }}
+        <button v-else-if="status === 'running'" key="stop" ref="foot-running" type="button" class="qc-button qc-button--outline" @click="stop">
+          {{ t('quality-run-stop') }}
         </button>
         <!-- Results of an earlier version: running again comes first. -->
         <template v-else>
-          <button type="button" :class="['qc-button', status === 'stale' ? 'qc-button--cta' : 'qc-button--outline']" @click="run">
+          <button key="rerun" ref="foot-done" type="button" :class="['qc-button', status === 'stale' ? 'qc-button--cta' : 'qc-button--outline']" @click="runFromFoot">
             <span class="lucide lucide-refresh-cw" aria-hidden="true"></span>{{ t('Re-run') }}
           </button>
-          <button type="button" :class="['qc-button', status === 'stale' ? 'qc-button--outline' : 'qc-button--cta']" @click="goTo('send')">
+          <button key="send" type="button" :class="['qc-button', status === 'stale' ? 'qc-button--outline' : 'qc-button--cta']" @click="goTo('send')">
             {{ t('quality-send-a-test') }}
           </button>
         </template>
