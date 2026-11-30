@@ -15,7 +15,7 @@ const EXPIRY_OPTIONS = SHARE_LINK_EXPIRY.days;
 // The 422 of share-link.service.js when the email has all the links it may.
 const LIMIT_REACHED_CODE = 'SHARE_LINKS_LIMIT_REACHED';
 
-// "Share a preview", under the send form of the drawer: a link anyone can
+// « Lien d'aperçu », under the send form of the drawer: a link anyone can
 // open without an account, to the last saved version of the email. The active
 // links are listed, to copy again or to turn off. A link the server cannot
 // show again (no encryption key configured) is shown once, when created.
@@ -165,14 +165,18 @@ const ShareLinkPanel = Vue.component('ShareLinkPanel', {
     revoke(link) {
       if (this.revoking.includes(link.id)) return;
       this.revoking.push(link.id);
+      // Emptied, then filled once done: a second « Lien désactivé » is heard
+      // too, though its words are the same.
+      this.revokedMessage = '';
       revokeShareLink(this.url, link.id)
         .then(() => {
           this.links = this.links.filter((l) => l.id !== link.id);
           if (this.created && this.created.id === link.id) this.created = null;
           // The button went with its link: the section's title takes the
           // focus, and the user hears it is done.
-          this.revokedMessage = this.t('quality-share-revoked');
+          this.revokedMessage = '';
           this.$nextTick(() => {
+            this.revokedMessage = this.t('quality-share-revoked');
             const title = this.$el && this.$el.querySelector('#qc-share-title');
             if (title) title.focus();
           });
@@ -187,12 +191,12 @@ const ShareLinkPanel = Vue.component('ShareLinkPanel', {
   },
   template: `
     <section v-if="url" class="qc-share" aria-labelledby="qc-share-title">
-      <h3 id="qc-share-title" class="qc-share__title" tabindex="-1">{{ t('Share a preview') }}</h3>
+      <h3 id="qc-share-title" class="qc-share__title" tabindex="-1">{{ t('quality-share-title') }}</h3>
       <p class="qc-field__help">{{ t('Anyone with the link sees the last saved version of the email, without an account.') }}</p>
 
       <div class="qc-share__create">
         <div class="qc-field qc-share__expiry">
-          <span id="qc-share-expiry-label" class="qc-field__label">{{ t('Valid for') }}</span>
+          <span id="qc-share-expiry-label" class="qc-field__label">{{ t('quality-share-valid-for') }}</span>
           <SimpleSelect v-model="expiry" labelledby="qc-share-expiry-label" :options="expiryOptions" />
         </div>
         <button type="button" class="qc-button qc-button--outline qc-share__button" :disabled="busy" @click="create">
@@ -212,7 +216,7 @@ const ShareLinkPanel = Vue.component('ShareLinkPanel', {
             @focus="$event.target.select()"
           >
           <button type="button" class="qc-button qc-button--outline qc-share__button" @click="copy(created, $refs.createdUrl)">
-            <span :class="['lucide', copiedId === created.id ? 'lucide-check' : 'lucide-copy']" aria-hidden="true"></span>{{ copiedId === created.id ? t('quality-share-copied') : t('Copy link') }}
+            <span :class="['lucide', copiedId === created.id ? 'lucide-check' : 'lucide-copy']" aria-hidden="true"></span>{{ copiedId === created.id ? t('quality-share-copied') : t('quality-share-copy') }}
           </button>
         </div>
         <p v-if="!created.copyable" class="qc-field__help">{{ t('Copy it now: it will not be shown again.') }}</p>
@@ -227,7 +231,7 @@ const ShareLinkPanel = Vue.component('ShareLinkPanel', {
             class="qc-link-button"
             :aria-label="t('Copy the link: __link__', { link: describe(link) })"
             @click="copy(link, $refs['url-' + link.id][0])"
-          >{{ copiedId === link.id ? t('quality-share-copied') : t('Copy link') }}</button>
+          >{{ copiedId === link.id ? t('quality-share-copied') : t('quality-share-copy') }}</button>
           <input
             v-if="link.url"
             :ref="'url-' + link.id"
@@ -245,7 +249,7 @@ const ShareLinkPanel = Vue.component('ShareLinkPanel', {
             :aria-label="t('Turn off the link: __link__', { link: describe(link) })"
             aria-describedby="qc-share-definitive"
             @click="revoke(link)"
-          >{{ t('Turn off') }}</button>
+          >{{ t('quality-share-turn-off') }}</button>
           <span class="qc-share__definitive" aria-hidden="true">{{ t('quality-share-definitive-short') }}</span>
         </li>
       </ul>

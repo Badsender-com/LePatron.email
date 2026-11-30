@@ -965,10 +965,10 @@ module.exports = {
     'Google lists this link as unsafe: __label__',
   'Google could not check this link, check it by hand: __label__':
     'Google could not check this link, check it by hand: __label__',
-  'Share a preview': 'Preview link',
+  'quality-share-title': 'Preview link',
   'Anyone with the link sees the last saved version of the email, without an account.':
     'Anyone with the link sees the last saved version of the email, without an account.',
-  'Valid for': 'Valid for',
+  'quality-share-valid-for': 'Valid for',
   '1 day': '1 day',
   '__count__ days': '__count__ days',
   'Create a link': 'Create a link',
@@ -977,12 +977,12 @@ module.exports = {
   'Copy it now: it will not be shown again.':
     'Copy it now: it will not be shown again.',
   'Active links': 'Active links',
-  'Turn off': 'Turn off the link',
+  'quality-share-turn-off': 'Turn off the link',
   'The link could not be created': 'The link could not be created',
   'Copy failed: select the link and copy it':
     'Copy failed: select the link and copy it',
   'The link could not be turned off': 'The link could not be turned off',
-  'Copy link': 'Copy',
+  'quality-share-copy': 'Copy',
   'Created __created__ by __name__, until __date__':
     'Created __created__ by __name__, until __date__',
   'Created __created__, until __date__': 'Created __created__, until __date__',

@@ -122,6 +122,34 @@ describe('ShareLinkPanel', () => {
     expect(el.querySelectorAll('.qc-share__item')).toHaveLength(0);
   });
 
+  it('says each link turned off, a second one too', async () => {
+    axios.get.mockResolvedValue({
+      data: {
+        items: ['l1', 'l2'].map((id) => ({
+          id,
+          createdAt: '2026-09-29T15:20:00Z',
+          expiresAt: '2026-10-06T00:00:00Z',
+        })),
+      },
+    });
+    axios.delete.mockResolvedValue({});
+    const { el } = await mount();
+    const region = el.querySelector('[aria-live]');
+    const turnOff = () =>
+      el.querySelector('.qc-share__item .qc-link-button--danger').click();
+
+    turnOff();
+    await flush();
+    expect(region.textContent).toBe('quality-share-revoked');
+
+    turnOff();
+    await Vue.nextTick();
+    // Emptied first: the same words, said again, are heard again.
+    expect(region.textContent).toBe('');
+    await flush();
+    expect(region.textContent).toBe('quality-share-revoked');
+  });
+
   it('says why a link could not be created', async () => {
     axios.post.mockRejectedValue({
       response: { data: { message: 'SHARE_LINKS_LIMIT_REACHED' } },
