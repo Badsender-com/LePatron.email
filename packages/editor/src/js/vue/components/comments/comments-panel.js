@@ -25,7 +25,10 @@ const frozen = (items) => Object.freeze((items || []).slice());
  * the form, out of the comments' store (ext/comments/comments-store.js).
  * What is written goes through the view model (ext/badsender-comments.js),
  * which the canvas and the quality control share: the draft and its target
- * are the store's, the reply and the edit under way are this panel's.
+ * are the store's, the reply and the edit under way are this panel's. The
+ * store knows which comment they are on, so that a refresh leaves it as it is
+ * while they are open; when it lets it go (the new comments shown), they
+ * close.
  */
 const CommentsPanel = Vue.component('CommentsPanel', {
   components: {
@@ -82,6 +85,13 @@ const CommentsPanel = Vue.component('CommentsPanel', {
       this.selectedId = id || null;
     });
     this.mirror(vm.currentUser, () => (this.userKey += 1));
+    // The store let the comment go: what was written on it closes.
+    this.mirror(store.replyingTo, (c) => {
+      if (!c) this.reply = null;
+    });
+    this.mirror(store.editingComment, (c) => {
+      if (!c) this.edit = null;
+    });
     // Blocks added, moved, deleted or restored: their labels and whether they
     // still exist are read again (Vue does not follow the email's model).
     this.mirror(vm.commentBlocksVersion, () => (this.blocksVersion += 1));
@@ -177,11 +187,13 @@ const CommentsPanel = Vue.component('CommentsPanel', {
     },
     // A reply under its comment; the reply button gets the focus back.
     startReply(comment) {
+      this.protect({ reply: comment });
       this.edit = null;
       this.reply = { comment, text: '', mentions: [] };
     },
     // The text as written, mentions shown « @Name » and known again.
     startEdit(comment) {
+      this.protect({ edit: comment });
       this.reply = null;
       const mentions = [];
       const text = (comment.text || '').replace(MENTION, (match, name, userId) => {
@@ -189,6 +201,12 @@ const CommentsPanel = Vue.component('CommentsPanel', {
         return `@${name}`;
       });
       this.edit = { comment, text, mentions };
+    },
+    // The comment replied to or edited, kept from the refresh (ADR 0020).
+    protect({ reply = null, edit = null }) {
+      const store = this.vm.commentsStore;
+      store.replyingTo(reply);
+      store.editingComment(edit);
     },
     addMention(draft, mention) {
       if (!draft.mentions.some((m) => m.userId === mention.userId)) {
@@ -209,6 +227,7 @@ const CommentsPanel = Vue.component('CommentsPanel', {
     },
     // Back to the comment the reply or the edit was written on.
     stopWriting(comment) {
+      this.protect({});
       this.reply = null;
       this.edit = null;
       this.$nextTick(() => {
@@ -235,6 +254,10 @@ const CommentsPanel = Vue.component('CommentsPanel', {
         () => {}
       );
     },
+  },
+  // The panel goes: nothing is written any more, the store lets go.
+  beforeDestroy() {
+    if (this.reply || this.edit) this.protect({});
   },
   template,
 });
