@@ -1168,7 +1168,7 @@ export default {
       current: 'Mois en cours',
       previous: 'Mois précédent',
       quarter: 'Ce trimestre',
-      year: 'Année',
+      year: 'Année en cours',
       previousYear: 'Année précédente',
       all: 'Tout',
       custom: 'Personnalisé',
