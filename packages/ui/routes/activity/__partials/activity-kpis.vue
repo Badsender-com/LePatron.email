@@ -103,7 +103,15 @@ export default {
             <span>{{ card.label }}</span>
           </dt>
           <dd class="activity-kpi__value">
-            <span :aria-label="valueLabel">{{ card.value }}</span>
+            <span
+              v-if="valueLabel"
+              class="bs-visually-hidden"
+              v-text="valueLabel"
+            />
+            <span
+              :aria-hidden="valueLabel ? 'true' : null"
+              v-text="card.value"
+            />
           </dd>
           <dd class="activity-kpi__caption">{{ card.caption }}</dd>
         </dl>

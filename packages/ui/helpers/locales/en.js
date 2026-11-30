@@ -1143,6 +1143,8 @@ export default {
       'Narrows the emails and the custom blocks. Active users and available templates are not affected.',
     historyNote: 'History starts on {date}',
     noHistory: 'No sign-in history yet.',
+    loading: 'Loading the figures…',
+    updated: 'Figures updated.',
     unavailable: 'Unavailable',
     chartTitle: 'Emails created, by month',
     chartHint:

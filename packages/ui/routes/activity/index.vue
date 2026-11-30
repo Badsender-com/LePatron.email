@@ -82,6 +82,11 @@ export default {
     return { title: this.title };
   },
   computed: {
+    // The polite announcement of a change of figures, for a screen reader.
+    statusMessage() {
+      if (this.loading) return this.$t('activity.loading');
+      return this.failed ? '' : this.$t('activity.updated');
+    },
     ...mapGetters(USER, { can: CAN }),
     title() {
       return this.$t('activity.title');
@@ -255,7 +260,7 @@ export default {
 </script>
 
 <template>
-  <div>
+  <div class="activity-page">
     <bs-page-header
       :show-mobile-menu="true"
       @toggle-mobile-menu="$root.$emit('toggle-mobile-menu')"
@@ -269,6 +274,9 @@ export default {
         @period="period = $event"
       />
       <template v-else>
+        <p class="bs-visually-hidden" role="status" aria-live="polite">
+          {{ statusMessage }}
+        </p>
         <p v-if="companyId" class="activity-intro">
           <v-btn text small class="activity-back" to="/activity">
             <v-icon small left v-text="'mdi-arrow-left'" />
@@ -420,5 +428,16 @@ export default {
   flex-direction: column;
   gap: 32px;
   margin-top: 32px;
+}
+</style>
+
+<style lang="scss">
+// The focus ring of the app on the buttons of the page, which Vuetify only
+// marks with a faint overlay.
+.activity-page {
+  .v-btn:focus-visible {
+    outline: 2px solid var(--v-accent-base);
+    outline-offset: 1px;
+  }
 }
 </style>

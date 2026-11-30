@@ -31,12 +31,13 @@ export default {
 .activity-email-name {
   font-weight: 500;
   color: var(--gray-900);
-  text-decoration: none;
   border-radius: 2px;
 }
 
 a.activity-email-name {
   cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 
   &:hover {
     text-decoration: underline;

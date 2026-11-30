@@ -132,7 +132,13 @@ export default {
       <div class="activity-list__heading">
         <activity-metric-icon v-if="metric" :metric="metric" :size="32" />
         <div>
-          <h2 :id="titleId" class="activity-list__title">{{ title }}</h2>
+          <h2
+            :id="titleId"
+            :tabindex="titleId ? -1 : null"
+            class="activity-list__title"
+          >
+            {{ title }}
+          </h2>
           <p v-if="hint" class="activity-list__hint">{{ hint }}</p>
         </div>
       </div>
@@ -280,6 +286,12 @@ export default {
     font-weight: 600;
     line-height: 1.4;
     color: var(--gray-900);
+
+    // Focused by the page after "Users" or a click on a bar.
+    &:focus-visible {
+      outline: 2px solid var(--v-accent-base);
+      outline-offset: 1px;
+    }
   }
 
   &__hint {

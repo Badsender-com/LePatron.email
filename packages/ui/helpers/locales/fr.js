@@ -1429,6 +1429,8 @@ export default {
       'Filtre les emails et les blocs personnalisés. Les utilisateurs actifs et les templates disponibles ne sont pas concernés.',
     historyNote: "L'historique commence le {date}",
     noHistory: "Pas encore d'historique de connexion.",
+    loading: 'Chargement des chiffres…',
+    updated: 'Chiffres mis à jour.',
     unavailable: 'Indisponible',
     chartTitle: 'Emails créés, par mois',
     chartHint:
