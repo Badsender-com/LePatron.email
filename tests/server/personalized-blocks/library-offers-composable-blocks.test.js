@@ -1,10 +1,9 @@
 'use strict';
 
-// The saved-block list offers no composed block the email save would refuse
-// (ADR 0027): none while the template's Block Builder is off, none to a user
-// who may not compose. Saved template blocks are always offered, and nothing
-// is deleted — turning the Block Builder back on brings the composed blocks
-// back.
+// The saved-block list offers no block the email save would refuse (ADR 0027):
+// no synthetic block while its own template flag is off, no composed block to
+// a user who may not compose. Saved template blocks are always offered, and
+// nothing is deleted — turning a flag back on brings its blocks back.
 //
 // Before this, a saved composed block stayed listed and insertable under a
 // template whose Block Builder was off, and the email save refused it
@@ -184,6 +183,16 @@ describe('the library offers no composed block it would refuse', () => {
     expect(await list()).toEqual(['Bandeau', 'Deux colonnes']);
   });
 
+  it('reads no template for a user who may not compose when only composed blocks are saved', async () => {
+    personalizedBlockService.getPersonalizedBlocks.mockResolvedValue([
+      TEMPLATE_ENTRY,
+      COMPOSED_ENTRY,
+    ]);
+
+    expect(await list({ role: ROLES.WRITER })).toEqual(['Bandeau']);
+    expect(Templates.findOne).not.toHaveBeenCalled();
+  });
+
   it('keeps the order the library gives', async () => {
     personalizedBlockService.getPersonalizedBlocks.mockResolvedValue([
       COMPOSED_ENTRY,
@@ -192,5 +201,42 @@ describe('the library offers no composed block it would refuse', () => {
     flagsAre({ blockBuilderEnabled: true });
 
     expect(await list()).toEqual(['Deux colonnes', 'Bandeau']);
+  });
+});
+
+// The same rule holds for every synthetic block, each by its own template
+// flag: a saved HTML code block inserted under a template whose HTML code
+// block is off is refused by the email save just the same.
+describe('the library offers no HTML code block it would refuse', () => {
+  it('offers no HTML code block while its flag is off', async () => {
+    flagsAre({ blockBuilderEnabled: true, htmlBlockEnabled: false });
+
+    expect(await list()).toEqual(['Bandeau', 'Deux colonnes']);
+  });
+
+  it('offers HTML code blocks while their flag is on', async () => {
+    flagsAre({ blockBuilderEnabled: false, htmlBlockEnabled: true });
+
+    expect(await list()).toEqual(['Bandeau', 'Code collé']);
+  });
+
+  it('judges an HTML code block by its flag alone, for a user who may not compose', async () => {
+    flagsAre({ blockBuilderEnabled: true, htmlBlockEnabled: false });
+
+    expect(await list({ role: ROLES.WRITER })).toEqual(['Bandeau']);
+  });
+
+  it('reads the template when only HTML code blocks are saved', async () => {
+    personalizedBlockService.getPersonalizedBlocks.mockResolvedValue([
+      TEMPLATE_ENTRY,
+      HTML_CODE_ENTRY,
+    ]);
+    flagsAre({ htmlBlockEnabled: true });
+
+    expect(await list({ role: ROLES.WRITER })).toEqual([
+      'Bandeau',
+      'Code collé',
+    ]);
+    expect(Templates.findOne).toHaveBeenCalledTimes(1);
   });
 });

@@ -4,16 +4,7 @@ const asyncHandler = require('express-async-handler');
 const ERROR_CODES = require('../constant/error-codes.js');
 const personalizedBlockService = require('./personalized-block-service');
 const createHttpError = require('http-errors');
-const mongoose = require('mongoose');
-const { Templates } = require('../common/models.common.js');
-const {
-  TEMPLATE_FLAG_PROJECTION,
-  syntheticBlockFlagsOf,
-} = require('../mailing/synthetic-block-guard.js');
-const {
-  isUnreadableComposition,
-} = require('../mailing/builder-block-integrity.js');
-const { BLOCK_BUILDER_BLOCK } = require('../../shared/synthetic-blocks.js');
+const { offeredEntries } = require('./library-offers.js');
 const { can } = require('../account/permissions.js');
 const { CAPABILITIES } = require('../../shared/access/roles.js');
 
@@ -48,60 +39,14 @@ async function listPersonalizedBlocks(req, res, next) {
     templateId,
     searchTerm
   );
-  // A composed entry whose state cannot be read is refused at every email
-  // save, whoever inserts it: it is offered to no one.
-  const insertable = personalizedBlocks.filter(
-    (block) => !isComposed(block) || !isUnreadableComposition(block.content)
-  );
-  const offersComposed =
-    insertable.some(isComposed) &&
-    (await offersComposedBlocks(req.user, groupId, templateId));
   return res.json({
-    items: offersComposed
-      ? insertable
-      : insertable.filter((block) => !isComposed(block)),
+    items: await offeredEntries({
+      entries: personalizedBlocks,
+      user: req.user,
+      groupId,
+      templateId,
+    }),
   });
-}
-
-/**
- * An id from the request, as an ObjectId: the template is read with ids of
- * that type only, whatever was checked before this.
- *
- * @param {*} id
- * @returns {mongoose.Types.ObjectId}
- * @throws {BadRequest} INVALID_OBJECT_ID
- */
-function objectIdOf(id) {
-  if (typeof id !== 'string' || !mongoose.isValidObjectId(id)) {
-    throw new createHttpError.BadRequest(ERROR_CODES.INVALID_OBJECT_ID);
-  }
-  return mongoose.Types.ObjectId(id);
-}
-
-const isComposed = (block) =>
-  Boolean(block.content) && block.content.type === BLOCK_BUILDER_BLOCK.type;
-
-/**
- * Whether the list may offer composed blocks (ADR 0027): only those the email
- * save would accept. A composed block inserted under a template whose Block
- * Builder is off, or by someone who may not compose, is a new composition the
- * save refuses — the whole save, after the user has worked. Hidden, never
- * deleted: turning the builder back on brings them back.
- *
- * @param {Object} user
- * @param {string} groupId
- * @param {string} templateId read within the group only
- * @returns {Promise<boolean>}
- */
-async function offersComposedBlocks(user, groupId, templateId) {
-  if (!can(user, CAPABILITIES.BLOCK_COMPOSE)) return false;
-  const template = await Templates.findOne({
-    _id: objectIdOf(templateId),
-    _company: objectIdOf(groupId),
-  })
-    .select(TEMPLATE_FLAG_PROJECTION)
-    .lean();
-  return syntheticBlockFlagsOf(template)[BLOCK_BUILDER_BLOCK.flag];
 }
 
 /**
