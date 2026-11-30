@@ -20,7 +20,7 @@ export default {
     },
     style() {
       return {
-        color: this.spec.color,
+        '--metric-color': this.spec.color,
         width: `${this.size}px`,
         height: `${this.size}px`,
       };
@@ -45,20 +45,21 @@ export default {
   align-items: center;
   justify-content: center;
 
-  // The soft tint: the colour of the metric at low opacity.
+  // The pastille carries the colour of the metric (its base token, at a
+  // soft opacity); the glyph is in the ink of the page, so that it stays
+  // readable whatever the colour.
   &::before {
     content: '';
     position: absolute;
     inset: 0;
     border-radius: 50%;
-    background: currentColor;
-    opacity: 0.12;
+    background: var(--metric-color);
+    opacity: 0.2;
   }
 
-  // The theme greys the glyph: it takes the colour of the metric.
   ::v-deep .v-icon {
     position: relative;
-    color: inherit !important;
+    color: var(--gray-900) !important;
   }
 }
 </style>
