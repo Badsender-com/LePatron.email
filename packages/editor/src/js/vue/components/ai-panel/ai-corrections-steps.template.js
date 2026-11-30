@@ -31,6 +31,9 @@ const correction = `
           <p v-if="isOpen(correction)" class="ai-panel__hint">{{ correction.reason }}</p>
           <p v-if="correction.status !== 'pending'" class="ai-panel__status-label">
             <span v-if="correction.status === 'accepted'" class="lucide lucide-check" aria-hidden="true"></span>{{ t(STATUS_LABELS[correction.status]) }}
+            <button v-if="correction.status === 'accepted'" :ref="'undo-' + correction.id" type="button" class="qc-link-button ai-panel__undo"
+                    :aria-describedby="'ai-correction-' + correction.id" @click="undoCorrection(correction)">{{ t('ai-panel-correction-undo') }}</button>
+            <span v-if="correction.undoRefused" class="ai-panel__undo-refused">{{ t('ai-panel-correction-undo-stale') }}</span>
           </p>
           <div v-if="isOpen(correction)" class="ai-panel__buttons">
             <button v-if="correction.status === 'pending'" type="button" class="qc-button qc-button--outline qc-button--sm"

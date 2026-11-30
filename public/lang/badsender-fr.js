@@ -1093,6 +1093,9 @@ module.exports = {
   'ai-panel-correction-accepted': 'Acceptée',
   'ai-panel-correction-ignored': 'Ignorée',
   'ai-panel-correction-undone': 'Annulée',
+  'ai-panel-correction-undo': 'Annuler',
+  'ai-panel-correction-undo-stale':
+    'Le texte a changé depuis : corrigez-le à la main.',
   'ai-panel-correction-stale':
     "Non appliquée : le texte a changé depuis l'analyse.",
   'ai-panel-corrections-accepted': '__count__ corrections acceptées.',

@@ -19,17 +19,26 @@ const ROLE_LABELS = {
 const STATUS_LABELS = {
   accepted: 'ai-panel-correction-accepted',
   undone: 'ai-panel-correction-undone',
+  // Undone with « Annuler »: the same word as by the editor's undo.
+  reverted: 'ai-panel-correction-undone',
   ignored: 'ai-panel-correction-ignored',
   stale: 'ai-panel-correction-stale',
 };
 
-// A correction the user can still accept: never answered, or taken back.
+// A correction the user can still accept: never answered, taken back by the
+// editor's undo, or undone with « Annuler ».
 const isOpen = (correction) =>
-  correction.status === 'pending' || correction.status === 'undone';
+  correction.status === 'pending' ||
+  correction.status === 'undone' ||
+  correction.status === 'reverted';
 
 // What « Tout accepter » takes: the open corrections, a rewrite excepted. A
-// rewrite changes more than a few words: it is accepted on its own.
-const isAcceptable = (correction) => isOpen(correction) && !correction.rewrite;
+// rewrite changes more than a few words: it is accepted on its own; so is a
+// correction the user undid with « Annuler ».
+const isAcceptable = (correction) =>
+  isOpen(correction) &&
+  !correction.rewrite &&
+  correction.status !== 'reverted';
 const isOpenRewrite = (correction) =>
   isOpen(correction) && Boolean(correction.rewrite);
 
