@@ -42,7 +42,8 @@ const STATE_VERSION = 2;
 
 // Bumped when a template changes in a way that alters rendered output. A block
 // whose stored `gen` is behind can be offered an update; it is never updated
-// on its own.
+// on its own where it stands. A block inserted from the library is: it is new
+// content in the email, regenerated at insertion (ADR 0027, refresh.js).
 const GENERATOR_VERSION = '1.0.0';
 
 const DEFAULT_BLOCK = {
