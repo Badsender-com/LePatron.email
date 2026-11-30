@@ -620,8 +620,9 @@ function initializeEditor(content, blockDefs, thumbPathConverter, galleryUrl) {
     if (!doNotUnselectItem) viewModel.selectItem(null);
     if (val != item) {
       valueAccessor(item);
-      // hide gallery on block selection
-      viewModel.showGallery(false);
+      // Selecting a block leaves the gallery; a click on the canvas's
+      // background (no block) keeps the « Images » tab open.
+      if (item !== null) viewModel.showGallery(false);
       if (item !== null && !doNotSelect && viewModel.selectedTool() === 0)
         viewModel.selectedTool(1);
     }
