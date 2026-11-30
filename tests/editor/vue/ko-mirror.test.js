@@ -13,18 +13,30 @@ const koMirror = require('../../../packages/editor/src/js/vue/mixins/ko-mirror.j
 Vue.config.productionTip = false;
 Vue.config.devtools = false;
 
-function mount(setup) {
+const mounted = [];
+
+function mount(setup, extra = {}) {
   const el = document.createElement('div');
   document.body.appendChild(el);
-  return new Vue({
+  const vm = new Vue({
     mixins: [koMirror],
     data: () => ({ value: null }),
     created() {
       setup(this);
     },
     template: '<p>{{ value }}</p>',
+    ...extra,
   }).$mount(el);
+  mounted.push(vm);
+  return vm;
 }
+
+afterEach(() => {
+  mounted.splice(0).forEach((vm) => {
+    if (!vm._isDestroyed) vm.$destroy();
+  });
+  document.body.innerHTML = '';
+});
 
 describe('mirror', () => {
   it('reads the observable at once, then on each change', async () => {
@@ -66,16 +78,37 @@ describe('mirror', () => {
     expect(source.getSubscriptionsCount()).toBe(0);
   });
 
-  it('reads a plain value once, and ignores a missing one', () => {
-    const vm = mount((c) => {
-      c.mirror(undefined, () => {
-        throw new Error('never read');
-      });
+  it('ignores a call while the component is being destroyed', () => {
+    const source = ko.observable(1);
+    // The component's own hook runs after the mixin's, which already let go.
+    mount(() => {}, {
+      beforeDestroy() {
+        this.mirror(source, (v) => (this.value = v));
+      },
+    }).$destroy();
+    expect(source.getSubscriptionsCount()).toBe(0);
+  });
+
+  it('reads a plain value once', () => {
+    const vm = mount((c) =>
       c.mirror(
         () => 'fixed',
         (v) => (c.value = v)
-      );
-    });
+      )
+    );
     expect(vm.value).toBe('fixed');
+  });
+
+  it('refuses a missing observable, naming what is missing', () => {
+    const vm = mount(() => {});
+    expect(() =>
+      vm.mirror(undefined, () => {}, null, { name: 'session' })
+    ).toThrow(/session/);
+  });
+
+  it('ignores a missing observable said to be optional', () => {
+    const assign = jest.fn();
+    mount((c) => c.mirror(undefined, assign, null, { optional: true }));
+    expect(assign).not.toHaveBeenCalled();
   });
 });
