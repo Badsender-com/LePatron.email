@@ -54,10 +54,10 @@ const QualityDrawer = Vue.component('QualityDrawer', {
       if (!isOpen) clearHighlight();
     },
   },
+  // Mirrored at creation, as the AI panel does: the first render already
+  // shows the view model's state; nothing here needs the DOM.
   created() {
     this.tabs = TABS;
-  },
-  mounted() {
     const q = this.vm.quality;
     // Each observable feeds its own field: a change repaints only what it
     // touches, instead of every list on every notification.
@@ -74,10 +74,18 @@ const QualityDrawer = Vue.component('QualityDrawer', {
     this.mirror(q.issueCount, (value) => (this.issueCount = value));
     this.mirror(q.blockingCount, (value) => (this.blockingCount = value));
     this.mirror(q.focus, (value) => (this.focus = value));
-    // The editor opens before the user is known: locked until they are.
-    this.mirror(this.vm.currentUser, () => {
-      this.ignoreLocked = !this.vm.userCan(CAPABILITIES.MAILING_IGNORE_QUALITY);
-    });
+    // The editor opens before the user is known: locked until they are. The
+    // only optional observable: a view model without users leaves it locked.
+    this.mirror(
+      this.vm.currentUser,
+      () => {
+        this.ignoreLocked = !this.vm.userCan(
+          CAPABILITIES.MAILING_IGNORE_QUALITY
+        );
+      },
+      null,
+      { optional: true }
+    );
   },
   methods: {
     t(key, params) {
@@ -110,11 +118,11 @@ const QualityDrawer = Vue.component('QualityDrawer', {
     <right-panel-shell
       class="qc-drawer"
       title-id="qc-drawer-title"
-      :title="t('Test email')"
+      :title="t('quality-panel-title')"
       :close-label="t('right-panel-close')"
       @close="vm.rightPanel.hide()"
     >
-      <div slot="nav" class="qc-tabs" role="tablist" @keydown.right.prevent="onTabKey" @keydown.left.prevent="onTabKey">
+      <div slot="nav" class="qc-tabs" role="tablist" aria-labelledby="qc-drawer-title" @keydown.right.prevent="onTabKey" @keydown.left.prevent="onTabKey">
         <button
           v-for="item in tabs"
           :key="item.name"
