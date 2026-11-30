@@ -7,6 +7,8 @@ const { CAPABILITIES } = require('../../../../shared/access/roles.js');
 const {
   formatBlockName,
   formatCommentDate,
+  getBlockType,
+  getBlockLabelWithNumber,
 } = require('./comments-utils.js');
 const { findBlockById, goToBlock } = require('./block-navigation.js');
 const { installRightPanel } = require('./right-panel.js');
