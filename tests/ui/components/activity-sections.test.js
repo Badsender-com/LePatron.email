@@ -1182,6 +1182,16 @@ describe('the filters of the Platform view (#1652)', () => {
       /items = \[\s*\{ value: ALL_COMPANIES|return \[\s*\{ value: ALL_COMPANIES/
     );
   });
+
+  it('says only the active companies are shown while that is true, and no longer once another status is ticked', () => {
+    const source = read(SECTIONS.platform);
+    // The hint hangs on the computed that compares the selection with the
+    // default (the active status alone), not on an unconditional line.
+    expect(source).toMatch(
+      /<p v-if="onlyActiveShown"[^>]*>[\s\S]*?activity\.statusFilterHint/
+    );
+    expect(source).toMatch(/onlyActiveShown\(\) \{/);
+  });
 });
 
 describe('what the Platform view says of its figures (#1652)', () => {
