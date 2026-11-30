@@ -563,10 +563,24 @@ module.exports = {
     '__count__ contrôles exécutés à __when__. Aucune erreur ni avertissement.',
   'quality-ready-infos-one': '1 info à consulter si vous le souhaitez.',
   'quality-ready-infos': '__count__ infos à consulter si vous le souhaitez.',
-  '__count__ issues are still to fix: you can send a test anyway':
-    '__count__ point(s) à corriger : vous pouvez tout de même envoyer un test',
-  'A check could not run: you can send a test anyway':
-    "Un contrôle n'a pas pu s'exécuter : vous pouvez tout de même envoyer un test",
+  'send-test-banner-issues-one':
+    "L'email n'est pas encore prêt (1 point à corriger). Vous pouvez quand même envoyer un test.",
+  'send-test-banner-issues':
+    "L'email n'est pas encore prêt (__count__ points à corriger). Vous pouvez quand même envoyer un test.",
+  'send-test-banner-one-blocking':
+    "L'email n'est pas encore prêt (1 point bloquant à corriger). Vous pouvez quand même envoyer un test.",
+  'send-test-banner-blocking-one':
+    "L'email n'est pas encore prêt (__count__ points à corriger, dont 1 bloquant). Vous pouvez quand même envoyer un test.",
+  'send-test-banner-blocking':
+    "L'email n'est pas encore prêt (__count__ points à corriger, dont __blocking__ bloquants). Vous pouvez quand même envoyer un test.",
+  'send-test-banner-not-run-one':
+    "Un contrôle n'a pas pu s'exécuter. Vous pouvez quand même envoyer un test.",
+  'send-test-banner-not-run':
+    "__count__ contrôles n'ont pas pu s'exécuter. Vous pouvez quand même envoyer un test.",
+  'send-test-banner-stale':
+    "Ces résultats datent d'avant vos dernières modifications.",
+  'send-test-banner-rerun': 'Relancer le contrôle',
+  'send-test-banner-see-checks': 'Voir le contrôle',
   'quality-badge-stale': 'À relancer',
   '__count__ checks not run': '__count__ contrôle(s) non exécuté(s)',
   '__count__ ignored findings': '__count__ résultat(s) ignoré(s)',

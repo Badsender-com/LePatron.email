@@ -419,6 +419,26 @@ describe('QualityDrawer', () => {
     expect(document.activeElement).toBe(el.querySelector('#qc-tab-checks'));
   });
 
+  it('runs the checks again from the "Send a test" tab without leaving it', async () => {
+    const { vm, el } = await mountDrawer({
+      findings: [linkFinding],
+      checks: [{ ...sizeCheck }],
+    });
+    vm.quality.run();
+    changeContent();
+    vm.quality.tab('send');
+    await Vue.nextTick();
+    const run = jest.spyOn(vm.quality, 'run');
+
+    const [rerun] = el.querySelectorAll('#qc-tabpanel-send .qc-notice button');
+    rerun.click();
+    await Vue.nextTick();
+
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(vm.quality.tab()).toBe('send');
+    expect(el.querySelector('#qc-tabpanel-send').style.display).toBe('');
+  });
+
   it("shows only the spinner while the server's checks run, neither zeros nor a verdict", async () => {
     const { vm, el } = await mountDrawer({
       findings: [],
@@ -431,6 +451,9 @@ describe('QualityDrawer', () => {
     expect(el.querySelector('.qc-drawer__summary')).toBeNull();
     expect(el.querySelector('.qc-drawer__clean')).toBeNull();
     expect(el.querySelector('.qc-remote .qc-spinner')).not.toBeNull();
+    expect(
+      el.querySelector('#qc-tabpanel-send .qc-notice').textContent
+    ).toContain('Running checks…');
   });
 
   it('counts nothing and calls nothing ready when every check is turned off', async () => {
@@ -441,6 +464,7 @@ describe('QualityDrawer', () => {
     expect(vm.quality.ready()).toBe(false);
     expect(el.querySelector('.qc-drawer__summary')).toBeNull();
     expect(el.querySelector('.qc-drawer__clean')).toBeNull();
+    expect(el.querySelector('#qc-tabpanel-send .qc-notice')).toBeNull();
   });
 
   it('says one check and one info in the singular on the ready card', async () => {

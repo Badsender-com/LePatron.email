@@ -241,10 +241,29 @@
       color: @qc-error;
     }
 
+    // What is left to fix, nothing blocking (board v3-test-q4).
+    &--warning {
+      background: @qc-tint-warning;
+      color: @qc-warning;
+    }
+
+    // The text on its own line, its actions on a row below, under the text.
+    &--stacked {
+      align-items: flex-start;
+    }
+
     &__text {
       flex: 1;
       min-width: 0;
       color: var(--gray-800);
+    }
+
+    &__actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 16px;
+      flex-basis: 100%;
+      padding-left: 20px; // the icon and the gap
     }
   }
 
