@@ -144,7 +144,7 @@ Les capacités de l'éditeur (`canEditStructure`, `canEditContent`, `canEditStyl
 **Reste à faire** (dans l'ordre où on comptait les traiter) :
 
 1. ~~Génération de texte IA (B2)~~ **Décidé le 2026-10-13, précisé le 2026-11-23 : ouverte à tous les rôles sauf le `reviewer`**, correction orthographique comprise ([ADR 0011](../adr/0011-spelling-correction-located-in-code.md)), par la capacité `mailing.edit-content` que demandent ses routes. La configuration par group (B1) est réservée à `company_admin_tech` et au `super_admin`, comme la traduction sur la même page ([ADR 0016](../adr/0016-text-generation-skills-and-expertises.md)).
-2. ~~Galerie d'images~~ **Décidé le 2026-10-13 : ouverte à tous les rôles**, inchangé.
+2. ~~Galerie d'images~~ **Décidé le 2026-10-13 : ouverte à tous les rôles**, inchangé. **Restreint le 2026-11-30 ([ADR 0004](../adr/0004-reviewer-writer-tech-admin-roles.md), amendement)** : le `reviewer` lit la galerie mais ne la gère plus (`gallery.manage` : importer, retoucher, renommer, supprimer), il n'écrit aucun email.
 3. ~~Export CDN/FTP/ESP~~ **Décidé le 2026-10-13 : ouvert à tous les rôles**, inchangé (barre du haut et barre d'actions groupées du listing).
 4. ~~Approbation~~ **Décidé le 2026-10-13 : le bouton « Approuver » est visible pour tous les rôles.** **Remplacé le 2026-11-05 par l'ADR 0020** : approuver demande la capacité `mailing.approve` (relecteur et admins), contrôlée par le service des commentaires, qui refuse aussi une approbation tant qu'un commentaire bloquant est ouvert.
 5. Gardes de défense en profondeur dans le viewModel (`removeBlock`, `duplicateBlock`, `moveBlock`, `addBlock`, undo/redo) ; dépôt d'image sur le canvas (les drops jQuery UI sont géométriques, ni `inert` ni le calque ne les arrêtent).
@@ -387,7 +387,8 @@ Légende : **Full** = accordé · **Own** = dans sa company · **Assigned** = da
 | Dossiers — supprimer (avec leurs emails)                  | Full         | —           | —           | Own                | Own           |
 | Builder — structure, style, CSS de l'email                | Full         | Éditeur : — | Éditeur : — | Full               | Full          |
 | Bibliothèque de blocs — ajouter                           | Full         | —           | —           | Full               | Full          |
-| Commenter, envoyer un test, exporter, galerie             | Full         | Full        | Full        | Full               | Full          |
+| Commenter, envoyer un test, exporter, lire la galerie     | Full         | Full        | Full        | Full               | Full          |
+| Galerie — importer / retoucher / renommer / supprimer     | Full         | Full        | —           | Full               | Full          |
 | Approuver (ADR 0020)                                      | —            | —           | Full        | Full               | Full          |
 | Intégrations, AI features, feed mappings, tracking        | —            | —           | —           | Own                | —             |
 | Exports / profils ESP                                     | —            | —           | —           | —                  | —             |

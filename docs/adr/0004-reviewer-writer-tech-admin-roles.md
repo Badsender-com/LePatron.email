@@ -4,7 +4,7 @@
 - Date: 2026-10-13, revised 2026-10-15
 - Issue: #1099
 - Extends: ADR 0002 (the permissions module)
-- Amended: 2026-11-05 (ADR 0020), on who may approve an email
+- Amended: 2026-11-05 (ADR 0020), on who may approve an email; 2026-11-30, on who manages the image gallery
 
 Three roles join `regular_user`, `company_admin` and `super_admin` (ADR 0002): `company_admin_tech`, `reviewer` and `writer`. The design, the rights matrix and the progress live in `docs/plans/rbac-refonte.md`; this record keeps the decisions that are hard to reverse or easy to misread.
 
@@ -16,7 +16,7 @@ A tech admin is a company admin with the technical settings on top (integrations
 
 What the server enforces for the writer is what a route can tell: starting an email from a template, deleting one, deleting a folder (which deletes its emails), saving to the block library, ignoring a quality finding (`mailing.ignore-quality`, which hides it for everyone who works on the email). A writer declines the existing emails into variants, so copying and duplicating are open to it. Inside a save, the email's JSON mixes structure, content and style, so the writer's limits on structure and style are held by the editor only, until #1103. The reviewer saves nothing, not even the save the editor runs on opening an email without preview: the stored rendering is what the exports send, so it waits for someone who may edit the email.
 
-Every role may comment, send tests, export and use the image gallery. Every role could also approve an email until the amendment below.
+Every role may comment, send tests, export and read the image gallery. Every role could also manage the gallery and approve an email until the amendments below.
 
 ## Considered Options
 
@@ -37,6 +37,14 @@ Every role may comment, send tests, export and use the image gallery. Every role
 
 An approval says the email may be sent, for the team; a writer or a regular user who designed the email approving it themself empties it of meaning. Approving becomes `mailing.approve`, held by the reviewer, the company admin and the tech admin (and, like every capability, the super admin and the bootstrap account), not by the writer nor the regular user.
 
-- **The role lists stop being nested from the reviewer up.** The reviewer's list, which the writer's and the regular user's extended, splits into a base every role holds (comment, send tests, export, the gallery) and `mailing.approve`, which the reviewer and the admins add to it. The other inclusions hold: the writer's list is in the regular user's, the regular user's in the company admin's, the company admin's in the tech admin's.
+- **The role lists stop being nested from the reviewer up.** The reviewer's list, which the writer's and the regular user's extended, splits into a base every role holds (comment, send tests, export, and the gallery until the amendment of 2026-11-30) and `mailing.approve`, which the reviewer and the admins add to it. The other inclusions hold: the writer's list is in the regular user's, the regular user's in the company admin's, the company admin's in the tech admin's.
 - **The server checks it where the approval is created**, in the comment service, when the comment carries the decision `approved`; a comment without a decision still needs `mailing.comment` only. A request for changes is not offered by the editor and keeps the comment capability, until it is.
 - **The editor shows "Approve the email" from the capability**, never from the role, as for every other right.
+
+## Amendment (2026-11-30): the reviewer no longer manages the gallery
+
+A reviewer writes no email, so it has no image to import, and deleting or relabelling an image would change the gallery of emails others write. `gallery.manage` (upload, import, edit a copy, rename a label, delete) leaves the base every role holds and joins the writer's list, so the writer, the regular user, the admins and the super admin keep it and the reviewer does not.
+
+- **Reading stays open.** The gallery's list and its images are served to every signed-in user (`GET /api/images/gallery/:id`, `GET /api/images/:name` and the resized copies ask for no capability), so a reviewer still sees the images of the email it reads.
+- **The editor follows the capability.** No upload zone, pencil, rename or delete is offered to a reviewer; since a reviewer opens the editor read-only, its left bar shows the email's blocks without tabs, consistent with having no gallery to manage.
+- **The inclusions hold.** The reviewer's list is the base plus `mailing.approve`; the writer's is the base plus `gallery.manage` and its own, and is in the regular user's, which is in the company admin's, which is in the tech admin's.

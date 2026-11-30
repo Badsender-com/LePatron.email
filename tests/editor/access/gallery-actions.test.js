@@ -9,7 +9,8 @@
 // (ext/gallery-actions.js); each extension refuses before any request what
 // it does not allow.
 //
-// Decisions: ADR 0004 ("Every role may … use the image gallery"); renaming a
+// Decisions: ADR 0004 (every role that writes an email manages the gallery,
+// the reviewer reads it only: amendment of 2026-11-30); renaming a
 // label writes in the gallery's parent, so it takes the parent's scope: the
 // right to write the email, or `platform.manage` for a template.
 
