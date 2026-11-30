@@ -370,8 +370,16 @@
     </div>
     <!-- /ko -->
 
+    <!-- Load error: the list failed to load, or no longer updates (ADR 0020) -->
+    <!-- ko if: $root.commentsStore.loadFailed() -->
+    <div class="comments-empty comments-load-error" role="alert">
+      <span class="lucide lucide-alert-circle"></span>
+      <span data-bind="text: $root.t('comments-load-error')">Error loading comments</span>
+    </div>
+    <!-- /ko -->
+
     <!-- Empty state -->
-    <!-- ko if: $root.commentsStatus() !== 'loading' && $root.filteredComments().length === 0 && $root.commentsStore.pendingCount() === 0 -->
+    <!-- ko if: $root.commentsStatus() !== 'loading' && !$root.commentsStore.loadFailed() && $root.filteredComments().length === 0 && $root.commentsStore.pendingCount() === 0 -->
     <div class="comments-empty">
       <span class="lucide lucide-messages-square"></span>
       <span data-bind="text: $root.t('comments-empty')">No comments</span>
