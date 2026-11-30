@@ -8,7 +8,7 @@
  */
 
 const APPROVED = 'approved';
-const MENTION = /@\[([^\]]+)\]\([a-f0-9]+\)/g;
+const MENTION = /@\[([^\]]+)\]\(([a-f0-9]+)\)/g;
 
 const isRoot = (c) => !c._parentComment;
 const isApproval = (c) => c.decision === APPROVED;
@@ -79,24 +79,49 @@ function approvalOf(comments) {
   return { approved, liftedBy };
 }
 
+// The people a comment mentions, by id, with the name the server stored when
+// it gives one: ids as the server answers a write, users { _id, name } as it
+// answers a read.
+function mentionedNames(mentions) {
+  const names = new Map();
+  mentions.forEach((mention) => {
+    if (!mention) return;
+    const id = typeof mention === 'object' ? mention._id : mention;
+    if (id) names.set(String(id), (mention && mention.name) || null);
+  });
+  return names;
+}
+
 /**
  * A comment's text as pieces: plain text, and mentions shown as « @Name ».
  * Rendered as text by Vue, never as markup.
  *
+ * Given the comment's mentions, only the people it mentions show as a
+ * mention, by the name the server stored; any other « @[Name](id) » stays
+ * as written. Without them, every « @[Name](id) » shows as a mention.
+ *
  * @param {string} text
+ * @param {Array<string|{ _id: string, name?: string }>} [mentions]
  * @returns {Array<{ text: string, mention?: boolean }>}
  */
-function segmentsOf(text) {
+function segmentsOf(text, mentions) {
   if (!text) return [];
+  const names = Array.isArray(mentions) ? mentionedNames(mentions) : null;
   const pieces = [];
   let from = 0;
-  text.replace(MENTION, (match, name, offset) => {
-    if (offset > from) pieces.push({ text: text.slice(from, offset) });
-    pieces.push({ text: `@${name}`, mention: true });
+  const push = (piece) => {
+    const last = pieces[pieces.length - 1];
+    if (!piece.mention && last && !last.mention) last.text += piece.text;
+    else pieces.push(piece);
+  };
+  text.replace(MENTION, (match, name, id, offset) => {
+    if (names && !names.has(id)) return match;
+    if (offset > from) push({ text: text.slice(from, offset) });
+    push({ text: `@${(names && names.get(id)) || name}`, mention: true });
     from = offset + match.length;
     return match;
   });
-  if (from < text.length) pieces.push({ text: text.slice(from) });
+  if (from < text.length) push({ text: text.slice(from) });
   return pieces;
 }
 
