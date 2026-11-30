@@ -16,7 +16,6 @@ module.exports = {
   'save-message-error': 'Error in saving :(',
 
   // gallery
-  'gallery-title': 'Galleries:',
   'gallery-mailing': 'In this email',
   'gallery-mailing-loading': 'Loading email gallery…',
   'gallery-mailing-empty': 'The email gallery is empty',
