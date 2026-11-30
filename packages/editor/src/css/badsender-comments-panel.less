@@ -134,6 +134,17 @@
     }
   }
 
+  // A link of the comments panel reads as one without its colour: the
+  // accent, on white, falls below 4.5:1. Scoped here: the quality and AI
+  // panels keep the kit's link.
+  .comments-panel .qc-link-button {
+    color: var(--primary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+
+    &:hover { text-decoration-thickness: 2px; }
+  }
+
   // ===== A comment =====
   .comment-item {
     display: flex;
