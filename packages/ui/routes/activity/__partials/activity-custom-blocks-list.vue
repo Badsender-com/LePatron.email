@@ -28,7 +28,7 @@ export default {
     headers() {
       return [
         { text: this.$t('activity.blockName'), value: 'name' },
-        { text: this.$t('activity.blockCategory'), value: 'category' },
+        { text: this.$t('activity.blockDescription'), value: 'category' },
         { text: this.$t('activity.blockTemplate'), value: 'template' },
         { text: this.$t('activity.blockAuthor'), value: 'author' },
         { text: this.$t('activity.blockCreatedAt'), value: 'createdAt' },

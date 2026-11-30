@@ -1180,7 +1180,7 @@ export default {
     blocksTitle: 'Custom blocks',
     blocksHint: 'Newest first. Follows the template filter.',
     blockName: 'Name',
-    blockCategory: 'Category',
+    blockDescription: 'Description',
     blockTemplate: 'Template',
     blockAuthor: 'Author',
     blockCreatedAt: 'Created',

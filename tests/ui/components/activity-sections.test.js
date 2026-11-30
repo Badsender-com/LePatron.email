@@ -441,6 +441,18 @@ describe('the lists of custom blocks and ESP exports', () => {
     );
   });
 
+  it('blocks: the column of the free text of a block is called Description, as in the editor, and the field stays `category`', () => {
+    const fr = require('../../../packages/ui/helpers/locales/fr.js').default;
+    const en = require('../../../packages/ui/helpers/locales/en.js').default;
+    expect(fr.activity.blockDescription).toBe('Description');
+    expect(en.activity.blockDescription).toBe('Description');
+    expect(fr.activity).not.toHaveProperty('blockCategory');
+    expect(en.activity).not.toHaveProperty('blockCategory');
+    expect(read(SECTIONS.blocks)).toMatch(
+      /\$t\('activity\.blockDescription'\), value: 'category'/
+    );
+  });
+
   it('blocks: shows name, category, template, author and date', () => {
     const source = read(SECTIONS.blocks);
     ['name', 'category', 'template', 'author', 'createdAt'].forEach((key) =>

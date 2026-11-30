@@ -1466,7 +1466,7 @@ export default {
     blocksTitle: 'Blocs personnalisés',
     blocksHint: 'Du plus récent au plus ancien. Suit le filtre par template.',
     blockName: 'Nom',
-    blockCategory: 'Catégorie',
+    blockDescription: 'Description',
     blockTemplate: 'Template',
     blockAuthor: 'Auteur',
     blockCreatedAt: 'Créé le',
