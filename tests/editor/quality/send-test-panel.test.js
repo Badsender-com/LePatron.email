@@ -208,35 +208,53 @@ describe('SendTestPanel', () => {
   });
 
   it('recalls what is left to fix, without stopping the send', async () => {
-    const { el, events } = await mountPanel({
+    const { el, events, panel } = await mountPanel({
       status: 'done',
       ready: false,
       issueCount: 2,
+      checks: [{ status: 'passed' }],
     });
     expect(el.querySelector('.qc-notice').textContent).toContain(
-      '2 issues are still to fix'
+      'send-test-banner-issues'
     );
+    panel.recipients = 'a@b.co';
+    await Vue.nextTick();
+    expect(el.querySelector('button[type="submit"]').disabled).toBe(false);
     el.querySelector('.qc-notice .qc-link-button').click();
     expect(events.showResults).toBe(true);
   });
 
-  it('offers to run the checks when they never ran, or ran on an earlier version', async () => {
-    for (const status of ['idle', 'stale']) {
-      const { el, events } = await mountPanel({ status, issueCount: 2 });
-      expect(el.querySelector('.qc-notice').textContent).toContain(
-        'The quality checks have not run on this version yet'
-      );
-      el.querySelector('.qc-notice .qc-link-button').click();
-      expect(events.runChecks).toBe(true);
-    }
+  it('offers to run the checks when they never ran', async () => {
+    const { el, events } = await mountPanel({ status: 'idle' });
+    expect(el.querySelector('.qc-notice').textContent).toContain(
+      'The quality checks have not run on this version yet'
+    );
+    el.querySelector('.qc-notice .qc-link-button').click();
+    expect(events.runChecks).toBe(true);
   });
 
-  it('says the checks are running, without offering to run them again', async () => {
-    const { el } = await mountPanel({ status: 'running' });
+  it('offers to run the checks again, or to see them, once the email changed', async () => {
+    const { el, events } = await mountPanel({
+      status: 'stale',
+      issueCount: 2,
+      checks: [{ status: 'passed' }],
+    });
+    const [rerun, see] = el.querySelectorAll('.qc-notice .qc-link-button');
+    rerun.click();
+    expect(events.runChecks).toBe(true);
+    see.click();
+    expect(events.showResults).toBe(true);
+  });
+
+  it('says the checks are running, without offering to run them again, the send still open', async () => {
+    const { el, panel } = await mountPanel({ status: 'running' });
     expect(el.querySelector('.qc-notice').textContent).toContain(
       'Running checks…'
     );
     expect(el.querySelector('.qc-notice .qc-link-button')).toBeNull();
+    panel.recipients = 'a@b.co';
+    await Vue.nextTick();
+    expect(el.querySelector('button[type="submit"]').disabled).toBe(false);
   });
 
   it('names its fields: a label for the recipients, the help apart, the list labelled', async () => {

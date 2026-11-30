@@ -21,11 +21,7 @@ function createCounts(ko, { active, checks, remoteStatus = () => 'idle' }) {
   );
   // A check that could not run, or was cancelled, was never judged: the email
   // is not ready while one is left.
-  const ranCount = ko.pureComputed(
-    () =>
-      checks().filter((c) => c.status !== 'error' && c.status !== 'cancelled')
-        .length
-  );
+  const ranCount = ko.pureComputed(() => checks().filter(wasJudged).length);
   return {
     issueCount,
     // The findings that stop an export (ADR 0009).
@@ -51,4 +47,10 @@ function createCounts(ko, { active, checks, remoteStatus = () => 'idle' }) {
   };
 }
 
-module.exports = { createCounts };
+// A check that ran to its end, whatever it found: the send test tab counts
+// the others, from the checks the drawer already holds.
+function wasJudged(check) {
+  return check.status !== 'error' && check.status !== 'cancelled';
+}
+
+module.exports = { createCounts, wasJudged };

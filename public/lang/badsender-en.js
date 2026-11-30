@@ -546,10 +546,23 @@ module.exports = {
     '__count__ checks run at __when__. No errors or warnings.',
   'quality-ready-infos-one': '1 info to read if you wish.',
   'quality-ready-infos': '__count__ infos to read if you wish.',
-  '__count__ issues are still to fix: you can send a test anyway':
-    '__count__ issue(s) to fix: you can send a test anyway',
-  'A check could not run: you can send a test anyway':
-    'A check could not run: you can send a test anyway',
+  'send-test-banner-issues-one':
+    'The email is not ready yet (1 point to fix). You can send a test anyway.',
+  'send-test-banner-issues':
+    'The email is not ready yet (__count__ points to fix). You can send a test anyway.',
+  'send-test-banner-one-blocking':
+    'The email is not ready yet (1 blocking point to fix). You can send a test anyway.',
+  'send-test-banner-blocking-one':
+    'The email is not ready yet (__count__ points to fix, 1 of them blocking). You can send a test anyway.',
+  'send-test-banner-blocking':
+    'The email is not ready yet (__count__ points to fix, __blocking__ of them blocking). You can send a test anyway.',
+  'send-test-banner-not-run-one':
+    'A check could not run. You can send a test anyway.',
+  'send-test-banner-not-run':
+    '__count__ checks could not run. You can send a test anyway.',
+  'send-test-banner-stale': 'These results date from before your last changes.',
+  'send-test-banner-rerun': 'Re-run the checks',
+  'send-test-banner-see-checks': 'See the checks',
   'quality-badge-stale': 'Re-run needed',
   '__count__ checks not run': '__count__ checks not run',
   '__count__ ignored findings': '__count__ ignored findings',

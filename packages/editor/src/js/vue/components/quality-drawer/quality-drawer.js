@@ -109,8 +109,9 @@ const QualityDrawer = Vue.component('QualityDrawer', {
       const step = event.key === 'ArrowRight' ? 1 : TABS.length - 1;
       this.goTo(TABS[(i + step) % TABS.length].name);
     },
+    // Run from the "Send a test" tab: in the background, the user stays on
+    // the tab and its banner follows the run.
     runFromSend() {
-      this.goTo('checks');
       this.vm.quality.run();
     },
   },
@@ -171,6 +172,8 @@ const QualityDrawer = Vue.component('QualityDrawer', {
         :ready="ready"
         :issue-count="issueCount"
         :blocking-count="blockingCount"
+        :checks="checks"
+        :remote-status="remoteStatus"
         :active="open && tab === 'send'"
         @show-results="goTo('checks')"
         @run-checks="runFromSend"
