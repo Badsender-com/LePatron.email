@@ -14,6 +14,7 @@ const queries = require('./activity.queries.js');
 const { logView } = require('./activity.logs.js');
 const rollups = require('./activity.rollups.js');
 const { activeUsersByMonth } = require('./activity.active-users.js');
+const { firstMonthOf } = require('./activity.first-month.js');
 const {
   Templates,
   Users,
@@ -97,10 +98,10 @@ async function assertOwnTemplate(companyId, templateId) {
  * @param {string} [params.templateId] narrows the emails and the custom
  *   blocks to one template of the company (404 if it is not one of its own)
  * @param {string} [params.from] first month, 'YYYY-MM' (Paris)
- * @param {string} [params.to] last month, not before `from`, at most 24 months
+ * @param {string} [params.to] last month, not before `from`, at most 240 months
  *   in all and not in the future; none is the current month
  * @param {Date} [params.now]
- * @returns {Promise<{timezone: string, activeUsersHistoryStartsOn: ?Date, templatesAvailable: number, templateOptions: Array<{id: string, name: string}>, months: Array<{month: string, emails: number, customBlocks: number, activeUsers: number}>}>}
+ * @returns {Promise<{timezone: string, firstMonth: ?string, activeUsersHistoryStartsOn: ?Date, templatesAvailable: number, templateOptions: Array<{id: string, name: string}>, months: Array<{month: string, emails: number, customBlocks: number, activeUsers: number}>}>}
  */
 async function getCompanySummary({
   companyId,
@@ -141,6 +142,7 @@ async function getCompanySummary({
     firstEvent,
     templateDocs,
     dailyRows,
+    firstMonth,
   ] = await Promise.all([
     runCount(queries.emailsSeries(companyId, start, end, templateId)),
     available.model.countDocuments(available.filter),
@@ -155,10 +157,14 @@ async function getCompanySummary({
     single
       ? runDailyCount(queries.emailsDaily(companyId, start, end, templateId))
       : null,
+    firstMonthOf(companyId),
   ]);
 
   return {
     timezone: months.ACTIVITY_TIMEZONE,
+    // The first month that holds an email, a custom block or a comment,
+    // whatever the period and the template: where "since the start" begins.
+    firstMonth,
     // The day the sign-in history starts; null when none was recorded yet.
     activeUsersHistoryStartsOn: firstEvent ? firstEvent.createdAt : null,
     // The templates available to the company now, whatever the period.
@@ -620,10 +626,10 @@ const MAX_PLATFORM_COMPANIES = 200;
  *   among the ones a company can have; none (or an empty list) is `active`
  *   alone
  * @param {string} [params.from] first month, 'YYYY-MM' (Paris)
- * @param {string} [params.to] last month, not before `from`, at most 24 months
+ * @param {string} [params.to] last month, not before `from`, at most 240 months
  *   in all and not in the future; none is the current month
  * @param {Date} [params.now]
- * @returns {Promise<{timezone: string, months: string[], computedAt: ?Date, historyFrom: ?string, historyComplete: boolean, companyOptions: Array<{id: string, name: string, status: string}>, companies: Array<Object>, totals: Object}>}
+ * @returns {Promise<{timezone: string, firstMonth: ?string, months: string[], computedAt: ?Date, historyFrom: ?string, historyComplete: boolean, companyOptions: Array<{id: string, name: string, status: string}>, companies: Array<Object>, totals: Object}>}
  */
 async function getPlatformSummary({
   companyIds,
@@ -682,6 +688,12 @@ async function getPlatformSummary({
       )
     : [[], []];
   const rows = [...periodRows, ...templateRows];
+  const oldest = queries.oldestRollup();
+  const oldestRow = await oldest.model
+    .findOne(oldest.filter)
+    .sort(oldest.sort)
+    .select({ month: 1, _id: 0 })
+    .lean();
 
   const byCompany = new Map(
     shown.map((company) => [
@@ -730,6 +742,9 @@ async function getPlatformSummary({
     // the older months were never computed (the backfill has not run).
     historyFrom,
     historyComplete: historyFrom !== null && historyFrom <= list[0],
+    // The oldest month with a rollup, whatever the period: where "since the
+    // start" begins here, and the first month the page can show.
+    firstMonth: oldestRow ? oldestRow.month : null,
     companyOptions: options,
     companies,
     totals: {

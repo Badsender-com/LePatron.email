@@ -46,7 +46,7 @@ describe('the shortcuts', () => {
     [PRESETS.QUARTER, '2026-04', '2026-04'],
     [PRESETS.YEAR, '2026-01', '2026-04'],
     [PRESETS.PREVIOUS_YEAR, '2025-01', '2025-12'],
-    [PRESETS.ALL, '2024-05', '2026-04'],
+    [PRESETS.ALL, '2026-04', '2026-04'],
   ])('%s is %s to %s', (preset, from, to) => {
     expect(range(preset)).toEqual({ from, to });
   });
@@ -79,7 +79,7 @@ describe('the shortcuts', () => {
     );
   });
 
-  it('never goes beyond 24 months', () => {
+  it('never goes beyond the safety limit', () => {
     Object.values(PRESETS)
       .filter((preset) => preset !== PRESETS.CUSTOM)
       .forEach((preset) => {
@@ -146,7 +146,7 @@ describe('what makes a range unreadable', () => {
     [{ $ne: 'x' }, '2026-02', 'format'],
     ['2026-03', '2026-02', 'order'],
     ['2026-04', '2026-05', 'future'],
-    ['2024-04', '2026-04', 'tooLong'],
+    ['2006-04', '2026-04', 'tooLong'],
   ])('refuses %s to %s: %s', (from, to, why) => {
     expect(problem(from, to)).toBe(why);
   });
@@ -171,5 +171,48 @@ describe('the days of a month', () => {
     const now = at('2026-04-15T12:00:00Z');
     expect(period.daysShown('2026-03', now)).toBe(31);
     expect(period.daysShown('2026-04', now)).toBe(15);
+  });
+});
+
+describe('the range since the start', () => {
+  const since = (first, iso = '2026-04-15T12:00:00Z') =>
+    period.presetRange(PRESETS.ALL, new Date(iso), first);
+
+  it('keeps 240 months as the safety limit, not a figure the page shows', () => {
+    expect(period.MAX_MONTHS).toBe(240);
+    expect(
+      period.rangeProblem(
+        '2006-05',
+        '2026-04',
+        new Date('2026-04-15T12:00:00Z')
+      )
+    ).toBeNull();
+    expect(
+      period.rangeProblem(
+        '2006-04',
+        '2026-04',
+        new Date('2026-04-15T12:00:00Z')
+      )
+    ).toBe('tooLong');
+  });
+
+  it('starts at the first month that holds data and ends on the current month', () => {
+    expect(since('2016-01')).toEqual({ from: '2016-01', to: '2026-04' });
+  });
+
+  it('is a single month when the first month is the current one, or when none is known', () => {
+    expect(since('2026-04')).toEqual({ from: '2026-04', to: '2026-04' });
+    expect(since(null)).toEqual({ from: '2026-04', to: '2026-04' });
+    expect(since(undefined)).toEqual({ from: '2026-04', to: '2026-04' });
+  });
+
+  it('starts in the current year when that is where the data starts', () => {
+    expect(since('2026-01')).toEqual({ from: '2026-01', to: '2026-04' });
+  });
+
+  it('never goes further back than the safety limit, and ignores what is not a month in the past', () => {
+    expect(since('1990-01')).toEqual({ from: '2006-05', to: '2026-04' });
+    expect(since('2026-09')).toEqual({ from: '2026-04', to: '2026-04' });
+    expect(since('soon')).toEqual({ from: '2026-04', to: '2026-04' });
   });
 });

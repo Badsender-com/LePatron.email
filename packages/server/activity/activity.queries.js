@@ -193,6 +193,31 @@ const firstSignInEvent = (companyId) => ({
   sort: { createdAt: 1 },
 });
 
+// The oldest document of the company in each source that dates its activity
+// (an email, a custom block, a comment), whatever the period: the first month
+// with data. Each is one read of an index, in order, that stops at its first
+// key and fetches nothing (the date alone is asked, which the index holds):
+// Mailing `{ _company, createdAt }`, PersonalizedBlock `{ _group, createdAt }`,
+// Comment `{ _company, createdAt }` (first keys of the indexes above).
+const firstActivity = (companyId) =>
+  [
+    [Mailings, '_company'],
+    [PersonalizedBlocks, '_group'],
+    [Comments, '_company'],
+  ].map(([model, field]) => ({
+    model,
+    filter: { [field]: toObjectId(companyId) },
+  }));
+
+// The oldest rollup of the emails, any company: the first month the Platform
+// view can show. Index: Rollup `{ month, metric }`, read in order from its
+// first key until a row of the emails.
+const oldestRollup = () => ({
+  model: Rollups,
+  filter: { metric: ROLLUP_METRICS.EMAILS },
+  sort: { month: 1 },
+});
+
 // The templates of the company, to filter on. Index: Template
 // `{ _company, createdAt }`.
 const templateOptions = (companyId) => ({
@@ -433,5 +458,7 @@ module.exports = {
   customBlocksSeries,
   activeUsersSources,
   firstSignInEvent,
+  firstActivity,
+  oldestRollup,
   templateOptions,
 };

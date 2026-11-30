@@ -21,7 +21,7 @@ async function activeUsersByMonth(companyId, from, to) {
   const rows = await Promise.all(
     sources.map(({ model, pipeline }) => model.aggregate(pipeline))
   );
-  // A company has tens or hundreds of users and the range at most 24 months:
+  // A company has tens or hundreds of users and the range at most 240 months:
   // the sets stay small.
   const usersOf = new Map();
   rows.flat().forEach(({ _id: { year, month, user } }) => {

@@ -11,8 +11,10 @@
 // import would turn it into a module that can no longer use `module.exports`.
 
 const ACTIVITY_TIMEZONE = 'Europe/Paris';
-// The widest range a request may name (ADR 0030).
-const MAX_MONTHS = 24;
+// The widest range a request may name: 20 years, a safety limit against an
+// abusive request, not a figure the page shows (ADR 0030). "Since the start"
+// goes as far back as the data does, within it.
+const MAX_MONTHS = 240;
 
 const PRESETS = Object.freeze({
   CURRENT: 'current',
@@ -145,15 +147,16 @@ function rangeProblem(from, to, now) {
 }
 
 /**
- * The range a shortcut stands for, all in Paris calendar months. `all` is the
- * widest range allowed, ending on the current month: the first month that has
- * data is not known here (the page trims the months before it).
+ * The range a shortcut stands for, all in Paris calendar months. `all` is
+ * "since the start": from the first month that holds data (the caller reads
+ * it from the server) to the current month, within the safety limit.
  *
  * @param {string} preset one of PRESETS, but `custom`
  * @param {Date} [now]
+ * @param {?string} [firstMonth] 'YYYY-MM', the first month with data, for `all`
  * @returns {{from: string, to: string}}
  */
-function presetRange(preset, now) {
+function presetRange(preset, now, firstMonth) {
   const current = monthOf(now || new Date());
   const year = current.slice(0, 4);
   switch (preset) {
@@ -174,8 +177,15 @@ function presetRange(preset, now) {
       const last = String(Number(year) - 1);
       return { from: `${last}-01`, to: `${last}-12` };
     }
-    case PRESETS.ALL:
-      return { from: addMonths(current, -(MAX_MONTHS - 1)), to: current };
+    case PRESETS.ALL: {
+      // From the first month that holds data. Nothing known, or something
+      // that is not a month in the past: the current month alone.
+      if (!isMonth(firstMonth) || firstMonth > current) {
+        return { from: current, to: current };
+      }
+      const widest = addMonths(current, -(MAX_MONTHS - 1));
+      return { from: firstMonth < widest ? widest : firstMonth, to: current };
+    }
     case PRESETS.CURRENT:
     default:
       return { from: current, to: current };

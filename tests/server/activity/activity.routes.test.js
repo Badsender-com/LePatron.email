@@ -357,14 +357,14 @@ describe('the Activity routes: what a response holds', () => {
       );
     });
 
-    it('takes a range of 24 months, and refuses 25', async () => {
+    it('takes a range of 240 months, and refuses 241', async () => {
       service.getCompanySummary.mockResolvedValue({ months: [] });
       const ok = await asAdmin().get(
-        `${URL}?from=${addMonths(current, -23)}&to=${current}`
+        `${URL}?from=${addMonths(current, -239)}&to=${current}`
       );
       expect(ok.status).toBe(200);
       const tooLong = await asAdmin().get(
-        `${URL}?from=${addMonths(current, -24)}&to=${current}`
+        `${URL}?from=${addMonths(current, -240)}&to=${current}`
       );
       expect(tooLong.status).toBe(400);
       expect(tooLong.body.message).toBe('ACTIVITY_PERIOD_TOO_LONG');
@@ -1108,8 +1108,8 @@ describe('the CSV exports of the Activity lists (#1653)', () => {
       );
     });
 
-    it('refuses a period beyond 24 months and a status a company cannot have', async () => {
-      for (const query of ['from=2024-01&to=2026-06', 'status=everything']) {
+    it('refuses a period beyond the safety limit and a status a company cannot have', async () => {
+      for (const query of ['from=2000-01&to=2026-06', 'status=everything']) {
         const res = await request(appAs(requestUserOf(SUPER_ADMIN))).get(
           `/api/activity/platform/summary.csv?${query}`
         );

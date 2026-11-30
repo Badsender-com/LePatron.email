@@ -14,6 +14,7 @@
 const months = require('./activity.months.js');
 const queries = require('./activity.queries.js');
 const { activeUsersByMonth } = require('./activity.active-users.js');
+const { firstMonthOf } = require('./activity.first-month.js');
 const { ROLLUP_METRICS: M } = require('./rollup.schema.js');
 const {
   Mailings,
@@ -154,15 +155,35 @@ async function recomputeRecentRollups({ now = new Date() } = {}) {
 }
 
 /**
+ * The first month that holds an email, a custom block or a comment, of any
+ * company: where a backfill of the whole history starts.
+ *
+ * @returns {Promise<?string>} 'YYYY-MM', or null when nothing exists yet
+ */
+async function oldestDataMonth() {
+  const firsts = [];
+  for (const company of await companyIds()) {
+    const first = await firstMonthOf(company);
+    if (first) firsts.push(first);
+  }
+  return firsts.sort()[0] || null;
+}
+
+/**
  * The rollups of a past range: emails and custom blocks only.
  *
  * @param {Object} params
  * @param {string} params.from 'YYYY-MM'
- * @param {string} params.to 'YYYY-MM', not before `from`, at most 24 months
+ * @param {string} params.to 'YYYY-MM', not before `from`, at most 240 months
  * @returns {Promise<{computedAt: Date, months: string[]}>}
  */
 async function backfillRollupRange({ from, to }) {
   const problem = months.rangeProblem(from, to);
+  if (problem === 'tooLong') {
+    throw new RangeError(
+      `A backfill covers at most ${months.MAX_MONTHS} months, not ${from} to ${to}`
+    );
+  }
   if (problem) {
     throw new RangeError(`The range ${from} to ${to} is not valid: ${problem}`);
   }
@@ -191,4 +212,5 @@ module.exports = {
   computeRollups,
   recomputeRecentRollups,
   backfillRollupRange,
+  oldestDataMonth,
 };

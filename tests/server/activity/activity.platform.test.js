@@ -169,6 +169,13 @@ describeOnMongo('the Platform view', () => {
     expect(short.historyComplete).toBe(false);
   });
 
+  it('gives the oldest month with a rollup, whatever the period asked', async () => {
+    expect((await summary({})).firstMonth).toBe('2025-12');
+    expect((await summary({ from: '2026-04', to: '2026-04' })).firstMonth).toBe(
+      '2025-12'
+    );
+  });
+
   it('refuses a company id that is not a string id and a status it does not know', async () => {
     await expect(summary({ companyIds: [{ $ne: 'x' }] })).rejects.toMatchObject(
       {
