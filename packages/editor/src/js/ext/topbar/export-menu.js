@@ -4,12 +4,13 @@
  * The menu of « Exporter » in the top bar, when there are several ways out
  * (a ZIP, hosted images, an FTP or an ESP profile). A disclosure: the button
  * opens and closes it, Escape closes it and gives the focus back to the
- * button, the focus leaving it closes it, and so does a way out chosen. The
- * mouse also opens it on hover (badsender-topbar.less).
+ * button, the focus leaving it closes it. A way out chosen closes it too and
+ * gives the focus back to the button: closed, its entries are hidden
+ * (badsender-topbar.less), the focus would otherwise fall to the page.
  *
  * @param {Object} ko - Knockout
  * @returns {{ open: Function, toggle: Function, close: Function,
- *   onKeydown: Function, onFocusout: Function }}
+ *   choose: Function, onKeydown: Function, onFocusout: Function }}
  */
 function createExportMenu(ko) {
   const open = ko.observable(false);
@@ -23,6 +24,10 @@ function createExportMenu(ko) {
     },
     close() {
       open(false);
+    },
+    choose() {
+      open(false);
+      if (trigger) trigger.focus();
     },
     // Knockout handlers: true lets the event go on.
     onKeydown(data, event) {

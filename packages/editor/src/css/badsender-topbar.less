@@ -105,22 +105,14 @@
 }
 .download-form {
   position: relative;
-
-  // Transparent bridge below the button — absolutely positioned so it doesn't
-  // affect flex layout, but keeps .download-form:hover true while the mouse
-  // crosses the gap to reach the dropdown.
-  &::after {
-    content: '';
-    position: absolute;
-    bottom: -8px;
-    left: 0;
-    right: 0;
-    height: 8px;
-  }
 }
+// Opened by its button only (ext/topbar/export-menu.js). Closed, it is hidden,
+// not only faded out: neither Tab nor a screen reader reaches its entries.
+// The visibility waits for the fade before hiding it.
 .download-form__menu {
   opacity: 0;
   pointer-events: none;
+  visibility: hidden;
   position: absolute;
   right: 0;
   // From the bottom of « Exporter », not of the bar.
@@ -132,24 +124,15 @@
   -webkit-backdrop-filter: blur(8px);
   border-radius: 8px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-  transition: opacity 0.2s ease;
+  transition:
+    opacity 0.2s ease,
+    visibility 0s linear 0.2s;
   margin: 0;
   max-height: 500px;
   overflow-y: auto;
   overflow-x: hidden;
   padding: 4px;
   z-index: 200;
-
-  // Transparent bridge that fills the gap between trigger button and menu,
-  // keeping .download-form__menu:hover true while crossing the gap.
-  &::before {
-    content: '';
-    position: absolute;
-    top: -8px;
-    left: 0;
-    right: 0;
-    height: 8px;
-  }
 }
 
 // Override all topbar .ui-button styles inside the dropdown
@@ -203,11 +186,13 @@
   margin: 4px 8px;
 }
 
-.download-form:hover .download-form__menu,
-.download-form__menu.is-open,
-.download-form__menu:hover {
+.download-form__menu.is-open {
   opacity: 1;
   pointer-events: initial;
+  visibility: visible;
+  transition:
+    opacity 0.2s ease,
+    visibility 0s;
 }
 // MOBILE PREVIEW
 // • revert some styles from mosaico
