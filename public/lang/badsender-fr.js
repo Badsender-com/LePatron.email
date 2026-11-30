@@ -295,7 +295,7 @@ module.exports = {
   'topbar-export': 'Exporter',
   'topbar-preview-label': 'Aperçu',
   'topbar-save-readonly':
-    "Mode relecture : vous ne modifiez pas l'email, rien à enregistrer.",
+    'Lecture seule : vous ne pouvez pas modifier cet email.',
   'panel-rail-unresolved-one': '1 commentaire non résolu',
   'panel-rail-unresolved': '__count__ commentaires non résolus',
   'panel-rail-blocking-one': '1 point bloquant',
