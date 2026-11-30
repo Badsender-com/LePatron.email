@@ -25,11 +25,7 @@ const {
 } = require('../../../packages/server/common/models.common.js');
 const personalizedBlockService = require('../../../packages/server/personalized-blocks/personalized-block-service.js');
 const controller = require('../../../packages/server/personalized-blocks/personalized-block-controller.js');
-const {
-  ROLES,
-  CAPABILITIES,
-  roleCan,
-} = require('../../../packages/shared/access/roles.js');
+const { ROLES } = require('../../../packages/shared/access/roles.js');
 
 const GROUP = '507f1f77bcf86cd799439001';
 const TEMPLATE = '507f1f77bcf86cd799439002';
@@ -102,16 +98,21 @@ describe('the library offers no composed block it would refuse', () => {
     expect(await list()).not.toContain('Deux colonnes');
   });
 
-  it.each(Object.values(ROLES))(
-    'offers composed blocks to a %s only if the role may compose',
-    async (role) => {
-      flagsAre({ blockBuilderEnabled: true });
+  // Who may compose, as ADR 0004 and ADR 0027 decide it: the roles that may
+  // change an email's structure. Written out rather than read from roles.js,
+  // so a role moved there without a decision fails here.
+  it.each([
+    ['super_admin', true],
+    ['company_admin_tech', true],
+    ['company_admin', true],
+    ['regular_user', true],
+    ['writer', false],
+    ['reviewer', false],
+  ])('offers composed blocks to a %s: %s', async (role, offered) => {
+    flagsAre({ blockBuilderEnabled: true });
 
-      expect((await list({ role })).includes('Deux colonnes')).toBe(
-        roleCan(role, CAPABILITIES.BLOCK_COMPOSE)
-      );
-    }
-  );
+    expect((await list({ role })).includes('Deux colonnes')).toBe(offered);
+  });
 
   it('reads the template within the group of the request', async () => {
     flagsAre({ blockBuilderEnabled: true });
