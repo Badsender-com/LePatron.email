@@ -551,14 +551,15 @@ export default {
       :aria-busy="String(state === 'loading')"
     >
       <header class="activity-platform__section-header">
-        <h2 class="activity-platform__title">
-          {{ $t('activity.companiesTitle') }}
-        </h2>
-        <p class="activity-platform__hint">
-          {{ $t('activity.companiesHint') }}
-        </p>
+        <div>
+          <h2 class="activity-platform__title">
+            {{ $t('activity.companiesTitle') }}
+          </h2>
+          <p class="activity-platform__hint">
+            {{ $t('activity.companiesHint') }}
+          </p>
+        </div>
         <activity-export-link
-          class="activity-platform__export"
           :route="summaryCsv"
           :params="exportParams"
           :list="$t('activity.companiesTitle')"
@@ -795,12 +796,14 @@ export default {
     color: var(--gray-900);
   }
 
+  // The title on the left, the export at the right end, as the other lists.
   &__section-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
     margin-bottom: 16px;
-  }
-
-  &__export {
-    margin: 8px 0 0 -8px;
   }
 
   &__message {

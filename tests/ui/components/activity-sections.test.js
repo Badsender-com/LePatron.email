@@ -1221,11 +1221,25 @@ describe('the CSV export of the lists (#1653)', () => {
       expect(html).toMatch(/\bdownload\b/);
     });
 
-    it('is discreet: an icon of the app, text from the locales, no shadow', () => {
+    it('is an icon button of the app with a border, no shadow, no colour of its own', () => {
       expect(exportLink()).toMatch(/from 'lucide-vue'/);
-      expect(templateOf(exportLink())).toMatch(/\$t\('activity\.exportCsv'\)/);
+      expect(exportLink()).toMatch(/border:\s*1px solid var\(--gray-300\)/);
+      expect(exportLink()).toMatch(/border-radius:\s*var\(--r-sm\)/);
       expect(exportLink()).not.toMatch(/box-shadow\s*:\s*(?!none\b)\S/);
       expect(exportLink()).not.toMatch(/#[0-9a-fA-F]{3,6}\b/);
+    });
+
+    it('fits the 40px header row of a table without growing it, and stays a target for a finger', () => {
+      expect(exportLink()).toMatch(/width:\s*32px;\s*height:\s*32px/);
+    });
+
+    it('has a tooltip with the name of the action, on hover and on focus, and no visible text', () => {
+      const html = templateOf(exportLink());
+      expect(html).toMatch(/<v-tooltip[^>]*\bopen-on-focus\b/);
+      expect(html).toMatch(
+        /<span>\{\{ \$t\('activity\.exportCsv'\) \}\}<\/span>/
+      );
+      expect(html).not.toMatch(/<a\b[^>]*>[^<]*\{\{/);
     });
 
     it('shows the focus as the other row actions do', () => {
@@ -1246,6 +1260,37 @@ describe('the CSV export of the lists (#1653)', () => {
       );
       expect(cursorList).toMatch(/exportRoute:\s*\{\s*type:\s*String/);
       expect(cursorList).toMatch(/<activity-export-link/);
+    });
+
+    it('the nested list has no band of its own for it: it is in the header row of the table, in a narrow last column', () => {
+      const cursorList = read(
+        'routes/activity/__partials/activity-cursor-list.vue'
+      );
+      expect(cursorList).not.toMatch(/nested-actions/);
+      expect(cursorList).toMatch(/#header\.export>\s*<activity-export-link/);
+      expect(cursorList).toMatch(/value:\s*'export'[\s\S]*?align:\s*'end'/);
+      expect(cursorList).toMatch(
+        /th\.activity-list__export-head\s*\{\s*padding-top:\s*0 !important;\s*padding-bottom:\s*0 !important/
+      );
+    });
+
+    it('the export of a month carries the month and the template filter, and is named after the month', () => {
+      const emails = partial('activity-emails-list.vue');
+      // What the list is read with is what the download is read with.
+      expect(emails).toMatch(/params\.month|\{ month: this\.month \}/);
+      expect(emails).toMatch(/params\.templateId = this\.templateId/);
+      expect(emails).toMatch(/:params="params"/);
+      expect(emails).toMatch(
+        /emailsTitle', \{ month: monthLabel \}|emailsTitle',\s*\{ month: this\.monthLabel \}|\$t\('activity\.emailsTitle', \{ month: monthLabel \}\)/
+      );
+    });
+
+    it('the companies table of the Platform view has the export at the right of its title, not on a line of its own', () => {
+      const view = partial('activity-platform-view.vue');
+      expect(view).not.toMatch(/activity-platform__export/);
+      expect(view).toMatch(
+        /&__section-header\s*\{\s*display:\s*flex;[^}]*justify-content:\s*space-between/
+      );
     });
 
     it.each(LISTS)(
