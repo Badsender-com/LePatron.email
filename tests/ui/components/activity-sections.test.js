@@ -623,26 +623,56 @@ describe('the icon and colour of a metric', () => {
     return found;
   };
   const FOUR = ['emails', 'customBlocks', 'activeUsers', 'templates'];
-  const BASE_TOKEN = /^var\(--v-(primary|secondary|accent|warning)-base\)$/;
+  const BASE_TOKEN = /^var\(--v-(primary|secondary|accent)-base\)$/;
 
-  it('takes the colour of every metric from a base token of the design system, never a shade or a hex', () => {
+  const LIGHTENED_BRAND = /^color-mix\(in srgb, var\(--v-(primary|secondary|accent)-base\) \d+%, white\)$/;
+
+  it('takes the colour of every metric from a brand variable, never a shade, a hex or a functional colour', () => {
     Object.keys(helpers.METRICS).forEach((key) => {
       const { color } = helpers.METRICS[key];
       if (key === 'apiLogs') return expect(color).toBe('var(--gray-800)');
-      expect(color).toMatch(BASE_TOKEN);
-      expect(color).not.toMatch(/darken|lighten|#/);
+      expect(color).toMatch(
+        key === 'customBlocks' ? LIGHTENED_BRAND : BASE_TOKEN
+      );
+      expect(color).not.toMatch(/darken|lighten|#|success|error|info|warning/);
     });
   });
 
-  it('gives the four metrics four colours that differ, and none of the functional colours', () => {
+  it('draws the custom blocks in a lightened brand colour, the other three in a base token', () => {
+    expect(helpers.METRICS.customBlocks.color).toMatch(LIGHTENED_BRAND);
+    ['emails', 'activeUsers', 'templates'].forEach((key) =>
+      expect(helpers.METRICS[key].color).toMatch(BASE_TOKEN)
+    );
+  });
+
+  // What the page renders: the brand variable, mixed with white when asked.
+  const rendered = (color) => {
+    const [, name, share] = /var\((--[\w-]+)\)(?: (\d+)%)?/.exec(color) || [];
+    const hex = brand()[name];
+    const part = share ? Number(share) / 100 : 1;
+    return [1, 3, 5]
+      .map((at) => parseInt(hex.slice(at, at + 2), 16))
+      .map((c) => Math.round(c * part + 255 * (1 - part)));
+  };
+
+  it('gives the four metrics four colours that differ once rendered, none of them functional', () => {
     const colors = FOUR.map((key) => helpers.METRICS[key].color);
     expect(new Set(colors).size).toBe(4);
-    colors.forEach((color) => expect(color).not.toMatch(/success|error|info/));
-    const values = colors.map(
-      (color) => brand()[/\((--[\w-]+)\)/.exec(color)[1]]
-    );
-    values.forEach((value) => expect(value).toMatch(/^#[0-9a-f]{6}$/i));
+    const values = colors.map((color) => rendered(color).join(','));
     expect(new Set(values).size).toBe(4);
+    // Apart by at least 60 in RGB distance, which the slate and the navy meet.
+    colors.forEach((a, i) =>
+      colors.slice(i + 1).forEach((b) => {
+        const [x, y] = [rendered(a), rendered(b)];
+        expect(Math.hypot(...x.map((c, k) => c - y[k]))).toBeGreaterThan(60);
+      })
+    );
+  });
+
+  it('mixes the lightened brand colour of the blocks in the chart, from the brand variable', () => {
+    const chart = read('components/activity/activity-chart.vue');
+    expect(chart).toMatch(/color-mix\\\(in srgb/);
+    expect(chart).toMatch(/255 \* \(1 - share\)/);
   });
 
   it('keeps the emails on the accent of the app and the ESP exports on the emails', () => {
