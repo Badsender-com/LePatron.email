@@ -237,22 +237,65 @@ const CommentsPanel = Vue.component('CommentsPanel', {
         if (item) item.focus();
       });
     },
+    // The cards of the list, in the order drawn: the comments and the
+    // approvals, not their replies.
+    cardIds() {
+      return Array.from(
+        this.$el.querySelectorAll('.comments-list [data-comment-id]')
+      ).map((card) => card.dataset.commentId);
+    },
+    cardOf(id) {
+      return this.$el.querySelector(
+        `.comments-list [data-comment-id="${cssEscape(id)}"]`
+      );
+    },
     // A deleted, resolved or reopened comment leaves its place in the list:
-    // the focus goes to the title, not to the page.
+    // the focus goes to the next card, the one before when it was the last,
+    // the title when none is left. A reply leaves its card where it is.
     act(name, comment) {
       if (name === 'go-to-block') {
         this.vm.goToCommentBlock(comment);
         return;
       }
+      // One request at a time for a comment: a double click sends one.
+      const acting = this.$_acting || (this.$_acting = new Set());
+      if (acting.has(comment._id)) return;
+      acting.add(comment._id);
       const write = {
         delete: 'remove',
         resolve: 'resolve',
         unresolve: 'unresolve',
       }[name];
-      this.vm.commentsActions[write](comment).then(
-        (done) => done !== false && this.refocus(),
-        () => {}
-      );
+      const before = this.cardIds();
+      const at = before.indexOf(comment._id);
+      this.vm.commentsActions[write](comment)
+        .then(
+          (done) => {
+            if (done === false) return;
+            this.$nextTick(() => this.focusAfter(comment, before, at));
+          },
+          () => {}
+        )
+        .then(() => acting.delete(comment._id));
+    },
+    focusAfter(comment, before, at) {
+      if (comment._parentComment) {
+        const parent = this.cardOf(comment._parentComment);
+        if (parent) {
+          parent.focus();
+          return;
+        }
+      }
+      const shown = new Set(this.cardIds());
+      const still = (id) => id !== comment._id && shown.has(id);
+      const next =
+        at === -1
+          ? null
+          : before.slice(at + 1).find(still) ||
+            before.slice(0, at).reverse().find(still);
+      const card = next && this.cardOf(next);
+      if (card) card.focus();
+      else this.refocus();
     },
   },
   // The panel goes: nothing is written any more, the store lets go.

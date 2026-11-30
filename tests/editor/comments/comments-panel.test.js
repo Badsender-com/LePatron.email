@@ -398,6 +398,98 @@ describe('the comments panel', () => {
     });
   });
 
+  describe('the focus once a comment leaves its place', () => {
+    const settle = async () => {
+      await flush();
+      await Vue.nextTick();
+      await Vue.nextTick();
+    };
+    const card = (root, c) =>
+      root.querySelector(`[data-comment-id="${c._id}"]`);
+    const focused = () => document.activeElement.dataset.commentId;
+
+    it.each([
+      ['comments-resolve', {}],
+      ['comments-delete', {}],
+      ['comments-unresolve', { resolved: true }],
+    ])('goes to the next card after %s', async (label, fields) => {
+      const [older, middle, newer] = [
+        comment(fields),
+        comment(fields),
+        comment(fields),
+      ];
+      jest.spyOn(window, 'confirm').mockImplementation(() => true);
+      const { root } = await open({ items: [older, middle, newer] });
+      if (fields.resolved) {
+        root.querySelector('.comments-list__resolved-toggle').click();
+        await Vue.nextTick();
+      }
+      if (fields.resolved) {
+        card(root, middle).querySelector('.comment-item__fold').click();
+        await Vue.nextTick();
+      }
+      card(root, middle).querySelector(`[aria-label="${label}"]`).click();
+      await settle();
+      expect(focused()).toBe(older._id);
+    });
+
+    it('goes to the card before when it was the last one', async () => {
+      const [older, newer] = [comment(), comment()];
+      const { root } = await open({ items: [older, newer] });
+      card(root, older)
+        .querySelector('[aria-label="comments-resolve"]')
+        .click();
+      await settle();
+      expect(focused()).toBe(newer._id);
+    });
+
+    it('goes to the title when the list is left empty', async () => {
+      const only = comment();
+      jest.spyOn(window, 'confirm').mockImplementation(() => true);
+      const { root } = await open({ items: [only] });
+      root.querySelector('[aria-label="comments-delete"]').click();
+      await settle();
+      expect(document.activeElement.id).toBe('comments-panel-title');
+    });
+
+    it('stays where it is when the deletion is cancelled', async () => {
+      const only = comment();
+      jest.spyOn(window, 'confirm').mockImplementation(() => false);
+      const { root } = await open({ items: [only] });
+      const button = root.querySelector('[aria-label="comments-delete"]');
+      button.focus();
+      button.click();
+      await settle();
+      expect(document.activeElement).toBe(button);
+    });
+  });
+
+  it.each([
+    ['comments-resolve', 'PATCH', {}],
+    ['comments-unresolve', 'PATCH', { resolved: true }],
+    ['comments-delete', 'DELETE', {}],
+  ])(
+    'sends one request for a double click on %s',
+    async (label, method, fields) => {
+      const target = comment(fields);
+      jest.spyOn(window, 'confirm').mockImplementation(() => true);
+      const { root } = await open({ items: [target] });
+      $.ajax.mockClear();
+      if (fields.resolved) {
+        root.querySelector('.comments-list__resolved-toggle').click();
+        await Vue.nextTick();
+        root.querySelector('.comment-item__fold').click();
+        await Vue.nextTick();
+      }
+      const button = root.querySelector(`[aria-label="${label}"]`);
+      button.click();
+      button.click();
+      await flush();
+      const sent = $.ajax.mock.calls.filter(([o]) => o.method === method);
+      expect(sent).toHaveLength(1);
+    }
+  );
+
   it('closes through the right panel', async () => {
     const { vm, root } = await open();
     root.querySelector('.right-panel-shell__close').click();
