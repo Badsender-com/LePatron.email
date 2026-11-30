@@ -10,6 +10,8 @@
  * gives each panel the same shell behaviours.
  */
 
+const $ = require('jquery');
+
 const PANELS = ['comments', 'quality', 'ai'];
 
 /**
@@ -72,6 +74,15 @@ function createRightPanel(ko) {
 const FOCUSABLE =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+// The rail's tooltips (jQuery UI, bindings/tooltips.js) follow the pointer
+// and stay until it leaves the button: the panel it just opened would sit
+// under its label. Closed as the pointer leaving would.
+function closeToggleTooltip(element) {
+  const toggle =
+    element.id && document.querySelector(`[aria-controls="${element.id}"]`);
+  if (toggle) $(toggle).trigger('mouseleave');
+}
+
 /**
  * Moves the focus into the panel when it opens, and gives it back when it
  * closes: to what had it on open (a toggle, a field's icon), or else to the
@@ -96,6 +107,7 @@ function trackFocus(element, sync) {
 
   return sync.subscribe((isOpen) => {
     if (isOpen) {
+      closeToggleTooltip(element);
       const active = document.activeElement;
       opener = active && active !== document.body ? active : null;
       // After the panel's own content has rendered, and only if the panel

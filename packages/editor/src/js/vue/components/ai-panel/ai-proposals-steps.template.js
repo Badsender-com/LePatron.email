@@ -44,9 +44,11 @@ module.exports = `
   </template>
 
   <template v-else>
-    <template v-if="labels.current && current">
+    <!-- What the field holds now (board a3), or that it is empty. -->
+    <template v-if="labels.current && (current || labels.currentEmpty)">
       <p class="ai-panel__label">{{ t(labels.current) }}</p>
-      <p class="ai-panel__current">{{ current }}</p>
+      <p v-if="current" class="ai-panel__current">{{ current }}</p>
+      <p v-else class="ai-panel__current ai-panel__current--empty">{{ t(labels.currentEmpty) }}</p>
     </template>
     <label for="ai-panel-brief" class="ai-panel__label">{{ t('text-generation-brief-label') }}</label>
     <textarea id="ai-panel-brief" ref="brief" class="ai-panel__brief" v-model="brief" rows="2" maxlength="500"

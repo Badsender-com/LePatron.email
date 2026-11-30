@@ -697,8 +697,7 @@ module.exports = {
     'Le HTML exporté pèse __size__ Ko, au-delà de la limite de __max__ fixée pour vos emails. Gmail le coupera aussi, comme tout email de plus de 102 Ko : le pied de page et le pixel de suivi des ouvertures seront masqués derrière « Message tronqué »',
   'Exported HTML weighs __size__ KB: Gmail will clip this email, as it does every email over 102 KB; the footer and the open tracking pixel will be hidden behind "Message clipped"':
     'Le HTML exporté pèse __size__ Ko : Gmail coupera cet email, comme tout email de plus de 102 Ko ; le pied de page et le pixel de suivi des ouvertures seront masqués derrière « Message tronqué »',
-  'Required tracking parameters missing: __keys__':
-    'Paramètres de tracking obligatoires manquants : __keys__',
+  'Required tracking parameters missing: __keys__': 'Manquants : __keys__',
   'Test email': "Tester l'email",
   'quality-panel-title': "Tester l'email",
   'Run quality checks': 'Lancer le contrôle qualité',
@@ -729,7 +728,7 @@ module.exports = {
     '__count__ point(s) à corriger : ouvrez le contrôle qualité',
   'Go to block': 'Aller au bloc',
   'This check could not run': "Ce contrôle n'a pas pu s'exécuter",
-  'Required tracking parameters': 'Paramètres de tracking obligatoires',
+  'Required tracking parameters': 'Paramètres de tracking',
   'All required tracking parameters are filled in':
     'Tous les paramètres de tracking obligatoires sont renseignés',
   'quality-title-links': 'Liens',
@@ -1059,6 +1058,8 @@ module.exports = {
   'ai-panel-done': 'Terminé',
   'ai-panel-current-subject': 'Objet actuel',
   'ai-panel-current-preheader': 'Préheader actuel',
+  'ai-panel-current-subject-empty': "Aucun objet pour l'instant",
+  'ai-panel-current-preheader-empty': "Aucun préheader pour l'instant",
   'ai-panel-review': 'Revoir les corrections',
   'ai-panel-analysis-done': 'Analyse terminée',
   'ai-panel-tally-corrections': 'Corrections',
@@ -1200,7 +1201,7 @@ module.exports = {
   'text-generation-copy-hint-preheader':
     "Ce template n'a pas de préheader modifiable : copiez une proposition pour la coller dans votre outil d'envoi.",
   'text-generation-preheaders-title': 'Choisissez un préheader',
-  'text-generation-brief-label': 'Consigne (facultatif)',
+  'text-generation-brief-label': 'Consigne (facultative)',
   'text-generation-brief-placeholder': 'Ex. insister sur la livraison offerte',
   'text-generation-more': "Proposer d'autres",
   'text-generation-subjects-title': 'Choisissez un objet',

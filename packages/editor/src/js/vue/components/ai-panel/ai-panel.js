@@ -163,8 +163,19 @@ const AiPanel = Vue.component('AiPanel', {
       const steps = this.$refs.steps;
       if (steps && typeof steps.onFooter === 'function') steps.onFooter(id);
     },
+    // Escape in an action steps back to the list; on the list, it closes the
+    // panel (the right panel binding).
+    onEscape(event) {
+      if (!this.session || event.defaultPrevented) return;
+      event.stopPropagation();
+      this.showList();
+    },
     // Ctrl+Z from the foot undoes as it does from the steps.
     onFooterKey(event) {
+      if (event.key === 'Escape') {
+        this.onEscape(event);
+        return;
+      }
       const steps = this.$refs.steps;
       if (steps && typeof steps.onKeydown === 'function') steps.onKeydown(event);
     },

@@ -677,8 +677,7 @@ module.exports = {
     'Exported HTML weighs __size__ KB, over the limit of __max__ set for your emails. Gmail will also clip it, as it does every email over 102 KB: the footer and the open tracking pixel will be hidden behind "Message clipped"',
   'Exported HTML weighs __size__ KB: Gmail will clip this email, as it does every email over 102 KB; the footer and the open tracking pixel will be hidden behind "Message clipped"':
     'Exported HTML weighs __size__ KB: Gmail will clip this email, as it does every email over 102 KB; the footer and the open tracking pixel will be hidden behind "Message clipped"',
-  'Required tracking parameters missing: __keys__':
-    'Required tracking parameters missing: __keys__',
+  'Required tracking parameters missing: __keys__': 'Missing: __keys__',
   'Test email': 'Test email',
   'quality-panel-title': 'Test email',
   'Run quality checks': 'Run quality checks',
@@ -1028,6 +1027,8 @@ module.exports = {
   'ai-panel-done': 'Done',
   'ai-panel-current-subject': 'Current subject',
   'ai-panel-current-preheader': 'Current preheader',
+  'ai-panel-current-subject-empty': 'No subject yet',
+  'ai-panel-current-preheader-empty': 'No preheader yet',
   'ai-panel-review': 'Review the corrections',
   'ai-panel-analysis-done': 'Analysis finished',
   'ai-panel-tally-corrections': 'Corrections',

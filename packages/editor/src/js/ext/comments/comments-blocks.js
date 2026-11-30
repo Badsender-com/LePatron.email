@@ -29,18 +29,31 @@ function mainBlockIds(viewModel) {
   }
 }
 
+// The name the template gives a type (« Cover »), in the user's language, as
+// the settings and the left bar's cards title it; the type made readable when
+// the template names it not.
+function nameOfType(viewModel, type) {
+  const names = viewModel.templateBlockNames || {};
+  const name = names[type];
+  if (name && typeof viewModel.ut === 'function') {
+    return viewModel.ut('template', name);
+  }
+  return formatBlockName(type);
+}
+
 /**
- * The type of a block, as the panels name it: « Content ». A block no longer
- * in the email is named from its id.
+ * The type of a block, as the panels name it: « Content », the template's
+ * name for it when it gives one. A block no longer in the email is named
+ * from its id.
  * @param {Object} viewModel
  * @param {string} blockId
  * @returns {string}
  */
 function blockTypeName(viewModel, blockId) {
   const block = findBlockById(viewModel, blockId);
-  if (block) return formatBlockName(getBlockType(block) || 'Block');
+  if (block) return nameOfType(viewModel, getBlockType(block) || 'Block');
   const match = BLOCK_ID.exec(blockId || '');
-  return match ? formatBlockName(match[1]) : blockId;
+  return match ? nameOfType(viewModel, match[1]) : blockId;
 }
 
 /**

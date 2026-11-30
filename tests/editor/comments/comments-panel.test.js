@@ -196,10 +196,12 @@ describe('the comments panel', () => {
     ]);
     expect(vm.commentsStore.draftText()).toBe('Fix the price');
     expect(vm.commentsStore.target()).toBe('b1');
-    expect(vm.notifier.success).toHaveBeenCalledWith(
+    // The panel open: said to screen readers, no message over its foot.
+    expect(vm.commentsAnnouncement()).toBe('comments-approval-posted');
+    expect(vm.notifier.success).not.toHaveBeenCalled();
+    expect(root.querySelector('[aria-live="polite"]').textContent).toBe(
       'comments-approval-posted'
     );
-    expect(vm.notifier.success).not.toHaveBeenCalledWith('comments-created');
   });
 
   it('keeps the focus in the panel when a comment leaves its place', async () => {

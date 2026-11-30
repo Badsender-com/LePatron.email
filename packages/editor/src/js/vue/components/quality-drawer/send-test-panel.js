@@ -273,8 +273,8 @@ const SendTestPanel = Vue.component('SendTestPanel', {
       </div>
       <div v-else-if="banner === 'idle'" class="qc-notice" role="status">
         <span class="lucide lucide-info" aria-hidden="true"></span>
-        <span class="qc-notice__text">{{ t('The quality checks have not run on this version yet') }}</span>
-        <button type="button" class="qc-link-button" @click="$emit('run-checks')">{{ t('Run quality checks') }}</button>
+        <span class="qc-notice__text">{{ t('The quality checks have not run on this version yet') }}
+          <button type="button" class="qc-link-button" @click="$emit('run-checks')">{{ t('Run quality checks') }}</button></span>
       </div>
 
       <div
