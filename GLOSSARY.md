@@ -170,12 +170,12 @@ _Avoid_: Builder block, custom block, personalized block
 
 **Template block**:
 A block a template provides, defined in the template's own markup. The counterpart of a composed block: one is received, the other assembled.
-_UI_: Blocs du modèle
+_UI_: Blocs template (the palette tab that lists them)
 _Avoid_: Native block, standard block
 
 **Block library**:
-The saved blocks of one group, under one template. A block saved under a template is never offered under another.
-_UI_: Bibliothèque de blocs
+The saved blocks of one company, under one template. A block saved under a template is never offered under another.
+_UI_: Blocs perso (the palette tab that lists them)
 
 **Block Builder**:
 The tool a composed block is assembled in: a palette, a composition area and a settings panel. Its title and the button that opens it from the block's panel both read « Composer un bloc », even on a block already composed; the block's toolbar says « Composer le bloc ».
