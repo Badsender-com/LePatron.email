@@ -105,6 +105,74 @@ function fakeEditor() {
   };
 }
 
+/**
+ * The editor's undo history over a fake editor, as the real one records it: a
+ * write is one step, the writes between `startMultiple` and `stopMultiple` one
+ * step together; a new step drops what could be redone. `onHistory` is called
+ * after each step, an undo and a redo, as the editor access calls the panel.
+ * `edit` is the user typing in a field.
+ */
+function withHistory(editor, onHistory = () => {}) {
+  const done = [];
+  const undone = [];
+  let group = null;
+  let depth = 0;
+  const { writeField, startMultiple, stopMultiple } = editor;
+  const record = (changes) => {
+    done.push(changes);
+    undone.length = 0;
+    onHistory();
+  };
+  editor.startMultiple = () => {
+    startMultiple();
+    depth += 1;
+    if (depth === 1) group = [];
+  };
+  editor.stopMultiple = () => {
+    stopMultiple();
+    depth -= 1;
+    if (depth > 0) return;
+    const changes = group;
+    group = null;
+    if (changes.length) record(changes);
+  };
+  editor.writeField = (blockId, path, value) => {
+    const key = `${blockId}:${path}`;
+    const change = { key, old: editor.html[key], value };
+    writeField(blockId, path, value);
+    if (group) group.push(change);
+    else record([change]);
+  };
+  editor.edit = (blockId, path, value) => {
+    const key = `${blockId}:${path}`;
+    const change = { key, old: editor.html[key], value };
+    editor.html[key] = value;
+    record([change]);
+  };
+  editor.undo = () => {
+    const changes = done.pop();
+    if (!changes) return;
+    changes
+      .slice()
+      .reverse()
+      .forEach(({ key, old }) => {
+        editor.html[key] = old;
+      });
+    undone.push(changes);
+    onHistory();
+  };
+  editor.redo = () => {
+    const changes = undone.pop();
+    if (!changes) return;
+    changes.forEach(({ key, value }) => {
+      editor.html[key] = value;
+    });
+    done.push(changes);
+    onHistory();
+  };
+  return editor;
+}
+
 const fix = (field, before, after, reason = 'Orthographe') => ({
   field,
   before,
@@ -171,6 +239,7 @@ module.exports = {
   EMAIL,
   FIELDS,
   fakeEditor,
+  withHistory,
   fix,
   withBlocks,
   NONE,

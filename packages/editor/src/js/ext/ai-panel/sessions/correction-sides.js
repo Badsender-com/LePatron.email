@@ -2,6 +2,8 @@
 
 const {
   placeCorrection,
+  locateCorrection,
+  visibleText,
 } = require('../../../../../../shared/text-correction/place-correction');
 
 // An alternative text is a plain value, never HTML.
@@ -26,9 +28,26 @@ function sideOf(value, correction, written) {
   if (written && value === written.after) return 'after';
   if (written && value === written.before) return 'before';
   const options = optionsOf(correction.role);
-  if (!placeCorrection(value, correction, options).refused) return 'before';
   const reverse = { before: correction.after, after: correction.before };
-  return placeCorrection(value, reverse, options).refused ? null : 'after';
+  const placesBack = () => !placeCorrection(value, reverse, options).refused;
+  if (!placeCorrection(value, correction, options).refused) {
+    return placesBack() && insideAfter(value, correction, options)
+      ? 'after'
+      : 'before';
+  }
+  return placesBack() ? 'after' : null;
+}
+
+// Whether the one text `before` the field holds is the one inside its text
+// `after` (« demain → demain matin » in « à demain matin »): the correction
+// then is in, though it could be placed again.
+function insideAfter(value, { before, after }, options) {
+  if (!after.includes(before)) return false;
+  const text = visibleText(value, options);
+  const at = locateCorrection(text, { before, after }).index;
+  const from = locateCorrection(text, { before: after, after: before }).index;
+  if (at === undefined || from === undefined) return false;
+  return from <= at && at + before.length <= from + after.length;
 }
 
 module.exports = { optionsOf, sideOf };
