@@ -6,9 +6,11 @@
  * 'YYYY-MM' string. No library: `Intl` knows the zone and its summer time.
  */
 
-const ACTIVITY_TIMEZONE = 'Europe/Paris';
-const MAX_MONTHS = 24;
-const DEFAULT_MONTHS = 12;
+const period = require('../../shared/activity/period.js');
+
+// The zone, the ceiling and the arithmetic on months are shared with the UI
+// (packages/shared/activity/period.js): one computation of the bounds.
+const { ACTIVITY_TIMEZONE, MAX_MONTHS, monthOf, addMonths } = period;
 
 const clockFormat = new Intl.DateTimeFormat('en-US', {
   timeZone: ACTIVITY_TIMEZONE,
@@ -27,17 +29,6 @@ function clockOf(date) {
     clockFormat.formatToParts(date).map(({ type, value }) => [type, +value])
   );
   return parts;
-}
-
-const pad = (n) => String(n).padStart(2, '0');
-
-/**
- * @param {Date} date
- * @returns {string} the Paris month of the instant, 'YYYY-MM'
- */
-function monthOf(date) {
-  const { year, month } = clockOf(date);
-  return `${year}-${pad(month)}`;
 }
 
 function parseMonth(month) {
@@ -74,17 +65,6 @@ function startOfMonth(month) {
 }
 
 /**
- * @param {string} month 'YYYY-MM'
- * @param {number} [by] months to add, negative to go back
- * @returns {string}
- */
-function addMonths(month, by = 1) {
-  const { year, month: m } = parseMonth(month);
-  const index = year * 12 + (m - 1) + by;
-  return `${Math.floor(index / 12)}-${pad((index % 12) + 1)}`;
-}
-
-/**
  * @param {number} count 1 to 24
  * @param {Date} [now]
  * @returns {string[]} the `count` months up to the current one, oldest first
@@ -102,9 +82,10 @@ function lastMonths(count, now = new Date()) {
 module.exports = {
   ACTIVITY_TIMEZONE,
   MAX_MONTHS,
-  DEFAULT_MONTHS,
   monthOf,
   startOfMonth,
   addMonths,
   lastMonths,
+  rangeProblem: period.rangeProblem,
+  monthsBetween: period.monthsBetween,
 };

@@ -96,7 +96,12 @@ describeOnMongo('the Platform view', () => {
   afterAll(() => disconnect(mongoose));
 
   const summary = (params) =>
-    service.getPlatformSummary({ months: 3, now: NOW, ...params });
+    service.getPlatformSummary({
+      from: '2026-02',
+      to: '2026-04',
+      now: NOW,
+      ...params,
+    });
   const rowOf = (result, id) => result.companies.find((row) => row.id === id);
 
   it('sums the emails and the custom blocks of the period, and keeps the last active users and templates', async () => {
@@ -154,7 +159,7 @@ describeOnMongo('the Platform view', () => {
     const covered = await summary({});
     expect(covered.historyComplete).toBe(true);
     // Six months start in November 2025: the oldest rollup is December's.
-    const short = await summary({ months: 6 });
+    const short = await summary({ from: '2025-11', to: '2026-04' });
     expect(short.historyFrom).toBe('2025-12');
     expect(short.historyComplete).toBe(false);
   });

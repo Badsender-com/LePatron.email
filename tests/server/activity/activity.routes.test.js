@@ -308,22 +308,83 @@ describe('the Activity routes: what a response holds', () => {
 
   beforeEach(() => jest.resetAllMocks());
 
-  it('passes the period, capped at 24 months, to the summary', async () => {
-    service.getCompanySummary.mockResolvedValue({ months: [] });
-    const res = await request(appAs(requestUserOf(GROUP_ADMIN))).get(
-      '/api/activity/company/summary?months=36'
-    );
-    expect(res.status).toBe(400);
-  });
+  // The period of a request is a range of Paris months, `from` and `to`
+  // included (ADR 0030, ticket #1652 follow-up).
+  describe('the period of the summary', () => {
+    const {
+      monthOf,
+      addMonths,
+    } = require('../../../packages/shared/activity/period.js');
+    const current = monthOf(new Date());
+    const URL = '/api/activity/company/summary';
+    const asAdmin = () => request(appAs(requestUserOf(GROUP_ADMIN)));
 
-  it('answers the summary for a period of 12 months by default', async () => {
-    service.getCompanySummary.mockResolvedValue({ months: [] });
-    await request(appAs(requestUserOf(GROUP_ADMIN))).get(
-      '/api/activity/company/summary'
-    );
-    expect(service.getCompanySummary).toHaveBeenCalledWith(
-      expect.objectContaining({ companyId: COMPANY_A, months: 12 })
-    );
+    it('is the current month when none is named', async () => {
+      service.getCompanySummary.mockResolvedValue({ months: [] });
+      await asAdmin().get(URL);
+      expect(service.getCompanySummary).toHaveBeenCalledWith(
+        expect.objectContaining({ from: current, to: current })
+      );
+    });
+
+    it('passes the range named, ends included, across a year end', async () => {
+      service.getCompanySummary.mockResolvedValue({ months: [] });
+      const res = await asAdmin().get(`${URL}?from=2025-11&to=2026-02`);
+      expect(res.status).toBe(200);
+      expect(service.getCompanySummary).toHaveBeenCalledWith(
+        expect.objectContaining({ from: '2025-11', to: '2026-02' })
+      );
+    });
+
+    it('takes a range of 24 months, and refuses 25', async () => {
+      service.getCompanySummary.mockResolvedValue({ months: [] });
+      const ok = await asAdmin().get(
+        `${URL}?from=${addMonths(current, -23)}&to=${current}`
+      );
+      expect(ok.status).toBe(200);
+      const tooLong = await asAdmin().get(
+        `${URL}?from=${addMonths(current, -24)}&to=${current}`
+      );
+      expect(tooLong.status).toBe(400);
+      expect(tooLong.body.message).toBe('ACTIVITY_PERIOD_TOO_LONG');
+    });
+
+    it.each([
+      [
+        'an inverted range',
+        'from=2026-03&to=2026-01',
+        'INVALID_ACTIVITY_PERIOD',
+      ],
+      [
+        'a malformed month',
+        'from=2026-13&to=2026-13',
+        'INVALID_ACTIVITY_PERIOD',
+      ],
+      ['a month with no year', 'from=03&to=04', 'INVALID_ACTIVITY_PERIOD'],
+      ['one bound alone', 'from=2026-01', 'INVALID_ACTIVITY_PERIOD'],
+      ['an operator', 'from[$ne]=x&to=2026-01', 'INVALID_ACTIVITY_PERIOD'],
+    ])('refuses %s', async (_name, query, code) => {
+      const res = await asAdmin().get(`${URL}?${query}`);
+      expect(res.status).toBe(400);
+      expect(res.body.message).toBe(code);
+      expect(service.getCompanySummary).not.toHaveBeenCalled();
+    });
+
+    it('refuses a range that reaches into the future', async () => {
+      const res = await asAdmin().get(
+        `${URL}?from=${current}&to=${addMonths(current, 1)}`
+      );
+      expect(res.status).toBe(400);
+      expect(res.body.message).toBe('ACTIVITY_PERIOD_IN_THE_FUTURE');
+    });
+
+    it('no longer reads the number of months', async () => {
+      service.getCompanySummary.mockResolvedValue({ months: [] });
+      await asAdmin().get(`${URL}?months=6`);
+      expect(service.getCompanySummary).toHaveBeenCalledWith(
+        expect.objectContaining({ from: current, to: current })
+      );
+    });
   });
 
   describe('the emails of a month (#1648)', () => {
@@ -701,13 +762,14 @@ describe('the Activity routes: what a response holds', () => {
   it('passes the platform filters to the summary: companies, status, period', async () => {
     service.getPlatformSummary.mockResolvedValue({ companies: [] });
     await request(appAs(requestUserOf(SUPER_ADMIN))).get(
-      `/api/activity/platform/summary?companyIds=${COMPANY_A}&status=inactive&months=6`
+      `/api/activity/platform/summary?companyIds=${COMPANY_A}&status=inactive&from=2026-01&to=2026-06`
     );
     expect(service.getPlatformSummary).toHaveBeenCalledWith(
       expect.objectContaining({
         companyIds: [COMPANY_A],
         statuses: ['inactive'],
-        months: 6,
+        from: '2026-01',
+        to: '2026-06',
       })
     );
   });
@@ -1011,21 +1073,22 @@ describe('the CSV exports of the Activity lists (#1653)', () => {
       }
     );
 
-    it('passes the statuses, the companies and the period to the companies table', async () => {
+    it('passes the statuses, the companies and the period to the companies table, the period of the link of the page', async () => {
       await request(appAs(requestUserOf(SUPER_ADMIN))).get(
-        `/api/activity/platform/summary.csv?status=active,demo&companyIds=${COMPANY_A}&months=6`
+        `/api/activity/platform/summary.csv?status=active,demo&companyIds=${COMPANY_A}&from=2026-01&to=2026-06`
       );
       expect(service.getPlatformSummary).toHaveBeenCalledWith(
         expect.objectContaining({
           statuses: ['active', 'demo'],
           companyIds: [COMPANY_A],
-          months: 6,
+          from: '2026-01',
+          to: '2026-06',
         })
       );
     });
 
     it('refuses a period beyond 24 months and a status a company cannot have', async () => {
-      for (const query of ['months=36', 'status=everything']) {
+      for (const query of ['from=2024-01&to=2026-06', 'status=everything']) {
         const res = await request(appAs(requestUserOf(SUPER_ADMIN))).get(
           `/api/activity/platform/summary.csv?${query}`
         );

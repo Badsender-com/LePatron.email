@@ -35,6 +35,24 @@ async function runCount({ model, pipeline }) {
   return countsByMonth(await model.aggregate(pipeline));
 }
 
+// The months of a period, or a refusal: the route checked it, a caller of the
+// service gets the same answer. With no bound, the current month.
+function periodMonths(from, to, now) {
+  if (from === undefined && to === undefined) {
+    return [months.monthOf(now)];
+  }
+  const problem = months.rangeProblem(from, to, now);
+  if (problem) {
+    throw new createError.BadRequest(
+      {
+        future: ERROR_CODES.ACTIVITY_PERIOD_IN_THE_FUTURE,
+        tooLong: ERROR_CODES.ACTIVITY_PERIOD_TOO_LONG,
+      }[problem] || ERROR_CODES.INVALID_ACTIVITY_PERIOD
+    );
+  }
+  return months.monthsBetween(from, to);
+}
+
 // A string only: an object would be read by MongoDB as an operator.
 function assertObjectId(value) {
   if (typeof value !== 'string' || !mongoose.isValidObjectId(value)) {
@@ -62,14 +80,17 @@ async function assertOwnTemplate(companyId, templateId) {
  * @param {string} params.companyId a company id, as a string
  * @param {string} [params.templateId] narrows the emails and the custom
  *   blocks to one template of the company (404 if it is not one of its own)
- * @param {number} [params.months] 1 to 24 whole months, the current one last
+ * @param {string} [params.from] first month, 'YYYY-MM' (Paris)
+ * @param {string} [params.to] last month, not before `from`, at most 24 months
+ *   in all and not in the future; none is the current month
  * @param {Date} [params.now]
  * @returns {Promise<{timezone: string, activeUsersHistoryStartsOn: ?Date, templatesAvailable: number, templateOptions: Array<{id: string, name: string}>, months: Array<{month: string, emails: number, customBlocks: number, activeUsers: number}>}>}
  */
 async function getCompanySummary({
   companyId,
   templateId,
-  months: period = months.DEFAULT_MONTHS,
+  from,
+  to,
   now = new Date(),
 }) {
   // A string only: an object would be read by MongoDB as an operator.
@@ -82,13 +103,9 @@ async function getCompanySummary({
   ) {
     throw new createError.BadRequest(ERROR_CODES.INVALID_OBJECT_ID);
   }
-  if (!Number.isInteger(period) || period < 1 || period > months.MAX_MONTHS) {
-    throw new createError.BadRequest(ERROR_CODES.INVALID_ACTIVITY_PERIOD);
-  }
-
-  const list = months.lastMonths(period, now);
-  const from = months.startOfMonth(list[0]);
-  const to = months.startOfMonth(months.addMonths(list[list.length - 1]));
+  const list = periodMonths(from, to, now);
+  const start = months.startOfMonth(list[0]);
+  const end = months.startOfMonth(months.addMonths(list[list.length - 1]));
 
   // The template must be one of the company: another company's template, or
   // one that does not exist, is refused the same way, so that nothing is
@@ -106,10 +123,10 @@ async function getCompanySummary({
     firstEvent,
     templateDocs,
   ] = await Promise.all([
-    runCount(queries.emailsSeries(companyId, from, to, templateId)),
+    runCount(queries.emailsSeries(companyId, start, end, templateId)),
     available.model.countDocuments(available.filter),
-    runCount(queries.customBlocksSeries(companyId, from, to, templateId)),
-    runCount(queries.activeUsersSeries(companyId, from, to)),
+    runCount(queries.customBlocksSeries(companyId, start, end, templateId)),
+    runCount(queries.activeUsersSeries(companyId, start, end)),
     first.model
       .findOne(first.filter)
       .sort(first.sort)
@@ -577,14 +594,17 @@ const MAX_PLATFORM_COMPANIES = 200;
  * @param {string[]} [params.statuses] the statuses of the companies shown,
  *   among the ones a company can have; none (or an empty list) is `active`
  *   alone
- * @param {number} [params.months] 1 to 24 whole months, the current one last
+ * @param {string} [params.from] first month, 'YYYY-MM' (Paris)
+ * @param {string} [params.to] last month, not before `from`, at most 24 months
+ *   in all and not in the future; none is the current month
  * @param {Date} [params.now]
  * @returns {Promise<{timezone: string, months: string[], computedAt: ?Date, historyFrom: ?string, historyComplete: boolean, companyOptions: Array<{id: string, name: string, status: string}>, companies: Array<Object>, totals: Object}>}
  */
 async function getPlatformSummary({
   companyIds,
   statuses,
-  months: period = months.DEFAULT_MONTHS,
+  from,
+  to,
   now = new Date(),
 }) {
   if (
@@ -597,9 +617,6 @@ async function getPlatformSummary({
   // An empty selection is the default, never every company.
   const shownStatuses =
     statuses && statuses.length ? statuses : queries.DEFAULT_PLATFORM_STATUSES;
-  if (!Number.isInteger(period) || period < 1 || period > months.MAX_MONTHS) {
-    throw new createError.BadRequest(ERROR_CODES.INVALID_ACTIVITY_PERIOD);
-  }
   if (companyIds !== undefined) {
     if (
       !Array.isArray(companyIds) ||
@@ -609,7 +626,7 @@ async function getPlatformSummary({
     }
     companyIds.forEach(assertObjectId);
   }
-  const list = months.lastMonths(period, now);
+  const list = periodMonths(from, to, now);
 
   const companiesQuery = queries.platformCompanies(shownStatuses);
   const found = await companiesQuery.model

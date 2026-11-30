@@ -8,7 +8,7 @@ const ERROR_CODES = require('../constant/error-codes.js');
 const permissions = require('../account/permissions.js');
 const { selectedGroupIdOf } = require('../account/request-scope.js');
 const { CAPABILITIES } = require('../../shared/access/roles.js');
-const { MAX_MONTHS, DEFAULT_MONTHS } = require('./activity.months.js');
+const months = require('./activity.months.js');
 const service = require('./activity.service.js');
 const {
   PLATFORM_STATUSES,
@@ -72,14 +72,29 @@ function companyIdOf(req) {
   return String(ownId);
 }
 
-function periodOf({ months }) {
-  if (months === undefined) return undefined;
-  const period = typeof months === 'string' && /^\d{1,3}$/.test(months);
-  const value = period ? Number(months) : NaN;
-  if (!Number.isInteger(value) || value < 1 || value > MAX_MONTHS) {
-    throw new createError.BadRequest(ERROR_CODES.INVALID_ACTIVITY_PERIOD);
+/**
+ * The period of a request: `from` and `to`, two months 'YYYY-MM' of Paris, both
+ * included. Neither is the current month. One without the other, a malformed
+ * month, a range that ends before it starts, that reaches into the future or
+ * that holds more than 24 months is refused.
+ *
+ * @param {Object} query
+ * @returns {{from: string, to: string}}
+ */
+function periodOf({ from, to }) {
+  if (from === undefined && to === undefined) {
+    const current = months.monthOf(new Date());
+    return { from: current, to: current };
   }
-  return value;
+  const problem = months.rangeProblem(from, to);
+  const refuse = {
+    format: ERROR_CODES.INVALID_ACTIVITY_PERIOD,
+    order: ERROR_CODES.INVALID_ACTIVITY_PERIOD,
+    future: ERROR_CODES.ACTIVITY_PERIOD_IN_THE_FUTURE,
+    tooLong: ERROR_CODES.ACTIVITY_PERIOD_TOO_LONG,
+  };
+  if (problem) throw new createError.BadRequest(refuse[problem]);
+  return { from, to };
 }
 
 // A template is named by its id, a string: an object is refused.
@@ -100,7 +115,9 @@ function templateIdOf({ templateId }) {
  * @apiParam {String} [companyId] a super admin names the company; anyone else
  *   reads their own, whatever is sent
  * @apiParam {String} [templateId] narrows the emails and the custom blocks to a template of the company
- * @apiParam {Number{1-24}} [months=12] the period, the current month last
+ * @apiParam {String} [from] first month of the period, `YYYY-MM` (Paris); with
+ *   `to`, at most 24 months, not in the future; none is the current month
+ * @apiParam {String} [to] last month of the period, `YYYY-MM`, not before `from`
  * @apiSuccess {String} timezone the timezone of the months (Europe/Paris)
  * @apiSuccess {Object[]} months one row per month, oldest first
  * @apiSuccess {String} months.month `YYYY-MM`
@@ -113,12 +130,12 @@ function templateIdOf({ templateId }) {
  */
 async function getCompanySummary(req, res) {
   const companyId = companyIdOf(req);
-  const months = periodOf(req.query) || DEFAULT_MONTHS;
+  const period = periodOf(req.query);
   const templateId = templateIdOf(req.query);
   const summary = await service.getCompanySummary({
     companyId,
     templateId,
-    months,
+    ...period,
   });
   res.json(summary);
 }
@@ -361,7 +378,9 @@ function companyIdsOf({ companyIds }) {
  * @apiParam {String} [companyIds] companies to narrow to, ids separated by commas
  * @apiParam {String} [status=active] statuses to show, separated by commas:
  *   `active`, `demo`, `inactive`; none is `active` alone
- * @apiParam {Number{1-24}} [months=12] the period, the current month last
+ * @apiParam {String} [from] first month of the period, `YYYY-MM` (Paris); with
+ *   `to`, at most 24 months, not in the future; none is the current month
+ * @apiParam {String} [to] last month of the period, `YYYY-MM`, not before `from`
  * @apiSuccess {String} timezone
  * @apiSuccess {String[]} months the months of the period, oldest first
  * @apiSuccess {Date} computedAt when the rollups read were computed, or null
@@ -378,7 +397,7 @@ function platformFiltersOf({ query }) {
   return {
     companyIds: companyIdsOf(query),
     statuses: statusesOf(query),
-    months: periodOf(query) || DEFAULT_MONTHS,
+    ...periodOf(query),
   };
 }
 
