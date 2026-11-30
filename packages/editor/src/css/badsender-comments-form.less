@@ -168,9 +168,10 @@
       flex-direction: column;
     }
 
+    // --gray-700: 4.5:1 on the tint of the chosen option and on the hover.
     &__hint {
       font-size: 12px;
-      color: var(--gray-600);
+      color: var(--gray-700);
     }
 
     &__note {
@@ -184,6 +185,13 @@
   }
 
   // ===== Mentions =====
+  // In the thread, a reply under the first card has no room above it: the
+  // list opens downward there, upward only from the panel's foot.
+  .comment-inline-form .mention-textarea__list {
+    top: calc(100% + 4px);
+    bottom: auto;
+  }
+
   .mention-textarea {
     position: relative;
 
