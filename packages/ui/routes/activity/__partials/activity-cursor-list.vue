@@ -169,13 +169,13 @@ export default {
         v-if="exportRoute || $scopedSlots.actions"
         class="activity-list__actions"
       >
+        <slot name="actions" />
         <activity-export-link
           v-if="exportRoute"
           :route="exportRoute"
           :params="params"
           :list="title"
         />
-        <slot name="actions" />
       </div>
     </header>
 
@@ -295,15 +295,24 @@ export default {
     margin-bottom: 16px;
   }
 
+  // The export is always at the right end of the line of the title: the
+  // heading takes the room that is left and wraps its own text (a long hint
+  // must not push the actions down onto a line of their own), the actions keep
+  // their size and their right edge.
   &__actions {
     display: flex;
+    flex: none;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: flex-end;
     gap: 8px 16px;
+    margin-left: auto;
   }
 
   &__heading {
     display: flex;
+    flex: 1 1 320px;
+    min-width: 0;
     align-items: flex-start;
     gap: 12px;
   }
