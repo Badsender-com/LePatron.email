@@ -34,6 +34,10 @@ const MIRRORED = [
   'sessionAction',
 ];
 
+// Where Escape belongs to what is being typed.
+const TEXT_FIELDS =
+  'textarea, input:not([type="checkbox"]):not([type="radio"]), [contenteditable]';
+
 /**
  * The AI panel, « Actions IA » (ADR 0010). Its state and decisions are the
  * controller's (ext/ai-panel/ai-panel-controller.js): this renders the lists
@@ -163,19 +167,19 @@ const AiPanel = Vue.component('AiPanel', {
       const steps = this.$refs.steps;
       if (steps && typeof steps.onFooter === 'function') steps.onFooter(id);
     },
-    // Escape in an action steps back to the list; on the list, it closes the
-    // panel (the right panel binding).
+    // Escape in an action, from its header, body or foot, steps back to the
+    // list; on the list, it closes the panel (the right panel binding). In a
+    // text field it would throw away what is being typed, and while an
+    // analysis runs it would stop it: there it does nothing (ADR 0020).
     onEscape(event) {
       if (!this.session || event.defaultPrevented) return;
       event.stopPropagation();
+      if (event.target.closest(TEXT_FIELDS)) return;
+      if (this.session.state && this.session.state.isLoading) return;
       this.showList();
     },
     // Ctrl+Z from the foot undoes as it does from the steps.
     onFooterKey(event) {
-      if (event.key === 'Escape') {
-        this.onEscape(event);
-        return;
-      }
       const steps = this.$refs.steps;
       if (steps && typeof steps.onKeydown === 'function') steps.onKeydown(event);
     },
