@@ -4,15 +4,10 @@ const $ = require('jquery');
 const ko = require('knockout');
 const { userCan } = require('./user-can.js');
 const { CAPABILITIES } = require('../../../../shared/access/roles.js');
-const {
-  formatBlockName,
-  formatCommentDate,
-  getBlockType,
-  getBlockLabelWithNumber,
-} = require('./comments-utils.js');
-const { findBlockById, goToBlock } = require('./block-navigation.js');
+const { formatCommentDate } = require('./comments-utils.js');
 const { installRightPanel } = require('./right-panel.js');
 const { createCommentsRail } = require('./comments/comments-rail.js');
+const { installCommentsBlocks } = require('./comments/comments-blocks.js');
 const { createCommentsStore } = require('./comments/comments-store.js');
 const { createCommentsApi } = require('./comments/comments-api.js');
 const { createCommentsBadge } = require('./quality/rail-badge.js');
@@ -97,73 +92,8 @@ function commentsLoader(opts) {
     });
 
     // ===== BLOCKS =====
-    // The type of a block, as the rail and the block tool name it.
-    const labelOfBlock = function (blockId) {
-      try {
-        const blocks = viewModel.content().mainBlocks().blocks();
-        const label = getBlockLabelWithNumber(blocks, blockId);
-        if (label) return label;
-      } catch (e) {
-        // A model being rebuilt: named from the block found, below.
-      }
-      const block = findBlockById(viewModel, blockId);
-      // A block outside the lists (the header, the footer): its type is in
-      // its id, ko_<type>_<n>.
-      if (!block) {
-        const match = /^ko_(.+)_\d+$/.exec(blockId);
-        return match ? formatBlockName(match[1]) : blockId;
-      }
-      return formatBlockName(getBlockType(block) || 'Block');
-    };
-
-    // « Cover · bloc 2 »: its type, and its place among the blocks of the
-    // email; a block out of the list (a header) by its type alone.
-    viewModel.commentBlockLabel = function (blockId) {
-      try {
-        const blocks = viewModel.content().mainBlocks().blocks();
-        const place = blocks.findIndex(function (block) {
-          return ko.unwrap(ko.unwrap(block).id) === blockId;
-        });
-        if (place === -1) return labelOfBlock(blockId);
-        return (
-          labelOfBlock(blockId) +
-          ' · ' +
-          viewModel.t('comments-block-place', { place: place + 1 })
-        );
-      } catch (e) {
-        return labelOfBlock(blockId);
-      }
-    };
-
-    // Changes whenever the blocks of the email change: the panel, in Vue,
-    // reads their labels again.
-    viewModel.commentBlocksVersion = ko.pureComputed(function () {
-      try {
-        return viewModel
-          .content()
-          .mainBlocks()
-          .blocks()
-          .map(function (block) {
-            return ko.unwrap(ko.unwrap(block).id);
-          })
-          .join(',');
-      } catch (e) {
-        return '';
-      }
-    });
-
-    // Any block of the email, its header and footer included.
-    viewModel.blockExists = function (blockId) {
-      return !blockId || Boolean(findBlockById(viewModel, blockId));
-    };
-
-    viewModel.goToCommentBlock = function (comment) {
-      if (!viewModel.blockExists(comment.blockId)) {
-        viewModel.notifier.warning(viewModel.t('comments-block-deleted'));
-        return;
-      }
-      goToBlock(viewModel, comment.blockId);
-    };
+    // Their names, one rule for the right panels, and going to them.
+    installCommentsBlocks(viewModel, ko);
 
     // ===== THE COMMENT MARKERS RAIL =====
     // Beside the email (ADR 0020): it stays in Knockout, in the canvas.
@@ -174,7 +104,7 @@ function commentsLoader(opts) {
       openForBlock: function (blockId) {
         viewModel.openCommentsForBlock(blockId);
       },
-      labelOf: labelOfBlock,
+      labelOf: viewModel.commentBlockLabel,
       scroller: function () {
         return document.querySelector('#main-wysiwyg-area');
       },
