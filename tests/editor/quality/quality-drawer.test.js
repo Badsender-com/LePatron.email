@@ -344,7 +344,7 @@ describe('QualityDrawer', () => {
     expect(el.textContent).toContain('quality-group-infos');
     // Said as the card says it, not as « 1 infos ».
     expect(el.querySelector('[aria-live]').textContent).toBe(
-      'quality-ready-title quality-ready-infos'
+      'quality-ready-title quality-ready-infos-one'
     );
   });
 
@@ -417,6 +417,47 @@ describe('QualityDrawer', () => {
     await Vue.nextTick();
     await Vue.nextTick();
     expect(document.activeElement).toBe(el.querySelector('#qc-tab-checks'));
+  });
+
+  it("shows only the spinner while the server's checks run, neither zeros nor a verdict", async () => {
+    const { vm, el } = await mountDrawer({
+      findings: [],
+      checks: [{ ...sizeCheck }],
+    });
+    vm.quality.run();
+    vm.quality.remoteStatus('running');
+    await Vue.nextTick();
+
+    expect(el.querySelector('.qc-drawer__summary')).toBeNull();
+    expect(el.querySelector('.qc-drawer__clean')).toBeNull();
+    expect(el.querySelector('.qc-remote .qc-spinner')).not.toBeNull();
+  });
+
+  it('counts nothing and calls nothing ready when every check is turned off', async () => {
+    const { vm, el } = await mountDrawer({ findings: [], checks: [] });
+    vm.quality.run();
+    await Vue.nextTick();
+
+    expect(vm.quality.ready()).toBe(false);
+    expect(el.querySelector('.qc-drawer__summary')).toBeNull();
+    expect(el.querySelector('.qc-drawer__clean')).toBeNull();
+  });
+
+  it('says one check and one info in the singular on the ready card', async () => {
+    const { vm, el } = await mountDrawer(
+      {
+        findings: [{ ...linkFinding, severity: 'info' }],
+        checks: [{ ...sizeCheck }],
+      },
+      { strings: fr }
+    );
+    vm.quality.run();
+    await Vue.nextTick();
+
+    const text = el.querySelector('.qc-drawer__clean-text').textContent;
+    expect(text).toContain('1 contrôle exécuté à');
+    expect(text).toContain('1 info à consulter si vous le souhaitez.');
+    expect(text).not.toContain('(s)');
   });
 
   it('moves between tabs with the arrow keys, looping, focus following', async () => {

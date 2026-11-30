@@ -557,9 +557,12 @@ module.exports = {
   'quality-category-copy': 'Rédaction',
   'quality-category-performance': 'Performance',
   'quality-ready-title': 'Prêt à partir',
+  'quality-ready-text-one':
+    '1 contrôle exécuté à __when__. Aucune erreur ni avertissement.',
   'quality-ready-text':
     '__count__ contrôles exécutés à __when__. Aucune erreur ni avertissement.',
-  'quality-ready-infos': '__count__ info(s) à consulter si vous le souhaitez.',
+  'quality-ready-infos-one': '1 info à consulter si vous le souhaitez.',
+  'quality-ready-infos': '__count__ infos à consulter si vous le souhaitez.',
   '__count__ issues are still to fix: you can send a test anyway':
     '__count__ point(s) à corriger : vous pouvez tout de même envoyer un test',
   'A check could not run: you can send a test anyway':

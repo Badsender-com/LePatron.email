@@ -1,7 +1,7 @@
 const Vue = require('vue/dist/vue.common');
 const _ = require('lodash');
 const { QualityGroup } = require('./quality-group');
-const { QualitySummary } = require('./quality-summary');
+const { QualitySummary, readyInfosKey } = require('./quality-summary');
 const { SEVERITY_ORDER, SEVERITY_META } = require('./quality-meta');
 const { findingItems, checkItems, rowPanelId } = require('./quality-items');
 const { commentDraftFor } = require('./quality-actions');
@@ -105,7 +105,9 @@ const QualityChecksPanel = Vue.component('QualityChecksPanel', {
         return [
           this.t('quality-ready-title'),
           this.counts.info
-            ? this.t('quality-ready-infos', { count: this.counts.info })
+            ? this.t(readyInfosKey(this.counts.info), {
+                count: this.counts.info,
+              })
             : '',
         ]
           .filter(Boolean)
