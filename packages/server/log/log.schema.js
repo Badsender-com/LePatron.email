@@ -38,8 +38,8 @@ const LogSchema = Schema(
 // The call log of a company, read through its users (Activity, ADR 0030):
 // `$in` on the users, newest first. `_id` closes the key so that the order of
 // the page (createdAt, _id) comes out of the index: no sort in memory, and a
-// page costs a page, not the logs of the company. `_user: null` (the logs of
-// the bootstrap account) is served by the same index.
+// page costs a page, not the logs of the company. `_user: null` (the errors
+// written without a user) is served by the same index.
 LogSchema.index({ _user: 1, createdAt: 1, _id: 1 });
 
 module.exports = LogSchema;
