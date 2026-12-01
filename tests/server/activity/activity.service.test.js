@@ -617,7 +617,9 @@ describe('the custom blocks and the ESP exports', () => {
             _id: '5f0000000000000000000301',
             _company: fixture.COMPANY_A,
             name: 'Exported once',
-            // 23:30 UTC on 28 February is March in Paris.
+            _user: fixture.USER_A1,
+            author: 'Name stored on the email',
+            _wireframe: fixture.TEMPLATE_A1,
             createdAt: new Date('2026-02-28T23:30:00Z'),
             espIds: [{ profileId: PROFILE_A1, campaignId: '4512' }],
           },
@@ -625,6 +627,9 @@ describe('the custom blocks and the ESP exports', () => {
             _id: '5f0000000000000000000302',
             _company: fixture.COMPANY_A,
             name: 'Exported twice',
+            _user: '507f1f77bcf86cd799439aee',
+            author: 'Former member',
+            _wireframe: fixture.TEMPLATE_A2,
             createdAt: new Date('2026-04-02T08:00:00Z'),
             espIds: [
               { profileId: PROFILE_A1, campaignId: '77' },
@@ -642,6 +647,9 @@ describe('the custom blocks and the ESP exports', () => {
             _id: '5f0000000000000000000304',
             _company: fixture.COMPANY_A,
             name: 'Profile deleted',
+            _user: fixture.USER_A1,
+            _wireframe: '507f1f77bcf86cd799439aef',
+            wireframe: 'Old template',
             createdAt: new Date('2026-01-03T08:00:00Z'),
             espIds: [
               { profileId: '507f1f77bcf86cd799439aff', campaignId: '5' },
@@ -659,6 +667,7 @@ describe('the custom blocks and the ESP exports', () => {
             _id: '5f0000000000000000000306',
             _company: fixture.COMPANY_A,
             name: 'Foreign profile',
+            _wireframe: fixture.TEMPLATE_B1,
             createdAt: new Date('2026-01-04T08:00:00Z'),
             espIds: [{ profileId: PROFILE_B1, campaignId: '901' }],
           },
@@ -666,7 +675,7 @@ describe('the custom blocks and the ESP exports', () => {
       });
     });
 
-    it('lists the exports of the company with ESP type, profile, campaign, email and creation month', async () => {
+    it('lists the exports of the company with creation date, author, ESP type, profile, email, template and campaign', async () => {
       const page = await service.listEspExports({
         companyId: fixture.COMPANY_A,
       });
@@ -674,48 +683,61 @@ describe('the custom blocks and the ESP exports', () => {
         {
           id: '5f0000000000000000000302:0',
           mailingId: '5f0000000000000000000302',
+          createdAt: new Date('2026-04-02T08:00:00Z'),
+          // The account is gone: the name stored on the email.
+          author: 'Former member',
           espType: 'SENDINBLUE',
           profile: 'Newsletter profile',
-          campaign: '77',
           email: 'Exported twice',
-          createdMonth: '2026-04',
+          template: 'Promo',
+          campaign: '77',
         },
         {
           id: '5f0000000000000000000302:1',
           mailingId: '5f0000000000000000000302',
+          createdAt: new Date('2026-04-02T08:00:00Z'),
+          author: 'Former member',
           espType: 'ACTITO',
           profile: 'Promo profile',
-          campaign: 'abc-9',
           email: 'Exported twice',
-          createdMonth: '2026-04',
+          template: 'Promo',
+          campaign: 'abc-9',
         },
         {
           id: '5f0000000000000000000301:0',
           mailingId: '5f0000000000000000000301',
+          createdAt: new Date('2026-02-28T23:30:00Z'),
+          // The account as it is now, not the name stored on the email.
+          author: 'First author',
           espType: 'SENDINBLUE',
           profile: 'Newsletter profile',
-          campaign: '4512',
           email: 'Exported once',
-          // Paris, not UTC.
-          createdMonth: '2026-03',
+          template: 'Newsletter',
+          campaign: '4512',
         },
         {
           id: '5f0000000000000000000306:0',
           mailingId: '5f0000000000000000000306',
+          createdAt: new Date('2026-01-04T08:00:00Z'),
+          author: null,
           espType: null,
           profile: null,
-          campaign: '901',
           email: 'Foreign profile',
-          createdMonth: '2026-01',
+          // A template of another company is never named.
+          template: null,
+          campaign: '901',
         },
         {
           id: '5f0000000000000000000304:0',
           mailingId: '5f0000000000000000000304',
+          createdAt: new Date('2026-01-03T08:00:00Z'),
+          author: 'First author',
           espType: null,
           profile: null,
-          campaign: '5',
           email: 'Profile deleted',
-          createdMonth: '2026-01',
+          // The template is gone: the name stored on the email.
+          template: 'Old template',
+          campaign: '5',
         },
       ]);
       expect(page.nextCursor).toBeNull();
@@ -728,16 +750,45 @@ describe('the custom blocks and the ESP exports', () => {
       page.items.forEach((row) =>
         expect(Object.keys(row).sort()).toEqual(
           [
+            'author',
             'campaign',
-            'createdMonth',
+            'createdAt',
             'email',
             'espType',
             'id',
             'mailingId',
             'profile',
+            'template',
           ].sort()
         )
       );
+    });
+
+    it('resolves the authors and the templates of a page with one query each', async () => {
+      models.Users.find.mockClear();
+      models.Templates.find.mockClear();
+      await service.listEspExports({ companyId: fixture.COMPANY_A });
+      expect(models.Users.find).toHaveBeenCalledTimes(1);
+      expect(models.Templates.find).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks for the name of the author and of the template only, and for the name and the type of the profile only', async () => {
+      models.Users.find.mockClear();
+      models.Templates.find.mockClear();
+      models.Profiles.find.mockClear();
+      await service.listEspExports({ companyId: fixture.COMPANY_A });
+      expect(models.Users.find.mock.calls[0][1]).toBe('name');
+      expect(models.Templates.find.mock.calls[0][1]).toBe('name');
+      expect(models.Profiles.find.mock.calls[0][1]).toBe('name type');
+    });
+
+    it('never lets a field of the profile or of the email out but the ones listed', async () => {
+      models.Profiles.records[0].apiKey = 'SECRET-API-KEY';
+      models.Profiles.records[0].accessToken = 'SECRET-TOKEN';
+      const page = await service.listEspExports({
+        companyId: fixture.COMPANY_A,
+      });
+      expect(JSON.stringify(page)).not.toMatch(/SECRET/);
     });
 
     it('invents no export date', async () => {

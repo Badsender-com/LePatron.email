@@ -287,7 +287,9 @@ function customBlocksPage(companyId, templateId, cursor, limit) {
 // One page of the emails of a company that were exported to an ESP, newest
 // first (by creation: the export reference stores no date). An export is an
 // entry of the email's `espIds`: the page holds `limit` emails and a row per
-// entry. Index: Mailing `{ _company, createdAt, _id }` restricted to the
+// entry. Only the small fields the list shows are read: the name, the author
+// (the account and the name stored on the email), the template (the id and
+// the name stored on the email) and the exports; never `data` or the preview. Index: Mailing `{ _company, createdAt, _id }` restricted to the
 // emails with an export (a partial index on `espIds.0`), so that the page
 // reads exported emails only, however many other emails the company has.
 //
@@ -303,7 +305,7 @@ function espExportsPage(companyId, cursor, limit) {
     filter,
     sort: { createdAt: -1, _id: -1 },
     limit,
-    select: 'name espIds createdAt',
+    select: 'name author _user _wireframe wireframe espIds createdAt',
   };
 }
 

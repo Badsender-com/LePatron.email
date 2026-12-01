@@ -717,7 +717,7 @@ describe('the Activity routes: what a response holds', () => {
           profile: 'Main',
           campaign: 'Spring',
           email: 'Mid March',
-          createdMonth: '2026-03',
+          createdAt: '2026-03-10T09:00:00.000Z',
         },
       ],
       nextCursor: null,
@@ -728,7 +728,7 @@ describe('the Activity routes: what a response holds', () => {
     const [row] = res.body.items;
     expect(row).not.toHaveProperty('exportedAt');
     expect(row).not.toHaveProperty('exportDate');
-    expect(row.createdMonth).toBe('2026-03');
+    expect(row.createdAt).toBe('2026-03-10T09:00:00.000Z');
   });
 
   it.skip('keeps a page at 25 rows by default and at 100 at most', async () => {
@@ -1193,17 +1193,30 @@ describe('the CSV exports of the Activity lists (#1653)', () => {
       );
     });
 
-    it('exports the ESP exports as the list shows them, with no date of export', async () => {
+    it('exports the ESP exports as the list shows them, with the creation date of the email and no date of export', async () => {
       service.listEspExports.mockResolvedValue({
         items: [
           {
             id: 'm1:0',
             mailingId: 'm1',
+            createdAt: new Date('2026-03-10T09:00:00Z'),
+            author: 'Ada Admin',
             espType: 'ACTITO',
             profile: 'Main account',
-            campaign: '4521',
             email: 'March news',
-            createdMonth: '2026-03',
+            template: 'Newsletter',
+            campaign: '4521',
+          },
+          {
+            id: 'm2:0',
+            mailingId: 'm2',
+            createdAt: new Date('2026-03-11T10:30:00Z'),
+            author: null,
+            espType: null,
+            profile: null,
+            email: '=HYPERLINK("http://example.test")',
+            template: null,
+            campaign: '+33 spring',
           },
         ],
         nextCursor: null,
@@ -1213,8 +1226,9 @@ describe('the CSV exports of the Activity lists (#1653)', () => {
         '/api/activity/company/esp-exports.csv'
       );
       expect(res.text).toBe(
-        `${BOM}esp,profile,campaign,email,created_month\r\n` +
-          'ACTITO,Main account,4521,March news,2026-03\r\n'
+        `${BOM}created_at,author,esp_type,profile,email,template,campaign_id\r\n` +
+          '2026-03-10T09:00:00.000Z,Ada Admin,ACTITO,Main account,March news,Newsletter,4521\r\n' +
+          '2026-03-11T10:30:00.000Z,,,,"\'=HYPERLINK(""http://example.test"")",,\'+33 spring\r\n'
       );
     });
 

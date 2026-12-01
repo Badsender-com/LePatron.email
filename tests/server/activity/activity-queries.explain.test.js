@@ -381,6 +381,22 @@ describeOnMongo('the query plans of the Activity module', () => {
     expect(names).toEqual(['activity_esp_exports']);
   });
 
+  it('reads the small fields an ESP export shows and never the content of the email (#1649)', () => {
+    const { select } = queries.espExportsPage(company, null, 25);
+    expect(select.split(' ').sort()).toEqual(
+      [
+        '_user',
+        '_wireframe',
+        'author',
+        'createdAt',
+        'espIds',
+        'name',
+        'wireframe',
+      ].sort()
+    );
+    expect(select).not.toMatch(/\bdata\b|previewHtml/);
+  });
+
   it('reads the custom blocks of a company without examining any block of another (#1649)', async () => {
     const query = queries.customBlocksPage(company, null, null, 25);
     const [result] = [].concat(
