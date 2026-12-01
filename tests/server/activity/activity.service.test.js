@@ -633,7 +633,11 @@ describe('the custom blocks and the ESP exports', () => {
             createdAt: new Date('2026-04-02T08:00:00Z'),
             espIds: [
               { profileId: PROFILE_A1, campaignId: '77' },
-              { profileId: PROFILE_A2, campaignId: 'abc-9' },
+              {
+                profileId: PROFILE_A2,
+                campaignId: 'abc-9',
+                exportedAt: new Date('2026-04-05T10:15:00Z'),
+              },
             ],
           },
           {
@@ -652,7 +656,11 @@ describe('the custom blocks and the ESP exports', () => {
             wireframe: 'Old template',
             createdAt: new Date('2026-01-03T08:00:00Z'),
             espIds: [
-              { profileId: '507f1f77bcf86cd799439aff', campaignId: '5' },
+              {
+                profileId: '507f1f77bcf86cd799439aff',
+                campaignId: '5',
+                exportedAt: 'not a date',
+              },
             ],
           },
           {
@@ -684,6 +692,7 @@ describe('the custom blocks and the ESP exports', () => {
           id: '5f0000000000000000000302:0',
           mailingId: '5f0000000000000000000302',
           createdAt: new Date('2026-04-02T08:00:00Z'),
+          exportedAt: null,
           // The account is gone: the name stored on the email.
           author: 'Former member',
           espType: 'SENDINBLUE',
@@ -696,6 +705,7 @@ describe('the custom blocks and the ESP exports', () => {
           id: '5f0000000000000000000302:1',
           mailingId: '5f0000000000000000000302',
           createdAt: new Date('2026-04-02T08:00:00Z'),
+          exportedAt: new Date('2026-04-05T10:15:00Z'),
           author: 'Former member',
           espType: 'ACTITO',
           profile: 'Promo profile',
@@ -707,6 +717,7 @@ describe('the custom blocks and the ESP exports', () => {
           id: '5f0000000000000000000301:0',
           mailingId: '5f0000000000000000000301',
           createdAt: new Date('2026-02-28T23:30:00Z'),
+          exportedAt: null,
           // The account as it is now, not the name stored on the email.
           author: 'First author',
           espType: 'SENDINBLUE',
@@ -719,6 +730,7 @@ describe('the custom blocks and the ESP exports', () => {
           id: '5f0000000000000000000306:0',
           mailingId: '5f0000000000000000000306',
           createdAt: new Date('2026-01-04T08:00:00Z'),
+          exportedAt: null,
           author: null,
           espType: null,
           profile: null,
@@ -731,6 +743,7 @@ describe('the custom blocks and the ESP exports', () => {
           id: '5f0000000000000000000304:0',
           mailingId: '5f0000000000000000000304',
           createdAt: new Date('2026-01-03T08:00:00Z'),
+          exportedAt: null,
           author: 'First author',
           espType: null,
           profile: null,
@@ -755,6 +768,7 @@ describe('the custom blocks and the ESP exports', () => {
             'createdAt',
             'email',
             'espType',
+            'exportedAt',
             'id',
             'mailingId',
             'profile',
@@ -791,14 +805,20 @@ describe('the custom blocks and the ESP exports', () => {
       expect(JSON.stringify(page)).not.toMatch(/SECRET/);
     });
 
-    it('invents no export date', async () => {
+    it('gives the stored date of an export, and null when there is none or it is not a date', async () => {
       const page = await service.listEspExports({
         companyId: fixture.COMPANY_A,
       });
-      page.items.forEach((row) => {
-        expect(row).not.toHaveProperty('exportedAt');
-        expect(row).not.toHaveProperty('sentAt');
-      });
+      const byId = (id) => page.items.find((row) => row.id === id);
+      expect(byId('5f0000000000000000000302:1').exportedAt).toEqual(
+        new Date('2026-04-05T10:15:00Z')
+      );
+      // Older exports hold none: it is never made up, from the creation or
+      // from the last change of the email.
+      expect(byId('5f0000000000000000000302:0').exportedAt).toBeNull();
+      expect(byId('5f0000000000000000000301:0').exportedAt).toBeNull();
+      expect(byId('5f0000000000000000000304:0').exportedAt).toBeNull();
+      page.items.forEach((row) => expect(row).not.toHaveProperty('sentAt'));
     });
 
     it('never lists an export of another company', async () => {
@@ -944,9 +964,9 @@ describe('the call log of a company', () => {
     expect(failed).not.toHaveProperty('response');
   });
 
-  it('keeps the logs without a user for the super admin', async () => {
-    const page = await listLogs({ withoutUser: true });
-    expect(page.items.map((log) => log.id)).toEqual(['l3']);
+  it('lists no log without a user, whatever the company', async () => {
+    const page = await listLogs({ companyId: fixture.COMPANY_A });
+    expect(page.items.map((log) => log.id)).not.toContain('l3');
   });
 
   it('answers nothing for a company with no user, and reads no log', async () => {
@@ -997,11 +1017,8 @@ describe('the call log of a company', () => {
     ).rejects.toMatchObject({ status: 400 });
   });
 
-  it('asks for a company or for the logs without a user, never both nor neither', async () => {
+  it('asks for a company', async () => {
     await expect(listLogs({})).rejects.toMatchObject({ status: 400 });
-    await expect(
-      listLogs({ companyId: fixture.COMPANY_A, withoutUser: true })
-    ).rejects.toMatchObject({ status: 400 });
   });
 
   describe('a company with many users', () => {
@@ -1069,12 +1086,10 @@ describe('the call log of a company', () => {
       );
     });
 
-    it.each([
-      ['a company', { companyId: fixture.COMPANY_A }, 30],
-      ['the logs without a user', { withoutUser: true }, 30],
-    ])(
-      'walks the logs of %s with no row twice and none missing',
-      async (_n, scope, total) => {
+    it('walks the logs of a company with no row twice and none missing', async () => {
+      const total = 30;
+      const scope = { companyId: fixture.COMPANY_A };
+      {
         const seen = [];
         let cursor;
         do {
@@ -1086,7 +1101,7 @@ describe('the call log of a company', () => {
         expect(new Set(seen).size).toBe(total);
         expect(seen).toHaveLength(total);
       }
-    );
+    });
 
     it('returns 25 rows by default, newest first', async () => {
       const page = await listLogs({ companyId: fixture.COMPANY_A });

@@ -244,8 +244,9 @@ async function getCompanyCustomBlocks(req, res) {
  * @apiName GetActivityCompanyEspExports
  * @apiGroup Activity
  *
- * @apiDescription One row per export of an email. The stored reference holds
- *   no date of export: none is sent. `createdAt` is the creation of the email.
+ * @apiDescription One row per export of an email. `createdAt` is the creation
+ *   of the email; `exportedAt` is the date of the export, stored with the
+ *   exports made since it was added (null for the older ones).
  *
  * @apiParam {String} [companyId] a super admin names the company; anyone else
  *   reads their own, whatever is sent
@@ -254,7 +255,8 @@ async function getCompanyCustomBlocks(req, res) {
  * @apiSuccess {Object[]} items newest email first
  * @apiSuccess {String} items.id
  * @apiSuccess {String} items.mailingId the id of the email, to open it
- * @apiSuccess {Date} items.createdAt the creation of the email (not an export date)
+ * @apiSuccess {Date} items.createdAt the creation of the email
+ * @apiSuccess {Date} items.exportedAt the date of the export, null when none was stored
  * @apiSuccess {String} items.author the account that made the email, or the name stored on it
  * @apiSuccess {String} items.espType null when the profile is gone
  * @apiSuccess {String} items.profile the name of the ESP profile
@@ -272,13 +274,6 @@ async function getCompanyEspExports(req, res) {
     limit: limitOf(query),
   });
   res.json(page);
-}
-
-// `withoutUser` is `true` or `false`, a string: anything else is refused.
-function withoutUserOf({ withoutUser }) {
-  if (withoutUser === undefined || withoutUser === 'false') return false;
-  if (withoutUser === 'true') return true;
-  throw new createError.BadRequest(ERROR_CODES.INVALID_ACTIVITY_LOG_SCOPE);
 }
 
 /**
@@ -300,7 +295,6 @@ function withoutUserOf({ withoutUser }) {
  *
  * @apiParam {String} [companyId] a super admin names the company; anyone else
  *   reads their own, whatever is sent
- * @apiParam {Boolean} [withoutUser=false] the logs with no user instead
  * @apiParam {String} [cursor] the `nextCursor` of the previous page
  * @apiParam {Number{1-100}} [limit=25] the page size
  * @apiSuccess {Object[]} items newest first
@@ -321,19 +315,9 @@ async function getCompanyLogs(req, res) {
   res.json({ items: page.items.map(logView), nextCursor: page.nextCursor });
 }
 
-// What the logs of a request are the logs of: a company, or (a super admin's)
-// the ones with no user.
+// What the logs of a request are the logs of: the company of the request.
 function logScopeOf(req) {
-  const { query, user } = req;
-  const withoutUser = withoutUserOf(query);
-  // The logs with no user are the platform's, not any company's.
-  if (
-    withoutUser &&
-    !permissions.can(user, CAPABILITIES.ACTIVITY_READ_PLATFORM)
-  ) {
-    throw new createError.Forbidden(ERROR_CODES.FORBIDDEN_RESOURCE_OR_ACTION);
-  }
-  return withoutUser ? { withoutUser: true } : { companyId: companyIdOf(req) };
+  return { companyId: companyIdOf(req) };
 }
 
 // `status` lists statuses a company can have: separated by commas, or the
@@ -582,8 +566,9 @@ async function exportCompanyCustomBlocks(req, res) {
  * @apiGroup Activity
  *
  * @apiDescription The whole list of `/activity/company/esp-exports`. Columns:
- *   created_at (the creation of the email: no date of export is stored),
- *   author, esp_type, profile, email, template, campaign_id.
+ *   created_at (the creation of the email), exported_at (the date of the
+ *   export, empty when none was stored), author, esp_type, profile, email,
+ *   template, campaign_id.
  */
 async function exportCompanyEspExports(req, res) {
   const companyId = companyIdOf(req);
@@ -591,6 +576,7 @@ async function exportCompanyEspExports(req, res) {
     list: 'esp-exports',
     header: [
       'created_at',
+      'exported_at',
       'author',
       'esp_type',
       'profile',
@@ -602,6 +588,7 @@ async function exportCompanyEspExports(req, res) {
       service.listEspExports({ companyId, cursor, limit: EXPORT_PAGE_SIZE }),
     toRow: (item) => [
       item.createdAt,
+      item.exportedAt || '',
       textOf(item.author),
       textOf(item.espType),
       textOf(item.profile),
@@ -619,7 +606,7 @@ async function exportCompanyEspExports(req, res) {
  * @apiGroup Activity
  *
  * @apiDescription The whole list of `/activity/company/logs`, with the same
- *   `withoutUser` rule (a super admin's). Columns: created_at, status, body:
+ *   company. Columns: created_at, status, body:
  *   the shortened, redacted body, as in the list, never the stored request or
  *   response.
  */

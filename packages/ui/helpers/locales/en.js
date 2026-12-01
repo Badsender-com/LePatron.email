@@ -1194,8 +1194,9 @@ export default {
     noBlocks: 'No custom block to list.',
     exportsTitle: 'Emails exported to an ESP',
     exportsHint:
-      'Newest email first, one row per export (an email sent to two profiles has two rows). The date of export is not recorded: the date shown is when the email was created, not when it was exported. Emails deleted since are not listed.',
+      'Newest email first, one row per export (an email sent to two profiles has two rows). The date of export is stored only for the exports made since it was added: an older export shows a dash. Emails deleted since are not listed.',
     espCreatedAt: 'Email created',
+    espExportedAt: 'Exported',
     espAuthor: 'Author',
     espConnector: 'Connector',
     espEmail: 'Email',
@@ -1210,9 +1211,6 @@ export default {
     logStatus: 'Status',
     logBody: 'Response (shortened)',
     noLogs: 'No call error to list.',
-    logsWithoutUser: 'Errors not tied to a user',
-    logsWithoutUserHint:
-      'Call errors written without a user, notably the older ones.',
     logStatusOk: 'Success',
     logStatusClientError: 'Refused',
     logStatusServerError: 'Provider error',

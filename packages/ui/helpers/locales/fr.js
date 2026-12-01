@@ -1480,8 +1480,9 @@ export default {
     noBlocks: 'Aucun bloc personnalisé à lister.',
     exportsTitle: 'Emails exportés vers un ESP',
     exportsHint:
-      "Du plus récent au plus ancien, une ligne par export (un email envoyé vers deux profils a deux lignes). La date d'export n'est pas enregistrée : la date affichée est celle de la création de l'email, pas celle de son export. Les emails supprimés depuis ne sont pas listés.",
+      "Du plus récent au plus ancien, une ligne par export (un email envoyé vers deux profils a deux lignes). La date d'export n'est enregistrée que pour les exports faits depuis son ajout : un export plus ancien affiche un tiret. Les emails supprimés depuis ne sont pas listés.",
     espCreatedAt: 'Email créé le',
+    espExportedAt: 'Exporté le',
     espAuthor: 'Auteur',
     espConnector: 'Connecteur',
     espEmail: 'Email',
@@ -1496,9 +1497,6 @@ export default {
     logStatus: 'Statut',
     logBody: 'Réponse (raccourcie)',
     noLogs: 'Aucune erreur d’appel à lister.',
-    logsWithoutUser: 'Erreurs non rattachées à un utilisateur',
-    logsWithoutUserHint:
-      'Erreurs d’appel écrites sans utilisateur, notamment les plus anciennes.',
     logStatusOk: 'Succès',
     logStatusClientError: 'Refusé',
     logStatusServerError: 'Erreur du fournisseur',

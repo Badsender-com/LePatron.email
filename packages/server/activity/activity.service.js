@@ -361,14 +361,8 @@ async function listEmails({
 
 // What the lists of a company share: the ids, the page size and the cursor
 // are checked, the template must be one of the company.
-async function checkedPageArguments({
-  companyId,
-  templateId,
-  cursor,
-  limit,
-  withoutCompany = false,
-}) {
-  if (!withoutCompany) assertObjectId(companyId);
+async function checkedPageArguments({ companyId, templateId, cursor, limit }) {
+  assertObjectId(companyId);
   if (templateId !== undefined) assertObjectId(templateId);
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_PAGE_SIZE) {
     throw new createError.BadRequest(ERROR_CODES.INVALID_PAGE_SIZE);
@@ -526,9 +520,11 @@ async function listEspExports({
           id: `${row._id}:${index}`,
           // The email itself, to open it: the id of the row is the export's.
           mailingId: String(row._id),
-          // When the email was created: the reference stores no date of
-          // export, and none is made up.
+          // When the email was created.
           createdAt: row.createdAt,
+          // When it was exported: stored with the exports made since it was
+          // added, none (null) for the older ones, and never made up.
+          exportedAt: exportDateOf(esp),
           // The account as it is now; the name stored on the email when the
           // account is gone.
           author: userById.get(String(row._user))?.name || row.author || null,
@@ -563,69 +559,50 @@ function newestFirst(rows) {
   );
 }
 
+// The date an export was stored with: `espIds` is an untyped array, so only a
+// real date is handed over.
+function exportDateOf(esp) {
+  const value = esp?.exportedAt;
+  return value instanceof Date && !Number.isNaN(+value) ? value : null;
+}
+
 /**
  * One page of the call log, newest first, by keyset. A company's logs are the
  * ones of its users (a log holds no company): the ids of its users are read
- * first, then the page by `$in` on them. The logs with no user are another
- * scope, for the caller that is allowed them (the route decides).
+ * first, then the page by `$in` on them. An error written without a user
+ * belongs to no company and is not part of any page.
  *
  * What comes back is the status and a redacted, shortened body: never the
  * stored response or request (see activity.logs.js).
  *
  * @param {Object} params
- * @param {string} [params.companyId] the company, as a string
- * @param {boolean} [params.withoutUser] the logs with no user instead; not
- *   with a company
+ * @param {string} params.companyId the company, as a string
  * @param {string} [params.cursor] the `nextCursor` of the previous page
  * @param {number} [params.limit=25] 1 to 100
  * @returns {Promise<{items: Array<{id: string, status: ?number, body: string, createdAt: Date}>, nextCursor: ?string}>}
  */
-async function listLogs({
-  companyId,
-  withoutUser,
-  cursor,
-  limit = DEFAULT_PAGE_SIZE,
-}) {
-  // One scope exactly: a company, or the logs with no user.
-  if (withoutUser !== undefined && withoutUser !== true) {
-    throw new createError.BadRequest(ERROR_CODES.INVALID_ACTIVITY_LOG_SCOPE);
-  }
-  if (
-    withoutUser === true ? companyId !== undefined : companyId === undefined
-  ) {
-    throw new createError.BadRequest(ERROR_CODES.INVALID_ACTIVITY_LOG_SCOPE);
-  }
-  const after = await checkedPageArguments({
-    companyId,
-    cursor,
-    limit,
-    withoutCompany: withoutUser === true,
-  });
+async function listLogs({ companyId, cursor, limit = DEFAULT_PAGE_SIZE }) {
+  const after = await checkedPageArguments({ companyId, cursor, limit });
 
-  let found;
-  if (withoutUser) {
-    found = await readPage(queries.logsWithoutUserPage(after, limit + 1));
-  } else {
-    const users = queries.companyUsers(companyId);
-    const userDocs = await users.model
-      .find(users.filter)
-      .select(users.select)
-      .limit(users.limit)
-      .lean();
-    // No user, no log: nothing to read.
-    if (!userDocs.length) return { items: [], nextCursor: null };
-    // A `$in` on many users is read in chunks (see the queries), each chunk
-    // gives its own newest rows and the best of all of them is the page.
-    const ids = userDocs.map((user) => String(user._id));
-    const chunks = [];
-    for (let i = 0; i < ids.length; i += queries.USERS_PER_LOG_QUERY) {
-      chunks.push(ids.slice(i, i + queries.USERS_PER_LOG_QUERY));
-    }
-    const pages = await Promise.all(
-      chunks.map((chunk) => readPage(queries.logsPage(chunk, after, limit + 1)))
-    );
-    found = newestFirst(pages.flat()).slice(0, limit + 1);
+  const users = queries.companyUsers(companyId);
+  const userDocs = await users.model
+    .find(users.filter)
+    .select(users.select)
+    .limit(users.limit)
+    .lean();
+  // No user, no log: nothing to read.
+  if (!userDocs.length) return { items: [], nextCursor: null };
+  // A `$in` on many users is read in chunks (see the queries), each chunk
+  // gives its own newest rows and the best of all of them is the page.
+  const ids = userDocs.map((user) => String(user._id));
+  const chunks = [];
+  for (let i = 0; i < ids.length; i += queries.USERS_PER_LOG_QUERY) {
+    chunks.push(ids.slice(i, i + queries.USERS_PER_LOG_QUERY));
   }
+  const pages = await Promise.all(
+    chunks.map((chunk) => readPage(queries.logsPage(chunk, after, limit + 1)))
+  );
+  const found = newestFirst(pages.flat()).slice(0, limit + 1);
   const rows = found.slice(0, limit);
 
   return {

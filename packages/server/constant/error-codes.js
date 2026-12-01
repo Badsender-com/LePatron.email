@@ -427,6 +427,4 @@ module.exports = {
   // a month that is not YYYY-MM, a cursor the service did not issue
   INVALID_ACTIVITY_MONTH: 'INVALID_ACTIVITY_MONTH',
   INVALID_ACTIVITY_CURSOR: 'INVALID_ACTIVITY_CURSOR',
-  // the logs without a user asked for in a way that is not `true`
-  INVALID_ACTIVITY_LOG_SCOPE: 'INVALID_ACTIVITY_LOG_SCOPE',
 };

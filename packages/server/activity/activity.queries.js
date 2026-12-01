@@ -355,20 +355,6 @@ function logsPage(userIds, cursor, limit) {
   };
 }
 
-// The same for the logs with no user: errors written without a user (the platform account has none; older errors).
-// Index: the same, `_user: null` is its first key.
-function logsWithoutUserPage(cursor, limit) {
-  const filter = { _user: null };
-  if (cursor) filter.$or = afterCursor(cursor);
-  return {
-    model: Logs,
-    filter,
-    sort: { createdAt: -1, _id: -1 },
-    limit,
-    select: LOG_SELECT,
-  };
-}
-
 // The statuses a company can have, as the model defines them: the Platform
 // view's status filter offers these and no other value.
 const PLATFORM_STATUSES = Object.freeze(Object.values(CompanyStatus));
@@ -450,7 +436,6 @@ module.exports = {
   USERS_PER_LOG_QUERY,
   companyUsers,
   logsPage,
-  logsWithoutUserPage,
   customBlocksPage,
   espExportsPage,
   emailsPage,
