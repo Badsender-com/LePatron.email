@@ -7,6 +7,10 @@ import BsDataTable from '~/components/data-table/bs-data-table.vue';
 import BsSelect from '~/components/form/bs-select.vue';
 import { getRoleLabelKey } from '~/helpers/constants/roles.js';
 import {
+  groupStatusColor,
+  groupStatusLabelKey,
+} from '~/helpers/group-status.js';
+import {
   activityPlatformRollupsRefresh,
   activityPlatformSummary,
   activityPlatformSummaryCsv,
@@ -304,10 +308,11 @@ export default {
     formatValue(value) {
       return formatCount(value, this.locale);
     },
+    groupStatusColor,
+    // The wording of the companies list.
     statusText(status) {
-      return this.$t(
-        `activity.companyStatus${status[0].toUpperCase()}${status.slice(1)}`
-      );
+      const key = groupStatusLabelKey(status);
+      return key ? this.$t(key) : status;
     },
     roleText(role) {
       const key = getRoleLabelKey(role);
@@ -636,11 +641,10 @@ export default {
         <template #item.status="{ item }">
           <v-chip
             small
-            label
-            outlined
-            :class="`activity-platform__chip--${
-              item.status === 'inactive' ? 'grey' : 'success'
-            }`"
+            :color="groupStatusColor(item.status)"
+            :outlined="item.status !== 'active'"
+            :dark="item.status === 'active'"
+            :class="`activity-platform__chip--${item.status}`"
           >
             {{ statusText(item.status) }}
           </v-chip>
@@ -743,8 +747,15 @@ export default {
     color: var(--warning-ink);
   }
 
-  &--grey.v-chip.v-chip--outlined {
-    color: var(--gray-800);
+  // The companies list's chips (active filled, the others outlined): the
+  // outlined text takes the dark ink, as the base colours are under 4.5:1
+  // (`!important`: Vuetify's own `info--text` is).
+  &--demo.v-chip.v-chip--outlined {
+    color: var(--info-ink) !important;
+  }
+
+  &--inactive.v-chip.v-chip--outlined {
+    color: var(--gray-800) !important;
   }
 }
 
