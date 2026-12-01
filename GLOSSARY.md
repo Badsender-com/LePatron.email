@@ -123,6 +123,11 @@ _Avoid_: Last activity (that date says when a user was last seen, not which mont
 A record, kept two years, of one sign-in: which user, which company, when. It holds no other data.
 _Avoid_: Login log, session
 
+**ESP export**:
+One entry of an email's `espIds`: the email was sent to an ESP, through a profile, as a campaign the provider identifies. It stores no date: the Activity page lists the exports with the creation date of the email, never a date of export, and shows a connector it cannot name as Unknown. An email sent to two profiles has two exports.
+_UI_: Export ESP
+_Avoid_: Export date (none is stored), sending
+
 **Call error**:
 A record (`Log`) of a call to an ESP that failed, written by the Adobe connector only when the call fails, never for a successful call: the status of the response, its start, the request, the user who made the call. A call error with no user belongs to no company (older records, or an error written without one); only a super admin reads those. The Activity page lists them, shortened and with secrets hidden.
 _UI_: Erreur d'appel API et ESP
