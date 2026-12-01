@@ -245,7 +245,7 @@ async function getCompanyCustomBlocks(req, res) {
  * @apiGroup Activity
  *
  * @apiDescription One row per export of an email. The stored reference holds
- *   no date of export: none is sent.
+ *   no date of export: none is sent. `createdAt` is the creation of the email.
  *
  * @apiParam {String} [companyId] a super admin names the company; anyone else
  *   reads their own, whatever is sent
@@ -254,11 +254,13 @@ async function getCompanyCustomBlocks(req, res) {
  * @apiSuccess {Object[]} items newest email first
  * @apiSuccess {String} items.id
  * @apiSuccess {String} items.mailingId the id of the email, to open it
- * @apiSuccess {String} items.espType
- * @apiSuccess {String} items.profile
- * @apiSuccess {String} items.campaign
- * @apiSuccess {String} items.email
- * @apiSuccess {String} items.createdMonth `YYYY-MM`, the creation of the email
+ * @apiSuccess {Date} items.createdAt the creation of the email (not an export date)
+ * @apiSuccess {String} items.author the account that made the email, or the name stored on it
+ * @apiSuccess {String} items.espType null when the profile is gone
+ * @apiSuccess {String} items.profile the name of the ESP profile
+ * @apiSuccess {String} items.email the name of the email
+ * @apiSuccess {String} items.template the name of the template
+ * @apiSuccess {String} items.campaign the provider's reference of the campaign
  * @apiSuccess {String} nextCursor null on the last page
  */
 async function getCompanyEspExports(req, res) {
@@ -580,22 +582,32 @@ async function exportCompanyCustomBlocks(req, res) {
  * @apiGroup Activity
  *
  * @apiDescription The whole list of `/activity/company/esp-exports`. Columns:
- *   esp, profile, campaign, email, created_month. No date of export: none is
- *   stored.
+ *   created_at (the creation of the email: no date of export is stored),
+ *   author, esp_type, profile, email, template, campaign_id.
  */
 async function exportCompanyEspExports(req, res) {
   const companyId = companyIdOf(req);
   await exportPages(res, {
     list: 'esp-exports',
-    header: ['esp', 'profile', 'campaign', 'email', 'created_month'],
+    header: [
+      'created_at',
+      'author',
+      'esp_type',
+      'profile',
+      'email',
+      'template',
+      'campaign_id',
+    ],
     fetchPage: (cursor) =>
       service.listEspExports({ companyId, cursor, limit: EXPORT_PAGE_SIZE }),
     toRow: (item) => [
+      item.createdAt,
+      textOf(item.author),
       textOf(item.espType),
       textOf(item.profile),
-      textOf(item.campaign),
       item.email,
-      item.createdMonth,
+      textOf(item.template),
+      textOf(item.campaign),
     ],
   });
 }

@@ -467,14 +467,14 @@ function campaignOf(value) {
  * One page of the emails of a company exported to an ESP, newest first by
  * creation, by keyset. A page holds `limit` emails and one row per export of
  * each (an email sent to two profiles is two rows). No date of export: the
- * stored reference holds none (ADR 0030), so the month shown is the creation
- * month of the email.
+ * stored reference holds none (ADR 0030), so the date is the creation of the
+ * email, named as such.
  *
  * @param {Object} params
  * @param {string} params.companyId a company id, as a string
  * @param {string} [params.cursor] the `nextCursor` of the previous page
  * @param {number} [params.limit=25] 1 to 100 emails
- * @returns {Promise<{items: Array<{id: string, mailingId: string, espType: ?string, profile: ?string, campaign: ?string, email: string, createdMonth: string}>, nextCursor: ?string}>}
+ * @returns {Promise<{items: Array<{id: string, mailingId: string, createdAt: Date, author: ?string, espType: ?string, profile: ?string, email: string, template: ?string, campaign: ?string}>, nextCursor: ?string}>}
  */
 async function listEspExports({
   companyId,
@@ -494,29 +494,53 @@ async function listEspExports({
       (row.espIds || []).map((esp) => storedIdOf(esp?.profileId))
     )
   );
-  // The company again: a profile is never read across companies.
-  const profiles = profileIds.length
-    ? await Profiles.find(
-        { _id: { $in: profileIds }, _company: companyId },
-        'name type'
-      ).lean()
-    : [];
+  const userIds = present(rows.map((row) => row._user));
+  const templateIds = present(rows.map((row) => row._wireframe));
+  // One query each for the whole page. The company again: a profile or a
+  // template is never read across companies. Names (and the type of a
+  // profile) only: nothing of a profile's credentials is read.
+  const [profiles, users, templates] = await Promise.all([
+    profileIds.length
+      ? Profiles.find(
+          { _id: { $in: profileIds }, _company: companyId },
+          'name type'
+        ).lean()
+      : [],
+    userIds.length ? Users.find({ _id: { $in: userIds } }, 'name').lean() : [],
+    templateIds.length
+      ? Templates.find(
+          { _id: { $in: templateIds }, _company: companyId },
+          'name'
+        ).lean()
+      : [],
+  ]);
   const profileById = byId(profiles);
+  const userById = byId(users);
+  const templateById = byId(templates);
 
   return {
     items: rows.flatMap((row) =>
       (row.espIds || []).map((esp, index) => {
         const profile = profileById.get(String(storedIdOf(esp?.profileId)));
-        const campaign = campaignOf(esp?.campaignId);
         return {
           id: `${row._id}:${index}`,
           // The email itself, to open it: the id of the row is the export's.
           mailingId: String(row._id),
+          // When the email was created: the reference stores no date of
+          // export, and none is made up.
+          createdAt: row.createdAt,
+          // The account as it is now; the name stored on the email when the
+          // account is gone.
+          author: userById.get(String(row._user))?.name || row.author || null,
           espType: profile?.type || null,
           profile: profile?.name || null,
-          campaign,
           email: row.name,
-          createdMonth: months.monthOf(row.createdAt),
+          // Likewise, the name stored on the email when the template is gone.
+          template:
+            templateById.get(String(row._wireframe))?.name ||
+            row.wireframe ||
+            null,
+          campaign: campaignOf(esp?.campaignId),
         };
       })
     ),
