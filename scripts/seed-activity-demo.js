@@ -19,7 +19,7 @@
  *   - 6 users, `seed-<role>@example.com`, with no password (they cannot sign
  *     in): company admin, tech admin, writer, regular user, reviewer and a
  *     deactivated regular user;
- *   - 3 templates, 2 ESP profiles (placeholder key), 3 folders in the
+ *   - 3 templates, 5 ESP profiles of 4 types (placeholder key), 3 folders in the
  *     company's first workspace;
  *   - about 70 emails over the last 14 months, uneven (one empty month, one
  *     peak), some exported to an ESP, 12 custom blocks, 26 comments and
@@ -109,7 +109,25 @@ const TEMPLATES = [
 const PROFILES = [
   { key: 'brevo', name: `${MARK} Brevo`, type: 'SENDINBLUE' },
   { key: 'actito', name: `${MARK} Actito`, type: 'ACTITO' },
+  { key: 'adobe-marketing', name: `${MARK} Marketing`, type: 'ADOBE' },
+  { key: 'adobe-one-shot', name: `${MARK} Delivery One Shot`, type: 'ADOBE' },
+  { key: 'dsc', name: `${MARK} DSC`, type: 'DSC' },
 ];
+
+// An export to a profile that was deleted since: the list shows an Unknown
+// connector. Not a profile of the seed: its id is written, no document.
+const GONE_PROFILE = 'gone';
+const GONE_PROFILE_ID = '5eed000000000000000d0d0d';
+
+// A campaign reference as each connector gives it: a number, a code, or (for
+// a delivery created by name) a long text.
+const CAMPAIGNS = {
+  brevo: (n) => 3081 + n,
+  actito: (n) => `C-${4100 + n}`,
+  'adobe-marketing': (n) => `Spring newsletter delivery one shot no. ${n}`,
+  'adobe-one-shot': (n) => `DM${5200 + n}`,
+  dsc: (n) => 9000 + n,
+};
 
 const FOLDERS = [
   { key: 'campaigns', name: `${MARK} Campaigns` },
@@ -238,21 +256,23 @@ function buildDataset({ now = new Date() } = {}) {
       });
     }
   });
-  // Some emails were exported to an ESP; the first of them to two profiles.
+  // Some emails were exported to an ESP, each time to the next profile, so
+  // that every connector shows; the first of them to two profiles, the
+  // second to a profile that is gone.
+  const keys = PROFILES.map(({ key }) => key);
   emails
     .filter((_, index) => index % 7 === 3)
     .forEach((email, index) => {
+      const key = keys[index % keys.length];
       email.exports =
         index === 0
           ? [
-              { profile: 'brevo', campaign: 3081 + index },
-              { profile: 'actito', campaign: `C-${4100 + index}` },
+              { profile: 'brevo', campaign: CAMPAIGNS.brevo(index) },
+              { profile: 'actito', campaign: CAMPAIGNS.actito(index) },
             ]
-          : [
-              index % 2
-                ? { profile: 'brevo', campaign: 3081 + index }
-                : { profile: 'actito', campaign: `C-${4100 + index}` },
-            ];
+          : index === 1
+          ? [{ profile: GONE_PROFILE, campaign: 7000 + index }]
+          : [{ profile: key, campaign: CAMPAIGNS[key](index) }];
     });
 
   const blockMonths = monthsList.slice(-10);
@@ -473,7 +493,10 @@ async function seed({ company, models }) {
     models.Mailings.collection,
     dataset.emails.map((email) => {
       const exported = (email.exports || []).map((entry) => ({
-        profileId: profile[entry.profile]._id,
+        profileId:
+          entry.profile === GONE_PROFILE
+            ? new models.Mailings.base.Types.ObjectId(GONE_PROFILE_ID)
+            : profile[entry.profile]._id,
         campaignId: entry.campaign,
       }));
       return {
@@ -696,4 +719,11 @@ if (require.main === module) {
   main().then((code) => process.exit(code));
 }
 
-module.exports = { assertSafeTarget, buildDataset, SEED_EMAIL, MARKED };
+module.exports = {
+  assertSafeTarget,
+  buildDataset,
+  PROFILES,
+  GONE_PROFILE,
+  SEED_EMAIL,
+  MARKED,
+};
