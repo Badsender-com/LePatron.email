@@ -484,18 +484,66 @@ describe('the lists of custom blocks and ESP exports', () => {
     );
   });
 
-  it('exports: shows ESP type, profile, campaign, email and creation month', () => {
+  it('exports: shows the creation date, author, connector, email, template and campaign, in that order', () => {
     const source = read(SECTIONS.exports);
-    ['espType', 'profile', 'campaign', 'email', 'createdMonth'].forEach((key) =>
-      expect(source).toContain(`value: '${key}'`)
+    const columns = [...source.matchAll(/value: '(\w+)'/g)].map(
+      ([, key]) => key
+    );
+    expect(columns).toEqual([
+      'createdAt',
+      'author',
+      'connector',
+      'email',
+      'template',
+      'campaign',
+    ]);
+  });
+
+  it('exports: names the date for what it is, the creation of the email, never an export date', () => {
+    const source = read(SECTIONS.exports);
+    expect(source).not.toMatch(/exportedAt|exportDate|sentAt|createdMonth/);
+    const en = require('../../../packages/ui/helpers/locales/en.js').default;
+    const fr = require('../../../packages/ui/helpers/locales/fr.js').default;
+    expect(en.activity.espCreatedAt).toMatch(/created/i);
+    expect(fr.activity.espCreatedAt).toMatch(/créé/i);
+    expect(en.activity.exportsHint).toMatch(/not recorded/i);
+    expect(fr.activity.exportsHint).toMatch(/pas enregistrée/i);
+    // The month column is gone, and its text with it.
+    expect(en.activity).not.toHaveProperty('espCreatedMonth');
+    expect(fr.activity).not.toHaveProperty('espCreatedMonth');
+  });
+
+  it('exports: opens the email in the builder from its name', () => {
+    const template = templateOf(read(SECTIONS.exports));
+    expect(template).toMatch(
+      /<activity-email-link[^>]*:id="item\.mailingId"[^>]*:name="item\.email"/
     );
   });
 
-  it('exports: shows no export date column, and says why', () => {
+  it('exports: writes Unknown, in both languages, for a connector it cannot name', () => {
     const source = read(SECTIONS.exports);
-    expect(source).not.toMatch(/exportedAt|exportDate|sentAt/);
+    expect(source).toMatch(/activity\.espUnknown/);
     const en = require('../../../packages/ui/helpers/locales/en.js').default;
-    expect(en.activity.exportsHint).toMatch(/not recorded/i);
+    const fr = require('../../../packages/ui/helpers/locales/fr.js').default;
+    expect(en.activity.espUnknown).toBe('Unknown');
+    expect(fr.activity.espUnknown).toBe('Inconnu');
+  });
+
+  it('exports: the connector is a neutral badge that always carries its name, with the profile under it', () => {
+    const template = templateOf(read(SECTIONS.exports));
+    const chip = /<v-chip[^>]*>/.exec(template)[0];
+    // No colour of its own: the design system's neutral, and the name written.
+    expect(chip).not.toMatch(/color=/);
+    expect(template).toMatch(/typeOf\(item\.espType\)|espUnknown/);
+    expect(template).toMatch(/item\.profile/);
+  });
+
+  it('exports: shows the campaign in a monospace face, shortened with the whole text in an accessible tooltip', () => {
+    const source = read(SECTIONS.exports);
+    expect(source).toMatch(/monospace/);
+    expect(source).toMatch(/text-overflow:\s*ellipsis/);
+    expect(templateOf(source)).toMatch(/<v-tooltip[^>]*open-on-focus/);
+    expect(templateOf(source)).toMatch(/item\.campaign/);
   });
 
   it('exports: ignores the template filter, which narrows emails and blocks only by creation', () => {
