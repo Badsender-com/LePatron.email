@@ -1200,7 +1200,7 @@ describe('the comparison of the Platform view (#1652)', () => {
         'computedAt',
         'refresh',
         'comparisonTitle',
-        'companyStatusInactive',
+        'allStatuses',
         'usersTitle',
         'userDeactivated',
       ].forEach((key) => expect(activity).toHaveProperty(key));
@@ -1930,7 +1930,25 @@ describe('the accessibility pass', () => {
     const source = read(SECTIONS.platform);
     expect(source).toMatch(/var\(--success-ink\)/);
     expect(source).toMatch(/var\(--warning-ink\)/);
-    expect(templateOf(source)).not.toMatch(/<v-chip[^>]*:color=/);
+    expect(source).toMatch(/var\(--info-ink\)/);
+  });
+
+  it('draws a company status as the companies list does: the same colour, wording and fill', () => {
+    const source = read(SECTIONS.platform);
+    const list = read('routes/groups/index.vue');
+    [source, list].forEach((code) => {
+      expect(code).toMatch(/group-status\.js/);
+    });
+    expect(templateOf(source)).toMatch(
+      /:color="groupStatusColor\(item\.status\)"/
+    );
+    expect(templateOf(source)).toMatch(/:outlined="item\.status !== 'active'"/);
+    const status = require('../../../packages/ui/helpers/group-status.js');
+    expect(
+      ['active', 'demo', 'inactive'].map(status.groupStatusColor)
+    ).toEqual(['success', 'info', 'grey']);
+    expect(status.groupStatusLabelKey('demo')).toBe('forms.group.status.demo');
+    expect(status.groupStatusLabelKey('other')).toBeNull();
   });
 
   it('skips the chart animation for a user who asks for reduced motion', () => {
