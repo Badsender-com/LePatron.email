@@ -388,7 +388,7 @@ export const METRICS = {
   emails: { icon: 'mdi-email-outline', color: 'var(--v-accent-base)' },
   customBlocks: {
     icon: 'mdi-view-grid-plus-outline',
-    color: 'color-mix(in srgb, var(--v-primary-base) 55%, white)',
+    color: 'var(--metric-custom-blocks)',
   },
   activeUsers: {
     icon: 'mdi-account-multiple-outline',
