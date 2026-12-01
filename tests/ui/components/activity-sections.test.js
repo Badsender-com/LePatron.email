@@ -1837,6 +1837,12 @@ describe('the period of the page', () => {
       });
     });
 
+    it('platform: lets a long header of the companies table wrap, so the table fits up to 1440px', () => {
+      expect(read(SECTIONS.platform)).toMatch(
+        /&__table \{\s*::v-deep \.v-data-table-header th \{\s*white-space: normal;/
+      );
+    });
+
     it('says what the template filter leaves alone under the row', () => {
       expect(templateOf(read(SECTIONS.page))).toMatch(
         /\$t\('activity\.templateFilterHint'\)/

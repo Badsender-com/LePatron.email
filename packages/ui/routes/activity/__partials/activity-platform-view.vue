@@ -873,8 +873,14 @@ export default {
     color: var(--gray-900);
   }
 
-  // The figures line up under their header, digit under digit.
+  // The figures line up under their header, digit under digit. A long header
+  // wraps onto two lines: on one line the table is wider than the page up to
+  // 1440px, and the last column is cut.
   &__table {
+    ::v-deep .v-data-table-header th {
+      white-space: normal;
+    }
+
     ::v-deep th.text-right,
     ::v-deep td.text-right {
       text-align: right;
