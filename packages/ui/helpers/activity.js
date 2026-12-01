@@ -575,15 +575,43 @@ export const PLATFORM_STATUS_OPTIONS = [
 // Shown until the filter adds others: the active companies alone.
 export const DEFAULT_PLATFORM_STATUSES = [Status.ACTIVE];
 
+// The first entry of the status filter, standing for every status. It is not
+// a status: it is never sent.
+export const ALL_STATUSES = '__all__';
+
 /**
- * The statuses a change of the filter selects: an empty selection is the
- * default again, never every company.
+ * The statuses a change of the filter selects. The entry `All` selects every
+ * status; checking every status one by one is the same thing. Unchecking the
+ * last status, or `All` itself, goes back to the default (the active
+ * companies alone), never to nothing. A select appends the entry just
+ * checked, so the last one says what the user did.
  *
  * @param {string[]} next what the select holds
- * @returns {string[]}
+ * @returns {string[]} real statuses only, never `ALL_STATUSES`
  */
 export function selectStatuses(next) {
-  return next && next.length ? next : [...DEFAULT_PLATFORM_STATUSES];
+  const list = next || [];
+  if (list[list.length - 1] === ALL_STATUSES)
+    return [...PLATFORM_STATUS_OPTIONS];
+  const statuses = list.filter((status) => status !== ALL_STATUSES);
+  if (PLATFORM_STATUS_OPTIONS.every((status) => statuses.includes(status))) {
+    return [...PLATFORM_STATUS_OPTIONS];
+  }
+  return statuses.length ? statuses : [...DEFAULT_PLATFORM_STATUSES];
+}
+
+/**
+ * What the status select shows as checked: `All` alone when every status is
+ * selected (the same convention as the company filter), else the statuses.
+ *
+ * @param {string[]} statuses the selected statuses
+ * @returns {string[]}
+ */
+export function statusSelectionOf(statuses) {
+  const list = statuses || [];
+  return PLATFORM_STATUS_OPTIONS.every((status) => list.includes(status))
+    ? [ALL_STATUSES]
+    : list;
 }
 
 // The first entry of the company filter, standing for every company. It is

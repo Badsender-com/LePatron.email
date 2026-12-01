@@ -18,6 +18,7 @@ import { CAPABILITIES } from '../../../../shared/access/roles.js';
 import {
   COMPARISON_METRICS,
   ALL_COMPANIES,
+  ALL_STATUSES,
   DEFAULT_PLATFORM_STATUSES,
   PRESETS,
   METRICS,
@@ -32,6 +33,7 @@ import {
   sectionState,
   selectCompanies,
   selectStatuses,
+  statusSelectionOf,
   totalsAsMonths,
 } from '~/helpers/activity.js';
 import ActivityCursorList from './activity-cursor-list.vue';
@@ -139,11 +141,19 @@ export default {
           })
         : '';
     },
+    // `All` first, like the company filter: it replaces checking each status.
     statusItems() {
-      return PLATFORM_STATUS_OPTIONS.map((value) => ({
-        value,
-        text: this.statusText(value),
-      }));
+      return [
+        { value: ALL_STATUSES, text: this.$t('activity.allStatuses') },
+        ...PLATFORM_STATUS_OPTIONS.map((value) => ({
+          value,
+          text: this.statusText(value),
+        })),
+      ];
+    },
+    // What the select shows as checked: `All` alone when every status is.
+    statusSelection() {
+      return statusSelectionOf(this.filters.statuses);
     },
     // `All` first: checked by default, it replaces checking every company.
     companyItems() {
@@ -416,7 +426,7 @@ export default {
           @input="filters.companies = selectCompanies($event)"
         />
         <bs-select
-          :value="filters.statuses"
+          :value="statusSelection"
           class="activity-filters__field"
           :items="statusItems"
           :label="$t('activity.filterStatus')"

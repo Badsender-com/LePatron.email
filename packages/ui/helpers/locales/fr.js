@@ -1277,6 +1277,7 @@ export default {
     filterCompanies: 'Entreprises',
     allCompanies: 'Toutes les entreprises',
     filterStatus: 'Statut',
+    allStatuses: 'Tous les statuts',
     statusFilterHint:
       'Seules les entreprises actives sont affichées. Cochez d’autres statuts pour les ajouter.',
     computedAt: 'Chiffres à jour au {date}',

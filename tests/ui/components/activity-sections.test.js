@@ -1209,6 +1209,38 @@ describe('the filters of the Platform view (#1652)', () => {
     expect(helpers.selectStatuses([])).toEqual(['active']);
   });
 
+  it('has an "All statuses" entry first: checking it selects every status, and it is never sent', () => {
+    const { ALL_STATUSES } = helpers;
+    const every = ['active', 'demo', 'inactive'];
+    expect(helpers.selectStatuses(['active', ALL_STATUSES])).toEqual(every);
+    // Checking the three statuses one by one is the same as the entry.
+    expect(helpers.selectStatuses(every)).toEqual(every);
+    expect(helpers.selectStatuses([ALL_STATUSES, 'inactive'])).toEqual([
+      'inactive',
+    ]);
+    // Unchecking `All` (the select then holds nothing) is the default again.
+    expect(helpers.selectStatuses([])).toEqual(['active']);
+    expect(helpers.selectStatuses([ALL_STATUSES])).not.toContain(ALL_STATUSES);
+  });
+
+  it('shows "All statuses" alone as checked when every status is selected', () => {
+    const { ALL_STATUSES } = helpers;
+    expect(helpers.statusSelectionOf(['active', 'demo', 'inactive'])).toEqual([
+      ALL_STATUSES,
+    ]);
+    expect(helpers.statusSelectionOf(['active', 'demo'])).toEqual([
+      'active',
+      'demo',
+    ]);
+    expect(helpers.statusSelectionOf(['active'])).toEqual(['active']);
+  });
+
+  it('puts "All statuses" first in the list of the status filter', () => {
+    expect(read(SECTIONS.platform)).toMatch(
+      /statusItems\(\) \{\s*return \[\s*\{ value: ALL_STATUSES/
+    );
+  });
+
   it('starts on every company: checking a company leaves "All" and keeps the companies checked', () => {
     expect(helpers.selectCompanies([ALL, 'a'])).toEqual(['a']);
     expect(helpers.selectCompanies(['a', 'b'])).toEqual(['a', 'b']);
