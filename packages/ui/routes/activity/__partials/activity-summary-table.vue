@@ -69,7 +69,7 @@ export default {
       return this.step.hidden;
     },
     hasHidden() {
-      return this.state !== 'error' && this.hidden !== 0;
+      return this.state === 'error' ? false : this.hidden > 0;
     },
     shownText() {
       return this.$t('activity.earlierShown', {

@@ -82,7 +82,12 @@ async function main({ argv = process.argv.slice(2), now = new Date() } = {}) {
 }
 
 if (require.main === module) {
-  main().then((code) => process.exit(code));
+  main()
+    .then((code) => process.exit(code))
+    .catch((error) => {
+      console.error(error);
+      process.exit(1);
+    });
 }
 
 module.exports = { backfillRollups, main };

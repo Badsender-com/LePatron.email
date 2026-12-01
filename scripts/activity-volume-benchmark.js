@@ -347,7 +347,6 @@ async function main() {
   report.companies = { big: big.emails, average: average.emails };
 
   // Backfill 130 months for all the companies, then the nightly run.
-  const allMonths = months.lastMonths ? null : null;
   const list130 = [];
   for (let i = TOTAL_MONTHS - 1; i >= 0; i--) {
     list130.push(months.addMonths(months.monthOf(now), -i));
@@ -433,15 +432,16 @@ async function main() {
       queries.emailsDaily(big.id, months.startOfMonth(list130[129]), to)
     ),
   };
-  queries
-    .activeUsersSources(big.id, from, to)
-    .forEach(({ name, model, pipeline }) => {
-      report.explain[`activeUsers130.${name}`] = null;
-      explainPipeline({ model, pipeline }).then((plan) => {
-        report.explain[`activeUsers130.${name}`] = plan;
-      });
-    });
-  await new Promise((resolve) => setTimeout(resolve, 3000));
+  await Promise.all(
+    queries
+      .activeUsersSources(big.id, from, to)
+      .map(async ({ name, model, pipeline }) => {
+        report.explain[`activeUsers130.${name}`] = await explainPipeline({
+          model,
+          pipeline,
+        });
+      })
+  );
   report.company.big.activeUsers130 = await time(calls, () =>
     activeUsersByMonth(big.id, from, to)
   );
@@ -484,7 +484,6 @@ async function main() {
   );
   report.sizes = {
     rollups: await models.Rollups.countDocuments(),
-    allMonths: allMonths,
   };
   console.log(JSON.stringify(report, null, 2));
   await mongoose.disconnect();

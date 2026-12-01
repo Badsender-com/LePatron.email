@@ -98,7 +98,7 @@ export default {
   methods: {
     reset() {
       this.cursors = [undefined];
-      this.load();
+      return this.load();
     },
     async load() {
       const request = ++this.requestCount;
@@ -128,12 +128,12 @@ export default {
     next() {
       if (!this.nextCursor || this.loading) return;
       this.cursors = [...this.cursors, this.nextCursor];
-      this.load();
+      return this.load();
     },
     previous() {
       if (this.pageNumber < 2 || this.loading) return;
       this.cursors = this.cursors.slice(0, -1);
-      this.load();
+      return this.load();
     },
   },
 };

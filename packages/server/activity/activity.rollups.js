@@ -45,7 +45,9 @@ async function companyIds() {
     SignInEvents.distinct('_company'),
     Comments.distinct('_company'),
   ]);
-  return [...new Set(lists.flat().filter(Boolean).map(String))].sort();
+  return [...new Set(lists.flat().filter(Boolean).map(String))].sort((a, b) =>
+    a.localeCompare(b)
+  );
 }
 
 // The rows of a monthly count as { 'YYYY-MM': count }.
@@ -166,7 +168,7 @@ async function oldestDataMonth() {
     const first = await firstMonthOf(company);
     if (first) firsts.push(first);
   }
-  return firsts.sort()[0] || null;
+  return firsts.sort((a, b) => a.localeCompare(b))[0] || null;
 }
 
 /**
