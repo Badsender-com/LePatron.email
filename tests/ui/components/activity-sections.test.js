@@ -564,6 +564,7 @@ describe('the list of logs', () => {
       'logBody',
       'noLogs',
       'logsWithoutUser',
+      'logsWithoutUserHint',
       'logStatusOk',
       'logStatusClientError',
       'logStatusServerError',
@@ -572,7 +573,11 @@ describe('the list of logs', () => {
       expect(en.activity[key]).toBeTruthy();
     });
     expect(read(SECTIONS.logs)).toMatch(/activity\.noLogs/);
-    expect(en.activity.noLogs).not.toMatch(/error|fail|problem/i);
+    // An empty list is good news: no alarm in the words.
+    expect(en.activity.noLogs).not.toMatch(/fail|problem/i);
+    expect(en.activity.noLogs).toMatch(/call error/i);
+    expect(fr.activity.noLogs).toMatch(/erreur d’appel/i);
+    expect(read(SECTIONS.logs)).toMatch(/activity\.logsWithoutUserHint/);
   });
 
   it('says the body is truncated and hides secrets, so nobody expects the raw response', () => {

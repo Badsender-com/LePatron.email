@@ -847,7 +847,7 @@ describe('the CSV exports of the Activity lists (#1653)', () => {
     ],
     ['/api/activity/company/custom-blocks.csv', 'activity-custom-blocks'],
     ['/api/activity/company/esp-exports.csv', 'activity-esp-exports'],
-    ['/api/activity/company/logs.csv', 'activity-logs'],
+    ['/api/activity/company/logs.csv', 'activity-call-errors'],
   ];
   const PLATFORM_EXPORTS = [
     ['/api/activity/platform/summary.csv', 'activity-platform-companies'],

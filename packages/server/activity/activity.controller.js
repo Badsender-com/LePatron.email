@@ -280,18 +280,20 @@ function withoutUserOf({ withoutUser }) {
 }
 
 /**
- * @api {get} /activity/company/logs the API and ESP call log of a company
+ * @api {get} /activity/company/logs the API and ESP call errors of a company
  * @apiPermission activity.read
  * @apiName GetActivityCompanyLogs
  * @apiGroup Activity
  *
- * @apiDescription A log holds no company: the company's logs are the ones of
+ * @apiDescription The log only holds the calls to an ESP that failed (the Adobe
+ *   connector writes one when a call fails; a successful call leaves none).
+ *   A log holds no company: the company's logs are the ones of
  *   its users (up to 2000 of them). Only a status and a shortened body (256
  *   characters, secrets and email addresses hidden) are sent: never the stored
  *   response, nor the stored request.
  *
- *   The logs with no user (written by the bootstrap account) belong to no
- *   company: `withoutUser=true` reads them and needs `activity.read-platform`
+ *   The logs with no user (an error written without one, notably the older
+ *   ones) belong to no company: `withoutUser=true` reads them and needs `activity.read-platform`
  *   (403 otherwise); it ignores `companyId`.
  *
  * @apiParam {String} [companyId] a super admin names the company; anyone else
@@ -599,7 +601,7 @@ async function exportCompanyEspExports(req, res) {
 }
 
 /**
- * @api {get} /activity/company/logs.csv the API and ESP call log, as CSV
+ * @api {get} /activity/company/logs.csv the API and ESP call errors, as CSV
  * @apiPermission activity.read
  * @apiName ExportActivityCompanyLogs
  * @apiGroup Activity
@@ -612,7 +614,7 @@ async function exportCompanyEspExports(req, res) {
 async function exportCompanyLogs(req, res) {
   const scope = logScopeOf(req);
   await exportPages(res, {
-    list: 'logs',
+    list: 'call-errors',
     header: ['created_at', 'status', 'body'],
     fetchPage: async (cursor) => {
       const page = await service.listLogs({
