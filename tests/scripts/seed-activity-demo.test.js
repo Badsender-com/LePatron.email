@@ -7,6 +7,8 @@
 const {
   assertSafeTarget,
   buildDataset,
+  PROFILES,
+  GONE_PROFILE,
   SEED_EMAIL,
 } = require('../../scripts/seed-activity-demo.js');
 
@@ -49,6 +51,43 @@ describe('the data set of the Activity dev seed', () => {
 
   it('is the same every time', () => {
     expect(buildDataset({ now })).toEqual(data);
+  });
+
+  it('has ESP exports that vary: several ESP types, profiles, authors, templates and campaign shapes, a profile that is gone and a long campaign', () => {
+    const exported = data.emails.filter(({ exports }) => exports);
+    const entries = exported.flatMap(({ exports }) => exports);
+    expect(exported.length).toBeGreaterThanOrEqual(8);
+    // An email sent to two profiles keeps one row per export.
+    expect(exported.some(({ exports }) => exports.length === 2)).toBe(true);
+    const typeOf = (key) =>
+      PROFILES.find((profile) => profile.key === key)?.type;
+    const types = new Set(entries.map(({ profile }) => typeOf(profile)));
+    expect(types.has(undefined)).toBe(true); // the profile that is gone
+    types.delete(undefined);
+    expect(types.size).toBeGreaterThanOrEqual(3);
+    expect(entries.some(({ profile }) => profile === GONE_PROFILE)).toBe(true);
+    expect(new Set(entries.map(({ profile }) => profile)).size).toBeGreaterThan(
+      3
+    );
+    expect(new Set(exported.map(({ author }) => author)).size).toBeGreaterThan(
+      2
+    );
+    expect(
+      new Set(exported.map(({ template }) => template)).size
+    ).toBeGreaterThan(1);
+    expect(entries.some(({ campaign }) => typeof campaign === 'number')).toBe(
+      true
+    );
+    expect(entries.some(({ campaign }) => /^C-/.test(String(campaign)))).toBe(
+      true
+    );
+    expect(entries.some(({ campaign }) => String(campaign).length > 24)).toBe(
+      true
+    );
+    // Every ESP profile the seed names has a type the app can name.
+    PROFILES.forEach(({ type }) =>
+      expect(['SENDINBLUE', 'ACTITO', 'DSC', 'ADOBE']).toContain(type)
+    );
   });
 
   it('marks every name it writes', () => {
