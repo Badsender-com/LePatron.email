@@ -1,22 +1,18 @@
 <script>
-import { mapGetters } from 'vuex';
 import ActivityCursorList from './activity-cursor-list.vue';
 import {
   activityCompanyLogs,
   activityCompanyLogsCsv,
 } from '~/helpers/api-routes.js';
 import { formatDateTime, logStatusOf } from '~/helpers/activity.js';
-import { CAN, USER } from '~/store/user.js';
-import { CAPABILITIES } from '../../../../shared/access/roles.js';
 
 // The API and ESP call errors of the company: the shared cursor list with the
 // columns of a log. The log only holds the calls that failed (the Adobe
 // connector writes one when a call to Adobe fails). A log is shown as its
 // date, its status and the start of its response, which the server has
 // shortened and cleaned of secrets: the stored request and the full response
-// never reach the page. The errors written without a user belong to no
-// company: only a super admin is offered them, and the server refuses them to
-// anyone else.
+// never reach the page. An error written without a user belongs to no company
+// and is not listed.
 export default {
   name: 'ActivityLogsList',
   components: { ActivityCursorList },
@@ -24,18 +20,10 @@ export default {
     // A super admin names the company; anyone else is scoped by the server.
     companyId: { type: String, default: '' },
   },
-  data: () => ({ withoutUser: false }),
   computed: {
-    ...mapGetters(USER, { can: CAN }),
     exportRoute: () => activityCompanyLogsCsv(),
     url: () => activityCompanyLogs(),
-    canReadWithoutUser() {
-      return this.can(CAPABILITIES.ACTIVITY_READ_PLATFORM);
-    },
     params() {
-      if (this.canReadWithoutUser && this.withoutUser) {
-        return { withoutUser: 'true' };
-      }
       return this.companyId ? { companyId: this.companyId } : {};
     },
     headers() {
@@ -70,16 +58,6 @@ export default {
     :hint="$t('activity.logsHint')"
     title-id="activity-logs-title"
   >
-    <template v-if="canReadWithoutUser" #actions>
-      <v-switch
-        v-model="withoutUser"
-        :label="$t('activity.logsWithoutUser')"
-        :hint="$t('activity.logsWithoutUserHint')"
-        persistent-hint
-        dense
-        class="mt-0"
-      />
-    </template>
     <template #item.createdAt="{ item }">
       <span class="text--secondary">{{ dateOf(item) }}</span>
     </template>

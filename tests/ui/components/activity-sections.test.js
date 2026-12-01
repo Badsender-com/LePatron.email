@@ -484,13 +484,14 @@ describe('the lists of custom blocks and ESP exports', () => {
     );
   });
 
-  it('exports: shows the creation date, author, connector, email, template and campaign, in that order', () => {
+  it('exports: shows the creation date, the export date, author, connector, email, template and campaign, in that order', () => {
     const source = read(SECTIONS.exports);
     const columns = [...source.matchAll(/value: '(\w+)'/g)].map(
       ([, key]) => key
     );
     expect(columns).toEqual([
       'createdAt',
+      'exportedAt',
       'author',
       'connector',
       'email',
@@ -499,15 +500,21 @@ describe('the lists of custom blocks and ESP exports', () => {
     ]);
   });
 
-  it('exports: names the date for what it is, the creation of the email, never an export date', () => {
+  it('exports: shows the creation of the email and the stored date of the export, a dash for an older one', () => {
     const source = read(SECTIONS.exports);
-    expect(source).not.toMatch(/exportedAt|exportDate|sentAt|createdMonth/);
+    expect(source).toMatch(/value: 'exportedAt'/);
+    expect(templateOf(source)).toMatch(/#item\.exportedAt/);
+    expect(templateOf(source)).toMatch(/exportDateOf\(item\) \|\| '–'/);
+    expect(source).not.toMatch(/sentAt|createdMonth/);
     const en = require('../../../packages/ui/helpers/locales/en.js').default;
     const fr = require('../../../packages/ui/helpers/locales/fr.js').default;
     expect(en.activity.espCreatedAt).toMatch(/created/i);
     expect(fr.activity.espCreatedAt).toMatch(/créé/i);
-    expect(en.activity.exportsHint).toMatch(/not recorded/i);
-    expect(fr.activity.exportsHint).toMatch(/pas enregistrée/i);
+    expect(en.activity.espExportedAt).toMatch(/exported/i);
+    expect(fr.activity.espExportedAt).toMatch(/exporté/i);
+    // The hint says why an older export has no date.
+    expect(en.activity.exportsHint).toMatch(/older export shows a dash/i);
+    expect(fr.activity.exportsHint).toMatch(/plus ancien affiche un tiret/i);
     // The month column is gone, and its text with it.
     expect(en.activity).not.toHaveProperty('espCreatedMonth');
     expect(fr.activity).not.toHaveProperty('espCreatedMonth');
@@ -595,10 +602,9 @@ describe('the list of logs', () => {
     expect(templateOf(page)).not.toMatch(/<activity-logs-list[^>]*template/);
   });
 
-  it('offers the logs without a user to a super admin only', () => {
+  it('offers no filter on the logs without a user: they belong to no company', () => {
     const source = read(SECTIONS.logs);
-    expect(source).toMatch(/ACTIVITY_READ_PLATFORM/);
-    expect(source).toMatch(/withoutUser/);
+    expect(source).not.toMatch(/withoutUser|ACTIVITY_READ_PLATFORM/);
   });
 
   it('has a neutral empty state and its strings in both languages', () => {
@@ -611,8 +617,6 @@ describe('the list of logs', () => {
       'logStatus',
       'logBody',
       'noLogs',
-      'logsWithoutUser',
-      'logsWithoutUserHint',
       'logStatusOk',
       'logStatusClientError',
       'logStatusServerError',
@@ -625,7 +629,6 @@ describe('the list of logs', () => {
     expect(en.activity.noLogs).not.toMatch(/fail|problem/i);
     expect(en.activity.noLogs).toMatch(/call error/i);
     expect(fr.activity.noLogs).toMatch(/erreur d’appel/i);
-    expect(read(SECTIONS.logs)).toMatch(/activity\.logsWithoutUserHint/);
   });
 
   it('says the body is truncated and hides secrets, so nobody expects the raw response', () => {
@@ -1504,12 +1507,11 @@ describe('the CSV export of the lists (#1653)', () => {
       );
     });
 
-    it('the logs list adds its filter to the same actions, before the button, and is the shared list', () => {
+    it('the logs list is the shared list, with the export in its actions', () => {
       const logs = partial('activity-logs-list.vue');
       expect(logs).toMatch(
         /<activity-cursor-list[\s\S]*:export-route="exportRoute"/
       );
-      expect(logs).toMatch(/<template v-if="canReadWithoutUser" #actions>/);
       expect(logs).not.toMatch(/<activity-export-link/);
     });
 

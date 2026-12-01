@@ -8,9 +8,9 @@ import {
 import { espTypeLabel, formatDateTime } from '~/helpers/activity.js';
 
 // The emails of the company exported to an ESP: the shared cursor list with
-// the columns of an export. There is no date of export: the stored reference
-// holds none, so the date shown is the one the email was created on, named
-// as such.
+// the columns of an export. Two dates: the creation of the email, and the date
+// of the export, which is stored only for the exports made since it was added
+// (a dash for the older ones).
 
 // A campaign longer than this is shortened on screen and read whole in a
 // tooltip (the text stays whole in the page, for screen readers).
@@ -31,6 +31,7 @@ export default {
     headers() {
       return [
         { text: this.$t('activity.espCreatedAt'), value: 'createdAt' },
+        { text: this.$t('activity.espExportedAt'), value: 'exportedAt' },
         { text: this.$t('activity.espAuthor'), value: 'author' },
         { text: this.$t('activity.espConnector'), value: 'connector' },
         { text: this.$t('activity.espEmail'), value: 'email' },
@@ -46,6 +47,11 @@ export default {
     },
     dateOf(item) {
       return formatDateTime(item.createdAt, this.$i18n.locale);
+    },
+    exportDateOf(item) {
+      return item.exportedAt
+        ? formatDateTime(item.exportedAt, this.$i18n.locale)
+        : '';
     },
     isLong(campaign) {
       return !!campaign && campaign.length > LONG_CAMPAIGN;
@@ -68,6 +74,9 @@ export default {
   >
     <template #item.createdAt="{ item }">
       <span class="text--secondary">{{ dateOf(item) }}</span>
+    </template>
+    <template #item.exportedAt="{ item }">
+      <span class="text--secondary">{{ exportDateOf(item) || '–' }}</span>
     </template>
     <template #item.author="{ item }">
       <span class="text--secondary">{{ item.author || '–' }}</span>

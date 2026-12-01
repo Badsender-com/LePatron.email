@@ -116,6 +116,8 @@ const PROFILES = [
 
 // An export to a profile that was deleted since: the list shows an Unknown
 // connector. Not a profile of the seed: its id is written, no document.
+// The day the date of an ESP export started to be stored, in the demo.
+const EXPORT_DATE_SINCE = new Date('2026-06-01T00:00:00Z');
 const GONE_PROFILE = 'gone';
 const GONE_PROFILE_ID = '5eed000000000000000d0d0d';
 
@@ -498,6 +500,15 @@ async function seed({ company, models }) {
             ? new models.Mailings.base.Types.ObjectId(GONE_PROFILE_ID)
             : profile[entry.profile]._id,
         campaignId: entry.campaign,
+        // The date of an export is stored only for the exports made since it
+        // was added: the older ones of the demo have none, as in real data.
+        ...(new Date(email.createdAt) >= EXPORT_DATE_SINCE
+          ? {
+              exportedAt: new Date(
+                new Date(email.createdAt).getTime() + 3 * 3600 * 1000
+              ),
+            }
+          : {}),
       }));
       return {
         filter: { _company: companyId, name: email.name },
