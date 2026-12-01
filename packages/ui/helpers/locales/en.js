@@ -1222,6 +1222,7 @@ export default {
     filterCompanies: 'Companies',
     allCompanies: 'All companies',
     filterStatus: 'Status',
+    allStatuses: 'All statuses',
     statusFilterHint:
       'Only active companies are shown. Tick other statuses to add them.',
     computedAt: 'Figures up to date as of {date}',
