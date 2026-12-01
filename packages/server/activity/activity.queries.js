@@ -353,7 +353,7 @@ function logsPage(userIds, cursor, limit) {
   };
 }
 
-// The same for the logs with no user: the ones the bootstrap account wrote.
+// The same for the logs with no user: errors written without a user (the platform account has none; older errors).
 // Index: the same, `_user: null` is its first key.
 function logsWithoutUserPage(cursor, limit) {
   const filter = { _user: null };

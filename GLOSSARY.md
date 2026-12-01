@@ -123,6 +123,11 @@ _Avoid_: Last activity (that date says when a user was last seen, not which mont
 A record, kept two years, of one sign-in: which user, which company, when. It holds no other data.
 _Avoid_: Login log, session
 
+**Call error**:
+A record (`Log`) of a call to an ESP that failed, written by the Adobe connector only when the call fails, never for a successful call: the status of the response, its start, the request, the user who made the call. A call error with no user belongs to no company (older records, or an error written without one); only a super admin reads those. The Activity page lists them, shortened and with secrets hidden.
+_UI_: Erreur d'appel API et ESP
+_Avoid_: Call log, API log (the record is an error log, not a journal of all calls)
+
 **Period**:
 The range of Paris calendar months the Activity page shows, from a first to a last month, both included, 20 years at most (a safety limit). It opens on the current month. Chosen in one select: presets (this month, previous month, this quarter, current year, previous year, since the start, which begins at the first month that holds data) or a custom range of months.
 _UI_: Période
