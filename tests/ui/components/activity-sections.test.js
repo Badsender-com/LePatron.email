@@ -702,7 +702,7 @@ describe('the icon and colour of a metric', () => {
   const FOUR = ['emails', 'customBlocks', 'activeUsers', 'templates'];
   const BASE_TOKEN = /^var\(--v-(primary|secondary|accent)-base\)$/;
 
-  const LIGHTENED_BRAND = /^color-mix\(in srgb, var\(--v-(primary|secondary|accent)-base\) \d+%, white\)$/;
+  const LIGHTENED_BRAND = /^var\(--metric-custom-blocks\)$/;
 
   it('takes the colour of every metric from a brand variable, never a shade, a hex or a functional colour', () => {
     Object.keys(helpers.METRICS).forEach((key) => {
@@ -722,11 +722,30 @@ describe('the icon and colour of a metric', () => {
     );
   });
 
+  // The share of the brand colour in the lightened token, read from the
+  // stylesheet that defines it.
+  const TOKENS = fs.readFileSync(
+    path.join(
+      __dirname,
+      '../../../packages/ui/assets/global-styles/design-tokens.scss'
+    ),
+    'utf8'
+  );
+  const TOKEN_SHARE =
+    Number(
+      /--metric-custom-blocks: color-mix\(\s*in srgb,\s*var\(--v-primary-base\)\s*(\d+)%,\s*white\s*\)/.exec(
+        TOKENS
+      )[1]
+    ) / 100;
+
   // What the page renders: the brand variable, mixed with white when asked.
   const rendered = (color) => {
-    const [, name, share] = /var\((--[\w-]+)\)(?: (\d+)%)?/.exec(color) || [];
+    const lightened = color === 'var(--metric-custom-blocks)';
+    const [, name] = /var\((--[\w-]+)\)/.exec(
+      lightened ? 'var(--v-primary-base)' : color
+    );
     const hex = brand()[name];
-    const part = share ? Number(share) / 100 : 1;
+    const part = lightened ? TOKEN_SHARE : 1;
     return [1, 3, 5]
       .map((at) => parseInt(hex.slice(at, at + 2), 16))
       .map((c) => Math.round(c * part + 255 * (1 - part)));
@@ -746,9 +765,16 @@ describe('the icon and colour of a metric', () => {
     );
   });
 
+  it('keeps the primary for the blocks where the browser does not know color-mix()', () => {
+    expect(TOKENS).toMatch(/--metric-custom-blocks: var\(--v-primary-base\);/);
+    expect(TOKENS).toMatch(
+      /@supports \(color: color-mix\(in srgb, red 50%, white\)\)/
+    );
+  });
+
   it('mixes the lightened brand colour of the blocks in the chart, from the brand variable', () => {
     const chart = read('components/activity/activity-chart.vue');
-    expect(chart).toMatch(/color-mix\\\(in srgb/);
+    expect(chart).toMatch(/color-mix\\\(\\s\*in srgb/);
     expect(chart).toMatch(/255 \* \(1 - share\)/);
   });
 
