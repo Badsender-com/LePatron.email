@@ -1,7 +1,3 @@
-/**
- * @jest-environment node
- */
-
 'use strict';
 
 // The production editor libs minify CodeMirror into one file (gulpfile.js

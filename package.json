@@ -133,6 +133,8 @@
     "zod": "4.4.3"
   },
   "devDependencies": {
+    "@stryker-mutator/core": "9.6.1",
+    "@stryker-mutator/jest-runner": "9.6.1",
     "@testing-library/cypress": "8.0.0",
     "@vue/compiler-sfc": "3.5.43",
     "aliasify": "2.1.0",
@@ -289,6 +291,7 @@
     "block-builder:compile": "node scripts/compile-block-builder-components.js",
     "block-builder:gallery": "node scripts/build-block-builder-gallery.js",
     "test-ci": "jest",
+    "test:mutation": "nice -n 10 stryker run",
     "check-skills": "node scripts/check-skill-usage.js --dry",
     "check-models": "node scripts/check-model-conformance.js --dry",
     "flag-platform-group": "node scripts/flag-platform-group.js",

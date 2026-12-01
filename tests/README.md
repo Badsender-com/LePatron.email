@@ -206,6 +206,34 @@ Coverage reports are generated in `/coverage/` directory.
 - Utilities: 90%+ coverage
 - UI components: 60%+ coverage
 
+## Mutation Testing
+
+Coverage says which code a test runs; mutation testing says which code a test checks. [Stryker](https://stryker-mutator.io/) changes the code in small ways (a condition flipped, a value replaced, a call removed), one mutant at a time, and runs the tests that cover it: a mutant no test fails on _survived_, an assertion is missing. Configuration: [stryker.config.mjs](../stryker.config.mjs).
+
+```bash
+# One package, or one folder of it, at a time
+yarn test:mutation --mutate 'packages/shared/**/*.js'
+
+# For a cleanup: every covering test runs, not only the first to fail
+yarn test:mutation --mutate 'packages/shared/gallery/*.js' --disableBail
+node scripts/mutation-report.js --tests tests/shared/
+```
+
+- **Light on the machine.** Two test processes, at low priority; each mutant runs only the tests related to its file and covering it; mutants in code run at load time (constants, tables) are skipped, each would rerun every test importing the module. A file of ~100 lines takes 1–2 minutes. Results are kept in `reports/mutation/` (ignored by git), and a run only tests again the mutants of code or tests that changed.
+- **Never the whole repository at once**: a package or a folder per run, one run at a time.
+- **The report** (`reports/mutation/mutation.html`, or `scripts/mutation-report.js` in the terminal) lists the tests that kill no mutant, the tests whose kills another test also makes, and the mutants no test catches. Pass `--tests` the test folder of the mutated package: a test of another package kills nothing in this run, and is not useless for it.
+
+### Cleaning up tests with it
+
+A cleanup changes tests only, never the code under test.
+
+- **A surviving mutant** gets the assertion that kills it, in the test that already covers the case. An equivalent mutant (same behavior, written differently) stays, noted in the PR.
+- **A test that kills no mutant** is removed, unless it checks something no mutant can break (a call made with the right arguments to a mock, an error message); then it gets the assertion it lacks.
+- **A test whose kills another test makes** is a candidate only. It stays when it states a case of its own (an empty input, a boundary); two tests that state the same case become one.
+- The mutation score of the package does not go down, and `yarn test-ci` stays green. The PR gives the score before and after.
+
+Tests that need a DOM name the jsdom environment of `tests/helpers/jest-environment-jsdom.js` in their docblock, not `jsdom`: Stryker can tell which test covers which code only through it.
+
 ## Best Practices
 
 ### Do

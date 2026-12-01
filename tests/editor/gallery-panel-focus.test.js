@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @jest-environment <rootDir>/tests/helpers/jest-environment-jsdom.js
  */
 'use strict';
 
