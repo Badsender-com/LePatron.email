@@ -23,7 +23,7 @@
  *     company's first workspace;
  *   - about 70 emails over the last 14 months, uneven (one empty month, one
  *     peak), some exported to an ESP, 12 custom blocks, 26 comments and
- *     review decisions over the last 12 months, 30 call log entries, and
+ *     review decisions over the last 12 months, 30 call errors (3 without a user), and
  *     sign-in events of 5 users over the last 6 months (the earlier months
  *     have active users from what was created and written only).
  *
@@ -153,24 +153,28 @@ const BLOCK_NAMES = [
 ];
 
 // Statuses and short bodies of a provider's answers: no secret, no address.
+// The call log holds the errors of failed calls to an ESP, nothing else: the
+// Adobe connector writes a log only when a call fails (a successful call
+// leaves none), so the seed has no 2xx status.
 const LOG_ANSWERS = [
-  [201, '{"id":3081}'],
-  [201, '{"id":3082}'],
-  [200, '{"message":"campaign sent"}'],
-  [200, '{"message":"campaign scheduled"}'],
-  [204, ''],
   [400, '{"code":"invalid_parameter","message":"sender is not valid"}'],
+  [400, '{"message":"invalid client_id parameter"}'],
   [401, '{"code":"unauthorized","message":"Key not found"}'],
+  [403, '{"code":"forbidden","message":"Access denied"}'],
   [429, '{"code":"too_many_requests","message":"Rate limit reached"}'],
   [500, '{"code":"internal_error","message":"Try again later"}'],
   [502, 'Bad Gateway'],
+  [503, 'Service Unavailable'],
 ];
 const LOG_CALLS = [
-  'POST /v3/emailCampaigns',
-  'PUT /v3/emailCampaigns',
-  'GET /v3/senders',
-  'POST /v3/contacts/lists',
+  'SOAP nms:delivery Write',
+  'SOAP xtk:queryDef ExecuteQuery',
+  'POST /jsp/uploadFile.jsp',
+  'POST /ims/token',
 ];
+// The last logs of the set have no user: errors written without one (older
+// logs, notably), which belong to no company.
+const LOGS_WITHOUT_USER = 3;
 
 // Active users per month, from the sixth month before now to the current one.
 const SIGN_INS_PER_MONTH = [
@@ -262,9 +266,11 @@ function buildDataset({ now = new Date() } = {}) {
 
   const logs = Array.from({ length: 30 }, (_, index) => {
     const [status, body] = pick(LOG_ANSWERS);
+    const query = `${MARK} ${pick(LOG_CALLS)} #${index + 1}`;
+    const author = pick(AUTHORS);
     return {
-      query: `${MARK} ${pick(LOG_CALLS)} #${index + 1}`,
-      user: pick(AUTHORS),
+      query,
+      user: index >= 30 - LOGS_WITHOUT_USER ? null : author,
       status,
       body,
       createdAt: dateIn(pick(monthsList.slice(-5)), random, now),
@@ -504,11 +510,23 @@ async function seed({ company, models }) {
     }))
   );
 
+  // The seed's own logs are rewritten as a whole: an earlier version of this
+  // seed held successful calls (2xx), which the real log never has, and other
+  // call names. Only the marked ones of the seed's users, or with no user.
+  const previousLogs = await models.Logs.collection.deleteMany({
+    query: MARKED,
+    $or: [{ _user: { $in: Object.values(userId) } }, { _user: null }],
+  });
+  stats.logsRemoved = { deleted: previousLogs.deletedCount };
+
   await upsertAll(
     'logs',
     models.Logs.collection,
     dataset.logs.map((log) => ({
-      filter: { _user: userId[log.user], query: log.query },
+      filter: {
+        _user: log.user ? userId[log.user] : null,
+        query: log.query,
+      },
       set: {
         responseStatus: log.status,
         response: log.body,
@@ -602,7 +620,7 @@ async function reset({ company, models }) {
     name: MARKED,
   });
   await run('logs', models.Logs.collection, {
-    _user: { $in: userIds },
+    $or: [{ _user: { $in: userIds } }, { _user: null }],
     query: MARKED,
   });
   await run('comments', models.Comments.collection, {

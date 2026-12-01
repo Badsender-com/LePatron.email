@@ -58,6 +58,20 @@ describe('the data set of the Activity dev seed', () => {
     data.logs.forEach(({ query }) => expect(query).toMatch(/^\[seed\]/));
   });
 
+  it('seeds only the errors a failed call leaves: no 2xx, no secret, some without a user', () => {
+    data.logs.forEach(({ status, body }) => {
+      expect(status).toBeGreaterThanOrEqual(400);
+      expect(body).not.toMatch(/token|secret|password|bearer/i);
+    });
+    expect(new Set(data.logs.map(({ status }) => status))).toEqual(
+      new Set([400, 401, 403, 429, 500, 502, 503])
+    );
+    expect(data.logs.filter(({ user }) => user === null)).toHaveLength(3);
+    data.logs
+      .filter(({ user }) => user !== null)
+      .forEach(({ user }) => expect(typeof user).toBe('string'));
+  });
+
   it('has a light, uneven volume over 14 months, with an empty month and a peak', () => {
     expect(data.emails.length).toBeGreaterThanOrEqual(40);
     expect(data.emails.length).toBeLessThanOrEqual(80);

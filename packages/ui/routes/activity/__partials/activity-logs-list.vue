@@ -9,12 +9,14 @@ import { formatDateTime, logStatusOf } from '~/helpers/activity.js';
 import { CAN, USER } from '~/store/user.js';
 import { CAPABILITIES } from '../../../../shared/access/roles.js';
 
-// The API and ESP call log of the company: the shared cursor list with the
-// columns of a log. A log is shown as its date, its status and the start of
-// its response, which the server has shortened and cleaned of secrets: the
-// stored request and the full response never reach the page. The logs with no
-// user (written by the platform account) belong to no company: only a super
-// admin is offered them, and the server refuses them to anyone else.
+// The API and ESP call errors of the company: the shared cursor list with the
+// columns of a log. The log only holds the calls that failed (the Adobe
+// connector writes one when a call to Adobe fails). A log is shown as its
+// date, its status and the start of its response, which the server has
+// shortened and cleaned of secrets: the stored request and the full response
+// never reach the page. The errors written without a user belong to no
+// company: only a super admin is offered them, and the server refuses them to
+// anyone else.
 export default {
   name: 'ActivityLogsList',
   components: { ActivityCursorList },
@@ -72,8 +74,9 @@ export default {
       <v-switch
         v-model="withoutUser"
         :label="$t('activity.logsWithoutUser')"
+        :hint="$t('activity.logsWithoutUserHint')"
+        persistent-hint
         dense
-        hide-details
         class="mt-0"
       />
     </template>
