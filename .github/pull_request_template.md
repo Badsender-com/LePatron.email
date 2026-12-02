@@ -25,6 +25,19 @@ Sinon, chaque acte ajouté ou modifié, pour chaque rôle (docs/agents/rights-re
 
 ## Test manuel
 
-<!-- Ce qui a été vérifié dans le navigateur, et avec quels rôles. « Non fait » si non fait. -->
+<!-- Le smoke : ce qui a été vérifié dans le navigateur, et avec quels rôles. « Non fait » si non fait, avec la raison. -->
+
+## Captures
+
+<!--
+Avant / après de ce qui a bougé à l'écran, une capture de ce qui est nouveau,
+ou une vidéo courte pour une interaction (docs/agents/smoke-and-captures.md).
+Données de test locales seulement : le dépôt est public.
+« Aucune (rien de visible) » si la PR ne change rien à l'écran.
+
+| Avant | Après |
+| ----- | ----- |
+|       |       |
+-->
 
 Closes #
