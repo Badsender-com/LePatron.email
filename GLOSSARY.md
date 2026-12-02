@@ -177,6 +177,21 @@ _Avoid_: Title, file name, original name
 The new gallery image that editing an image produces, labelled after it with the next free number of its series (`photo (2).png`). The original is never replaced.
 _Avoid_: Version, revision, edited image
 
+**Image editor**:
+The full-screen modal where a gallery image is resized, cropped, transformed and composed with other elements, and saved as a numbered copy.
+_UI_: Éditeur d'image
+_Avoid_: Image cropper, retouching tool
+
+**Base image**:
+The image an editing session starts from. Its area is the area that is saved, plus the room its own shadow takes: whatever a layer carries beyond it is cut off.
+_UI_: Image de base
+_Avoid_: Original, background image
+
+**Layer**:
+An element of the composition, stacked above the base image: an added image, a text or a shape. The user reorders, hides and deletes layers.
+_UI_: Calque
+_Avoid_: Object, element, node
+
 ### Email listing
 
 **Workspace**:
