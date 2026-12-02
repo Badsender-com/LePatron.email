@@ -5,12 +5,14 @@ import mixinSettingsTitle from '~/helpers/mixins/mixin-settings-title.js';
 import mixinGroupSettingsSave from '~/helpers/mixins/mixin-group-settings-save.js';
 import BsPageHeader from '~/components/layout/bs-page-header.vue';
 import BsGroupForm from '~/components/group/form.vue';
+import BsGroupTwoFactorOption from '~/components/group/two-factor-option.vue';
 
 export default {
   name: 'BsPageSettingsGeneral',
   components: {
     BsPageHeader,
     BsGroupForm,
+    BsGroupTwoFactorOption,
   },
   mixins: [mixinSettingsTitle, mixinGroupSettingsSave],
   meta: {
@@ -48,8 +50,18 @@ export default {
         elevation="0"
         :disabled="loading"
         :loading="loading"
+        :outcome="outcome"
+        :outcome-detail="outcomeDetail"
         @submit="updateGroup"
-      />
+      >
+        <template #security-rows>
+          <bs-group-two-factor-option
+            v-if="group.id"
+            :group="group"
+            @update="group.requireTwoFactor = $event.requireTwoFactor"
+          />
+        </template>
+      </bs-group-form>
     </v-container>
   </div>
 </template>

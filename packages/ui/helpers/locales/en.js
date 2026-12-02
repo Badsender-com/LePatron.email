@@ -1,4 +1,141 @@
 export default {
+  authCard: {
+    changeAccount: 'Change account',
+    emailIntro: 'Enter the email address of your account.',
+    passwordIntro: 'Enter your password.',
+    next: 'Continue',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
+    ssoFailed:
+      'Signing in through your company’s single sign-on (SSO) failed. Try again, or contact its administrator if it keeps failing.',
+    forgotTitle: 'Forgot your password',
+    forgotIntro:
+      'Enter the address of your account: we will send you a link to choose a new password.',
+    sendLink: 'Send the link',
+    linkSentTitle: 'Check your inbox',
+    linkSent:
+      'If an account exists for {email}, a link was just sent to it. It works once.',
+    sendAgain: 'Send the link again',
+    backToLogin: 'Back to sign-in',
+    setTitle: 'Choose your password',
+    setIntro: 'You will use it at each sign-in.',
+    setSubmit: 'Save the password',
+    linkExpiredTitle: 'This link no longer works',
+    askNewLink: 'Ask for a new link',
+  },
+  twoFactor: {
+    code: {
+      title: 'Two-step verification',
+      label: 'Verification code',
+      submit: 'Verify',
+      hints: {
+        totp: 'Enter the 6-digit code shown by your authenticator app.',
+        email: 'Enter the 6-digit code sent to {email}.',
+        recovery: 'Enter one of the recovery codes you saved.',
+      },
+      recoveryLabel: 'Recovery code',
+      recoveryHint:
+        'Each code works once. You will get new codes after signing in.',
+      useRecovery: 'Use a recovery code',
+      useMethod: {
+        totp: 'Use my app',
+        email: 'Use the code sent by email',
+      },
+      incorrect: 'Incorrect code',
+      expired: 'This step expired: enter your password again.',
+      trustDevice: 'Trust this device for 30 days',
+      trustDeviceHint: 'You will not enter a code again in this browser.',
+      resend: 'Send a new code',
+      resendIn: 'Send again in {seconds} s',
+      sent: 'A new code was sent to you',
+    },
+    setup: {
+      step: 'Setup · step {step} of 3',
+      title: 'Protect your account',
+      titles: {
+        totp: 'Link your app',
+        email: 'Check your address',
+      },
+      intro:
+        'Your company requires two-step verification: after your password, you will enter a code.',
+      choose: 'Verification method',
+      methods: {
+        totp: 'Authenticator app',
+        email: 'Code by email',
+      },
+      methodHints: {
+        totp: 'Google Authenticator, Microsoft Authenticator, 1Password…',
+        email: 'A code at each sign-in, sent to {email}',
+      },
+      recommended: 'Recommended',
+      start: 'Continue',
+      emailSent:
+        'A code was just sent to {email}. Enter it to turn on two-step verification.',
+      emailHint: 'Nothing received? Check your spam folder.',
+      scanIntro: 'Scan the QR code with your app, then enter the code it shows.',
+      scanSteps: {
+        1: 'Open your authenticator app.',
+        2: 'Add an account and scan the QR code.',
+        3: 'Enter the 6-digit code it shows below.',
+      },
+      qrCodeAlt: 'Setup QR code',
+      manual: 'Can’t scan? Enter this key',
+      copyKey: 'Copy',
+      keyCopied: 'Copied',
+      changeMethod: 'Change method',
+      confirm: 'Turn on',
+    },
+    recoveryCodes: {
+      title: 'Keep your recovery codes',
+      intro: 'Without your verification method, each code signs you in once.',
+      introAfterUse:
+        'You used a recovery code: here is a new set, the old ones no longer work.',
+      notShownAgain: 'They will not be shown again.',
+      keepThem: 'Store them in your password manager or download them.',
+      copy: 'Copy',
+      copied: 'Copied',
+      download: 'Download (.txt)',
+      noted: 'I have saved my codes somewhere safe',
+      continue: 'Continue to LePatron',
+    },
+    group: {
+      title: 'Two-factor authentication',
+      description:
+        'Every member of the company enters a code after their password. Those who have not set it up yet will do so at their next sign-in.',
+      switch: 'Require two-factor authentication',
+      on: 'Required',
+      off: 'Not required',
+      progress:
+        'Set up by {n} member out of {total} | Set up by {n} members out of {total}',
+      saml: 'This company signs in with SSO: two-factor authentication belongs to its identity provider.',
+      confirmOn: {
+        title: 'Require two-factor authentication?',
+        pending:
+          '{n} member out of {total} has not set it up yet. | {n} members out of {total} have not set it up yet.',
+        everyone:
+          'Each member will set it up at their next sign-in. Sessions already open are not interrupted.',
+        action: 'Require two-factor authentication',
+      },
+      confirmOff: {
+        title: 'Stop requiring two-factor authentication?',
+        body: 'Members will be able to sign in with their password alone.',
+        action: 'Stop requiring',
+      },
+      managedByTech: 'Only a technical administrator can change this setting.',
+    },
+    users: {
+      column: 'Two-factor',
+      methods: { totp: 'App', email: 'Email' },
+      notSetUp: 'Not set up',
+      reset: 'Reset two-factor authentication',
+      resetNotice:
+        'Their sessions will end and they will set it up again at their next sign-in. Reset the two-factor authentication of',
+      resetDone: 'Two-factor authentication reset',
+      emailLocked:
+        'Two-factor authentication is set up: only a technical administrator can change the address.',
+    },
+    passwordSet: 'Password saved: sign in to continue.',
+  },
   snackbars: {
     updated: 'Updated',
     created: 'Created',
@@ -8,6 +145,12 @@ export default {
     emailSent: 'An email was sent',
   },
   global: {
+    saveOutcome: {
+      saved: 'Saved',
+      failed: 'Change not saved.',
+      retry: 'Try again',
+    },
+    states: { on: 'On', off: 'Off' },
     errors: {
       typeCampagneRequired: 'Campaign type is required.',
       errorOccured: 'Oops! An error has occurred :(',
@@ -36,8 +179,8 @@ export default {
       INVALID_SSH_KEY_FORMAT:
         'Invalid SSH key format. Accepted formats: PEM or OpenSSH.',
       INCOMPLETE_SSH_KEY: 'Incomplete SSH key: missing end marker.',
-      FTP_MISSING_SSH_KEY: 'No SSH key configured for this group.',
-      FTP_NOT_ENABLED: 'FTP is not enabled for this group.',
+      FTP_MISSING_SSH_KEY: 'No SSH key configured for this company.',
+      FTP_NOT_ENABLED: 'FTP is not enabled for this company.',
       FTP_CONNECTION_AUTH_FAILED:
         'Authentication failed. Check your credentials (password or SSH key).',
       FTP_CONNECTION_HOST_NOT_FOUND: 'Host not found.',
@@ -91,6 +234,7 @@ export default {
     newTemplate: 'Add a template',
     newFolder: 'New folder',
     parentLocation: 'Location',
+    company: 'Company | Companies',
     template: 'Template | Templates',
     mailing: 'Email | Emails',
     newMailing: 'New email',
@@ -106,10 +250,10 @@ export default {
     editTeam: 'Edit workspace',
     newTag: 'Add a tag',
     backToMails: 'Back to emails',
-    backToGroups: 'Back to groups',
-    group: 'Group | Groups',
+    backToGroups: 'Back to companies',
+    group: 'Company | Companies',
     workspaces: 'Workspaces',
-    newGroup: 'Add a group',
+    newGroup: 'Add a company',
     newCompany: 'Add a company',
     companyName: 'Company name',
     workspace: 'Workspace',
@@ -171,15 +315,17 @@ export default {
   forms: {
     group: {
       sections: {
+        security: 'Security',
+        securityDescription: 'Members’ access to the workspaces and how they sign in.',
         generalInfo: 'General information',
         imageHosting: 'Image hosting',
         authentication: 'Authentication',
         authenticationDescription: 'Configure SAML authentication to allow your users to login with their enterprise account.',
         permissions: 'Permissions',
-        permissionsDescription: 'Manage user access rights to different workspaces.',
         companyInfo: 'Company information',
         companyInfoDescription: 'Enter the main information about the company.',
       },
+      saml: { name: 'SAML authentication', on: 'On', off: 'Off' },
       enableSaml: 'Enable SAML authentication',
       entryPointHint: 'Login URL provided by your identity provider',
       issuerHint: 'Unique identifier for your application at the provider',
@@ -199,7 +345,7 @@ export default {
       },
       color: {
         label: 'Custom color',
-        description: 'Define the colors available in the email editor for this group.',
+        description: 'Define the colors available in the email editor for this company.',
       },
       defaultWorkspace: {
         label: 'Default workspace\'s name',
@@ -314,10 +460,10 @@ export default {
     },
     platform: {
       badge: 'Platform',
-      setAction: 'Set as platform group',
+      setAction: 'Set as platform company',
       unsetAction: 'Remove platform role',
-      setDone: '"{name}" is now the platform group',
-      unsetDone: '"{name}" is no longer the platform group',
+      setDone: '"{name}" is now the platform company',
+      unsetDone: '"{name}" is no longer the platform company',
     },
     modules: {
       title: 'Enabled modules',
@@ -374,11 +520,31 @@ export default {
     filters: {
       title: 'Filters',
       createdBetween: 'Created between',
+      resetSearch: 'Reset the search',
+      datePlaceholder: 'MM/DD/YYYY',
+      to: 'to',
+      allTemplates: 'All templates',
+      allTags: 'All tags',
       updatedBetween: 'Updated between',
       and: 'and',
-      searchPlaceholder: 'Search by name...',
+      searchPlaceholder: 'Search an email by name',
       startDate: 'Start date',
       endDate: 'End date',
+    },
+    search: {
+      scope: 'In',
+      allWorkspacesHint:
+        'Results from your {n} workspaces. The Location column shows where each email is.',
+      currentFolder: 'Current folder',
+      allWorkspaces: 'All my workspaces',
+      location: 'Location',
+      noMatchInAllWorkspaces: 'No email matches your search in your workspaces',
+      noMailingInAllWorkspaces: 'No email in your workspaces',
+      noMatchInLocation: 'No email matches your search in this location',
+      searchAllWorkspaces: 'Search all my workspaces',
+      resetFilters: 'Reset filters',
+      readOnly: 'Read only: open its location',
+      activeFilters: '{n} active filter | {n} active filters',
     },
     deleteManySuccessful: 'Emails deleted',
     deleteConfirmationMessage:
@@ -434,8 +600,8 @@ export default {
     newName: 'New email name',
     translate: 'Translate',
     duplicateNotice: 'The email <strong>{name}</strong> will be duplicated and automatically translated.',
-    noActiveIntegration: 'No active AI integration. Configure an integration in the group settings.',
-    noLanguagesConfigured: 'No languages configured. Configure available languages in the group settings.',
+    noActiveIntegration: 'No active AI integration. Configure an integration in the company settings.',
+    noLanguagesConfigured: 'No languages configured. Configure available languages in the company settings.',
     success: 'Email duplicated and translated successfully',
     successTitle: 'Translation complete',
     successMessage: 'Your email has been duplicated and translated successfully.',
@@ -543,7 +709,7 @@ export default {
     members: 'Users',
     membersDescription:
       'Select the users who will have access to this workspace.',
-    userIsGroupAdmin: 'The user is a group admin',
+    userIsGroupAdmin: 'The user is a company admin',
     noUsersAvailable: 'No users available',
     sections: {
       info: 'Information',
@@ -654,10 +820,6 @@ export default {
     validation: {
       emptyKey: 'Key is required',
       duplicateKey: 'This key is duplicated',
-    },
-    snackbars: {
-      updated: 'Tracking configuration saved.',
-      error: 'An error occurred while saving.',
     },
     builder: {
       requiredMissing: 'Required tracking parameters are missing',
@@ -773,7 +935,7 @@ export default {
     },
     admin: {
       title: 'CRM Intelligence',
-      description: 'Manage dashboard integrations for this group.',
+      description: 'Manage dashboard integrations for this company.',
       enabled: 'Enable CRM Intelligence',
       metabaseConfigHint: 'Configure Metabase connections in the Integrations tab.',
       goToIntegrations: 'Go to Integrations',
@@ -918,7 +1080,7 @@ export default {
     // instead of showing the raw code.
     errors: {
       INTEGRATION_NAME_ALREADY_EXIST:
-        'An integration of this group already has this name. Pick another one.',
+        'An integration of this company already has this name. Pick another one.',
       INTEGRATION_NOT_FOUND:
         'This integration no longer exists: it may have been deleted. Reload the page.',
       FORBIDDEN_INTEGRATION_ACCESS: 'You do not have access to this integration.',
@@ -1040,6 +1202,8 @@ export default {
       sectionDescription:
         'Lets your team set a subject, a planned send date and an email type on each email, instead of retyping them on every send.',
       enabled: 'Enable email metadata',
+      on: 'On',
+      off: 'Off',
       enabledHint:
         'While the option is off, these fields appear nowhere and the API refuses them; data already entered is kept.',
       taxonomyAction: 'Manage email types',
@@ -1048,7 +1212,6 @@ export default {
     },
     snackbars: {
       invalid: 'The settings sent were not accepted.',
-      updated: 'Email Builder settings updated',
       error: 'Could not update the settings',
     },
   },
@@ -1176,16 +1339,16 @@ export default {
     pageTitle: 'Super admins',
     add: 'Add a super admin',
     addDescription:
-      'The account is created in the platform group. Then send it the password email from its row, as for any new account.',
+      'The account is created in the platform company. Then send it the password email from its row, as for any new account.',
     promote: 'Promote a member',
     promoteAction: 'Promote',
     promoteDescription:
-      'Pick a member of the platform group: they become a super admin and keep their account. Like every super admin, they will have every right on every group, and work in Email Builder and CRM Intelligence on the group they select.',
+      'Pick a member of the platform company: they become a super admin and keep their account. Like every super admin, they will have every right on every company, and work in Email Builder and CRM Intelligence on the company they select.',
     promoted: 'Super admin promoted',
     member: 'Member',
-    noMember: 'No member of the platform group to promote.',
+    noMember: 'No member of the platform company to promote.',
     noPlatformGroup:
-      'No platform group is set up on this environment: no super admin can be created.',
+      'No platform company is set up on this environment: no super admin can be created.',
     demote: {
       title: 'Revoke the super admin role',
       action: 'Revoke the role',
@@ -1207,11 +1370,11 @@ export default {
       FORBIDDEN_SUPER_ADMIN_SELF_DEACTIVATION:
         'You cannot deactivate your own account.',
       SUPER_ADMIN_OUTSIDE_PLATFORM_GROUP:
-        'A super admin must belong to the platform group.',
+        'A super admin must belong to the platform company.',
       PLATFORM_GROUP_NOT_FOUND:
-        'No platform group is set up on this environment.',
+        'No platform company is set up on this environment.',
       PLATFORM_GROUP_HAS_SUPER_ADMINS:
-        'This group hosts active super admins. To move it, set another group as the platform group with the configuration administrator: they will follow it. To unset it, that account must first deactivate or demote them.',
+        'This company hosts active super admins. To move it, set another company as the platform company with the configuration administrator: they will follow it. To unset it, that account must first deactivate or demote them.',
       INVALID_ROLE_PARAM: 'This role does not exist.',
     },
   },
@@ -1226,8 +1389,8 @@ export default {
     companiesEmpty: 'No companies yet',
     superAdminOnly: 'Super admin only',
     switchCompany: 'Pick a company…',
-    selectedGroup: 'Selected group: {name}',
-    selectionFailed: 'This group could not be selected. Try again.',
+    selectedGroup: 'Selected company: {name}',
+    selectionFailed: 'This company could not be selected. Try again.',
     colors: 'Colors',
   },
   aiFeatures: {
@@ -1342,7 +1505,7 @@ export default {
       status: 'Status',
       skillId: 'Skill ID',
       feature: 'Feature',
-      groupId: 'Group ID',
+      groupId: 'Company ID',
       includeNonProductive: 'Include tests (playground, poc.*)',
     },
     categories: {
@@ -1463,7 +1626,7 @@ export default {
       feature: 'Feature',
       latency: 'Latency',
       tokens: 'Tokens',
-      group: 'Group',
+      group: 'Company',
       providerModel: 'Provider / Model',
       noInvocations: 'No invocation visible',
       noInvocationsHint: 'Test invocations are hidden by default — enable "Include tests" to show them.',

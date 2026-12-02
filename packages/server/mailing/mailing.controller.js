@@ -7,6 +7,9 @@ const mongoose = require('mongoose');
 const ERROR_CODES = require('../constant/error-codes.js');
 const { TEMPLATE_FLAG_PROJECTION } = require('./synthetic-block-guard.js');
 const {
+  keepBlockInformationFields,
+} = require('../../shared/block-information.js');
+const {
   normalizeAndGuardSyntheticContent,
 } = require('./synthetic-content-pipeline.js');
 const {
@@ -98,9 +101,11 @@ async function list(req, res) {
   const { user, query } = req;
   const { workspaceId, parentFolderId, pagination, filters } = query;
   const paginationJSON = modelsUtils.validatePaginationJSON(
-    JSON.parse(pagination)
+    modelsUtils.parseQueryJSON(pagination, ERROR_CODES.BAD_FORMAT_PAGINATION)
   );
-  const filtersJSON = modelsUtils.validateFiltersJSON(JSON.parse(filters));
+  const filtersJSON = modelsUtils.validateFiltersJSON(
+    modelsUtils.parseQueryJSON(filters, ERROR_CODES.BAD_FORMAT_FILTERS)
+  );
 
   const responseMailingList = await mailingService.listMailingForWorkspaceOrFolder(
     { workspaceId, parentFolderId, user, paginationJSON, filtersJSON }
@@ -432,7 +437,7 @@ function assertHeadCssSize(body) {
  * @param {Object} user the requesting user, for the default name's language
  */
 function applyMosaicoUpdate(mailing, body, user) {
-  mailing.data = body.data || mailing.data;
+  mailing.data = keepBlockInformationFields(body.data || mailing.data);
   mailing.name =
     modelsUtils.trimString(body.name) ||
     simpleI18n('default-mailing-name', user.lang);

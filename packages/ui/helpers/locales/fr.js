@@ -1,4 +1,144 @@
 export default {
+  authCard: {
+    changeAccount: 'Changer de compte',
+    emailIntro: 'Saisissez l’adresse email de votre compte.',
+    passwordIntro: 'Saisissez votre mot de passe.',
+    next: 'Continuer',
+    showPassword: 'Afficher le mot de passe',
+    hidePassword: 'Masquer le mot de passe',
+    ssoFailed:
+      'La connexion par l’authentification unique (SSO) de votre entreprise a échoué. Réessayez, ou contactez son administrateur si cela persiste.',
+    forgotTitle: 'Mot de passe oublié',
+    forgotIntro:
+      'Saisissez l’adresse de votre compte : nous vous enverrons un lien pour choisir un nouveau mot de passe.',
+    sendLink: 'Envoyer le lien',
+    linkSentTitle: 'Vérifiez votre boîte mail',
+    linkSent:
+      'Si un compte existe pour {email}, un lien vient d’y être envoyé. Il sert une seule fois.',
+    sendAgain: 'Renvoyer le lien',
+    backToLogin: 'Retour à la connexion',
+    setTitle: 'Choisissez votre mot de passe',
+    setIntro: 'Vous l’utiliserez à chaque connexion.',
+    setSubmit: 'Enregistrer le mot de passe',
+    linkExpiredTitle: 'Ce lien n’est plus valable',
+    askNewLink: 'Demander un nouveau lien',
+  },
+  twoFactor: {
+    code: {
+      title: 'Vérification en deux étapes',
+      label: 'Code de vérification',
+      submit: 'Valider',
+      hints: {
+        totp: 'Saisissez le code à 6 chiffres affiché par votre application d’authentification.',
+        email: 'Saisissez le code à 6 chiffres envoyé à {email}.',
+        recovery: 'Saisissez l’un des codes de secours que vous avez notés.',
+      },
+      recoveryLabel: 'Code de secours',
+      recoveryHint:
+        'Chaque code ne sert qu’une fois. De nouveaux codes vous seront donnés après la connexion.',
+      useRecovery: 'Utiliser un code de secours',
+      useMethod: {
+        totp: 'Utiliser mon application',
+        email: 'Utiliser le code reçu par email',
+      },
+      incorrect: 'Code incorrect',
+      expired: 'Étape expirée : saisissez de nouveau votre mot de passe.',
+      trustDevice: 'Faire confiance à cet appareil pendant 30 jours',
+      trustDeviceHint: 'Vous ne saisirez plus de code sur ce navigateur.',
+      resend: 'Renvoyer un code',
+      resendIn: 'Renvoyer dans {seconds} s',
+      sent: 'Un nouveau code vous a été envoyé',
+    },
+    setup: {
+      step: 'Configuration · étape {step} sur 3',
+      title: 'Protégez votre compte',
+      titles: {
+        totp: 'Associez votre application',
+        email: 'Vérifiez votre adresse',
+      },
+      intro:
+        'Votre entreprise exige une vérification en deux étapes : après votre mot de passe, vous saisirez un code.',
+      choose: 'Méthode de vérification',
+      methods: {
+        totp: 'Application d’authentification',
+        email: 'Code par email',
+      },
+      methodHints: {
+        totp: 'Google Authenticator, Microsoft Authenticator, 1Password…',
+        email: 'Un code à chaque connexion, envoyé à {email}',
+      },
+      recommended: 'Recommandé',
+      start: 'Continuer',
+      emailSent:
+        'Un code vient d’être envoyé à {email}. Saisissez-le pour activer la vérification en deux étapes.',
+      emailHint: 'Rien reçu ? Regardez dans vos courriers indésirables.',
+      scanIntro:
+        'Scannez le QR code avec votre application, puis saisissez le code qu’elle affiche.',
+      scanSteps: {
+        1: 'Ouvrez votre application d’authentification.',
+        2: 'Ajoutez un compte et scannez le QR code.',
+        3: 'Saisissez ci-dessous le code à 6 chiffres affiché.',
+      },
+      qrCodeAlt: 'QR code de configuration',
+      manual: 'Impossible de scanner ? Saisissez cette clé',
+      copyKey: 'Copier',
+      keyCopied: 'Copié',
+      changeMethod: 'Changer de méthode',
+      confirm: 'Activer',
+    },
+    recoveryCodes: {
+      title: 'Gardez vos codes de secours',
+      intro:
+        'Sans votre méthode de vérification, chaque code vous connecte une fois.',
+      introAfterUse:
+        'Vous avez utilisé un code de secours : voici une nouvelle série, les anciens ne marchent plus.',
+      notShownAgain: 'Ils ne seront plus affichés.',
+      keepThem:
+        'Rangez-les dans votre gestionnaire de mots de passe ou téléchargez-les.',
+      copy: 'Copier',
+      copied: 'Copié',
+      download: 'Télécharger (.txt)',
+      noted: 'J’ai noté mes codes en lieu sûr',
+      continue: 'Continuer vers LePatron',
+    },
+    group: {
+      title: 'Double authentification',
+      description:
+        'Chaque membre de l’entreprise saisit un code après son mot de passe. Ceux qui ne l’ont pas encore configurée le feront à leur prochaine connexion.',
+      switch: 'Exiger la double authentification',
+      on: 'Exigée',
+      off: 'Non exigée',
+      progress:
+        'Configurée par {n} membre sur {total} | Configurée par {n} membres sur {total}',
+      saml: 'Cette entreprise se connecte en SSO : la double authentification relève de son fournisseur d’identité.',
+      confirmOn: {
+        title: 'Exiger la double authentification ?',
+        pending:
+          '{n} membre sur {total} ne l’a pas encore configurée. | {n} membres sur {total} ne l’ont pas encore configurée.',
+        everyone:
+          'Chaque membre la configurera à sa prochaine connexion. Les sessions déjà ouvertes ne sont pas interrompues.',
+        action: 'Exiger la double authentification',
+      },
+      confirmOff: {
+        title: 'Ne plus exiger la double authentification ?',
+        body: 'Les membres pourront se connecter avec leur seul mot de passe.',
+        action: 'Ne plus exiger',
+      },
+      managedByTech: 'Seul un administrateur technique peut modifier ce paramètre.',
+    },
+    users: {
+      column: 'Double auth.',
+      methods: { totp: 'Application', email: 'Email' },
+      notSetUp: 'Non configurée',
+      reset: 'Réinitialiser la double authentification',
+      resetNotice:
+        'Ses sessions seront fermées et il la configurera de nouveau à sa prochaine connexion. Réinitialiser la double authentification de',
+      resetDone: 'Double authentification réinitialisée',
+      emailLocked:
+        'Double authentification configurée : seul un administrateur technique peut changer l’adresse.',
+    },
+    passwordSet: 'Mot de passe enregistré : connectez-vous pour continuer.',
+  },
   snackbars: {
     updated: 'Mis à jour',
     created: 'Créé',
@@ -8,6 +148,12 @@ export default {
     emailSent: 'L\'email a bien été envoyé',
   },
   global: {
+    saveOutcome: {
+      saved: 'Enregistré',
+      failed: 'Modification non enregistrée.',
+      retry: 'Réessayer',
+    },
+    states: { on: 'Activé', off: 'Désactivé' },
     errors: {
       typeCampagneRequired: 'Le type de campagne est requis.',
       errorOccured: 'Oups ! Une erreur est survenue :(',
@@ -37,8 +183,8 @@ export default {
       INVALID_SSH_KEY_FORMAT:
         'Format de clé SSH invalide. Formats acceptés : PEM ou OpenSSH.',
       INCOMPLETE_SSH_KEY: 'Clé SSH incomplète : marqueur de fin manquant.',
-      FTP_MISSING_SSH_KEY: 'Aucune clé SSH configurée pour ce groupe.',
-      FTP_NOT_ENABLED: 'Le FTP n\'est pas activé pour ce groupe.',
+      FTP_MISSING_SSH_KEY: 'Aucune clé SSH configurée pour cette entreprise.',
+      FTP_NOT_ENABLED: 'Le FTP n\'est pas activé pour cette entreprise.',
       FTP_CONNECTION_AUTH_FAILED:
         'Échec de l\'authentification. Vérifiez vos identifiants (mot de passe ou clé SSH).',
       FTP_CONNECTION_HOST_NOT_FOUND: 'Hôte introuvable.',
@@ -92,6 +238,7 @@ export default {
     newTemplate: 'Ajouter un template',
     newFolder: 'Nouveau dossier',
     parentLocation: 'Destination',
+    company: 'Entreprise | Entreprises',
     template: 'Template | Templates',
     mailing: 'Email | Emails',
     newMailing: 'Nouvel email',
@@ -107,10 +254,10 @@ export default {
     profile: 'ESP',
     newTag: 'Ajouter un label',
     backToMails: 'Retourner aux emails',
-    backToGroups: 'Retourner aux groupes',
-    group: 'Groupe | Groupes',
+    backToGroups: 'Retourner aux entreprises',
+    group: 'Entreprise | Entreprises',
     workspaces: 'Espaces de travail',
-    newGroup: 'Ajouter un groupe',
+    newGroup: 'Ajouter une entreprise',
     newCompany: 'Ajouter une company',
     companyName: 'Nom de la company',
     workspace: 'Workspace',
@@ -172,15 +319,17 @@ export default {
   forms: {
     group: {
       sections: {
+        security: 'Sécurité',
+        securityDescription: 'L’accès des membres aux workspaces et la façon dont ils se connectent.',
         generalInfo: 'Informations générales',
         imageHosting: 'Hébergement des images',
         authentication: 'Authentification',
         authenticationDescription: 'Configurez l\'authentification SAML pour permettre à vos utilisateurs de se connecter avec leur compte d\'entreprise.',
         permissions: 'Permissions',
-        permissionsDescription: 'Gérez les droits d\'accès des utilisateurs aux différents workspaces.',
         companyInfo: 'Informations de l\'entreprise',
         companyInfoDescription: 'Renseignez les informations principales de l\'entreprise.',
       },
+      saml: { name: 'Authentification SAML', on: 'Activée', off: 'Désactivée' },
       enableSaml: 'Activer l\'authentification SAML',
       entryPointHint: 'URL de connexion fournie par votre fournisseur d\'identité',
       issuerHint: 'Identifiant unique de votre application chez le fournisseur',
@@ -200,7 +349,7 @@ export default {
       },
       color: {
         label: 'Couleurs personnalisées',
-        description: 'Définissez les couleurs disponibles dans l\'éditeur d\'email pour ce groupe.',
+        description: 'Définissez les couleurs disponibles dans l\'éditeur d\'email pour cette entreprise.',
       },
       defaultWorkspace: {
         label: 'Nom du workspace par défaut',
@@ -318,10 +467,10 @@ export default {
     },
     platform: {
       badge: 'Plateforme',
-      setAction: 'Définir comme Group plateforme',
+      setAction: 'Définir comme entreprise plateforme',
       unsetAction: 'Retirer le rôle plateforme',
-      setDone: '« {name} » est désormais le Group plateforme',
-      unsetDone: '« {name} » n\'est plus le Group plateforme',
+      setDone: '« {name} » est désormais l\'entreprise plateforme',
+      unsetDone: '« {name} » n\'est plus l\'entreprise plateforme',
     },
     modules: {
       title: 'Modules activés',
@@ -379,12 +528,34 @@ export default {
     list: 'Rechercher dans la liste d\'emails',
     filters: {
       title: 'Filtres',
-      createdBetween: 'Créé entre le',
-      updatedBetween: 'Mis à jour entre le',
+      createdBetween: 'Créé entre',
+      resetSearch: 'Réinitialiser la recherche',
+      datePlaceholder: 'JJ/MM/AAAA',
+      to: 'au',
+      allTemplates: 'Tous les templates',
+      allTags: 'Tous les tags',
+      updatedBetween: 'Mis à jour entre',
       and: 'et le',
-      searchPlaceholder: 'Rechercher par nom...',
+      searchPlaceholder: 'Rechercher un email par nom',
       startDate: 'Date début',
       endDate: 'Date fin',
+    },
+    search: {
+      scope: 'Dans',
+      allWorkspacesHint:
+        'Résultats dans vos {n} espaces de travail. La colonne Emplacement indique où se trouve chaque email.',
+      currentFolder: 'Dossier courant',
+      allWorkspaces: 'Tous mes espaces de travail',
+      location: 'Emplacement',
+      noMatchInAllWorkspaces:
+        'Aucun email ne correspond à votre recherche dans vos espaces de travail',
+      noMailingInAllWorkspaces: 'Aucun email dans vos espaces de travail',
+      noMatchInLocation:
+        'Aucun email ne correspond à votre recherche dans cet emplacement',
+      searchAllWorkspaces: 'Chercher dans tous mes espaces de travail',
+      resetFilters: 'Réinitialiser les filtres',
+      readOnly: 'Lecture seule : ouvrez son emplacement',
+      activeFilters: '{n} filtre actif | {n} filtres actifs',
     },
     deleteManySuccessful: 'Les emails ont bien été supprimés',
     deleteConfirmationMessage:
@@ -440,8 +611,8 @@ export default {
     newName: 'Nom du nouvel email',
     translate: 'Traduire',
     duplicateNotice: 'L\'email <strong>{name}</strong> sera dupliqué et traduit automatiquement.',
-    noActiveIntegration: 'Aucune intégration IA active. Configurez une intégration dans les paramètres du groupe.',
-    noLanguagesConfigured: 'Aucune langue configurée. Configurez les langues disponibles dans les paramètres du groupe.',
+    noActiveIntegration: 'Aucune intégration IA active. Configurez une intégration dans les paramètres de l\'entreprise.',
+    noLanguagesConfigured: 'Aucune langue configurée. Configurez les langues disponibles dans les paramètres de l\'entreprise.',
     success: 'Email dupliqué et traduit avec succès',
     successTitle: 'Traduction effectuée',
     successMessage: 'Votre email a été dupliqué et traduit avec succès.',
@@ -510,7 +681,7 @@ export default {
     role: 'Rôle',
     roles: {
       superAdmin: 'Super administrateur',
-      groupAdmin: 'Administrateur du groupe',
+      groupAdmin: 'Administrateur de l\'entreprise',
       regularUser: 'Utilisateur',
       writer: 'Rédacteur',
       reviewer: 'Relecteur',
@@ -550,7 +721,7 @@ export default {
     members: 'Utilisateurs',
     membersDescription:
       'Sélectionnez les utilisateurs qui auront accès à ce workspace.',
-    userIsGroupAdmin: 'L\'utilisateur est un administrateur du groupe',
+    userIsGroupAdmin: 'L\'utilisateur est un administrateur de l\'entreprise',
     noUsersAvailable: 'Aucun utilisateur disponible',
     sections: {
       info: 'Informations',
@@ -664,10 +835,6 @@ export default {
       emptyKey: 'La clé est requise',
       duplicateKey: 'Cette clé est dupliquée',
     },
-    snackbars: {
-      updated: 'Configuration de tracking enregistrée.',
-      error: 'Erreur lors de l\'enregistrement.',
-    },
     builder: {
       requiredMissing: 'Paramètres de tracking obligatoires manquants',
       requiredMissingDescription:
@@ -718,7 +885,7 @@ export default {
     // instead of showing the raw code.
     errors: {
       INTEGRATION_NAME_ALREADY_EXIST:
-        'Une intégration porte déjà ce nom dans ce groupe. Choisissez-en un autre.',
+        'Une intégration porte déjà ce nom dans cette entreprise. Choisissez-en un autre.',
       INTEGRATION_NOT_FOUND:
         'Cette intégration n\'existe plus : elle a peut-être été supprimée. Rechargez la page.',
       FORBIDDEN_INTEGRATION_ACCESS:
@@ -841,6 +1008,8 @@ export default {
       sectionDescription:
         'Permet de renseigner un objet, une date d\'envoi prévue et une typologie sur chaque email, au lieu de les ressaisir à chaque envoi.',
       enabled: 'Activer les métadonnées des emails',
+      on: 'Activées',
+      off: 'Désactivées',
       enabledHint:
         'Lorsque l\'option est désactivée, ces champs n\'apparaissent nulle part et l\'API les refuse ; les données déjà saisies sont conservées.',
       taxonomyAction: 'Gérer les typologies',
@@ -849,7 +1018,6 @@ export default {
     },
     snackbars: {
       invalid: 'Les réglages envoyés n\'ont pas été acceptés.',
-      updated: 'Réglages Email Builder mis à jour',
       error: 'La mise à jour des réglages a échoué',
     },
   },
@@ -1048,7 +1216,7 @@ export default {
     },
     admin: {
       title: 'CRM Intelligence',
-      description: 'Gérez les intégrations de tableaux de bord pour ce groupe.',
+      description: 'Gérez les intégrations de tableaux de bord pour cette entreprise.',
       enabled: 'Activer CRM Intelligence',
       metabaseConfigHint: 'Configurez les connexions Metabase dans l\'onglet Intégrations.',
       goToIntegrations: 'Aller aux Intégrations',
@@ -1192,16 +1360,16 @@ export default {
     pageTitle: 'Super administrateurs',
     add: 'Ajouter un super administrateur',
     addDescription:
-      'Le compte est créé dans le groupe plateforme. Envoyez-lui ensuite l\'email de mot de passe depuis sa ligne, comme pour tout nouveau compte.',
+      'Le compte est créé dans l\'entreprise plateforme. Envoyez-lui ensuite l\'email de mot de passe depuis sa ligne, comme pour tout nouveau compte.',
     promote: 'Promouvoir un membre',
     promoteAction: 'Promouvoir',
     promoteDescription:
-      'Choisissez un membre du groupe plateforme : il deviendra super administrateur en gardant son compte. Comme tout super administrateur, il aura tous les droits sur chaque groupe, et travaillera dans Email Builder et CRM Intelligence sur le groupe qu\'il sélectionne.',
+      'Choisissez un membre de l\'entreprise plateforme : il deviendra super administrateur en gardant son compte. Comme tout super administrateur, il aura tous les droits sur chaque entreprise, et travaillera dans Email Builder et CRM Intelligence sur l\'entreprise qu\'il sélectionne.',
     promoted: 'Super administrateur promu',
     member: 'Membre',
-    noMember: 'Aucun membre du groupe plateforme à promouvoir.',
+    noMember: 'Aucun membre de l\'entreprise plateforme à promouvoir.',
     noPlatformGroup:
-      'Aucun groupe plateforme n\'est configuré sur cet environnement : aucun super administrateur ne peut être créé.',
+      'Aucune entreprise plateforme n\'est configurée sur cet environnement : aucun super administrateur ne peut être créé.',
     demote: {
       title: 'Retirer le rôle de super administrateur',
       action: 'Retirer le rôle',
@@ -1224,11 +1392,11 @@ export default {
       FORBIDDEN_SUPER_ADMIN_SELF_DEACTIVATION:
         'Vous ne pouvez pas désactiver votre propre compte.',
       SUPER_ADMIN_OUTSIDE_PLATFORM_GROUP:
-        'Un super administrateur doit appartenir au groupe plateforme.',
+        'Un super administrateur doit appartenir à l\'entreprise plateforme.',
       PLATFORM_GROUP_NOT_FOUND:
-        'Aucun groupe plateforme n\'est configuré sur cet environnement.',
+        'Aucune entreprise plateforme n\'est configurée sur cet environnement.',
       PLATFORM_GROUP_HAS_SUPER_ADMINS:
-        'Ce groupe héberge des super administrateurs actifs. Pour le déplacer, activez le groupe plateforme sur un autre groupe avec le compte administrateur de la configuration : ils le suivront. Pour le retirer, ce compte doit d\'abord les désactiver ou les rétrograder.',
+        'Cette entreprise héberge des super administrateurs actifs. Pour déplacer le rôle plateforme, activez-le sur une autre entreprise avec le compte administrateur de la configuration : ils le suivront. Pour le retirer, ce compte doit d\'abord les désactiver ou les rétrograder.',
       INVALID_ROLE_PARAM: 'Ce rôle n\'existe pas.',
     },
   },
@@ -1243,8 +1411,8 @@ export default {
     companiesEmpty: 'Aucune entreprise pour le moment',
     superAdminOnly: 'Super administrateur uniquement',
     switchCompany: 'Choisir une entreprise…',
-    selectedGroup: 'Groupe sélectionné : {name}',
-    selectionFailed: 'Impossible de sélectionner ce groupe. Réessayez.',
+    selectedGroup: 'Entreprise sélectionnée : {name}',
+    selectionFailed: 'Impossible de sélectionner cette entreprise. Réessayez.',
     colors: 'Couleurs',
   },
   aiFeatures: {
@@ -1359,7 +1527,7 @@ export default {
       status: 'Statut',
       skillId: 'Identifiant skill',
       feature: 'Fonctionnalité',
-      groupId: 'Identifiant de groupe',
+      groupId: 'Identifiant de l\'entreprise',
       includeNonProductive: 'Inclure les tests (playground, poc.*)',
     },
     categories: {
@@ -1480,7 +1648,7 @@ export default {
       feature: 'Fonctionnalité',
       latency: 'Latence',
       tokens: 'Tokens',
-      group: 'Groupe',
+      group: 'Entreprise',
       providerModel: 'Provider / Modèle',
       noInvocations: 'Aucune invocation visible',
       noInvocationsHint: 'Les invocations de test sont masquées par défaut — activez « Inclure les tests » pour les afficher.',
