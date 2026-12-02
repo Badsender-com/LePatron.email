@@ -18,6 +18,8 @@
  * - **Virtual populates**: a workspace's `folders` (every folder pointing at
  *   it, as the schema's virtual declares) and a folder's `childFolders` are
  *   there only when the query populates them, nested populates included.
+ * - **Hints and time limits**: a query takes `hint` and `maxTimeMS` and
+ *   answers the same: the fakes have no plan to choose nor time to run out.
  * - `Mailings.paginate` answers like mongoose-paginate-v2 (`docs`,
  *   `totalDocs`, `limit`, `page`, `totalPages`, …), with its `page`, `limit`,
  *   `sort`, `pagination: false`, `projection` and `lean` options.
@@ -65,6 +67,8 @@ function query(list, shape) {
       return chain;
     },
     select: () => chain,
+    hint: () => chain,
+    maxTimeMS: () => chain,
     sort: (spec) => {
       sortSpec = spec;
       return chain;
