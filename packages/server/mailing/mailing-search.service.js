@@ -11,6 +11,7 @@ const permissions = require('../account/permissions.js');
 const { listingGroupIdOf } = require('../account/request-scope.js');
 const { isObjectIdString } = require('../utils/model.js');
 const { escapeRegex } = require('../utils/query-scalars.js');
+const logger = require('../utils/logger.js');
 const {
   accessibleWorkspaces,
   foldersOf,
@@ -98,20 +99,22 @@ async function searchMailings({
   };
 
   const items = await findPage(async () => {
-    if (!name) {
-      return Mailings.findForApiWithPagination({
-        ...readable,
-        ...narrowed,
-        paginationJSON: page,
-        filtersJSON: otherFilters,
-        maxTimeMS: MAX_TIME_MS,
-      });
-    }
     // Matched on the emails, a name that few of them carry made the database
     // read every email of the group, for the page and for its count. The
     // emails it matches are found on the index first; the page reads them by
     // id, and the count reads the ids alone.
-    const ids = await namedIn({ company: readable._company, name, scope });
+    const ids = name
+      ? await namedIn({ company: readable._company, name, scope })
+      : null;
+    if (!ids) {
+      return Mailings.findForApiWithPagination({
+        ...readable,
+        ...narrowed,
+        paginationJSON: page,
+        filtersJSON: filters,
+        maxTimeMS: MAX_TIME_MS,
+      });
+    }
     return Mailings.findForApiWithPagination({
       _company: readable._company,
       _id: { $in: ids },
@@ -294,19 +297,29 @@ async function findPage(read) {
 }
 
 // The ids of the emails whose name matches, in the locations of the scope:
-// the same rule as `readable`, applied to the keys of the name's index.
+// the same rule as `readable`, applied to the keys of the name's index. Null
+// when the index is missing: the name is then matched on the emails.
 async function namedIn({ company, name, scope }) {
   const folderIds = new Set(scope.folders.map((folder) => String(folder._id)));
   const workspaceIds = new Set(
     scope.workspaces.map((workspace) => String(workspace._id))
   );
-  const keys = await Mailings.find(
-    { _company: company, name: { $regex: escapeRegex(name), $options: 'i' } },
-    { _id: 1, _parentFolder: 1, _workspace: 1 }
-  )
-    .hint(NAME_INDEX)
-    .maxTimeMS(MAX_TIME_MS)
-    .lean();
+  let keys;
+  try {
+    keys = await Mailings.find(
+      { _company: company, name: { $regex: escapeRegex(name), $options: 'i' } },
+      { _id: 1, _parentFolder: 1, _workspace: 1 }
+    )
+      .hint(NAME_INDEX)
+      .maxTimeMS(MAX_TIME_MS)
+      .lean();
+  } catch (error) {
+    if (!isMissingIndex(error)) throw error;
+    logger.warn(
+      'mailing search: the index of the names is missing, the name is matched on the emails'
+    );
+    return null;
+  }
   return keys
     .filter(({ _parentFolder, _workspace }) =>
       _parentFolder
@@ -314,6 +327,11 @@ async function namedIn({ company, name, scope }) {
         : !!_workspace && workspaceIds.has(String(_workspace))
     )
     .map(({ _id }) => _id);
+}
+
+// MongoDB's answer to a hint naming an index the collection does not have.
+function isMissingIndex(error) {
+  return !!error && error.code === 2 && /bad hint/i.test(error.message || '');
 }
 
 // A query out of its time is a search to narrow, answered as a 503.
