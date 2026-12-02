@@ -94,6 +94,23 @@ describe('searching every accessible workspace, its scope', () => {
       }
     );
 
+    // Every email of the data set has an "s" in its name: a name keeps the
+    // same scope, which it reads from the index rather than from the emails.
+    it.each([
+      ['a super admin', superAdmin(CLIENT_GROUP), IN_CLIENT_GROUP],
+      ['a company admin', companyAdmin, IN_CLIENT_GROUP],
+      ['a member of Newsletters', frank, IN_NEWSLETTERS],
+      ['a member of Promotions', rita, IN_PROMOTIONS],
+    ])(
+      '%s finds the same emails, and counts them, when a name narrows the search',
+      async (_, user, expected) => {
+        const result = await search(user, { filters: { name: 'S' } });
+
+        expect(rows(result)).toEqual(openable(expected, true));
+        expect(result.items.totalDocs).toBe(expected.length);
+      }
+    );
+
     it('never returns an email of a workspace the user cannot access, nor of its folders, nor counts it', async () => {
       const result = await search(frank, { filters: { name: 'spring' } });
 

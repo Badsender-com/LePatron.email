@@ -20,7 +20,7 @@ A result is read, not acted on. Each row carries its location and whether the us
 
 ## Consequences
 
-- The name is still matched by an unanchored, case-insensitive pattern, which no index serves: the cost grows with the number of emails in the accessible workspaces. It is measured on a local database before release; a text index is a separate change.
+- The name is still matched by an unanchored, case-insensitive pattern. Matched on the emails, it made the database read every email of the group when few carry the name: on a group of about 30,000 emails and 1,700 folders, the search ran out of its time (fixed on 2026-12-02). The name is now matched on the keys of an index that holds the name and the location of each email (`_company`, `name`, `_id`, `_parentFolder`, `_workspace`): the server keeps the ids whose location is accessible, by the same rule as the list of locations, then the page reads those emails by id and the count reads the ids alone. Only ids and locations come back, never an email, and the count holds only what the user may see. Without a name, the query is unchanged. A text index is a separate change.
 - The folder listing still shows only the emails directly in its location; this scope does not change it.
 - A sort on a column that ties (name, template, author) takes `_id` as a tie-break, in the folder listing too, so no email repeats or goes missing from one page to the next; the indexes of those columns end in `_id`, or the sort could no longer use them. Dates do not tie and keep their indexes as they are.
 - A search runs for 5 seconds at most, on its page and on its count, and answers a 503 past that; a name longer than 200 characters is refused.

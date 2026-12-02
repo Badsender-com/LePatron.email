@@ -10,6 +10,7 @@ const { containing, containingRegExp } = require('../utils/text-search.js');
 const permissions = require('../account/permissions.js');
 const { listingGroupIdOf } = require('../account/request-scope.js');
 const { isObjectIdString } = require('../utils/model.js');
+const { escapeRegex } = require('../utils/query-scalars.js');
 const {
   accessibleWorkspaces,
   foldersOf,
@@ -19,9 +20,10 @@ const {
 
 // Searching every accessible workspace (ADR 0007): the emails of every
 // workspace the user may read in the group the listing reads, in any folder or
-// subfolder. The database applies the rights, before pagination, on the
-// explicit list of accessible locations: there is no shortcut for the users
-// who read the whole group, so one rule decides what can come back.
+// subfolder. The rights apply before pagination, on the explicit list of
+// accessible locations: there is no shortcut for the users who read the whole
+// group, so one rule decides what can come back. A name is matched on an
+// index that holds each email's location, and the rule is applied to its keys.
 
 const DEFAULT_PAGE_SIZE = 25;
 const MAX_PAGE_SIZE = 100;
@@ -35,6 +37,15 @@ const MAX_TIME_EXPIRED = 50;
 // recently updated first.
 const SORTABLE = ['name', 'userName', 'templateName', 'createdAt', 'updatedAt'];
 const MOST_RECENT_FIRST = { sortBy: ['updatedAt'], sortDesc: [true] };
+// The index a name is matched on: it holds the name and where each email is,
+// so the match and the rights read its keys, never an email (mailing.schema).
+const NAME_INDEX = {
+  _company: 1,
+  name: 1,
+  _id: 1,
+  _parentFolder: 1,
+  _workspace: 1,
+};
 
 // What a check of a right reads of a mailing when the caller names nothing:
 // its id, never its content (`data`, `previewHtml`).
@@ -75,19 +86,41 @@ async function searchMailings({
   const groupId = listingGroupIdOf(user);
   const page = pageOf(pagination);
 
-  const { workspaces, folders, readable } = await readableScope(
+  const { workspaces, folders, scope, readable } = await readableScope(
     user,
     groupId,
     within
   );
-
-  const items = await findPage({
-    ...readable,
+  const { name, ...otherFilters } = filters;
+  const narrowed = {
     ...narrowedBy(within),
     ...(await wordsFilter(within, groupId)),
-    paginationJSON: page,
-    filtersJSON: filters,
-    maxTimeMS: MAX_TIME_MS,
+  };
+
+  const items = await findPage(async () => {
+    if (!name) {
+      return Mailings.findForApiWithPagination({
+        ...readable,
+        ...narrowed,
+        paginationJSON: page,
+        filtersJSON: otherFilters,
+        maxTimeMS: MAX_TIME_MS,
+      });
+    }
+    // Matched on the emails, a name that few of them carry made the database
+    // read every email of the group, for the page and for its count. The
+    // emails it matches are found on the index first; the page reads them by
+    // id, and the count reads the ids alone.
+    const ids = await namedIn({ company: readable._company, name, scope });
+    return Mailings.findForApiWithPagination({
+      _company: readable._company,
+      _id: { $in: ids },
+      ...narrowed,
+      countScope: { _id: { $in: ids }, ...narrowed },
+      paginationJSON: page,
+      filtersJSON: otherFilters,
+      maxTimeMS: MAX_TIME_MS,
+    });
   });
 
   const locate = locator(workspaces, folders);
@@ -192,6 +225,7 @@ async function readableScope(user, groupId, within = {}) {
   return {
     workspaces,
     folders,
+    scope,
     readable: {
       _company: mongoose.Types.ObjectId(groupId),
       $or: [
@@ -251,12 +285,35 @@ async function wordsFilter({ words } = {}, groupId) {
   };
 }
 
-async function findPage(query) {
+async function findPage(read) {
   try {
-    return await Mailings.findForApiWithPagination(query);
+    return await read();
   } catch (error) {
     throw outOfTime(error);
   }
+}
+
+// The ids of the emails whose name matches, in the locations of the scope:
+// the same rule as `readable`, applied to the keys of the name's index.
+async function namedIn({ company, name, scope }) {
+  const folderIds = new Set(scope.folders.map((folder) => String(folder._id)));
+  const workspaceIds = new Set(
+    scope.workspaces.map((workspace) => String(workspace._id))
+  );
+  const keys = await Mailings.find(
+    { _company: company, name: { $regex: escapeRegex(name), $options: 'i' } },
+    { _id: 1, _parentFolder: 1, _workspace: 1 }
+  )
+    .hint(NAME_INDEX)
+    .maxTimeMS(MAX_TIME_MS)
+    .lean();
+  return keys
+    .filter(({ _parentFolder, _workspace }) =>
+      _parentFolder
+        ? folderIds.has(String(_parentFolder))
+        : !!_workspace && workspaceIds.has(String(_workspace))
+    )
+    .map(({ _id }) => _id);
 }
 
 // A query out of its time is a search to narrow, answered as a 503.
