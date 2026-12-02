@@ -1,6 +1,14 @@
 <script>
 import BsModalConfirm from '~/components/modal-confirm.vue';
 import BsTextarea from '~/components/form/bs-textarea.vue';
+import BsAiOpenExpertisesChoice from '~/components/ai-skill/bs-ai-open-expertises-choice.vue';
+import { openingPayload } from '~/helpers/ai-skill-audience-change.js';
+import { MAX_RELEASE_NOTE_LENGTH } from '../../../shared/ai-skill/constants.js';
+import {
+  writtenChangeLog,
+  writtenReleaseNote,
+  isReleaseNoteTooLong,
+} from '../../../shared/ai-skill/release-texts.js';
 import { CheckCircle2 } from 'lucide-vue';
 
 export default {
@@ -8,6 +16,7 @@ export default {
   components: {
     BsModalConfirm,
     BsTextarea,
+    BsAiOpenExpertisesChoice,
     LucideCheckCircle2: CheckCircle2,
   },
   props: {
@@ -16,30 +25,74 @@ export default {
     showImpact: { type: Boolean, default: false },
     // Matches: [{ featureType, description, matchedFilter:{scope,categories,emailType} }].
     impact: { type: Array, default: () => [] },
-    // Changelog / release notes are mandatory for a major version, optional for
-    // a minor (both go through this modal so the impact alert always shows).
+    // Changelog and release notes are required for every version (ADR 0031);
+    // a major and a minor only say it differently.
     isMajor: { type: Boolean, default: true },
+    // The item is still used by the platform company only (ADR 0013):
+    // publishing does not open it, so the modal says so and offers to.
+    platformOnly: { type: Boolean, default: false },
+    // What the version consumes kept to the platform company, offered to
+    // open with the item: [{ expertiseId, title }] (a task skill only).
+    platformOnlyExpertises: { type: Array, default: () => [] },
+    // On a copy, an item not kept on it (ADR 0019): publishing it here keeps
+    // it on the copy unless the person unticks the box.
+    offerKeepOnCopy: { type: Boolean, default: false },
+    // The item came from production: unticked, the next follow takes the
+    // version published here out of it. One written on the copy leaves it
+    // only when production has an item of the same id.
+    itemFollowed: { type: Boolean, default: false },
   },
   data() {
     return {
       payload: { changelog: '', releaseNotes: '' },
+      openToAll: false,
+      openExpertiseIds: [],
+      keepOnCopy: true,
     };
   },
   computed: {
+    keepOnCopyText() {
+      if (this.keepOnCopy) return this.$t('aiSkills.copy.publishKept');
+      return this.itemFollowed
+        ? this.$t('aiSkills.copy.publishFollowed')
+        : this.$t('aiSkills.copy.publishLocal');
+    },
+    maxReleaseNote() {
+      return MAX_RELEASE_NOTE_LENGTH;
+    },
+    releaseNoteTooLong() {
+      return isReleaseNoteTooLong(this.payload.releaseNotes);
+    },
+    releaseNoteErrors() {
+      return this.releaseNoteTooLong
+        ? [
+            this.$t('aiSkills.version.releaseNotesTooLong', {
+              max: MAX_RELEASE_NOTE_LENGTH,
+            }),
+          ]
+        : [];
+    },
     canSubmit() {
-      if (!this.isMajor) return true;
-      return !!this.payload.changelog && !!this.payload.releaseNotes;
+      return (
+        !!this.payload.changelog.trim() &&
+        !!this.payload.releaseNotes.trim() &&
+        !this.releaseNoteTooLong
+      );
     },
   },
   methods: {
     // `seed` is the DRAFT version being activated: its changelog / release
     // notes pre-fill the fields (still editable — the value confirmed here is
-    // what gets persisted at activation).
+    // what gets persisted at activation). The generic sentence of an older
+    // minor draft says nothing, and is left for the person to write (ADR 0031).
     open(seed) {
       this.payload = {
-        changelog: (seed && seed.changelog) || '',
-        releaseNotes: (seed && seed.releaseNotes) || '',
+        changelog: writtenChangeLog(seed && seed.changelog),
+        releaseNotes: writtenReleaseNote(seed && seed.releaseNotes),
       };
+      this.openToAll = false;
+      this.openExpertiseIds = [];
+      this.keepOnCopy = true;
       this.$refs.modal.open();
     },
     close() {
@@ -47,7 +100,16 @@ export default {
     },
     onSubmit() {
       if (!this.canSubmit) return;
-      this.$emit('confirm', { ...this.payload });
+      // Published and opened in one request, with the expertises chosen.
+      this.$emit('confirm', {
+        ...this.payload,
+        ...openingPayload(
+          this.platformOnly && this.openToAll,
+          this.openExpertiseIds,
+          this.platformOnlyExpertises
+        ),
+        ...(this.offerKeepOnCopy ? { keepOnCopy: this.keepOnCopy } : {}),
+      });
     },
     filterLabel(filter) {
       const parts = [];
@@ -83,14 +145,20 @@ export default {
       <bs-textarea
         v-model="payload.changelog"
         :label="$t('aiSkills.version.changelog')"
+        :hint="$t('aiSkills.version.changelogHint')"
         :rows="2"
         :disabled="loading"
+        required
       />
       <bs-textarea
         v-model="payload.releaseNotes"
         :label="$t('aiSkills.version.releaseNotes')"
+        :hint="$t('aiSkills.version.releaseNotesHint', { max: maxReleaseNote })"
+        :error-messages="releaseNoteErrors"
+        :counter="maxReleaseNote"
         :rows="2"
         :disabled="loading"
+        required
       />
 
       <v-alert
@@ -112,6 +180,55 @@ export default {
           </ul>
         </template>
         <span v-else>{{ $t('aiSkills.expertise.impactNone') }}</span>
+      </v-alert>
+
+      <v-alert
+        v-if="platformOnly"
+        type="info"
+        dense
+        outlined
+        class="mt-4 mb-0 text-caption"
+      >
+        {{
+          openToAll
+            ? $t('aiSkills.version.openToAllNotice')
+            : $t('aiSkills.version.platformOnlyReminder')
+        }}
+        <v-checkbox
+          v-model="openToAll"
+          :label="$t('aiSkills.version.openToAll')"
+          :disabled="loading"
+          dense
+          hide-details
+          class="mt-1"
+        />
+      </v-alert>
+      <bs-ai-open-expertises-choice
+        v-if="platformOnly && openToAll"
+        v-model="openExpertiseIds"
+        :expertises="platformOnlyExpertises"
+        :disabled="loading"
+      />
+
+      <v-alert
+        v-if="offerKeepOnCopy"
+        type="info"
+        dense
+        outlined
+        class="mt-4 mb-0 text-caption bs-ai-activate-keep"
+      >
+        <v-checkbox
+          :input-value="keepOnCopy"
+          :label="$t('aiSkills.copy.keep')"
+          :disabled="loading"
+          dense
+          hide-details
+          class="mt-0"
+          @change="keepOnCopy = $event === true"
+        />
+        <p class="mb-0 mt-1 bs-ai-activate-keep__explain">
+          {{ keepOnCopyText }}
+        </p>
       </v-alert>
 
       <v-divider class="mt-4" />

@@ -5,6 +5,8 @@ const path = require('path');
 const tmpl = require('blueimp-tmpl');
 
 const config = require('../node.config.js');
+// The links in the emails are built on it.
+const { siteOrigin } = require('../utils/site-origin.js');
 const logger = require('../utils/logger.js');
 const {
   COMMON_TEXTS,
@@ -39,14 +41,6 @@ const DEFAULT_ICON = 'lock';
 
 const PRIVACY_URL = 'https://www.badsender.com/vie-privee/';
 const DPO_EMAIL = 'dpo@badsender.com';
-
-// The links in the emails use the scheme the site is served with: https
-// everywhere but in development, as the FORCE HTTPS middleware of index.js
-// decides (`forcessl` arrives as a string from the environment, "false"
-// included, so it cannot tell).
-function siteOrigin() {
-  return `http${config.isDev ? '' : 's'}://${config.host}`;
-}
 
 /**
  * The language an email is written in: the account's when the application
