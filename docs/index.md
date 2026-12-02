@@ -11,10 +11,13 @@ Complete guide to LePatron.email documentation for developers and AI agents.
 | [UX-GUIDELINES.md](./agents/ux-guidelines.md)                      | Design system, component reuse, Vuetify patterns             | AI agents, UI developers |
 | [CLAUDE.md](./CLAUDE.md)                                           | Claude Code commands and quick reference                     | Claude Code users        |
 | [agents/rights-review.md](./agents/rights-review.md)               | Reviewing a diff's impact on every role                      | AI agents, reviewers     |
+| [agents/smoke-and-captures.md](./agents/smoke-and-captures.md)     | Smoke on the PR branch, before/after captures in the PR      | AI agents, reviewers     |
 | [CONTRIBUTING.md](./CONTRIBUTING.md)                               | How to contribute to the project                             | Contributors             |
 | [TEMPLATE_DEVELOPER_GUIDE.md](./TEMPLATE_DEVELOPER_GUIDE.md)       | Mosaico template development                                 | Template developers      |
 | [README.md](./README.md)                                           | Project overview and setup                                   | Everyone                 |
 | [adr/](./adr/)                                                     | Architecture Decision Records                                | AI agents, developers    |
+| [emails/](./emails/README.md)                                      | Emails the platform sends: inventory, audit, refonte         | Developers               |
+| [design-system/06-emails.md](./design-system/06-emails.md)         | Design system rules for the notification emails              | UI developers, designers |
 | [node-upgrades.md](./node-upgrades.md)                             | Node version: where it is set, past upgrades                 | Developers               |
 | [user/mcp/](./user/mcp/README.md)                                  | Connecting an AI assistant to LePatron (FR, EN)              | Users, support           |
 | [recettes/mcp-clients.md](./recettes/mcp-clients.md)               | MCP client matrix replayed on staging before a release       | QA, release managers     |
