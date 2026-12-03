@@ -35,6 +35,7 @@ const {
 const {
   addCanvasEntryToViewModel,
 } = require('./ext/synthetic-blocks/canvas-entry.js');
+const { pressByKey } = require('./ext/press-by-key.js');
 
 var toastr = require('toastr');
 toastr.options = {
@@ -410,6 +411,9 @@ function initializeEditor(content, blockDefs, thumbPathConverter, galleryUrl) {
   // toggleContentFeedModal will be set by the Vue component
   viewModel.toggleContentFeedModal = ko.observable(null);
 
+  // block-wysiwyg.tmpl.html: the block's tools are reached by the keyboard too
+  viewModel.pressToolByKey = pressByKey;
+
   // block-wysiwyg.tmpl.html
   viewModel.moveBlock = function (index, parent, up) {
     var idx = ko.utils.unwrapObservable(index);
@@ -620,8 +624,9 @@ function initializeEditor(content, blockDefs, thumbPathConverter, galleryUrl) {
     if (!doNotUnselectItem) viewModel.selectItem(null);
     if (val != item) {
       valueAccessor(item);
-      // hide gallery on block selection
-      viewModel.showGallery(false);
+      // Selecting a block leaves the gallery; a click on the canvas's
+      // background (no block) keeps the « Images » tab open.
+      if (item !== null) viewModel.showGallery(false);
       if (item !== null && !doNotSelect && viewModel.selectedTool() === 0)
         viewModel.selectedTool(1);
     }

@@ -41,27 +41,24 @@ module.exports = `
       </p>
     </div>
     <p v-if="undoRefused" class="qc-notice qc-notice--error" role="alert">{{ t('ai-panel-undo-changed') }}</p>
-    <div class="ai-panel__buttons">
-      <button type="button" class="qc-button qc-button--outline" @click="undo">{{ t('ai-panel-undo') }}</button>
-      <button v-if="nextAction" type="button" class="qc-button qc-button--cta" @click="$emit('open-action', nextAction)">
-        {{ t(labelsOf(nextAction).continueWith) }}
-      </button>
-    </div>
   </template>
 
   <template v-else>
+    <!-- What the field holds now (board a3), or that it is empty. -->
+    <template v-if="labels.current && (current || labels.currentEmpty)">
+      <p class="ai-panel__label">{{ t(labels.current) }}</p>
+      <p v-if="current" class="ai-panel__current">{{ current }}</p>
+      <p v-else class="ai-panel__current ai-panel__current--empty">{{ t(labels.currentEmpty) }}</p>
+    </template>
     <label for="ai-panel-brief" class="ai-panel__label">{{ t('text-generation-brief-label') }}</label>
     <textarea id="ai-panel-brief" ref="brief" class="ai-panel__brief" v-model="brief" rows="2" maxlength="500"
               :placeholder="t('text-generation-brief-placeholder')"></textarea>
 
-    <template v-if="!state.proposals.length">
-      <p v-if="state.nothingNew" class="ai-panel__hint">{{ t(nothingNewKey) }}</p>
-      <button type="button" class="qc-button qc-button--cta ai-panel__start" :disabled="state.isLoading" @click="generate">
-        {{ t(labels.generate) }}
-      </button>
-    </template>
+    <!-- « Proposer », « Proposer d'autres », « Appliquer », « Annuler » and
+         what comes next are the panel's foot (footerButtons). -->
+    <p v-if="!state.proposals.length && state.nothingNew" class="ai-panel__hint">{{ t(nothingNewKey) }}</p>
 
-    <template v-else>
+    <template v-if="state.proposals.length">
       <div v-if="state.nothingNew" class="qc-notice ai-panel__notice ai-panel__nothing-new">
         <span class="lucide lucide-info" aria-hidden="true"></span>
         <p class="qc-notice__text">{{ t(nothingNewKey) }}</p>
@@ -100,18 +97,6 @@ module.exports = `
       </ul>
 
       <p v-if="copyError" class="qc-notice qc-notice--error" role="alert">{{ t('text-generation-error-copy') }}</p>
-      <div class="ai-panel__buttons">
-        <button type="button" class="qc-button qc-button--outline" :disabled="state.isLoading" @click="more">
-          {{ t('text-generation-more') }}
-        </button>
-        <button v-if="canApply" type="button" class="qc-button qc-button--cta" :disabled="!picked || state.isLoading"
-                @click="apply">
-          {{ t('text-generation-apply') }}
-        </button>
-        <button v-else-if="nextAction" type="button" class="qc-button qc-button--cta" @click="$emit('open-action', nextAction)">
-          {{ t(labelsOf(nextAction).continueWith) }}
-        </button>
-      </div>
     </template>
 
     <p v-if="state.isLoading" class="ai-panel__status">

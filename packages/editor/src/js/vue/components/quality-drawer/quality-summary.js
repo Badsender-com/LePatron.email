@@ -1,9 +1,14 @@
 const Vue = require('vue/dist/vue.common');
-const { SEVERITY_ORDER, SEVERITY_META } = require('./quality-meta');
 const { formatTime } = require('./quality-items');
+const { statusCardOf } = require('./quality-verdict');
 
-// The head of the results: whether they still describe the email, what they
-// count by severity (or that every check passed), and how the server's checks
+// The infos a ready email leaves, in the singular or the plural: the card
+// and the announcement of the checks panel say them alike.
+const readyInfosKey = (count) =>
+  count === 1 ? 'quality-ready-infos-one' : 'quality-ready-infos';
+
+// The head of the results: whether they still describe the email, where the
+// email stands (ready, or what is left to fix), and how the server's checks
 // went.
 const QualitySummary = Vue.component('QualitySummary', {
   props: {
@@ -11,8 +16,12 @@ const QualitySummary = Vue.component('QualitySummary', {
     status: { type: String, required: true },
     // Results by severity: { error: 2, warning: 0, … }.
     counts: { type: Object, required: true },
-    // Every check passed: nothing to fix, nothing left unjudged.
-    allPassed: { type: Boolean, default: false },
+    // The ready rule (ADR 0020): nothing to fix, nothing left unjudged; infos
+    // may be left, to read if one wishes.
+    ready: { type: Boolean, default: false },
+    // What is left to fix, and what of it blocks the export.
+    issueCount: { type: Number, default: 0 },
+    blockingCount: { type: Number, default: 0 },
     checksTotal: { type: Number, default: 0 },
     ranAt: { type: Date, default: null },
     remoteStatus: { type: String, default: 'idle' },
@@ -20,10 +29,19 @@ const QualitySummary = Vue.component('QualitySummary', {
     t: { type: Function, required: true },
   },
   computed: {
-    // What is to deal with, never the passed ones; "not run" only when some.
-    pills() {
-      return SEVERITY_ORDER.filter(
-        (s) => s !== 'success' && (s !== 'not-run' || this.counts[s] > 0)
+    // Null with no verdict: every check turned off, or the server's checks
+    // still awaited with nothing found.
+    card() {
+      return statusCardOf(
+        {
+          ready: this.ready,
+          issueCount: this.issueCount,
+          blockingCount: this.blockingCount,
+          total: this.checksTotal,
+          remoteStatus: this.remoteStatus,
+          stale: this.status === 'stale',
+        },
+        this.t
       );
     },
     lastRunLabel() {
@@ -35,53 +53,47 @@ const QualitySummary = Vue.component('QualitySummary', {
         : this.t('The links and images could not be checked');
     },
   },
-  created() {
-    // A constant the template reads: not state.
-    this.severityMeta = SEVERITY_META;
+  methods: {
+    readyInfosKey,
   },
   template: `
     <div class="qc-summary">
       <div v-if="status === 'stale'" class="qc-stale" role="status">
         <span class="lucide lucide-rotate-ccw" aria-hidden="true"></span>
+        <!-- « Relancer » is the panel's foot. -->
         <span class="qc-stale__text">{{ t('The results date from before your last changes') }}</span>
-        <button type="button" class="qc-button qc-button--outline qc-button--sm" @click="$emit('run')">
-          <span class="lucide lucide-refresh-cw" aria-hidden="true"></span>{{ t('Re-run') }}
-        </button>
       </div>
 
-      <div v-if="!allPassed" class="qc-drawer__summary">
-        <span class="qc-pills">
-          <span
-            v-for="severity in pills"
-            :key="severity"
-            class="qc-pill"
-            :class="['qc-pill--' + severity, { 'qc-pill--empty': !counts[severity] }]"
-          >
-            <span :class="['lucide', severityMeta[severity].icon]" aria-hidden="true"></span>
-            <span aria-hidden="true">{{ counts[severity] }}</span>
-            <span class="qc-sr-only">{{ t(severityMeta[severity].countKey, { count: counts[severity] }) }}</span>
-          </span>
-        </span>
-        <button type="button" class="qc-link-button" @click="$emit('run')">
-          <span class="lucide lucide-refresh-cw" aria-hidden="true"></span>{{ t('Re-run') }}
-        </button>
-      </div>
-      <div v-else-if="remoteStatus !== 'running'" class="qc-drawer__clean">
-        <span class="qc-drawer__clean-icon" aria-hidden="true"><span class="lucide lucide-check"></span></span>
-        <p class="qc-drawer__clean-title">{{ t('All checks passed') }}</p>
-        <p class="qc-drawer__clean-text">
-          {{ t('__passed__ of __total__ checks · __when__', { passed: counts.success, total: checksTotal, when: lastRunLabel }) }}
-        </p>
+      <!-- Where the email stands (boards q2, q3): ready, or what is left
+           to fix and what of it blocks. Results of an earlier version keep
+           what they said under the banner, a ready email in the neutral
+           look. Focused when a run from the foot ends (quality-drawer.js).
+           Ready: the icon beside the text; else inline with the title (q2,
+           q3). -->
+      <div v-if="card" class="qc-status" :class="'qc-status--' + card.kind" tabindex="-1">
+        <span v-if="card.kind === 'ready'" :class="['lucide', card.icon, 'qc-status__icon']" aria-hidden="true"></span>
+        <div class="qc-status__body">
+          <p class="qc-status__title"><span v-if="card.kind !== 'ready'" :class="['lucide', card.icon, 'qc-status__icon']" aria-hidden="true"></span>{{ card.title }}</p>
+          <p class="qc-status__text">
+            <template v-if="card.textKey === 'quality-ready-text'">
+              {{ t(checksTotal === 1 ? 'quality-ready-text-one' : 'quality-ready-text', { count: checksTotal, when: lastRunLabel }) }}
+              <template v-if="counts.info"> {{ t(readyInfosKey(counts.info), { count: counts.info }) }}</template>
+            </template>
+            <!-- A server check that failed says why, here alone. -->
+            <template v-else-if="card.kind === 'incomplete' && remoteStatus === 'error'">{{ remoteErrorText }}</template>
+            <template v-else>{{ t(card.textKey) }}</template>
+          </p>
+        </div>
       </div>
 
       <p v-if="remoteStatus === 'running'" class="qc-remote">
         <span class="qc-spinner" aria-hidden="true"></span>{{ t('Checking links and images…') }}
       </p>
-      <p v-if="remoteStatus === 'error'" class="qc-remote qc-remote--error" role="status">
+      <p v-if="remoteStatus === 'error' && !(card && card.kind === 'incomplete')" class="qc-remote qc-remote--error" role="status">
         <span class="lucide lucide-circle-help" aria-hidden="true"></span>{{ remoteErrorText }}
       </p>
     </div>
   `,
 });
 
-module.exports = { QualitySummary };
+module.exports = { QualitySummary, readyInfosKey };

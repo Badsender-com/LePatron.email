@@ -47,6 +47,8 @@ function createSender({ definition, api, editor, state }) {
         after: item.after,
         reason: item.reason,
         status: 'pending',
+        // « Annuler » found the text changed since it was accepted.
+        undoRefused: false,
       };
       // Said by the server as it is: a correction that rewrites more than it
       // corrects.

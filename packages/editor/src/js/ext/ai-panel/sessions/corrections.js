@@ -13,7 +13,8 @@ const { createAcceptance } = require('./correction-acceptance');
  * field's current HTML and written as one step of the editor's undo, which
  * takes it back. A correction whose text changed since the analysis is not
  * applied: it is marked `stale`. One the undo took back is `undone`, and can
- * be accepted again. The whole email is corrected in lots of consecutive
+ * be accepted again; one the user undid with « Annuler » is `reverted`, and
+ * is accepted again only on its own. The whole email is corrected in lots of consecutive
  * blocks (./correct-email.js), and an analysis it stopped can resume.
  *
  * `api.generate(route, body)` calls the corrections route; `editor` lists the
@@ -28,8 +29,8 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const blankAnalysis = () => ({
   error: null,
   // Each correction: { id, blockId, field, role, before, after, reason,
-  // status, rewrite? }, status one of pending, accepted, undone, ignored,
-  // stale; `rewrite` as the server says it.
+  // status, undoRefused, rewrite? }, status one of pending, accepted, undone,
+  // reverted, ignored, stale; `rewrite` as the server says it.
   corrections: [],
   // The analysis ended: an empty list then means no mistake.
   done: false,
@@ -42,6 +43,8 @@ const blankAnalysis = () => ({
   tooLong: 0,
   // Fields of a block sent in several requests, one of which failed.
   unchecked: 0,
+  // Fields read, for the summary: « 3 blocs, 27 champs relus » (board a5).
+  fieldsRead: 0,
   // No field had any text to correct: nothing was asked.
   nothingToCorrect: false,
   // The whole email: blocks treated so far, out of all.
@@ -111,7 +114,7 @@ function createCorrectionsSession({
     state.tooLong = tooLong;
     state.nothingToCorrect = !sent.length;
     if (!sent.length) return;
-    const { unchecked, complete } = await correctInParts({
+    const { unchecked, read, complete } = await correctInParts({
       send,
       target,
       fields: sent,
@@ -119,6 +122,7 @@ function createCorrectionsSession({
       isStopped: () => cancelled,
     });
     state.unchecked = unchecked;
+    state.fieldsRead = read;
     targetLeft = !complete;
   }
 

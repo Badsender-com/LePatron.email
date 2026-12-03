@@ -6,12 +6,12 @@
 ////////
 
 // ===== Tabs =====
+// In the nav of the panel's shell, which places it.
 .qc-tabs {
   display: flex;
   gap: 2px;
-  margin: 12px 16px 0;
-  padding: 2px;
-  border-radius: @qc-radius;
+  padding: 3px;
+  border-radius: @qc-radius-card;
   background: var(--gray-100);
 }
 
@@ -21,12 +21,13 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 6px 12px;
+  height: 30px;
+  padding: 0 12px;
   border: 0;
-  border-radius: 4px;
+  border-radius: @qc-radius;
   background: transparent;
   color: var(--gray-700);
-  font-size: 12px;
+  font-size: @qc-font-sm;
   font-weight: 500;
   cursor: pointer;
 
@@ -37,7 +38,7 @@
   }
 
   &:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--primary);
     outline-offset: 1px;
   }
 }
@@ -57,8 +58,8 @@
 
 // ===== "Send a test" tab =====
 .qc-send {
+  // The shell's body scrolls; « Envoyer le test » is its foot.
   padding: 0 16px 16px;
-  overflow-y: auto;
 
   &__form {
     display: flex;
@@ -80,7 +81,7 @@
 
   &__label {
     font-size: 12px;
-    font-weight: 500;
+    font-weight: 600;
     color: var(--gray-700);
   }
 
@@ -96,11 +97,7 @@
     font-family: inherit;
     font-size: 0.875rem;
 
-    &:focus {
-      border-color: var(--accent);
-      outline: 2px solid var(--accent);
-      outline-offset: -1px;
-    }
+    &:focus { .field-focus(); }
 
     &--invalid {
       border-color: @qc-error;
@@ -108,7 +105,8 @@
   }
 
   &__help {
-    font-size: 11px;
+    font-size: 12px;
+    line-height: 1.45;
     color: var(--gray-600);
 
     &--error {
@@ -128,11 +126,9 @@
   }
 
   &:focus {
+    .field-focus();
     padding: 0 36px 0 12px;
     border-width: 1px;
-    border-color: var(--accent);
-    outline: 2px solid var(--accent);
-    outline-offset: -1px;
   }
 }
 
@@ -141,7 +137,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  margin-top: 24px;
+  margin-top: 16px;
   padding-top: 16px;
   border-top: 1px solid var(--gray-200);
 
@@ -152,20 +148,46 @@
     color: var(--gray-900);
   }
 
-  &__create,
+  // Spaced by the gap, not Mosaico's `.mo p` margins.
+  .qc-field__help { margin: 0; }
+
   &__url {
     display: flex;
     align-items: flex-end;
     gap: 8px;
   }
 
-  &__expiry {
-    flex: 1;
+  // « Valable [7 jours] ……… [Créer un lien] » on one line (board q4).
+  &__create {
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
 
-  // As tall as the fields beside it.
+  &__expiry {
+    flex-direction: row;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+
+    // At the width of its value, the arrow inside it.
+    .simple-select {
+      display: inline-block;
+    }
+
+    .simple-select__input {
+      width: auto;
+      height: 34px;
+      font-size: 13px;
+    }
+  }
+
   &__button {
     flex-shrink: 0;
+    height: 36px;
+  }
+
+  &__url &__button {
     height: 40px;
   }
 
@@ -184,17 +206,41 @@
     list-style: none;
   }
 
+  // The link, said by who made it and until when, then its actions on the
+  // same line; what turning it off means below them. The panel is 360px wide:
+  // as four columns, each part wrapped word by word.
   &__item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: baseline;
+    column-gap: 12px;
+    row-gap: 2px;
     padding: 8px 0;
     border-top: 1px solid var(--gray-200);
     font-size: 12px;
+
+    > .qc-link-button { white-space: nowrap; }
   }
 
   &__meta {
     color: var(--gray-700);
   }
+
+  // Expired while the tab was shown: said, nothing left to do with it.
+  &__item--expired .qc-share__meta {
+    color: var(--gray-600);
+  }
+}
+
+// Under « Désactiver le lien », ending with it: it is for good (decision 5).
+.qc-share__definitive {
+  grid-column: 1 / span 3;
+  justify-self: end;
+  font-size: 12px;
+  color: var(--gray-700);
+  text-align: right;
+}
+
+.qc-share__title:focus {
+  outline: none;
 }

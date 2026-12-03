@@ -4,7 +4,7 @@
 'use strict';
 
 /**
- * The « Outils IA » panel as the user meets it (ADR 0010): its lists of
+ * The « Actions IA » panel as the user meets it (ADR 0010): its lists of
  * actions, an action found again as it was left, what it says to screen
  * readers, and the AI icons it places on the fields. Its decisions are the
  * controller's (ai-panel-controller.test.js); this renders them.
@@ -68,16 +68,21 @@ function mount({ context = CONTEXT, generate } = {}) {
     isOpen,
     selection,
   });
-  const vm = { t: (key) => key, showAi: isOpen };
+  const vm = {
+    t: (key) => key,
+    showAi: isOpen,
+    rightPanel: { hide: jest.fn() },
+  };
   app = new Vue({
     render: (h) => h(AiPanel, { props: { vm, panel } }),
   }).$mount('#ai-panel');
-  return { panel, isOpen, selection, root: app.$el };
+  return { vm, panel, isOpen, selection, root: app.$el };
 }
 
 afterEach(() => {
   if (app) app.$destroy();
   app = null;
+  document.body.innerHTML = '';
   jest.useRealTimers();
 });
 
@@ -87,6 +92,13 @@ const flush = async () => {
 };
 const liveRegion = (root) => root.querySelector('[aria-live]');
 const heading = (root) => root.querySelector('#ai-panel-title');
+// « Générer », drawn in the panel's foot (ADR 0020, board a3).
+const generateButton = (root) =>
+  [
+    ...root.querySelectorAll('.right-panel-shell__footer button'),
+  ].find((button) =>
+    button.textContent.trim().startsWith('ai-panel-generate-')
+  );
 const subjectIcon = () =>
   document.querySelector('#toolcontents [data-ai-target="subject"]');
 
@@ -106,12 +118,12 @@ describe('ai panel: the panel', () => {
         expect(title.tagName).toBe('H3');
       });
       expect(
-        lists.map(
-          (list) =>
-            document.getElementById(list.getAttribute('aria-labelledby'))
-              .textContent
+        lists.map((list) =>
+          document
+            .getElementById(list.getAttribute('aria-labelledby'))
+            .textContent.trim()
         )
-      ).toEqual(['ai-panel-selected-block', 'ai-panel-whole-email']);
+      ).toEqual(['ai-panel-selected-field', 'ai-panel-whole-email']);
     });
 
     it('says an action can only be copied, in the selected element’s list too', async () => {
@@ -127,8 +139,27 @@ describe('ai panel: the panel', () => {
 
     it('names its close button with a translated label', () => {
       const { root } = mount();
-      const close = root.querySelector('.right-panel__header button');
-      expect(close.getAttribute('aria-label')).toBe('quality-action-close');
+      const close = root.querySelector('.right-panel-shell__close');
+      expect(close.getAttribute('aria-label')).toBe('right-panel-close');
+    });
+
+    it('closes through the right panel, from the close button of its shell', () => {
+      const { vm, root } = mount();
+      root.querySelector('.right-panel-shell__close').click();
+      expect(vm.rightPanel.hide).toHaveBeenCalledTimes(1);
+    });
+
+    it('goes back to the lists from an action, the focus on the title', async () => {
+      const { panel, root } = mount();
+      panel.openAction('generate-subject');
+      await flush();
+      expect(root.querySelector('ul.ai-panel__actions')).toBeNull();
+      root.querySelector('.right-panel-shell__back').click();
+      await flush();
+      await flush();
+      expect(root.querySelector('ul.ai-panel__actions')).not.toBeNull();
+      expect(root.querySelector('.right-panel-shell__back')).toBeNull();
+      expect(document.activeElement).toBe(heading(root));
     });
   });
 
@@ -140,7 +171,7 @@ describe('ai panel: the panel', () => {
       const brief = root.querySelector('#ai-panel-brief');
       brief.value = 'Ton enjoué';
       brief.dispatchEvent(new Event('input'));
-      root.querySelector('.ai-panel__start').click();
+      generateButton(root).click();
       await flush();
       await flush();
       isOpen(false);
@@ -160,7 +191,7 @@ describe('ai panel: the panel', () => {
       const brief = root.querySelector('#ai-panel-brief');
       brief.value = 'Court';
       brief.dispatchEvent(new Event('input'));
-      root.querySelector('.ai-panel__start').click();
+      generateButton(root).click();
       await flush();
       panel.openAction('generate-preheader');
       await flush();
@@ -180,7 +211,7 @@ describe('ai panel: the panel', () => {
       const { panel, root } = mount({ generate });
       panel.openAction('generate-subject');
       await flush();
-      root.querySelector('.ai-panel__start').click();
+      generateButton(root).click();
       panel.openAction('generate-preheader');
       await flush();
       const focused = document.activeElement;

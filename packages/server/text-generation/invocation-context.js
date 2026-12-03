@@ -13,6 +13,7 @@ const { Templates } = require('../common/models.common.js');
 const { resourceGroupIdOf } = require('../account/request-scope.js');
 const manifest = require('./skill-manifest.js');
 const { qualitySettingsOf } = require('./proposal-settings.js');
+const { billedGroupIdOf } = require('./billed-company.js');
 const {
   PROVIDER_ERROR_CODES,
 } = require('../integration-providers/provider-error.js');
@@ -34,21 +35,18 @@ const compact = (object) =>
   );
 
 /**
- * The group of the request is the email's (ADR 0002), whoever asks: its engine
- * serves the request, its audience decides which skills and expertises apply,
- * its settings decide what is logged. A super admin's own group is the
- * platform's, never the one of the email it opens. A mailing created before
- * companies were stamped on mailings takes the company of its template, the
- * group the editor shows the button for.
+ * The group of the request is the company billed (billed-company.js), whoever
+ * asks: its engine serves the request, its audience decides which skills and
+ * expertises apply, its settings decide what is logged. A super admin's own
+ * group is the platform's, never the one of the email it opens.
  */
 async function requestGroupId(user, mailing) {
-  let groupId = mailing._company;
-  if (!groupId) {
+  const groupId = await billedGroupIdOf(mailing, async () => {
     const template = await Templates.findById(mailing._wireframe)
       .select({ _company: 1 })
       .lean();
-    groupId = template?._company;
-  }
+    return template?._company;
+  });
   if (!groupId) throw createError(404, ERROR_CODES.GROUP_NOT_FOUND);
   return resourceGroupIdOf(user, groupId);
 }

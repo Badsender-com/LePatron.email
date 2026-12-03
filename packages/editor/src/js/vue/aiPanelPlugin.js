@@ -34,9 +34,6 @@ const api = {
 
 let app = null;
 let panel = null;
-// The view model the panel waits for the current user of: a template swapped
-// in the meantime mounts nothing for the one it left.
-let pending = null;
 let editor = null;
 let viewModel = null;
 
@@ -59,7 +56,7 @@ const blockTarget = (block) =>
 
 /**
  * What the entry point of a toolbar says on a target, from the action registry
- * alone: the name of its single action, « Outils IA » for a list, and null
+ * alone: the name of its single action, « Actions IA » for a list, and null
  * when it offers nothing.
  *
  * Read in a binding, the email the registry decides from is no dependency (the
@@ -104,10 +101,10 @@ function mount(vm) {
 
 module.exports = {
   viewModel(vm) {
-    // Before bindings: the top bar button and the panel bind to this flag of
+    // Before bindings: the rail button and the panel bind to this flag of
     // the editor's one right panel (ext/right-panel.js).
     vm.showAi = installRightPanel(vm, ko).flag('ai');
-    // The condition of the top bar button, the same as the panel's.
+    // The condition of the rail button, the same as the panel's.
     vm.canUseTextGeneration = () => canUseTextGeneration(vm);
 
     // The entry points of the toolbars (#1257). The panel exists once the
@@ -115,7 +112,7 @@ module.exports = {
     vm.aiPanelReady = ko.observable(false);
     viewModel = vm;
 
-    // The block toolbar's AI tool: shown while the registry offers the block
+    // The block toolbar's AI button: shown while the registry offers the block
     // something, re-read when the panel comes or goes and when the block's
     // text changes (an alternative text typed in).
     vm.offersAiOnBlock = (block) => Boolean(entryLabelOn(blockTarget(block)));
@@ -149,25 +146,13 @@ module.exports = {
   },
   init(vm) {
     if (!document.getElementById('ai-panel')) return;
-    // The rights come with the current user, loaded after the editor starts.
-    // Nothing to offer without an AI action for this user on this email: no
-    // panel, no work behind it.
-    pending = vm;
-    const mountIfAllowed = () => {
-      if (pending !== vm) return;
-      pending = null;
-      if (canUseTextGeneration(vm)) mount(vm);
-    };
-    if (typeof vm.whenCurrentUser === 'function') {
-      vm.whenCurrentUser(mountIfAllowed);
-    } else {
-      mountIfAllowed();
-    }
+    // Nothing to offer without an AI action for this user on this email, as
+    // the server said: no panel, no work behind it.
+    if (canUseTextGeneration(vm)) mount(vm);
   },
   // Called by the template loader when the editor swaps templates: the panel
   // lets go of the view model it subscribed to.
   dispose() {
-    pending = null;
     if (app) {
       app.$destroy();
       app = null;

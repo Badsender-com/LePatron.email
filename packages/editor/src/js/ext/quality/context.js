@@ -4,6 +4,7 @@ const _ = require('lodash');
 const ko = require('knockout');
 const { getSubject } = require('../email-subject');
 const { readPreheader } = require('../email-preheader');
+const { blockName } = require('../comments/comments-blocks');
 
 // The tracking values the client filled in, as the tracking panel stores them.
 function readTrackingUrls(viewModel) {
@@ -68,6 +69,8 @@ function buildContext(viewModel, html, remote) {
       // mailing loaded without them: every check keeps its default.
       quality: _.get(viewModel, 'metadata.qualitySettings') || null,
     },
+    // The name of a block, as the other right panels give it (ADR 0020).
+    blockName: (blockId) => blockName(viewModel, blockId),
     // The block root keeps its `id` in the export (uniqueId + attr:{id}).
     // Anything outside a block root is the template's frame, not the client's.
     blockIdOf(node) {

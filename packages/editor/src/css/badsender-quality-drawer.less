@@ -20,53 +20,33 @@
 #toolquality {
 // ===== Drawer =====
 .qc-drawer {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  font-size: 13px;
-  color: var(--gray-900);
-
-  button {
-    font-family: inherit;
-  }
-
-  &__empty,
-  &__clean {
+  // Its layout is the shell's (badsender-right-panel-ui.less).
+  // Before a run (board q1).
+  &__empty {
     display: flex;
     flex-direction: column;
     align-items: center;
     text-align: center;
-  }
-
-  &__empty {
     flex: 1;
     justify-content: center;
     padding: 40px 32px;
   }
 
   &__empty-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 64px;
-    height: 64px;
-    margin-bottom: 20px;
-    border-radius: 50%;
-    background: @qc-tint-info;
-    color: var(--accent);
-    font-size: 28px;
+    margin-bottom: 16px;
+    color: var(--gray-500);
+    font-size: 30px;
   }
 
-  &__empty-title,
-  &__clean-title {
+  &__empty-title {
     margin: 0 0 8px;
     font-size: 15px;
     font-weight: 600;
   }
 
   &__empty-text {
-    max-width: 260px;
-    margin: 0 0 24px;
+    max-width: 300px;
+    margin: 0 0 8px;
     line-height: 1.5;
     color: var(--gray-700);
   }
@@ -77,60 +57,79 @@
     color: var(--gray-600);
   }
 
-  &__running,
-  &__summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 14px 16px;
-    background: var(--gray-50);
-    border-bottom: 1px solid var(--gray-200);
-  }
-
-  &__clean {
-    padding: 24px 20px;
-    background: linear-gradient(180deg, @qc-tint-success 0%, var(--white) 100%);
-    border-bottom: 1px solid var(--gray-200);
-  }
-
-  &__clean-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 48px;
-    height: 48px;
-    margin-bottom: 10px;
-    border: 2px solid @qc-success;
-    border-radius: 50%;
-    background: var(--white);
-    color: @qc-success;
-    font-size: 22px;
-  }
-
-  &__clean-text {
-    margin: 0;
-    font-size: 12px;
-    color: var(--gray-700);
-  }
-
-  &__list {
+  // Centred in the body, as the empty state before a run.
+  &__running {
     flex: 1;
-    overflow-y: auto;
+    justify-content: center;
   }
 
-  &__footer {
-    display: flex;
-    gap: 8px;
-    padding: 12px;
-    border-top: 1px solid var(--gray-200);
+  // The shell's body scrolls, the actions staying in its foot.
+  &__list {
+    padding-bottom: 16px;
   }
 }
 
-.qc-running-label {
-  display: inline-flex;
+// ===== Where the email stands (boards q2, q3) =====
+// Red only when something blocks the export (decision 6).
+.qc-status {
+  display: flex;
   align-items: center;
-  gap: 8px;
-  font-weight: 500;
+  gap: 12px;
+  margin: 12px 16px 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--gray-200);
+  border-radius: @qc-radius-card;
+  background: var(--gray-50);
+
+  &__icon {
+    flex: none;
+    font-size: 20px;
+  }
+
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 2px;
+    font-weight: 600;
+    color: var(--gray-900);
+
+    > .qc-status__icon { font-size: 15px; }
+  }
+
+  &__text {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--gray-700);
+  }
+
+  &--ready {
+    border-color: transparent;
+    background: @qc-tint-success;
+
+    .qc-status__icon { color: @qc-success; }
+  }
+
+  &--blocking {
+    border-color: color-mix(in srgb, @qc-error 30%, var(--white));
+    background: color-mix(in srgb, @qc-error 8%, var(--white));
+
+    .qc-status__icon { color: @qc-error-text; }
+  }
+
+  &--todo .qc-status__icon { color: @qc-warning; }
+  // A check that could not run, or a ready email whose results predate the
+  // last changes: neither ready nor to fix.
+  &--incomplete .qc-status__icon,
+  &--stale .qc-status__icon { color: var(--gray-600); }
+
+  // Focused when a run from the foot ends (quality-drawer.js).
+  &:focus { outline: none; }
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
 }
 
 // ===== Severity colours =====
@@ -143,6 +142,7 @@
 @import 'badsender-quality-drawer-results.less';
 // Tabs and the "Send a test" tab.
 @import 'badsender-quality-drawer-send.less';
+@import 'badsender-quality-drawer-recipients.less';
 // Stale results, server checks that did not run, checks not run.
 @import 'badsender-quality-drawer-notices.less';
 // The saved list field of the "Send a test" tab.

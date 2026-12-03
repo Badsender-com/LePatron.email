@@ -32,7 +32,7 @@ A member of a company who edits the content of emails and declines them into var
 _UI_: Rédacteur
 
 **Reviewer**:
-A member of a company who reads, comments, approves, tests and exports emails, and changes none.
+A member of a company who reads, comments, approves, tests and exports emails, and changes none. Reads the image gallery, and changes nothing in it.
 _UI_: Relecteur
 _Avoid_: Validator, viewer
 
@@ -107,12 +107,12 @@ _Avoid_: Media library, image bank
 
 **Mailing gallery**:
 The gallery of one email: the images uploaded while designing it.
-_UI_: Spécifique à l'email
+_UI_: Dans cet email
 _Avoid_: Email images, local gallery
 
 **Template gallery**:
 The gallery of one template, shared by every email made from it.
-_UI_: Commun au template
+_UI_: Galerie du template
 _Avoid_: Shared gallery, common gallery
 
 **Stored name**:
@@ -166,13 +166,13 @@ _UI_: Poussé vers l'ESP
 _Avoid_: Sent, exported (a ZIP download is also called an export)
 
 **Scheduled**:
-An approved mailing with a planned send date, whichever day it is, not pushed to an ESP. It says nothing about delivery either.
+An approved email (see Approved email) with a planned send date, whichever day it is, not pushed to an ESP. It says nothing about delivery either.
 _Avoid_: Planned (a draft may be planned too), sent
 
 **Approved**:
-A mailing whose latest top-level comment, not deleted, is an approval: any comment posted after it withdraws it, a reply does not. As a status, an approved mailing with no planned send date, not pushed to an ESP.
-_UI_: Approuvé
-_Avoid_: Validated
+As a status, an approved email (see Approved email, under Comments) with no planned send date, not pushed to an ESP.
+_UI_: Validé
+_Avoid_: Validated, Approuvé (in UI text)
 
 **Draft mailing**:
 A mailing not approved yet, with a planned send date or not, and not pushed to an ESP. Draft is a status of the mailing itself, whereas a draft version is a version of a skill or an expertise kept apart from the one in use.
@@ -352,6 +352,60 @@ The email model a company is given, built by the operator: its blocks, styles an
 _UI_: Template
 _Avoid_: Wireframe (the code keeps `_wireframe`)
 
+**Right panel**:
+One of the three panels that take turns on the right of the editor, one open at a time: the comments, the quality panel ("Tester l'email") and the AI panel. They share one shell: header, close button, body, foot, empty, loading and error states.
+_UI_: Commentaires, Tester l'email, Actions IA
+_Avoid_: Drawer, sidebar, slidebar (in prose; the code keeps `.slidebar`)
+
+**Left bar**:
+The column on the left of the editor, under the top bar, with three tabs of two sub-tabs each: the blocks to add (the template's and the saved ones), the images (the email's gallery and the template's) and the settings (the content and the styles of the selected block, or of the email).
+_UI_: Blocs, Images, Réglages
+_Avoid_: Toolbox, sidebar (the code keeps `#main-toolbox`)
+
+**Saved block**:
+A block a user saved from an email, with its content, to add it again to the emails of the same template.
+_UI_: Enregistrés ; bloc enregistré
+_Avoid_: Custom block, personalized block (the code keeps `personalizedBlocks`)
+
+**Panel rail**:
+The vertical strip on the right edge of the editor, below the top bar, holding the button of each right panel and its badge.
+_Avoid_: Toolbar, dock
+
+**Comment markers rail**:
+The column beside the email, in the canvas, with a marker on each block that has unresolved comments.
+_Avoid_: Panel rail (the rail of the panel buttons)
+
+**Block name**:
+How the right panels name a block of the email: its type and its place among the email's blocks, « Content · bloc 3 »; a block outside the main list (a header, a footer) by its type alone.
+_UI_: Content · bloc 3
+_Avoid_: Hero #2 (numbering among the blocks of a type)
+
+### Comments
+
+**Comment**:
+A remark posted on an email, on the whole email or on one of its blocks, with a type and a priority; it is resolved once dealt with. A reply belongs to a root comment and has no reply of its own; its type and priority, if sent, are ignored on a reply.
+_UI_: Commentaire
+_Avoid_: Note, annotation
+
+**Comment target**:
+What a new comment is about: the whole email or one block. It follows the selection in the canvas until the user changes it, and is distinct from the filter of the list, which only reads.
+_UI_: « Sur : Tout l'email », « Sur : <bloc> »
+_Avoid_: Selected block, filter
+
+**Blocking comment**:
+A root comment of priority "blocking", not resolved. While one is open, the email cannot be approved. Not to be confused with a blocking rule of the quality control (see Rule state), which stops the export.
+_UI_: Bloquant
+
+**Approval**:
+The event by which someone allowed to approve says an email may be sent. It shows in the thread of comments but is not a comment to resolve: it has no type, priority or block, and counts in no counter of unresolved comments. Nobody replies to it, and only its author, while they still may approve, edits its text. Its author, or a moderator of the comments, withdraws it by deleting it; a later root comment lifts it (see Approved email); editing the email does neither.
+_UI_: « Approuver l'email » ; « Bon pour envoi »
+_Avoid_: Validation (for the event), sign-off
+
+**Approved email**:
+An email whose latest root comment, not deleted, is an approval, and that has no blocking comment open: the one rule the email list, the editor, the mailing status and the assistants read. A reply changes nothing. A later root comment lifts the approval, even once resolved: deleting that comment brings the approval back. Deleting the approval itself withdraws it, and the email is then approved only if the root comment before it is another approval. A blocking comment posted or reopened lifts the approval for as long as it stays open. Editing the email lifts nothing.
+_UI_: Validé
+_Avoid_: Validated, signed off, Approuvé (in UI text)
+
 ### Quality control
 
 **Quality run**:
@@ -422,6 +476,11 @@ A rule whose state or thresholds a company or a template sets differently from w
 _UI_: Exception ; Réglages généraux ; Exception propre à ce template ; « Réglage général : … »
 _Avoid_: Override, surcharge, Hérité du groupe, Propre au template
 
+**Ready email**:
+An email whose quality run went through every check and left no error and no warning unignored; an info counts only if it is blocking. Ready or not, only blocking findings stop the download and the ESP send.
+_UI_: Prêt ; « Prêt à partir »
+_Avoid_: Cleared, passed, valid
+
 ### AI
 
 **AI feature**:
@@ -441,7 +500,7 @@ _Avoid_: AI tool, AI command, prompt
 
 **AI panel**:
 The right-hand panel where the user picks an AI action, gives its options and instruction, chooses among its proposals or accepts its corrections; it shares its place with the comments and the quality control panels, one open at a time.
-_UI_: Outils IA
+_UI_: Actions IA
 _Avoid_: AI sidebar, AI drawer, assistant
 
 **Correction**:

@@ -3,7 +3,7 @@
 const { availableActions } = require('./action-registry');
 const { ACTIONS, definitionOf } = require('./actions');
 const { createActionSession } = require('./action-session');
-const { EMAIL, targetOfBlock, sameTarget } = require('./targets');
+const { EMAIL, targetOfBlock, blockOfField, sameTarget } = require('./targets');
 
 /**
  * The AI panel's state and decisions, outside any component (#1192), as
@@ -45,6 +45,13 @@ function createAiPanel({
   // The actions of the whole email, and those of the selected element.
   const actions = ko.observable([]);
   const targetActions = ko.observable([]);
+  // A field of a block selected: its block, and the block's actions, listed
+  // after the field's (board a2). Null and none for any other target.
+  const blockTarget = ko.observable(null);
+  const blockActions = ko.observable([]);
+  // How the list names the selection: its block as the other right panels
+  // name it, the field by its role, and the text fields the block shows.
+  const targetNames = ko.observable({});
   // The action under way, or null for the list, and what it offers now.
   const session = ko.observable(null);
   const sessionAction = ko.observable(null);
@@ -59,13 +66,31 @@ function createAiPanel({
   const offer = (forTarget, context) =>
     availableActions(forTarget, context, definitions);
 
+  // The names of a target in a block, read with the block's fields: the
+  // subject, the preheader and the whole email are in none.
+  function namesOf(on) {
+    if (!on.blockId) return {};
+    const fields = editor.textFieldsOf ? editor.textFieldsOf(on.blockId) : [];
+    const field = on.field && fields.find(({ path }) => path === on.field);
+    return {
+      field: field ? field.role : null,
+      block: editor.blockLabel ? editor.blockLabel(on.blockId) : '',
+      textFields: fields.filter(({ hidden }) => !hidden).length,
+    };
+  }
+
   // The email is read once for every list.
   function refresh() {
     const context = editor.context();
+    const listed = target();
+    const parent = blockOfField(listed);
     actions(offer(EMAIL, context).actions);
     targetActions(
-      target().kind === 'email' ? [] : offer(target(), context).actions
+      listed.kind === 'email' ? [] : offer(listed, context).actions
     );
+    blockTarget(parent);
+    blockActions(parent ? offer(parent, context).actions : []);
+    targetNames(namesOf(listed));
     const current = session();
     sessionAction(
       current
@@ -241,6 +266,9 @@ function createAiPanel({
     target,
     actions,
     targetActions,
+    blockTarget,
+    blockActions,
+    targetNames,
     session,
     sessionAction,
     selectionChanged,

@@ -17,6 +17,7 @@ const fr = require('../../../public/lang/badsender-fr.js');
 const {
   findingItems,
   checkItems,
+  lineParts,
 } = require('../../../packages/editor/src/js/vue/components/quality-drawer/quality-items.js');
 const { fakeViewModel } = require('./fake-view-model');
 
@@ -125,4 +126,22 @@ describe('the rows of the drawer', () => {
     );
     expect(row.description).toBe('Weighs 1,500 KB');
   });
+
+  it.each([
+    [
+      'a title and a block',
+      'Links',
+      'Cover · bloc 1',
+      ['Links', 'Cover · bloc 1'],
+    ],
+    ['a block alone', '', 'Cover · bloc 1', ['Cover · bloc 1']],
+    ['a title alone', 'Email weight', null, ['Email weight']],
+  ])(
+    'read only what they have on their line: %s',
+    (_case, title, blockLabel, texts) => {
+      expect(lineParts({ title, blockLabel }).map((part) => part.text)).toEqual(
+        texts
+      );
+    }
+  );
 });

@@ -4,6 +4,10 @@
 
 'use strict';
 
+// The « Tester l'email » tab (ADR 0020): the send, what it says of it, and
+// the notice of the quality checks above it. Its recipients are in
+// send-test-panel-recipients.test.js.
+
 jest.mock('axios', () => ({
   get: jest.fn(),
   post: jest.fn(),
@@ -12,83 +16,24 @@ jest.mock('axios', () => ({
 const axios = require('axios');
 const Vue = require('vue/dist/vue.common');
 const {
-  SendTestPanel,
-} = require('../../../packages/editor/src/js/vue/components/quality-drawer/send-test-panel.js');
-const {
-  areEmails,
-  normalizeRecipients,
-} = require('../../../packages/editor/src/js/vue/components/send-test/send-test-api.js');
+  flush,
+  mountPanel,
+  submit,
+  setupPanels,
+} = require('./send-test-panel-harness');
 
-Vue.config.productionTip = false;
-Vue.config.devtools = false;
+const fr = require('../../../public/lang/badsender-fr.js');
 
-const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
-const apps = [];
-
-async function mountPanel(props = {}, { metadata } = {}) {
-  const vm = {
-    t: (key, params = {}) =>
-      Object.keys(params).reduce(
-        (s, k) => s.replace(`__${k}__`, params[k]),
-        key
-      ),
-    exportHTML: jest.fn(() => '<p>email</p>'),
-    metadata: metadata || { id: 'm1', groupId: 'grp' },
-    notifier: { success: jest.fn(), error: jest.fn() },
-    quality: { review: jest.fn(() => null) },
-  };
-  const events = {};
-  document.body.innerHTML = '<div id="root"></div>';
-  const app = new Vue({
-    data: () => ({ extra: { active: true, ...props } }),
-    render(h) {
-      return h(SendTestPanel, {
-        props: { vm, ...this.extra },
-        on: {
-          'show-results': () => (events.showResults = true),
-          'run-checks': () => (events.runChecks = true),
-        },
-      });
-    },
-  }).$mount('#root');
-  apps.push(app);
-  await flush();
-  return { vm, app, el: app.$el, events, panel: app.$children[0] };
-}
-
-const submit = (el) =>
-  el.querySelector('form').dispatchEvent(new Event('submit'));
-
-beforeEach(() => {
-  axios.get.mockReset();
-  axios.post.mockReset();
-  axios.get.mockResolvedValue({
-    data: { items: [{ name: 'Marketing team', id: 'g1' }] },
-  });
-  axios.post.mockResolvedValue({});
-});
-
-afterEach(() => {
-  apps.splice(0).forEach((app) => app.$destroy());
-});
-
-describe('the recipients', () => {
-  it('accepts a semicolon-separated list, spaces included, and an empty one', () => {
-    expect(areEmails('a@b.co; c@d.fr')).toBe(true);
-    expect(areEmails('')).toBe(true);
-    expect(areEmails('a@b.co; nope')).toBe(false);
-  });
-
-  it('are sent as the server reads them: trimmed, without empty entries', () => {
-    expect(normalizeRecipients(' a@b.co ; c@d.fr ;; ')).toBe('a@b.co;c@d.fr');
-  });
-});
+setupPanels();
 
 describe('SendTestPanel', () => {
   it('sends the email to the recipients and the saved list, spaces removed', async () => {
     const { vm, el, panel } = await mountPanel({ status: 'done' });
-    panel.recipients = 'a@b.co; c@d.fr';
-    panel.selectedGroup = { label: 'Marketing team', code: 'g1' };
+    panel.chips = [
+      { kind: 'email', value: 'a@b.co' },
+      { kind: 'email', value: 'c@d.fr' },
+      { kind: 'list', label: 'Marketing team', code: 'g1' },
+    ];
     await Vue.nextTick();
 
     submit(el);
@@ -99,12 +44,16 @@ describe('SendTestPanel', () => {
       html: '<p>email</p>',
       emailsGroupId: 'g1',
     });
-    expect(vm.notifier.success).toHaveBeenCalledWith('send-test-success');
+    // Said in the tab (board q5), not by a second notice.
+    expect(el.querySelector('.qc-notice--success').textContent).toContain(
+      'quality-test-sent'
+    );
+    expect(vm.notifier.success).not.toHaveBeenCalled();
   });
 
   it('reviews the very HTML it sends, exported once, without opening anything', async () => {
     const { vm, el, panel } = await mountPanel({ status: 'done' });
-    panel.recipients = 'a@b.co';
+    panel.chips = [{ kind: 'email', value: 'a@b.co' }];
     await Vue.nextTick();
 
     submit(el);
@@ -124,7 +73,7 @@ describe('SendTestPanel', () => {
     vm.quality.review.mockImplementation(() => {
       throw new Error('boom');
     });
-    panel.recipients = 'a@b.co';
+    panel.chips = [{ kind: 'email', value: 'a@b.co' }];
     await Vue.nextTick();
 
     submit(el);
@@ -139,7 +88,7 @@ describe('SendTestPanel', () => {
     vm.exportHTML.mockImplementation(() => {
       throw new Error('export failed');
     });
-    panel.recipients = 'a@b.co';
+    panel.chips = [{ kind: 'email', value: 'a@b.co' }];
     await Vue.nextTick();
 
     submit(el);
@@ -149,29 +98,105 @@ describe('SendTestPanel', () => {
     expect(vm.exportHTML).toHaveBeenCalledTimes(1);
     expect(axios.post).not.toHaveBeenCalled();
     expect(vm.notifier.error).toHaveBeenCalledWith('send-test-error');
-    expect(el.querySelector('button[type="submit"]').disabled).toBe(false);
+    expect(panel.canSend).toBe(true);
     console.error.mockRestore();
   });
 
-  it('refuses to send to an invalid address, and says why', async () => {
+  it('says how many were sent to, as the server counts them', async () => {
+    axios.post.mockResolvedValue({
+      data: { result: ['a@b.co', 'x@y.co', 'z@y.co'], failed: [] },
+    });
     const { el, panel } = await mountPanel({ status: 'done' });
-    panel.recipients = 'not an email';
+    panel.chips = [{ kind: 'email', value: 'a@b.co' }];
     await Vue.nextTick();
-
     submit(el);
     await flush();
+    expect(panel.sent.count).toBe(3);
+  });
 
-    expect(axios.post).not.toHaveBeenCalled();
-    expect(el.querySelector('.qc-field__help').textContent.trim()).toBe(
-      'emails-invalid'
+  it('counts only the addresses reached, and names the others', async () => {
+    axios.post.mockResolvedValue({
+      data: {
+        result: ['a@b.co'],
+        failed: ['x@y.co', 'z@y.co'],
+        subject: 'Hello',
+      },
+    });
+    const { el, panel } = await mountPanel({ status: 'done' }, { strings: fr });
+    panel.chips = [{ kind: 'email', value: 'a@b.co' }];
+    await Vue.nextTick();
+    submit(el);
+    await flush();
+    await Vue.nextTick();
+    const notice = el.querySelector('.qc-send__sent');
+    expect(notice.textContent.trim()).toMatch(
+      /^Test envoyé à 1 destinataire à \d\d:\d\d\. Objet : « Hello »\. 2 adresses n'ont pas pu recevoir le test : x@y\.co, z@y\.co\.$/
     );
-    expect(el.querySelector('button[type="submit"]').disabled).toBe(true);
+    expect(notice.classList.contains('qc-notice--warning')).toBe(true);
+  });
+
+  it('names one address it could not reach in the singular', async () => {
+    axios.post.mockResolvedValue({
+      data: { result: ['a@b.co', 'c@d.fr'], failed: ['x@y.co'] },
+    });
+    const { el, panel } = await mountPanel({ status: 'done' });
+    panel.chips = [{ kind: 'email', value: 'a@b.co' }];
+    await Vue.nextTick();
+    submit(el);
+    await flush();
+    expect(panel.sentText).toContain('quality-test-failed-one');
+  });
+
+  it('says the subject the test was sent with (board q5)', async () => {
+    axios.post.mockResolvedValue({
+      data: { result: ['a@b.co'], failed: [], subject: 'Winter nights' },
+    });
+    const { el, panel } = await mountPanel({ status: 'done' }, { strings: fr });
+    panel.chips = [{ kind: 'email', value: 'a@b.co' }];
+    await Vue.nextTick();
+    submit(el);
+    await flush();
+    expect(panel.sentText).toContain('Objet : « Winter nights ».');
+    expect(el.querySelector('.qc-send__sent').className).toContain(
+      'qc-notice--success'
+    );
+  });
+
+  it('announces each send, an identical second one too', async () => {
+    axios.post.mockResolvedValue({ data: { result: ['a@b.co'], failed: [] } });
+    const { el, panel } = await mountPanel({ status: 'done' });
+    const region = el.querySelector('.qc-send__live');
+    expect(region.getAttribute('role')).toBe('status');
+    panel.chips = [{ kind: 'email', value: 'a@b.co' }];
+    await Vue.nextTick();
+    submit(el);
+    await flush();
+    await Vue.nextTick();
+    expect(region.textContent).toContain('quality-test-sent-one');
+
+    let answer;
+    axios.post.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        })
+    );
+    submit(el);
+    await Vue.nextTick();
+    // The same region, emptied while sending: the next words are new.
+    expect(el.querySelector('.qc-send__live')).toBe(region);
+    expect(region.textContent.trim()).toBe('');
+    expect(el.querySelector('.qc-send__sent')).toBeNull();
+    answer({ data: { result: ['a@b.co'], failed: [] } });
+    await flush();
+    await Vue.nextTick();
+    expect(region.textContent).toContain('quality-test-sent-one');
   });
 
   it('says when the server refuses, keeps what was typed, and lets the user try again', async () => {
     axios.post.mockRejectedValue({ response: { status: 400 } });
     const { vm, el, panel } = await mountPanel({ status: 'done' });
-    panel.recipients = 'a@b.co';
+    panel.chips = [{ kind: 'email', value: 'a@b.co' }];
     await Vue.nextTick();
 
     submit(el);
@@ -179,8 +204,8 @@ describe('SendTestPanel', () => {
     await Vue.nextTick();
 
     expect(vm.notifier.error).toHaveBeenCalledWith('send-test-error');
-    expect(el.querySelector('input').value).toBe('a@b.co');
-    expect(el.querySelector('button[type="submit"]').disabled).toBe(false);
+    expect(panel.chips).toEqual([{ kind: 'email', value: 'a@b.co' }]);
+    expect(panel.canSend).toBe(true);
   });
 
   it('sends once when submitted again while sending', async () => {
@@ -192,93 +217,78 @@ describe('SendTestPanel', () => {
         })
     );
     const { el, panel } = await mountPanel({ status: 'done' });
-    panel.recipients = 'a@b.co';
+    panel.chips = [{ kind: 'email', value: 'a@b.co' }];
     await Vue.nextTick();
 
     submit(el);
     await Vue.nextTick();
-    expect(el.querySelector('button[type="submit"]').disabled).toBe(true);
+    expect(panel.canSend).toBe(false);
     submit(el);
     await flush();
     expect(axios.post).toHaveBeenCalledTimes(1);
 
     answer({});
     await flush();
-    expect(el.querySelector('button[type="submit"]').disabled).toBe(false);
+    expect(panel.canSend).toBe(true);
   });
 
-  it('recalls the errors left, without stopping the send', async () => {
-    const { el, events } = await mountPanel({ status: 'done', errorCount: 2 });
-    expect(el.querySelector('.qc-notice--error').textContent).toContain(
-      '2 errors'
+  it('recalls what is left to fix, without stopping the send', async () => {
+    const { el, events, panel } = await mountPanel({
+      status: 'done',
+      ready: false,
+      issueCount: 2,
+      checks: [{ status: 'passed' }],
+    });
+    expect(el.querySelector('.qc-notice').textContent).toContain(
+      'send-test-banner-issues'
     );
+    const input = el.querySelector('.qc-recipients__input');
+    input.value = 'a@b.co';
+    input.dispatchEvent(new Event('input'));
+    await Vue.nextTick();
+    expect(panel.canSend).toBe(true);
     el.querySelector('.qc-notice .qc-link-button').click();
     expect(events.showResults).toBe(true);
   });
 
-  it('offers to run the checks when they never ran, or ran on an earlier version', async () => {
-    for (const status of ['idle', 'stale']) {
-      const { el, events } = await mountPanel({ status, errorCount: 2 });
-      expect(el.querySelector('.qc-notice').textContent).toContain(
-        'The quality checks have not run on this version yet'
-      );
-      el.querySelector('.qc-notice .qc-link-button').click();
-      expect(events.runChecks).toBe(true);
-    }
+  it('offers to run the checks when they never ran', async () => {
+    const { el, events } = await mountPanel({ status: 'idle' });
+    expect(el.querySelector('.qc-notice').textContent).toContain(
+      'The quality checks have not run on this version yet'
+    );
+    el.querySelector('.qc-notice .qc-link-button').click();
+    expect(events.runChecks).toBe(true);
+    // Its button is not read with what the notice says.
+    expect(el.querySelector('.qc-notice [role="status"]').textContent).toBe(
+      'The quality checks have not run on this version yet'
+    );
+    expect(el.querySelector('[role="status"] .qc-link-button')).toBeNull();
   });
 
-  it('says the checks are running, without offering to run them again', async () => {
-    const { el } = await mountPanel({ status: 'running' });
+  it('offers to run the checks again, or to see them, once the email changed', async () => {
+    const { el, events } = await mountPanel({
+      status: 'stale',
+      issueCount: 2,
+      checks: [{ status: 'passed' }],
+    });
+    expect(el.querySelector('[role="status"] .qc-link-button')).toBeNull();
+    const [rerun, see] = el.querySelectorAll('.qc-notice .qc-link-button');
+    rerun.click();
+    expect(events.runChecks).toBe(true);
+    see.click();
+    expect(events.showResults).toBe(true);
+  });
+
+  it('says the checks are running, without offering to run them again, the send still open', async () => {
+    const { el, panel } = await mountPanel({ status: 'running' });
     expect(el.querySelector('.qc-notice').textContent).toContain(
       'Running checks…'
     );
     expect(el.querySelector('.qc-notice .qc-link-button')).toBeNull();
-  });
-
-  it('names its fields: a label for the recipients, the help apart, the list labelled', async () => {
-    const { el } = await mountPanel({ status: 'done' });
-    const input = el.querySelector('#qc-send-recipients');
-    const label = el.querySelector('label[for="qc-send-recipients"]');
-    expect(label.textContent.trim()).toBe('emails-test');
-    expect(label.contains(el.querySelector('#qc-send-help'))).toBe(false);
-    expect(input.getAttribute('aria-describedby')).toBe('qc-send-help');
-
-    const select = el.querySelector('select');
-    const name = document.getElementById(
-      select.getAttribute('aria-labelledby')
-    );
-    expect(name.textContent).toBe('Saved list of addresses');
-  });
-
-  it('loads the saved lists only once the tab is shown', async () => {
-    const { el, app } = await mountPanel({ status: 'done', active: false });
-    expect(axios.get).not.toHaveBeenCalled();
-    expect(el.textContent).not.toContain('Saved list of addresses');
-
-    app.extra = { ...app.extra, active: true };
-    await flush();
-    expect(axios.get).toHaveBeenCalledTimes(1);
-    expect(el.textContent).toContain('Saved list of addresses');
-
-    app.extra = { ...app.extra, active: false };
-    await flush();
-    app.extra = { ...app.extra, active: true };
-    await flush();
-    expect(axios.get).toHaveBeenCalledTimes(1);
-  });
-
-  it('asks for no list without a company', async () => {
-    await mountPanel({ status: 'done' }, { metadata: { id: 'm1' } });
-    expect(axios.get).not.toHaveBeenCalled();
-  });
-
-  it('says when the saved lists could not be loaded', async () => {
-    jest.spyOn(console, 'error').mockImplementation(() => {});
-    axios.get.mockRejectedValue(new Error('500'));
-    const { vm } = await mountPanel({ status: 'done' });
-    expect(vm.notifier.error).toHaveBeenCalledWith(
-      'The saved lists of addresses could not be loaded'
-    );
-    console.error.mockRestore();
+    const input = el.querySelector('.qc-recipients__input');
+    input.value = 'a@b.co';
+    input.dispatchEvent(new Event('input'));
+    await Vue.nextTick();
+    expect(panel.canSend).toBe(true);
   });
 });

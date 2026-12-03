@@ -49,10 +49,14 @@ function editorOf() {
     ]),
   });
   const viewModel = {
-    metadata: { id: 'm1', hasTextGenerationFeature: true },
+    metadata: {
+      id: 'm1',
+      canUseTextGeneration: true,
+    },
     content,
     blockDefs: ko.observable([]),
     currentUser: () => null,
+    t: (key, params = {}) => `bloc ${params.place}`,
   };
   return { editor: createEditorAccess(viewModel), image };
 }
@@ -81,12 +85,13 @@ describe('ai panel: what the actions read from the email', () => {
   });
 
   describe('the name of a block', () => {
-    // Numbered among the blocks of every container, as the quality drawer.
-    it('numbers a block of any container among those of its type', () => {
+    // As the other right panels name it (ADR 0020): its type and its place
+    // among the blocks of the email, a block out of the main list by its type.
+    it('names a block by its type and its place in the email', () => {
       const { editor } = editorOf();
-      expect(editor.blockLabel('ko_textBlock_7')).toBe('Text #1');
-      expect(editor.blockLabel('ko_textBlock_3')).toBe('Text #2');
-      expect(editor.blockLabel('ko_imageBlock_2')).toBe('Image');
+      expect(editor.blockLabel('ko_textBlock_3')).toBe('Text · bloc 1');
+      expect(editor.blockLabel('ko_imageBlock_2')).toBe('Image · bloc 2');
+      expect(editor.blockLabel('ko_textBlock_7')).toBe('Text');
     });
 
     it('names a fixed block of the template by its type', () => {
@@ -103,9 +108,9 @@ describe('ai panel: what the actions read from the email', () => {
       expect(editor.canGoToBlock('ko_imageBlock_2')).toBe(true);
     });
 
-    it('does not reach a fixed block of the template, nor an unknown one', () => {
+    it('reaches a fixed block of the template, not an unknown one', () => {
       const { editor } = editorOf();
-      expect(editor.canGoToBlock('ko_preheaderBlock_1')).toBe(false);
+      expect(editor.canGoToBlock('ko_preheaderBlock_1')).toBe(true);
       expect(editor.canGoToBlock('ko_textBlock_99')).toBe(false);
     });
   });

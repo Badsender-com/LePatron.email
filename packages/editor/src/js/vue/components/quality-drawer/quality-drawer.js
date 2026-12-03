@@ -5,22 +5,21 @@ const {
 } = require('./quality-checks-panel');
 const { SendTestPanel } = require('./send-test-panel');
 const { CAPABILITIES } = require('../../../../../../shared/access/roles.js');
+const koMirror = require('../../mixins/ko-mirror');
+const { RightPanelShell } = require('../right-panel/right-panel-shell');
 
 // Frozen: the template reads it, and Vue would otherwise make it reactive.
 const TABS = Object.freeze([
-  Object.freeze({
-    name: 'checks',
-    labelKey: 'Quality control',
-    icon: 'lucide-shield-check',
-  }),
-  Object.freeze({ name: 'send', labelKey: 'Send a test', icon: 'lucide-send' }),
+  Object.freeze({ name: 'checks', labelKey: 'Quality control' }),
+  Object.freeze({ name: 'send', labelKey: 'Send a test' }),
 ]);
 
 // The quality drawer, "Test your email": the checks of the email and sending
 // a test of it, as two tabs. Its state lives on the view model
 // (viewModel.quality, see ext/quality/quality-review.js); this only shows it.
 const QualityDrawer = Vue.component('QualityDrawer', {
-  components: { QualityChecksPanel, SendTestPanel },
+  components: { QualityChecksPanel, SendTestPanel, RightPanelShell },
+  mixins: [koMirror],
   props: {
     vm: { type: Object, required: true },
   },
@@ -36,62 +35,66 @@ const QualityDrawer = Vue.component('QualityDrawer', {
     ranAt: null,
     // The row a blocking modal asked to show (viewModel.quality.reveal).
     focus: null,
-    errorCount: 0,
+    ready: false,
+    issueCount: 0,
+    blockingCount: 0,
+    // What the send test tab's foot shows (send-test-panel.js).
+    sendState: { canSend: false, isSending: false, sent: false },
     // Ignoring is shared by everyone who works on the email, so it takes its
     // own right (`mailing.ignore-quality`): a writer or a reviewer sees the
     // button, greyed out.
     ignoreLocked: true,
   }),
-  computed: {
-    currentTab() {
-      return TABS.find((tab) => tab.name === this.tab) || TABS[0];
-    },
-  },
   watch: {
     // Focus and Escape are the right panel's (ext/right-panel.js): the drawer
     // only clears what it highlighted in the canvas.
     open(isOpen) {
       if (!isOpen) clearHighlight();
     },
+    // A run started from the foot: its button gives way to « Arrêter le
+    // contrôle », then to the results. The focus, left on nothing when its
+    // button goes, follows: to the stop button, then to the card that says
+    // where the email stands.
+    status(value) {
+      if (!this.footRun) return;
+      if (value !== 'running') this.footRun = false;
+      this.$nextTick(() => this.focusAfterRun(value));
+    },
   },
+  // Mirrored at creation, as the AI panel does: the first render already
+  // shows the view model's state; nothing here needs the DOM.
   created() {
     this.tabs = TABS;
-    this.subscriptions = [];
-  },
-  mounted() {
+    // Whether the running run was started from the foot: not state.
+    this.footRun = false;
     const q = this.vm.quality;
     // Each observable feeds its own field: a change repaints only what it
     // touches, instead of every list on every notification.
-    const bind = (observable, apply) => {
-      apply(observable());
-      return observable.subscribe(apply);
-    };
-    this.subscriptions = [
-      bind(this.vm.showQuality, (value) => (this.open = value)),
-      bind(q.tab, (value) => (this.tab = value)),
-      bind(q.status, (value) => (this.status = value)),
-      bind(q.remoteStatus, (value) => (this.remoteStatus = value)),
-      bind(q.remoteError, (value) => (this.remoteError = value)),
-      bind(q.activeFindings, (value) => (this.findings = value)),
-      bind(q.ignoredFindings, (value) => (this.ignoredFindings = value)),
-      bind(q.checks, (value) => (this.checks = value)),
-      bind(q.ranAt, (value) => (this.ranAt = value)),
-      bind(q.errorCount, (value) => (this.errorCount = value)),
-      bind(q.focus, (value) => (this.focus = value)),
-    ];
-    // The editor opens before the user is known: locked until they are.
-    if (this.vm.currentUser) {
-      this.subscriptions.push(
-        bind(this.vm.currentUser, () => {
-          this.ignoreLocked = !this.vm.userCan(
-            CAPABILITIES.MAILING_IGNORE_QUALITY
-          );
-        })
-      );
-    }
-  },
-  beforeDestroy() {
-    this.subscriptions.forEach((subscription) => subscription.dispose());
+    this.mirror(this.vm.showQuality, (value) => (this.open = value));
+    this.mirror(q.tab, (value) => (this.tab = value));
+    this.mirror(q.status, (value) => (this.status = value));
+    this.mirror(q.remoteStatus, (value) => (this.remoteStatus = value));
+    this.mirror(q.remoteError, (value) => (this.remoteError = value));
+    this.mirror(q.activeFindings, (value) => (this.findings = value));
+    this.mirror(q.ignoredFindings, (value) => (this.ignoredFindings = value));
+    this.mirror(q.checks, (value) => (this.checks = value));
+    this.mirror(q.ranAt, (value) => (this.ranAt = value));
+    this.mirror(q.ready, (value) => (this.ready = value));
+    this.mirror(q.issueCount, (value) => (this.issueCount = value));
+    this.mirror(q.blockingCount, (value) => (this.blockingCount = value));
+    this.mirror(q.focus, (value) => (this.focus = value));
+    // The editor opens before the user is known: locked until they are. The
+    // only optional observable: a view model without users leaves it locked.
+    this.mirror(
+      this.vm.currentUser,
+      () => {
+        this.ignoreLocked = !this.vm.userCan(
+          CAPABILITIES.MAILING_IGNORE_QUALITY
+        );
+      },
+      null,
+      { optional: true }
+    );
   },
   methods: {
     t(key, params) {
@@ -109,38 +112,61 @@ const QualityDrawer = Vue.component('QualityDrawer', {
         if (tab && tab[0]) tab[0].focus();
       });
     },
-    // Arrow keys move between tabs, as in any tablist.
+    // Arrow keys move between tabs, Home and End to the ends, as in any
+    // tablist.
     onTabKey(event) {
+      if (event.key === 'Home' || event.key === 'End') {
+        this.goTo(TABS[event.key === 'Home' ? 0 : TABS.length - 1].name);
+        return;
+      }
       const i = TABS.findIndex((tab) => tab.name === this.tab);
       const step = event.key === 'ArrowRight' ? 1 : TABS.length - 1;
       this.goTo(TABS[(i + step) % TABS.length].name);
     },
-    runFromSend() {
-      this.goTo('checks');
+    run() {
+      clearHighlight();
       this.vm.quality.run();
     },
-    close() {
-      this.vm.showQuality(false);
+    runFromFoot() {
+      this.footRun = true;
+      this.run();
+    },
+    // The second click of a double click on « Lancer le contrôle » lands on
+    // the stop button, which took its place: it is not a request to stop.
+    stop(event) {
+      if (event && event.detail > 1) return;
+      this.vm.quality.cancel();
+    },
+    focusAfterRun(status) {
+      const active = document.activeElement;
+      // The user went elsewhere meanwhile: the focus stays where they put it.
+      if (active && active !== document.body) return;
+      if (!this.open || this.tab !== 'checks') return;
+      const card =
+        status !== 'running' &&
+        status !== 'idle' &&
+        this.$el.querySelector('#qc-tabpanel-checks .qc-status');
+      // No card (every check turned off): « Relancer ».
+      const target =
+        card || this.$refs[`foot-${status}`] || this.$refs['foot-done'];
+      if (target) target.focus();
+    },
+    // Run from the "Send a test" tab: in the background, the user stays on
+    // the tab and its banner follows the run.
+    runFromSend() {
+      this.run();
     },
   },
   template: `
-    <section
+    <right-panel-shell
       class="qc-drawer"
-      role="dialog"
-      aria-modal="false"
-      aria-labelledby="qc-drawer-title"
+      title-id="qc-drawer-title"
+      :title="t('quality-panel-title')"
+      :close-label="t('right-panel-close')"
+      @close="vm.rightPanel.hide()"
     >
-      <header class="right-panel__header">
-        <div>
-          <p class="right-panel__eyebrow">{{ t('Test your email') }}</p>
-          <h2 id="qc-drawer-title" class="right-panel__title">{{ t(currentTab.labelKey) }}</h2>
-        </div>
-        <button type="button" class="qc-icon-button" :aria-label="t('quality-action-close')" :title="t('quality-action-close')" @click="close">
-          <span class="lucide lucide-x" aria-hidden="true"></span>
-        </button>
-      </header>
-
-      <div class="qc-tabs" role="tablist" :aria-label="t('Test your email')" @keydown.right.prevent="onTabKey" @keydown.left.prevent="onTabKey">
+      <template v-slot:nav>
+      <div class="qc-tabs" role="tablist" aria-labelledby="qc-drawer-title" @keydown.right.prevent="onTabKey" @keydown.left.prevent="onTabKey" @keydown.home.prevent="onTabKey" @keydown.end.prevent="onTabKey">
         <button
           v-for="item in tabs"
           :key="item.name"
@@ -155,9 +181,10 @@ const QualityDrawer = Vue.component('QualityDrawer', {
           :tabindex="tab === item.name ? 0 : -1"
           @click="select(item.name)"
         >
-          <span :class="['lucide', item.icon]" aria-hidden="true"></span>{{ t(item.labelKey) }}
+          {{ t(item.labelKey) }}
         </button>
       </div>
+      </template>
 
       <quality-checks-panel
         v-show="tab === 'checks'"
@@ -174,8 +201,10 @@ const QualityDrawer = Vue.component('QualityDrawer', {
         :checks="checks"
         :ran-at="ranAt"
         :focus="focus"
+        :ready="ready"
+        :issue-count="issueCount"
+        :blocking-count="blockingCount"
         :ignore-locked="ignoreLocked"
-        @send-test="goTo('send')"
       ></quality-checks-panel>
       <send-test-panel
         v-show="tab === 'send'"
@@ -185,12 +214,43 @@ const QualityDrawer = Vue.component('QualityDrawer', {
         class="qc-drawer__tabpanel"
         :vm="vm"
         :status="status"
-        :error-count="errorCount"
+        :ready="ready"
+        :issue-count="issueCount"
+        :blocking-count="blockingCount"
+        :checks="checks"
+        :remote-status="remoteStatus"
         :active="open && tab === 'send'"
         @show-results="goTo('checks')"
+        @state="sendState = $event"
         @run-checks="runFromSend"
       ></send-test-panel>
-    </section>
+
+      <!-- The checks' actions, in the panel's foot (boards q1 to q3). Each
+           state has its own button (key): one reused button would take the
+           second click of a double click as « Arrêter ». -->
+      <template v-if="tab === 'checks'" v-slot:footer>
+        <button v-if="status === 'idle'" key="run" ref="foot-idle" type="button" class="qc-button qc-button--cta" @click="runFromFoot">
+          <span class="lucide lucide-play" aria-hidden="true"></span>{{ t('quality-run') }}
+        </button>
+        <button v-else-if="status === 'running'" key="stop" ref="foot-running" type="button" class="qc-button qc-button--outline" @click="stop">
+          {{ t('quality-run-stop') }}
+        </button>
+        <!-- Results of an earlier version: running again comes first. -->
+        <template v-else>
+          <button key="rerun" ref="foot-done" type="button" :class="['qc-button', status === 'stale' ? 'qc-button--cta' : 'qc-button--outline']" @click="runFromFoot">
+            <span class="lucide lucide-refresh-cw" aria-hidden="true"></span>{{ t('Re-run') }}
+          </button>
+          <button key="send" type="button" :class="['qc-button', status === 'stale' ? 'qc-button--outline' : 'qc-button--cta']" @click="goTo('send')">
+            {{ t('quality-send-a-test') }}
+          </button>
+        </template>
+      </template>
+      <template v-else v-slot:footer>
+        <button type="submit" form="qc-send-form" class="qc-button qc-button--cta" :disabled="!sendState.canSend">
+          <span class="lucide lucide-send" aria-hidden="true"></span>{{ sendState.isSending ? t('sending-test-mails') : sendState.sent ? t('quality-send-again') : t('quality-send-test') }}
+        </button>
+      </template>
+    </right-panel-shell>
   `,
 });
 

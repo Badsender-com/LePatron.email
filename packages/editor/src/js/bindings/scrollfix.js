@@ -5,6 +5,8 @@ var ko = require('knockout');
 var $ = require('jquery');
 var console = require('console');
 var tinymce = require('tinymce');
+var keepToolbarInCanvas =
+  require('../ext/tinymce/toolbar-in-canvas.js').keepToolbarInCanvas;
 
 var timeout;
 
@@ -54,11 +56,9 @@ var render = function () {
     ) {
       tinymce.activeEditor.nodeChanged();
       tinymce.activeEditor.theme.panel.visible(true);
-      if (tinymce.activeEditor.theme.panel.layoutRect().y <= 40)
-        tinymce.activeEditor.theme.panel.moveBy(
-          0,
-          40 - tinymce.activeEditor.theme.panel.layoutRect().y
-        );
+      // Below the top bar, beside the left bar and the open panel, whatever
+      // their size: read from the layout.
+      keepToolbarInCanvas(tinymce.activeEditor);
     }
   }
 };

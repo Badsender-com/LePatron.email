@@ -28,7 +28,7 @@
   }
 
   &:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--primary);
     outline-offset: 1px;
   }
 }
@@ -37,21 +37,6 @@
 .mo .email-metadata__label-row > .ai-field-icon {
   align-self: center;
   margin-right: auto;
-}
-
-#toolai .ai-panel {
-  &__section {
-    margin-top: 8px;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--gray-600);
-
-    &:first-child {
-      margin-top: 0;
-    }
-  }
 }
 
 // ===== The corrections (ADR 0011) =====
@@ -74,8 +59,8 @@
     flex-direction: column;
     gap: 6px;
     padding: 10px 12px;
-    border: 1px solid var(--gray-300);
-    border-radius: @qc-radius;
+    border: 1px solid var(--gray-200);
+    border-radius: @qc-radius-card;
 
     &--accepted,
     &--ignored,
@@ -102,24 +87,72 @@
     -webkit-user-select: text;
   }
 
+  // Before struck on red, after on green (board a4); the words say which.
+  &__before,
+  &__after {
+    padding: 0 2px;
+    border-radius: 3px;
+    color: var(--gray-900);
+  }
+
   &__before {
-    color: var(--gray-700);
+    background: @qc-tint-error;
     text-decoration: line-through;
   }
 
   &__after {
-    font-weight: 600;
-    color: var(--gray-900);
+    background: @qc-tint-success;
     text-decoration: none;
   }
 
+  // « Reprendre » and « Relancer l'analyse » start the line; the buttons of
+  // a correction keep the end, as every row of buttons of the panel.
   &__buttons--start {
     justify-content: flex-start;
   }
 
   &__status-label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
     font-size: 12px;
     font-weight: 500;
+    color: var(--gray-800);
+
+    > .lucide { color: @qc-success; }
+  }
+
+  // « ✓ Acceptée · Annuler » (board a4): the link at the end of the line.
+  &__undo {
+    margin-left: auto;
+    text-decoration: underline;
+  }
+
+  &__undo-refused {
+    flex-basis: 100%;
+    font-weight: 400;
+    color: @qc-error-text;
+  }
+
+  // ===== The analysis under way (board a4) =====
+  &__progress {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  &__progress-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  // The usage limit's pause, in the warning's colour while it counts down.
+  &__progress-paused { flex: none; color: @qc-warning-text; }
+
+  &__progress-count {
+    margin-left: auto;
     color: var(--gray-700);
   }
 
@@ -139,8 +172,42 @@
   }
 
   // Given the focus when the analysis starts again, in place of its button.
-  &__status:focus {
+  &__status:focus,
+  &__progress:focus {
     outline: none;
+  }
+
+  &__progress-bar {
+    width: 100%;
+    height: 4px;
+    border: 0;
+    border-radius: 2px;
+    background: var(--gray-200);
+    appearance: none;
+
+    &::-webkit-progress-bar { border-radius: 2px; background: var(--gray-200); }
+    &::-webkit-progress-value { border-radius: 2px; background: var(--accent); }
+    &::-moz-progress-bar { border-radius: 2px; background: var(--accent); }
+  }
+
+  // ===== The summary (board a5) =====
+  &__finished:focus {
+    outline: none;
+  }
+
+  &__tally {
+    margin: 0;
+
+    > div {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--gray-200);
+    }
+
+    dt { color: var(--gray-900); }
+    dd { margin: 0; font-weight: 600; }
   }
 }
 
@@ -185,4 +252,21 @@
 // `mce-i-<icon>`.
 .mce-i-ai-bot {
   .lucide-icon-mask(@lucide-bot);
+}
+
+// The subject or preheader the proposals would replace (board a3).
+#toolai .ai-panel__current {
+  margin: 0;
+  color: var(--gray-800);
+  overflow-wrap: anywhere;
+
+  // The field is empty: said in its place (board a3).
+  &--empty { color: var(--gray-600); }
+}
+
+// A button of the foot unavailable while a request runs: it keeps the focus,
+// so it is not disabled, but looks it.
+#toolai .qc-button[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
