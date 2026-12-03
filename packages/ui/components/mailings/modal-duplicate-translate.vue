@@ -100,6 +100,9 @@ export default {
         this.form.newName.trim() &&
         this.form.sourceLanguage &&
         this.form.targetLanguage &&
+        // Picking the target as source hides it from the target's options
+        // without clearing it: never translate a language into itself.
+        this.form.sourceLanguage !== this.form.targetLanguage &&
         this.config.hasActiveIntegration
       );
     },
@@ -177,7 +180,9 @@ export default {
 
     // The source starts on the option of the email's language: the exact
     // code, otherwise the first one of that language (`en` → `en-gb`). Never
-    // over a choice the user already made, nor once the dialog moved on.
+    // over a choice the user already made, nor once the dialog moved on, nor on
+    // the target already selected (a group with one language): a pre-fill
+    // never makes the source the target.
     prefillSourceLanguage(mailing, language) {
       if (!language || this.mailing !== mailing || this.form.sourceLanguage) {
         return;
@@ -187,7 +192,9 @@ export default {
       const match =
         codes.find((code) => code.toLowerCase() === language.toLowerCase()) ||
         codes.find((code) => base(code) === base(language));
-      if (match) this.form.sourceLanguage = match;
+      if (match && match !== this.form.targetLanguage) {
+        this.form.sourceLanguage = match;
+      }
     },
 
     close() {

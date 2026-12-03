@@ -141,6 +141,30 @@ describe('modal-duplicate-translate source language', () => {
     expect(unread.form.sourceLanguage).toBe('');
   });
 
+  it("leaves the source empty when the group's single language, already the target, is the email's", async () => {
+    const vm = dialog({ languages: ['fr'], language: 'fr' });
+
+    await vm.open(MAILING);
+
+    expect(vm.form.targetLanguage).toBe('fr');
+    expect(vm.form.sourceLanguage).toBe('');
+  });
+
+  it('is valid only when the source and the target differ', () => {
+    const vm = dialog({ languages: ['fr', 'nl'] });
+    vm.config.hasActiveIntegration = true;
+    const isFormValid = () => component.computed.isFormValid.call(vm);
+    vm.form = {
+      newName: 'Soldes - FR',
+      sourceLanguage: 'fr',
+      targetLanguage: 'fr',
+    };
+
+    expect(isFormValid()).toBeFalsy();
+    vm.form.targetLanguage = 'nl';
+    expect(isFormValid()).toBeTruthy();
+  });
+
   it('keeps a source the user already chose', () => {
     const vm = dialog({ languages: ['fr', 'nl'] });
     vm.mailing = MAILING;
