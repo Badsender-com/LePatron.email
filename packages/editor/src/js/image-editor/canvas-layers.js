@@ -10,23 +10,54 @@ const Konva = require('konva');
 const { LINE_HEIGHT } = require('./layers');
 const { radiiOf } = require('./canvas-corners');
 const { createAngleLabel } = require('./canvas-angle');
+const { shadowAttrs } = require('./canvas-shadow');
 
 const OUTLINE = '#ffffff';
-// the handles that give a text its width: the sides, since it is only the
-// width that is up to the user, the height is what the words take
-const SIDES = ['middle-left', 'middle-right'];
 // those of a picture: the corners, which keep its proportions
 const CORNERS = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
 // those of a shape, which is stretched as the user pleases
 const ALL = [...CORNERS, 'top-center', 'middle-left', 'middle-right', 'bottom-center'];
 const SHAPES = ['rectangle', 'ellipse'];
 const MIN_WIDTH = 20;
+const MIN_HEIGHT = 12;
 
 const fontStyle = ({ bold, italic }) =>
   [italic ? 'italic' : '', bold ? 'bold' : ''].filter(Boolean).join(' ') ||
   'normal';
 
-// One text, turned about its middle
+// A text is drawn from its top-left corner, not from its middle like the rest:
+// when a handle makes its box larger it is the box that grows, and the words
+// keep their shape. It is turned about its middle all the same, which is where
+// the corner has to be put for that.
+function placeText(node, centre, degrees) {
+  const width = node.width();
+  const height = node.height();
+  const radians = (degrees * Math.PI) / 180;
+  const cos = Math.cos(radians);
+  const sin = Math.sin(radians);
+  node.setAttrs({
+    offsetX: 0,
+    offsetY: 0,
+    rotation: degrees,
+    x: centre.x - (width / 2) * cos + (height / 2) * sin,
+    y: centre.y - (width / 2) * sin - (height / 2) * cos,
+  });
+}
+
+// Where the middle of a text is, whatever it is turned by
+function centreOfText(node) {
+  const radians = (node.rotation() * Math.PI) / 180;
+  const cos = Math.cos(radians);
+  const sin = Math.sin(radians);
+  const width = node.width();
+  const height = node.height();
+  return {
+    x: node.x() + (width / 2) * cos - (height / 2) * sin,
+    y: node.y() + (width / 2) * sin + (height / 2) * cos,
+  };
+}
+
+// One text, in its box when it has one, turned about its middle
 function textNode(layer) {
   const node = new Konva.Text({
     text: layer.text,
@@ -35,19 +66,18 @@ function textNode(layer) {
     fontStyle: fontStyle(layer),
     fill: layer.color,
     align: layer.align,
+    verticalAlign: layer.verticalAlign,
     lineHeight: LINE_HEIGHT,
     ...(layer.width != null ? { width: layer.width } : {}),
+    ...(layer.height != null ? { height: layer.height } : {}),
     wrap: layer.wrap ? 'word' : 'none',
+    ...shadowAttrs(layer.shadow),
   });
-  const width = node.width();
-  const height = node.height();
-  node.setAttrs({
-    offsetX: width / 2,
-    offsetY: height / 2,
-    x: layer.x + width / 2,
-    y: layer.y + height / 2,
-    rotation: layer.rotation,
-  });
+  placeText(
+    node,
+    { x: layer.x + node.width() / 2, y: layer.y + node.height() / 2 },
+    layer.rotation
+  );
   return node;
 }
 
@@ -60,6 +90,7 @@ function imageNode(layer, image) {
     width,
     height,
     cornerRadius: radiiOf(layer.corners),
+    ...shadowAttrs(layer.shadow),
     offsetX: width / 2,
     offsetY: height / 2,
     x: layer.x + width / 2,
@@ -75,6 +106,7 @@ function shapeNode(layer) {
     width,
     height,
     fill: color,
+    ...shadowAttrs(layer.shadow),
     offsetX: width / 2,
     offsetY: height / 2,
     x: layer.x + width / 2,
@@ -130,6 +162,14 @@ function drawLayers(
         // ends, through `onBox`.
         node.on('click tap', () => onSelect(layer.id));
         node.on('dragend', () => {
+          if (layer.type === 'text') {
+            const centre = centreOfText(node);
+            onBox(layer.id, {
+              x: centre.x - node.width() / 2,
+              y: centre.y - node.height() / 2,
+            });
+            return;
+          }
           onBox(layer.id, {
             x: node.x() - node.offsetX(),
             y: node.y() - node.offsetY(),
@@ -143,9 +183,9 @@ function drawLayers(
 }
 
 /**
- * The frame and handles of the selected layer. A text turned by the image
- * can be moved but not stretched: the handles are for the ones that are
- * upright.
+ * The frame and handles of the selected layer, and the handle that turns it.
+ * A picture or a shape is stretched by its handles; a text is not: they give
+ * it a box, in which its words wrap and are aligned.
  * @param {Konva.Layer} overlay
  * @param {{onBox: (id: string, box: object) => void}} callbacks
  */
@@ -161,7 +201,7 @@ function createSelection(overlay, { onBox }) {
     anchorStroke: '#555',
     anchorFill: '#fff',
     anchorSize: 12,
-    enabledAnchors: SIDES,
+    enabledAnchors: ALL,
     ignoreStroke: true,
     boundBoxFunc: (before, after) => (after.width < MIN_WIDTH ? before : after),
   });
@@ -171,32 +211,66 @@ function createSelection(overlay, { onBox }) {
   let id = null;
   let kind = 'text';
 
+  // Which sides of a text box a handle moved: only those are given to the
+  // session, so that a box with no height of its own does not get one by the
+  // handle of its width
+  let moved = { width: false, height: false };
+
+  transformer.on('transformstart', () => {
+    moved = { width: false, height: false };
+  });
+
   transformer.on('transform', () => {
     const [node] = transformer.nodes();
-    if (!node || transformer.getActiveAnchor() !== 'rotater') return;
-    angle.show(node, node.rotation());
+    if (!node) return;
+    if (transformer.getActiveAnchor() === 'rotater') {
+      angle.show(node, node.rotation());
+      return;
+    }
+    if (kind !== 'text') return;
+    // A text is not stretched: what a handle does to its scale is made its box
+    // at once, so that the words keep their shape and wrap in the room given
+    const scale = { x: node.scaleX(), y: node.scaleY() };
+    if (Math.abs(scale.x - 1) > 1e-6) {
+      moved.width = true;
+      node.setAttrs({ width: Math.max(node.width() * scale.x, MIN_WIDTH), scaleX: 1 });
+    }
+    if (Math.abs(scale.y - 1) > 1e-6) {
+      moved.height = true;
+      node.setAttrs({ height: Math.max(node.height() * scale.y, MIN_HEIGHT), scaleY: 1 });
+    }
   });
 
   transformer.on('transformend', () => {
     angle.hide();
     const [node] = transformer.nodes();
     if (!node || !id) return;
+    if (kind === 'text') {
+      // the box is placed from its middle, which is what the node turns about
+      const centre = centreOfText(node);
+      const box = {
+        x: centre.x - node.width() / 2,
+        y: centre.y - node.height() / 2,
+        rotation: node.rotation(),
+      };
+      if (moved.width) box.width = node.width();
+      if (moved.height) box.height = node.height();
+      onBox(id, box);
+      return;
+    }
     const scale = { x: node.scaleX(), y: node.scaleY() };
     const width = node.width() * scale.x;
     const height = node.height() * scale.y;
     // The middle of the node is the point it turns about, and stays where it
     // is whatever the handle did: the box is placed from it, turned or not
-    const box = {
+    node.setAttrs({ scaleX: 1, scaleY: 1 });
+    onBox(id, {
       x: node.x() - width / 2,
       y: node.y() - height / 2,
       width,
+      height,
       rotation: node.rotation(),
-    };
-    // the scale is the size, and is given back to the session as such; a text
-    // has no height of its own to give
-    if (kind !== 'text') box.height = height;
-    node.setAttrs({ scaleX: 1, scaleY: 1 });
-    onBox(id, box);
+    });
   });
 
   return {
@@ -209,7 +283,7 @@ function createSelection(overlay, { onBox }) {
       angle.hide();
       transformer.nodes(node ? [node] : []);
       transformer.keepRatio(kind === 'image');
-      transformer.enabledAnchors({ text: SIDES, image: CORNERS }[kind] || ALL);
+      transformer.enabledAnchors({ image: CORNERS }[kind] || ALL);
     },
     destroy() {
       transformer.destroy();

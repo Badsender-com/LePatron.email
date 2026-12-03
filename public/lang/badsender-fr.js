@@ -104,6 +104,11 @@ module.exports = {
   'editor-tools': 'Outils',
   'editor-tool-transform': 'Transformer',
   'editor-tool-text': 'Texte',
+  'editor-text-fit': 'Ajuster la zone au texte',
+  'editor-text-valign': 'Alignement vertical',
+  'editor-text-valign-top': 'En haut',
+  'editor-text-valign-middle': 'Au milieu',
+  'editor-text-valign-bottom': 'En bas',
   'editor-canvas': 'Image en cours de retouche',
   'editor-keys-hint':
     'Flèches : déplacer le calque ou la sélection du recadrage, Maj pour 10 px, Alt pour redimensionner. Suppr : supprimer le calque. Ctrl+Z : annuler.',

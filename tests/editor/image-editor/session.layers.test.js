@@ -432,6 +432,91 @@ describe('image editor session — text', () => {
     expect(session.isDirty()).toBe(false);
   });
 
+  it('starts as the text it takes, with no box of its own, aligned to the left and the top', () => {
+    const id = session.addText({ text: 'Soldes', x: 40, y: 720 });
+
+    expect(session.layer(id)).toMatchObject({
+      width: null,
+      height: null,
+      wrap: false,
+      align: 'left',
+      verticalAlign: 'top',
+    });
+  });
+
+  it('can be given a box with a width and a height, in which it is aligned', () => {
+    const id = session.addText({ text: 'Soldes', x: 40, y: 720 });
+
+    session.setLayerBox(id, { width: 300, height: 120 });
+    session.setTextStyle(id, { align: 'center', verticalAlign: 'middle' });
+
+    expect(session.layer(id)).toMatchObject({
+      width: 300,
+      height: 120,
+      wrap: true,
+      align: 'center',
+      verticalAlign: 'middle',
+    });
+  });
+
+  it('refuses a vertical alignment it does not have', () => {
+    const id = session.addText({ text: 'Soldes', x: 40, y: 720 });
+
+    expect(() =>
+      session.setTextStyle(id, { verticalAlign: 'bottoms' })
+    ).toThrow(RangeError);
+    ['top', 'middle', 'bottom'].forEach((where) => {
+      session.setTextStyle(id, { verticalAlign: where });
+      expect(session.layer(id).verticalAlign).toBe(where);
+    });
+  });
+
+  it('goes back to taking the room its words need, with no width and no height', () => {
+    const id = session.addText({ text: 'Soldes', x: 40, y: 720 });
+    session.setLayerBox(id, { width: 300, height: 120 });
+
+    session.setLayerBox(id, { width: null, height: null });
+
+    expect(session.layer(id)).toMatchObject({
+      width: null,
+      height: null,
+      wrap: false,
+    });
+  });
+
+  it('takes a box of one side only, the other staying as it is', () => {
+    const id = session.addText({ text: 'Soldes', x: 40, y: 720 });
+
+    session.setLayerBox(id, { height: 90 });
+
+    expect(session.layer(id)).toMatchObject({ width: null, height: 90 });
+  });
+
+  it('keeps the box in proportion when the image is resized', () => {
+    const id = session.addText({ text: 'Soldes', x: 100, y: 100 });
+    session.setLayerBox(id, { width: 400, height: 200 });
+
+    session.resize({ width: 600 });
+
+    expect(session.layer(id)).toMatchObject({ width: 200, height: 100 });
+  });
+
+  it('keeps the shadow of a text, and undoes a change of its box', () => {
+    const id = session.addText({ text: 'Soldes', x: 40, y: 720 });
+    session.setShadow(id, {
+      color: '#000000',
+      offsetX: 2,
+      offsetY: 2,
+      blur: 4,
+    });
+    session.setLayerBox(id, { width: 300 });
+
+    session.undo();
+
+    expect(session.layer(id).width).toBeNull();
+    expect(session.layer(id).shadow).toMatchObject({ blur: 4 });
+  });
+
   it('undoes a change of style', () => {
     const id = session.addText({ text: 'Soldes', x: 40, y: 720 });
     session.setTextStyle(id, { color: '#ff0000' });

@@ -10,6 +10,7 @@ const layers = require('./layers');
 const { normalizeColor } = require('./color');
 
 const ALIGNMENTS = ['left', 'center', 'right'];
+const VERTICAL_ALIGNMENTS = ['top', 'middle', 'bottom'];
 const MOVES = ['forward', 'backward', 'front', 'back'];
 const SHAPES = ['rectangle', 'ellipse'];
 // the style of a text, and how each part of it is made valid
@@ -30,6 +31,12 @@ const STYLE = {
   align: (value) => {
     if (!ALIGNMENTS.includes(value)) {
       throw new RangeError(`cannot align a text ${value}`);
+    }
+    return value;
+  },
+  verticalAlign: (value) => {
+    if (!VERTICAL_ALIGNMENTS.includes(value)) {
+      throw new RangeError(`cannot align a text ${value}, vertically`);
     }
     return value;
   },
@@ -211,7 +218,9 @@ function layerActions({ transient, state, change }) {
     },
 
     // Moves or resizes a layer, by hand. Giving a text a width is what makes
-    // it wrap in a box of that width; a picture has both sides.
+    // it wrap in a box of that width, and a height gives the box its own room, in
+    // which the text is aligned; none (null) gives back the room the words need.
+    // A picture or a shape has both sides.
     setLayerBox(id, { x, y, width, height, rotation }, { live = false } = {}) {
       const patch = {};
       if (rotation !== undefined) {
@@ -219,14 +228,21 @@ function layerActions({ transient, state, change }) {
       }
       if (Number.isFinite(x)) patch.x = Math.round(x);
       if (Number.isFinite(y)) patch.y = Math.round(y);
+      const isText = find(id).type === 'text';
       if (Number.isFinite(width)) {
         patch.width = Math.max(Math.round(width), 1);
-        if (find(id).type === 'text') patch.wrap = true;
+        if (isText) patch.wrap = true;
+      } else if (width === null && isText) {
+        // back to the room the words need
+        patch.width = null;
+        patch.wrap = false;
       }
-      // the height is what the words take, for a text; it is the user's for a
-      // picture
-      if (Number.isFinite(height) && find(id).type !== 'text') {
+      // a text takes the room its words need unless it is given a height, in
+      // which it is aligned; a picture or a shape has one of its own
+      if (Number.isFinite(height)) {
         patch.height = Math.max(Math.round(height), 1);
+      } else if (height === null && isText) {
+        patch.height = null;
       }
       // a run of nudges by the arrow keys is one step
       update(id, patch, { merge: live });
