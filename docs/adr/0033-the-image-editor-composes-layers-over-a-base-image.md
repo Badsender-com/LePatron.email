@@ -1,6 +1,6 @@
 # The image editor composes layers over a base image, and the saved area is the base image's
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-02
 - Epic: #1717
 

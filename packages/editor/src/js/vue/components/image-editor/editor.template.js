@@ -90,6 +90,7 @@ module.exports = `
             type="button"
             class="image-editor__save"
             data-editor-save
+            :title="messages.upload"
             :disabled="saving"
             @click="save"
           >{{ messages.upload }}</button>
