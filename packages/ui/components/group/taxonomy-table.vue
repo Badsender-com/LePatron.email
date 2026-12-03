@@ -73,6 +73,13 @@ export default {
 
       return headers;
     },
+    // A language or country code reads in capitals, as the guideline asks; a
+    // locale keeps its stored case, which BCP 47 gives a meaning: fr-BE.
+    codeClass() {
+      return this.role === 'locale'
+        ? 'text--secondary'
+        : 'text-uppercase text--secondary';
+    },
   },
   methods: {
     canonicalTypeLabel(item) {
@@ -119,7 +126,7 @@ export default {
     </template>
 
     <template #item.code="{ item }">
-      <span v-if="item.code" class="text-uppercase text--secondary">
+      <span v-if="item.code" :class="codeClass">
         {{ item.code }}
       </span>
       <v-chip v-else x-small outlined>

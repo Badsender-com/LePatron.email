@@ -6,7 +6,7 @@
 const { loadVueComponent } = require('../load-vue-component.js');
 
 const component = loadVueComponent('components/group/taxonomy-table.vue');
-const { headers } = component.computed;
+const { headers, codeClass } = component.computed;
 
 const columnsFor = ({ role = null, isEmailType = false } = {}) =>
   headers
@@ -33,5 +33,16 @@ describe('taxonomy table: the code column', () => {
 
   it('defaults to no role', () => {
     expect(component.props.role.default).toBe(null);
+  });
+});
+
+describe('taxonomy table: the code case', () => {
+  it('shows a language or a country code in capitals', () => {
+    expect(codeClass.call({ role: 'language' })).toContain('text-uppercase');
+    expect(codeClass.call({ role: 'country' })).toContain('text-uppercase');
+  });
+
+  it('shows a locale code as stored, fr-BE', () => {
+    expect(codeClass.call({ role: 'locale' })).not.toContain('text-uppercase');
   });
 });
