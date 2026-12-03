@@ -33,7 +33,7 @@ module.exports = {
   build: {
     quiet: true,
     // Transpile lucide-vue (uses modern JS syntax like optional chaining)
-    transpile: ['lucide-vue'],
+    transpile: ['lucide-vue', 'chart.js', '@kurkle/color'],
     extend(config) {
       // take care of <i18n> tags inside Vue components
       config.module.rules.push({

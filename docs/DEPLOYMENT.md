@@ -96,3 +96,9 @@ After deploying a copy whose nightly follow is on, check that the scheduled line
    - `This instance follows no production: nothing to do.`: the command does not see `SKILLS_SOURCE_URL` and `SKILLS_SOURCE_TOKEN`;
    - `This copy does not follow production at night (SKILLS_SOURCE_NIGHTLY): nothing to do.`: `SKILLS_SOURCE_NIGHTLY` is not `true` on this app.
 3. The next morning, the app's logs show the 3:00 UTC run: one instance follows, and any other instance says it found a follow running or a nightly follow that started less than 60 minutes ago.
+
+## The Activity rollups every night
+
+The Platform view of the Activity page reads rollups (ADR 0030). The web server runs no timer: the hosting platform's scheduler runs `node scripts/activity-rollups.js` every night at 4:00 UTC, an hour after the follow of production so that the two do not overlap, on every app deployed from this repository. `clevercloud/cron.json` (Clever Cloud) holds `0 4 * * * /bin/bash -l -c 'cd $ROOT && node scripts/activity-rollups.js'`, `cron.json` (Scalingo) `0 4 * * * node scripts/activity-rollups.js`; elsewhere, schedule the same command with the platform's own scheduler.
+
+The command recomputes the last two months of every company and upserts them: it is idempotent, so that the instances of a Clever Cloud app that each start it rewrite the same documents. It exits 1 on failure, so the scheduler's logs show it. The history before the release is built once, by hand, with `node scripts/activity-rollups-backfill.js`.
