@@ -33,9 +33,19 @@ const SOURCE = {
   previewHtml: '',
 };
 
+// The source as duplicateWithTranslatedData reloads it, when the copy is made.
+let current;
+
 beforeEach(() => {
   resetMocks();
+  current = SOURCE;
   mailingService.findOneForUser.mockResolvedValue(SOURCE);
+  mailingService.duplicateWithTranslatedData.mockImplementation(
+    async ({ languageValuesOf }) => {
+      const { taxonomyItemIds } = await languageValuesOf(current);
+      return { _id: 'copy', name: 'Source - EN', taxonomyItemIds };
+    }
+  );
   Templates.findById.mockResolvedValue({
     markup: '',
     blockBuilderEnabled: false,
@@ -56,9 +66,9 @@ describe('duplicate + translate: the language value of the copy', () => {
       mailing: SOURCE,
       targetLanguage: 'en',
     });
-    expect(
-      mailingService.duplicateWithTranslatedData.mock.calls[0][0]
-    ).toMatchObject({ taxonomyItemIds: ['belgium', 'english'] });
+    await expect(
+      mailingService.duplicateWithTranslatedData.mock.results[0].value
+    ).resolves.toMatchObject({ taxonomyItemIds: ['belgium', 'english'] });
     expect(result.warningKeys).not.toContain(
       'translation.warnings.languageValueNotFound'
     );
@@ -77,18 +87,19 @@ describe('duplicate + translate: the language value of the copy', () => {
     );
   });
 
-  it('leaves the values of an email carrying none as they are', async () => {
-    mailingService.findOneForUser.mockResolvedValue({
-      ...SOURCE,
-      _taxonomyItems: [],
+  it('reads the values of the source as it is when the copy is made', async () => {
+    // The market changed while the job translated.
+    current = { ...SOURCE, _taxonomyItems: ['canada', 'french'] };
+    copyLanguageValues.mockResolvedValue({
+      taxonomyItemIds: ['canada', 'english'],
+      warning: null,
     });
 
     await duplicateAndTranslate();
 
-    expect(copyLanguageValues).not.toHaveBeenCalled();
-    expect(
-      mailingService.duplicateWithTranslatedData.mock.calls[0][0]
-        .taxonomyItemIds
-    ).toBeUndefined();
+    expect(copyLanguageValues).toHaveBeenCalledWith({
+      mailing: current,
+      targetLanguage: 'en',
+    });
   });
 });

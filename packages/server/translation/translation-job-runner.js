@@ -149,10 +149,7 @@ async function processTranslationAsync(params) {
     const source = await loadSource({ mailingId, user });
     const translated = await translateSource({ ...params, source });
     const { mailing: translatedData, stats } = translated;
-    // An email carrying no value has none to follow the target.
-    const languageValues = (source.mailing._taxonomyItems || []).length
-      ? await copyLanguageValues({ mailing: source.mailing, targetLanguage })
-      : { taxonomyItemIds: undefined, warning: null };
+    let languageValues = { warning: null };
 
     const duplicatedMailing = await mailingService.duplicateWithTranslatedData({
       mailingId,
@@ -162,7 +159,15 @@ async function processTranslationAsync(params) {
       translatedData: translatedData.data,
       workspaceId: params.workspaceId,
       folderId: params.folderId,
-      taxonomyItemIds: languageValues.taxonomyItemIds,
+      // Read from the source as it is when the copy is made: its values may
+      // have changed while the job translated.
+      languageValuesOf: async (current) => {
+        languageValues = await copyLanguageValues({
+          mailing: current,
+          targetLanguage,
+        });
+        return languageValues;
+      },
     });
 
     const preview = await storeTranslatedPreview({

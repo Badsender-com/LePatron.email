@@ -107,47 +107,74 @@ describe('the copy of a mailing — the saved block of a block', () => {
 });
 
 // The company dimension values of a translated copy (ADR-0023): those the job
-// computed for the target language, and no empty list when none is left
-// (mailing.schema.js).
+// computes for the target language from the source as it is when the copy is
+// made, and no empty list when none is left (mailing.schema.js).
 describe('the translated copy of a mailing — its company dimension values', () => {
-  const translate = async (taxonomyItemIds) => {
+  const givenSource = (values) => {
     const doc = {
       _id: MAILING,
       name: 'Newsletter',
       _workspace: 'w',
-      _taxonomyItems: ['belgium', 'french'],
+      _taxonomyItems: values,
     };
     Mailings.findOne.mockResolvedValue({
       ...doc,
       toObject: () => ({ ...doc }),
     });
-
+  };
+  const translate = async (languageValuesOf) => {
     await mailingService.duplicateWithTranslatedData({
       mailingId: MAILING,
       user,
       newName: 'Newsletter - EN',
-      taxonomyItemIds,
+      languageValuesOf,
     });
 
     const [[stored]] = Mailings.create.mock.calls;
     return stored;
   };
 
+  beforeEach(() => givenSource(['belgium', 'french']));
+
   it('carries the values computed for the target language', async () => {
-    const stored = await translate(['belgium', 'english']);
+    const stored = await translate(async () => ({
+      taxonomyItemIds: ['belgium', 'english'],
+    }));
 
     expect(stored._taxonomyItems).toEqual(['belgium', 'english']);
   });
 
+  it('computes them from the source as it is when the copy is made', async () => {
+    // The market changed while the job translated.
+    givenSource(['canada', 'french']);
+    const languageValuesOf = jest.fn(async (source) => ({
+      taxonomyItemIds: [source._taxonomyItems[0], 'english'],
+    }));
+
+    const stored = await translate(languageValuesOf);
+
+    expect(languageValuesOf.mock.calls[0][0]._taxonomyItems).toEqual([
+      'canada',
+      'french',
+    ]);
+    expect(stored._taxonomyItems).toEqual(['canada', 'english']);
+  });
+
   it('stores no empty list when no value is left', async () => {
-    const stored = await translate([]);
+    const stored = await translate(async () => ({ taxonomyItemIds: [] }));
 
     expect(stored._taxonomyItems).toBeUndefined();
   });
 
   it("keeps the source's values when the job computed none", async () => {
-    const stored = await translate(undefined);
-
-    expect(stored._taxonomyItems).toEqual(['belgium', 'french']);
+    expect((await translate(async () => ({})))._taxonomyItems).toEqual([
+      'belgium',
+      'french',
+    ]);
+    Mailings.create.mockClear();
+    expect((await translate(undefined))._taxonomyItems).toEqual([
+      'belgium',
+      'french',
+    ]);
   });
 });
