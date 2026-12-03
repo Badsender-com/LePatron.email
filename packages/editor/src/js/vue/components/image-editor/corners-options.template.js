@@ -42,7 +42,10 @@ module.exports = `
       />
     </label>
     <label v-for="name in names" v-else :key="name" class="image-editor__field">
-      <span class="image-editor__field-label" aria-hidden="true">{{ arrows[name] }}</span>
+      <svg class="image-editor__corner-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+        <rect x="3" y="3" width="14" height="14" rx="2" class="image-editor__corner-frame" />
+        <path :d="paths[name]" class="image-editor__corner-arc" />
+      </svg>
       <input
         type="number"
         min="0"
