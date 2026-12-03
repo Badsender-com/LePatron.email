@@ -1844,10 +1844,26 @@ describe('the period of the page', () => {
       });
     });
 
-    it('platform: lets a long header of the companies table wrap, so the table fits up to 1440px', () => {
-      expect(read(SECTIONS.platform)).toMatch(
-        /&__table \{\s*::v-deep \.v-data-table-header th \{\s*white-space: normal;/
-      );
+    it('platform: keeps every header of the companies table on one line, on the edge of its figures', () => {
+      const source = read(SECTIONS.platform);
+      // The data table's `nowrap` is not undone.
+      expect(source).not.toMatch(/white-space: normal/);
+      // `end`, not `right`: the sort arrow goes before the text, which keeps
+      // the right edge of the figures under it.
+      expect(source).toMatch(/align: 'end'/);
+      expect(source).toMatch(/::v-deep th\.text-end,\s*::v-deep td\.text-end/);
+      // Short headers: the KPI cards carry the whole wording.
+      ['fr', 'en'].forEach((locale) => {
+        const {
+          activity,
+        } = require(`../../../packages/ui/helpers/locales/${locale}.js`).default;
+        [
+          'columnEmails',
+          'columnCustomBlocks',
+          'columnActiveUsers',
+          'columnTemplates',
+        ].forEach((key) => expect(activity[key].length).toBeLessThan(20));
+      });
     });
 
     it('says what the template filter leaves alone under the row', () => {

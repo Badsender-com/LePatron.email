@@ -132,30 +132,23 @@ export default {
         month: formatMonth(this.historyFrom, this.locale),
       });
     },
+    // Short headers on one line (the KPI cards carry the whole wording), the
+    // figures and their header on the same right edge: `end` puts the sort
+    // arrow before the text, so the text keeps the edge of the figures.
     headers() {
       return [
         { text: this.$t('activity.companyName'), value: 'name' },
         { text: this.$t('activity.companyStatus'), value: 'status' },
-        {
-          text: this.$t('activity.emailsCreated'),
-          value: 'emails',
-          align: 'right',
-        },
-        {
-          text: this.$t('activity.customBlocksCreated'),
-          value: 'customBlocks',
-          align: 'right',
-        },
-        {
-          text: this.$t('activity.activeUsers'),
-          value: 'activeUsers',
-          align: 'right',
-        },
-        {
-          text: this.$t('activity.templatesAvailable'),
-          value: 'templates',
-          align: 'right',
-        },
+        ...[
+          ['emails', 'columnEmails'],
+          ['customBlocks', 'columnCustomBlocks'],
+          ['activeUsers', 'columnActiveUsers'],
+          ['templates', 'columnTemplates'],
+        ].map(([value, key]) => ({
+          text: this.$t(`activity.${key}`),
+          value,
+          align: 'end',
+        })),
         { text: '', value: 'actions', align: 'right', sortable: false },
       ];
     },
@@ -651,16 +644,11 @@ export default {
     color: var(--gray-900);
   }
 
-  // The figures line up under their header, digit under digit. A long header
-  // wraps onto two lines: on one line the table is wider than the page up to
-  // 1440px, and the last column is cut.
+  // The figures line up under their header, digit under digit; every header
+  // stays on one line (the data table's `nowrap`), short enough to fit.
   &__table {
-    ::v-deep .v-data-table-header th {
-      white-space: normal;
-    }
-
-    ::v-deep th.text-right,
-    ::v-deep td.text-right {
+    ::v-deep th.text-end,
+    ::v-deep td.text-end {
       text-align: right;
       font-variant-numeric: tabular-nums;
     }
