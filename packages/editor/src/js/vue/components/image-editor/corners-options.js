@@ -26,11 +26,12 @@ module.exports = {
       editing: this.layer ? 'layer' : 'base',
       linked: true,
       names: NAMES,
-      arrows: {
-        topLeft: '↖',
-        topRight: '↗',
-        bottomRight: '↘',
-        bottomLeft: '↙',
+      // a square, and the arc of the corner the field is for
+      paths: {
+        topLeft: 'M3 11V8a5 5 0 0 1 5-5h3',
+        topRight: 'M9 3h3a5 5 0 0 1 5 5v3',
+        bottomRight: 'M17 9v3a5 5 0 0 1-5 5H9',
+        bottomLeft: 'M11 17H8a5 5 0 0 1-5-5V9',
       },
     };
   },
