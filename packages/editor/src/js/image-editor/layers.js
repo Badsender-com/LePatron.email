@@ -12,6 +12,7 @@
 // it measured (`measured`, by layer id), and until it has, a text is estimated.
 
 const matrix = require('./matrix');
+const corners = require('./corners');
 
 // The distance between two lines of a text, in font sizes; the canvas uses it
 const LINE_HEIGHT = 1.2;
@@ -99,6 +100,7 @@ function newImage(id, { source, label = '', x, y, width, height }) {
     width,
     height,
     rotation: 0,
+    corners: corners.square(),
   };
 }
 
@@ -109,7 +111,9 @@ function newImage(id, { source, label = '', x, y, width, height }) {
  * @param {{x: number, y: number, width: number, height: number, color: string}} options
  */
 function newShape(id, type, { x, y, width, height, color }) {
-  return { id, type, visible: true, x, y, width, height, color, rotation: 0 };
+  const shape = { id, type, visible: true, x, y, width, height, color, rotation: 0 };
+  // an ellipse has no corners to round
+  return type === 'rectangle' ? { ...shape, corners: corners.square() } : shape;
 }
 
 /**
@@ -168,7 +172,11 @@ function scaled(layers, x, y, measured) {
       );
     }
     const next = { width: box.width * along, height: box.height * across };
-    return centredAt(layer, next, [cx * x, cy * y], next);
+    // a radius is a size, and grows with the layer
+    const rounded = layer.corners
+      ? { corners: corners.scaled(layer.corners, glyph) }
+      : {};
+    return centredAt(layer, next, [cx * x, cy * y], { ...next, ...rounded });
   });
 }
 

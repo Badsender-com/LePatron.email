@@ -7,7 +7,9 @@
 const matrix = require('./matrix');
 const size = require('./size');
 const layers = require('./layers');
+const corners = require('./corners');
 const { cropActions } = require('./session-crop');
+const { cornerActions } = require('./session-corners');
 const { layerActions } = require('./session-layers');
 
 // Formats that are re-encoded with a quality setting. Anything else is saved
@@ -49,6 +51,8 @@ function createSession({ width, height, mimeType, label }) {
     flipX: false,
     flipY: false,
     matrix: [...matrix.IDENTITY],
+    // what is done to the base image itself
+    base: { corners: corners.square() },
     // what is stacked above the image, from the back to the front
     layers: [],
   };
@@ -71,7 +75,8 @@ function createSession({ width, height, mimeType, label }) {
     redoable = [];
     capped = false;
     transient.selection = null;
-    state = next(clone(state));
+    // a radius that no longer fits the size the image or a layer now has
+    state = corners.capAll(next(clone(state)));
   }
 
   function restore(from, to) {
@@ -92,6 +97,7 @@ function createSession({ width, height, mimeType, label }) {
   return {
     ...cropActions(access),
     ...layerActions(access),
+    ...cornerActions(access),
 
     state: () => ({
       ...clone(state),
@@ -114,6 +120,10 @@ function createSession({ width, height, mimeType, label }) {
             next,
             Math.sign(degrees),
             transient.measured
+          );
+          next.base.corners = corners.turned(
+            next.base.corners,
+            Math.sign(degrees)
           );
           next.matrix = matrix.quarterTurn(
             next.matrix,
@@ -142,6 +152,7 @@ function createSession({ width, height, mimeType, label }) {
           axis,
           transient.measured
         );
+        next.base.corners = corners.mirrored(next.base.corners, axis);
         next.matrix = matrix.mirror(
           next.matrix,
           { width: next.width, height: next.height },
@@ -177,6 +188,10 @@ function createSession({ width, height, mimeType, label }) {
           resized.width / next.width,
           resized.height / next.height,
           transient.measured
+        );
+        next.base.corners = corners.scaled(
+          next.base.corners,
+          Math.sqrt((resized.width / next.width) * (resized.height / next.height))
         );
         next.matrix = matrix.scale(
           next.matrix,

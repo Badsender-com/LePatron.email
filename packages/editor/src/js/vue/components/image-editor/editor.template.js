@@ -118,64 +118,18 @@ module.exports = `
         />
       </div>
 
-      <div
+      <crop-options
         v-if="tool === 'crop' && crop"
-        class="image-editor__options"
-        data-editor-options
-        role="group"
-        :aria-label="messages.editor_tool_crop"
-      >
-        <div class="image-editor__ratios" role="group" :aria-label="messages.editor_crop_ratio">
-          <button
-            v-for="ratio in session.cropRatios()"
-            :key="ratio"
-            type="button"
-            class="image-editor__ratio"
-            :data-editor-crop-ratio="ratio"
-            :aria-pressed="crop.ratio === ratio ? 'true' : 'false'"
-            @click="chooseRatio(ratio)"
-          >{{ ratioLabel(ratio) }}</button>
-        </div>
-        <button
-          type="button"
-          class="image-editor__ratio"
-          data-editor-crop-orientation
-          :aria-pressed="crop.orientation === 'portrait' && crop.ratio !== 'free' && crop.ratio !== '1:1' ? 'true' : 'false'"
-          :disabled="crop.ratio === 'free' || crop.ratio === '1:1'"
-          :title="crop.ratio === 'free' || crop.ratio === '1:1' ? messages.editor_crop_portrait_unavailable : ''"
-          @click="toggleOrientation"
-        >{{ messages.editor_crop_portrait }}</button>
-        <label class="image-editor__field">
-          <span class="image-editor__field-label">{{ messages.input_width }}</span>
-          <input
-            ref="cropWidth"
-            type="number"
-            min="1"
-            step="1"
-            inputmode="numeric"
-            class="image-editor__input"
-            data-editor-crop-width
-            :value="crop.width"
-            @change="cropSizeTo('width', $event)"
-          />
-        </label>
-        <label class="image-editor__field">
-          <span class="image-editor__field-label">{{ messages.input_height }}</span>
-          <input
-            ref="cropHeight"
-            type="number"
-            min="1"
-            step="1"
-            inputmode="numeric"
-            class="image-editor__input"
-            data-editor-crop-height
-            :value="crop.height"
-            @change="cropSizeTo('height', $event)"
-          />
-        </label>
-        <button type="button" class="image-editor__secondary" data-editor-crop-cancel @click="cancelCrop">{{ messages.editor_crop_cancel }}</button>
-        <button type="button" class="image-editor__save" data-editor-crop-apply @click="applyCrop">{{ messages.editor_crop_apply }}</button>
-      </div>
+        ref="cropOptions"
+        :crop="crop"
+        :ratios="session.cropRatios()"
+        :messages="messages"
+        @ratio="chooseRatio"
+        @orientation="toggleOrientation"
+        @size="cropSizeTo"
+        @apply="applyCrop"
+        @cancel="cancelCrop"
+      />
 
       <div
         v-if="tool === 'resize'"
@@ -250,6 +204,15 @@ module.exports = `
         :messages="messages"
         @add="addShape"
         @style="setShapeStyle"
+      />
+
+      <corners-options
+        v-if="tool === 'corners'"
+        :base="baseCorners"
+        :base-size="size"
+        :layer="selectedRounded"
+        :messages="messages"
+        @corners="setCorners"
       />
 
       <image-options
