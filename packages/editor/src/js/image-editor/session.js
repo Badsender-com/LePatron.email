@@ -12,6 +12,7 @@ const { cropActions } = require('./session-crop');
 const { cornerActions } = require('./session-corners');
 const tilt = require('./tilt');
 const { tiltActions } = require('./session-tilt');
+const { backgroundActions } = require('./session-background');
 const { savedFormat, LOSSY_QUALITY } = require('./output-format');
 const { layerActions } = require('./session-layers');
 
@@ -53,6 +54,8 @@ function createSession({ width, height, mimeType, label }) {
     // it (null when it is not turned): see tilt.js
     tilt: 0,
     tiltFrom: null,
+    // a colour behind everything, or none
+    background: null,
     // what is done to the base image itself
     base: { corners: corners.square() },
     // what is stacked above the image, from the back to the front
@@ -112,6 +115,7 @@ function createSession({ width, height, mimeType, label }) {
     ...layerActions(access),
     ...cornerActions(access),
     ...tiltActions(access),
+    ...backgroundActions(access),
 
     state: () => ({
       ...clone(state),

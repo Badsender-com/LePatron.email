@@ -400,6 +400,21 @@
   border-top: 1px solid @gallery-border;
 }
 
+// The dock has a button for each tool and does not wrap them. In a window too
+// narrow for all of them it scrolls sideways, and keeps them centred when they
+// fit, rather than cutting the last ones off.
+.image-editor__dock {
+  gap: 4px;
+  overflow-x: auto;
+  justify-content: safe center;
+  scrollbar-width: thin;
+
+  .image-editor__tool {
+    min-width: 64px;
+    padding: 8px;
+  }
+}
+
 // One height for the options of every tool: changing tool must not move the
 // canvas above. A bar too narrow for its controls wraps them, rather than
 // squeezing a label onto two lines or cutting it.

@@ -37,6 +37,7 @@ const SOURCES = [
   'vue/components/image-editor/image-options.template.js',
   'vue/components/image-editor/shape-options.template.js',
   'vue/components/image-editor/angle-control.template.js',
+  'vue/components/image-editor/background-options.template.js',
   'vue/components/image-editor/corners-options.js',
   'vue/components/image-editor/corners-options.template.js',
   'vue/components/image-editor/crop-options.js',
@@ -100,9 +101,16 @@ describe('image editor translations — names built in the markup', () => {
       (corner) => `editor_corner_${corner}`
     ),
     ...['left', 'center', 'right'].map((align) => `editor_text_align_${align}`),
-    ...['crop', 'resize', 'transform', 'text', 'image', 'shape', 'corners'].map(
-      (tool) => `editor_tool_${tool}`
-    ),
+    ...[
+      'crop',
+      'resize',
+      'transform',
+      'text',
+      'image',
+      'shape',
+      'corners',
+      'background',
+    ].map((tool) => `editor_tool_${tool}`),
   ];
 
   it.each(built)('has "%s" handed over, in French and in English', (name) => {
