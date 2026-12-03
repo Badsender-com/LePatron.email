@@ -387,6 +387,22 @@ describe('translated copy: the language value follows', () => {
     });
   });
 
+  it('copies an email carrying no value at all as it is, without a lookup', async () => {
+    await declare({ name: 'language', label: 'Langue', role: 'language' });
+    await addValue('language', { label: 'Néerlandais', code: 'nl' });
+    const find = jest.spyOn(models.TaxonomyDimensions, 'find');
+
+    const result = await copyLanguageValues({
+      mailing: email([]),
+      targetLanguage: 'nl',
+      data: { locale: 'fr' },
+    });
+
+    expect(result).toEqual({ taxonomyItemIds: [], warning: null });
+    expect(find).not.toHaveBeenCalled();
+    find.mockRestore();
+  });
+
   it('says nothing for an email carrying no language value', async () => {
     await givenLanguageUnderMarket();
 

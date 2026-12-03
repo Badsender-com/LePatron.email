@@ -37,7 +37,8 @@ module.exports = { languageValuesFor, NOT_FOUND, AMBIGUOUS };
  *
  * With no such value, or several, the copy carries none of that dimension: a
  * guess would classify it wrongly without a word, so the caller says it. An
- * email that carried no value of it loses nothing, and nothing is said.
+ * email that carried no value of it loses nothing, and nothing is said; one
+ * carrying no value at all is copied as it is.
  *
  * @param {Object} params
  * @param {Object} params.mailing the email, untouched
@@ -52,7 +53,8 @@ async function languageValuesFor({ mailing, targetLanguage }) {
   const ids = [...(mailing._taxonomyItems || [])];
   const unchanged = { taxonomyItemIds: ids, warning: null };
   const companyId = mailing._company?._id || mailing._company;
-  if (!companyId) return unchanged;
+  // An email carrying no value at all is copied as it is: no lookup.
+  if (!companyId || ids.length === 0) return unchanged;
 
   const dimensions = await TaxonomyDimensions.find({
     _company: companyId,
