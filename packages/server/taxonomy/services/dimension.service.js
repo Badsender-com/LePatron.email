@@ -109,7 +109,7 @@ async function createDimension({ user, groupId, payload = {} }) {
   try {
     return await TaxonomyDimensions.create({
       order: nextOrder(existing),
-      ...withParentName(fields),
+      ...withClearedFields(fields),
       name,
       _company: companyId,
       standard: false,
@@ -237,7 +237,7 @@ async function updateDimension({ user, dimensionId, payload = {} }) {
     });
   }
 
-  Object.assign(dimension, withParentName(fields));
+  Object.assign(dimension, withClearedFields(fields));
   try {
     await dimension.save();
   } catch (error) {
@@ -348,9 +348,10 @@ async function assertValueType({ companyId, type, toWrite = false }) {
   return type;
 }
 
-// A dimension taken back to the first level loses the field rather than storing
-// null: absent reads the same everywhere.
-const withParentName = (fields) => {
+// A field the request clears with null, the parent (taken back to the first
+// level) or the role (taken back), is removed rather than stored as null:
+// absent reads the same everywhere.
+const withClearedFields = (fields) => {
   const cleared = { ...fields };
   ['parentName', 'role'].forEach((key) => {
     if (cleared[key] === null) cleared[key] = undefined;
