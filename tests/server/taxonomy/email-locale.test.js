@@ -225,6 +225,35 @@ describe('email locale', () => {
     ).toEqual({ language: null, country: null, locale: null });
     expect(COMPANY_B).not.toBe(COMPANY_A);
   });
+
+  it('keeps its locale when the email also points at a value of another company', async () => {
+    await declare(
+      { name: 'language', label: 'Langue', role: 'language' },
+      adminB
+    );
+    const elsewhere = await addValue(
+      'language',
+      { label: 'Allemand', code: 'de' },
+      adminB
+    );
+    await givenLanguageAndMarket();
+
+    // Stored and listed first, so a reading that let it through would take it.
+    expect(
+      await resolveEmailLocale({
+        mailing: email([elsewhere, belgium, french]),
+      })
+    ).toEqual({ language: 'fr', country: 'BE', locale: 'fr-BE' });
+
+    const {
+      buildGovernanceContext,
+    } = require('../../../packages/server/taxonomy/services/governance-context.service.js');
+    const context = await buildGovernanceContext({
+      mailing: email([elsewhere, belgium, french]),
+      lang: 'en',
+    });
+    expect(context.locale).toBe('fr-BE');
+  });
 });
 
 // Turned on by #1504 (an email knows its locale, and the AI context says it)
