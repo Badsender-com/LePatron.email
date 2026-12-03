@@ -1,4 +1,5 @@
 <script>
+import ActivityInfoTip from '~/components/activity/activity-info-tip.vue';
 import ActivityPeriodPicker from '~/components/activity/activity-period-picker.vue';
 import BsSelect from '~/components/form/bs-select.vue';
 import { groupStatusLabelKey } from '~/helpers/group-status.js';
@@ -16,10 +17,11 @@ import {
 
 // The filters of the Platform view (ADR 0030): the period, the companies and
 // their statuses. The view owns them and reads the figures with them; this
-// panel shows them and sends each change back (`period`, `filters`).
+// row shows them and sends each change back (`period`, `filters`). What a
+// filter leaves out is said in a tooltip next to it, not in a line of text.
 export default {
   name: 'ActivityPlatformFilters',
-  components: { ActivityPeriodPicker, BsSelect },
+  components: { ActivityInfoTip, ActivityPeriodPicker, BsSelect },
   props: {
     // { preset, from, to }
     period: { type: Object, required: true },
@@ -106,16 +108,23 @@ export default {
 </script>
 
 <template>
-  <!-- The look of the filters of the email listing: a bordered panel, the
-       labels above the fields. -->
+  <!-- Plain fields on one line, right above the KPI cards: no panel. -->
   <section class="activity-filters" :aria-label="$t('activity.filters')">
     <div class="activity-filters__row">
-      <activity-period-picker
-        :value="period"
-        :first-month="firstMonth"
-        @input="$emit('period', $event)"
-        @problem="periodProblem = $event"
-      />
+      <div class="activity-filters__group">
+        <activity-period-picker
+          :value="period"
+          :first-month="firstMonth"
+          @input="$emit('period', $event)"
+          @problem="periodProblem = $event"
+        />
+        <activity-info-tip
+          v-if="periodNote"
+          class="activity-filters__tip"
+          :text="periodNote"
+          :label="$t('activity.aboutInfo', { name: $t('activity.period') })"
+        />
+      </div>
       <bs-select
         :value="filters.companies"
         class="activity-filters__field"
@@ -128,49 +137,67 @@ export default {
         dense
         @input="changeCompanies"
       />
-      <bs-select
-        :value="statusSelection"
-        class="activity-filters__field"
-        :items="statusItems"
-        :label="$t('activity.filterStatus')"
-        item-value="value"
-        item-text="text"
-        multiple
-        small-chips
-        dense
-        @input="changeStatuses"
-      />
+      <div class="activity-filters__group">
+        <bs-select
+          :value="statusSelection"
+          class="activity-filters__field"
+          :items="statusItems"
+          :label="$t('activity.filterStatus')"
+          item-value="value"
+          item-text="text"
+          multiple
+          small-chips
+          dense
+          @input="changeStatuses"
+        />
+        <activity-info-tip
+          v-if="onlyActiveShown"
+          class="activity-filters__tip"
+          :text="$t('activity.statusFilterHint')"
+          :label="
+            $t('activity.aboutInfo', { name: $t('activity.filterStatus') })
+          "
+        />
+      </div>
     </div>
-    <!-- What would make a field taller sits under the row, not in it. -->
+    <!-- A range the page cannot take is said under the row. -->
     <p v-if="periodProblem" class="activity-filters__note" role="alert">
       <v-icon x-small class="mr-1" v-text="'mdi-alert-circle-outline'" />
       {{ periodProblem }}
-    </p>
-    <p v-else-if="periodNote" class="activity-filters__note">
-      <v-icon x-small class="mr-1" v-text="'mdi-information-outline'" />
-      {{ periodNote }}
-    </p>
-    <p v-if="onlyActiveShown" class="activity-filters__note">
-      <v-icon x-small class="mr-1" v-text="'mdi-information-outline'" />
-      {{ $t('activity.statusFilterHint') }}
     </p>
   </section>
 </template>
 
 <style lang="scss" scoped>
-// The panel of the email listing's filters (mailings-filters.vue): the fields
-// on one line on a desktop, the notes under them.
+// The fields of the row, with no panel around them: the space under the last
+// field (the select's own margin) is the space above the KPI cards.
 .activity-filters {
-  padding: 16px 16px 4px;
-  background: var(--surface-muted);
-  border: 1px solid var(--gray-300);
-  border-radius: 10px;
+  margin-bottom: -8px;
 
   &__row {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
     gap: 0 16px;
+  }
+
+  // A field and the info icon that explains it, level with the field.
+  &__group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0 4px;
+  }
+
+  @media (max-width: 600px) {
+    &__group {
+      flex-basis: 100%;
+    }
+  }
+
+  // Centred on the 40px field, above the select's 16px margin.
+  &__tip {
+    margin-bottom: 24px;
   }
 
   &__field {
@@ -186,9 +213,9 @@ export default {
   &__note {
     display: flex;
     align-items: center;
-    margin: 0 0 12px;
+    margin: 0 0 16px;
     font-size: 0.75rem;
-    color: var(--gray-800);
+    color: var(--danger-ink);
   }
 }
 </style>

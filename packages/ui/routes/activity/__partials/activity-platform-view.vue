@@ -20,7 +20,6 @@ import {
   PRESETS,
   companyIdsOf,
   formatCount,
-  formatDateTime,
   formatMonth,
   periodOfPreset,
   periodRangeText,
@@ -112,24 +111,26 @@ export default {
     kpiMonths() {
       return totalsAsMonths(this.totals);
     },
-    // Figures were computed at least once.
-    hasFigures() {
-      return !!this.computedAt;
-    },
-    computedAtText() {
-      return this.$t('activity.computedAt', {
-        date: formatDateTime(this.computedAt, this.locale),
-      });
-    },
-    // Older months that were never computed: said under the date, never
-    // silently shown as zeros.
+    // Older months that were never computed: said with the date of the
+    // figures, never silently shown as zeros.
     historyText() {
-      if (!this.hasFigures || this.historyComplete || !this.historyFrom) {
+      if (!this.computedAt || this.historyComplete || !this.historyFrom) {
         return '';
       }
       return this.$t('activity.historyIncomplete', {
         month: formatMonth(this.historyFrom, this.locale),
       });
+    },
+    // How fresh the figures are, for the header of the page, which shows it
+    // with the refresh (ActivityFreshness).
+    freshness() {
+      return {
+        computedAt: this.computedAt,
+        historyText: this.historyText,
+        loading: this.loading,
+        failed: this.failed,
+        refreshing: this.refreshing,
+      };
     },
     // Short headers on one line (the KPI cards carry the whole wording), the
     // figures and their header on the same right edge: `end` puts the sort
@@ -167,6 +168,12 @@ export default {
   watch: {
     period: 'load',
     filters: { handler: 'load', deep: true },
+    freshness: {
+      handler(freshness) {
+        this.$emit('freshness', freshness);
+      },
+      immediate: true,
+    },
   },
   mounted() {
     this.load();
@@ -271,6 +278,15 @@ export default {
       {{ $t('activity.platformSubtitle') }}
     </p>
 
+    <p class="bs-visually-hidden" role="status" aria-live="polite">
+      {{ statusMessage }}
+    </p>
+    <!-- The date of the figures and their refresh are in the header of the
+         page; what went wrong with a refresh is said here. -->
+    <v-alert v-if="refreshFailed" type="error" outlined dense role="alert">
+      {{ $t('activity.refreshFailed') }}
+    </v-alert>
+
     <activity-platform-filters
       :period="period"
       :filters="filters"
@@ -279,63 +295,6 @@ export default {
       @period="$emit('period', $event)"
       @filters="filters = $event"
     />
-
-    <!-- Where the figures come from: this view reads figures computed every
-         night, the Company view reads the database live. -->
-    <p class="bs-visually-hidden" role="status" aria-live="polite">
-      {{ statusMessage }}
-    </p>
-    <div class="activity-platform__fresh" aria-live="polite">
-      <template v-if="hasFigures || loading">
-        <div>
-          <p class="activity-platform__computed">
-            <v-icon small class="mr-1" v-text="'mdi-clock-outline'" />
-            <span v-if="hasFigures">{{ computedAtText }}</span>
-          </p>
-          <p class="activity-platform__hint">
-            {{ $t('activity.computedHint') }}
-          </p>
-          <p v-if="historyText" class="activity-platform__history">
-            <v-icon x-small class="mr-1" v-text="'mdi-information-outline'" />
-            {{ historyText }}
-          </p>
-        </div>
-        <v-btn
-          text
-          small
-          color="primary"
-          class="activity-platform__refresh"
-          :loading="refreshing"
-          :disabled="refreshing"
-          @click="refresh"
-        >
-          <v-icon small left v-text="'mdi-refresh'" />
-          {{ $t('activity.refresh') }}
-        </v-btn>
-      </template>
-      <div v-else-if="!failed" class="activity-platform__never">
-        <p class="activity-platform__computed">
-          <v-icon small class="mr-1" v-text="'mdi-clock-alert-outline'" />
-          {{ $t('activity.neverComputed') }}
-        </p>
-        <p class="activity-platform__hint">
-          {{ $t('activity.neverComputedHint') }}
-        </p>
-        <v-btn
-          outlined
-          color="primary"
-          :loading="refreshing"
-          :disabled="refreshing"
-          @click="refresh"
-        >
-          <v-icon left v-text="'mdi-refresh'" />
-          {{ $t('activity.compute') }}
-        </v-btn>
-      </div>
-    </div>
-    <v-alert v-if="refreshFailed" type="error" outlined dense role="alert">
-      {{ $t('activity.refreshFailed') }}
-    </v-alert>
 
     <activity-kpis
       :months="kpiMonths"
@@ -470,49 +429,6 @@ export default {
     margin: 0;
     font-size: 0.875rem;
     color: var(--gray-700);
-  }
-
-  &__fresh {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 8px 16px;
-    margin-bottom: -8px;
-  }
-
-  &__never {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-  }
-
-  &__history {
-    display: flex;
-    align-items: center;
-    margin: 4px 0 0;
-    font-size: 0.75rem;
-    color: var(--gray-800);
-  }
-
-  &__refresh {
-    text-transform: none;
-    letter-spacing: normal;
-
-    &:focus-visible {
-      outline: 2px solid var(--v-accent-base);
-      outline-offset: 1px;
-    }
-  }
-
-  &__computed {
-    display: flex;
-    align-items: center;
-    margin: 0;
-    font-size: 0.875rem;
-    font-weight: 500;
-    color: var(--gray-900);
   }
 
   &__title {

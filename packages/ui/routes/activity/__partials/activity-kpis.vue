@@ -1,16 +1,17 @@
 <script>
+import ActivityInfoTip from '~/components/activity/activity-info-tip.vue';
 import ActivityMetricIcon from '~/components/activity/activity-metric-icon.vue';
 import { METRICS, formatCount, latestOf, totalOf } from '~/helpers/activity.js';
 
 // The four KPIs of the Company view: the emails and custom blocks created over
 // the period, the users active in the current month (not a sum: a user active
 // in three months is one user) and the templates available now (a super admin
-// adds them: no period).
-const NOTE_ID = 'activity-kpis-note';
+// adds them: no period). What an active user is, and since when sign-ins are
+// recorded, is the tooltip of an info icon on that card.
 
 export default {
   name: 'ActivityKpis',
-  components: { ActivityMetricIcon },
+  components: { ActivityInfoTip, ActivityMetricIcon },
   props: {
     months: { type: Array, default: () => [] },
     // The period in words: the caption of the figures it totals.
@@ -21,9 +22,9 @@ export default {
     error: { type: Boolean, default: false },
     // The templates available to the company now.
     templatesAvailable: { type: Number, default: 0 },
-    // Under the active users: since when sign-ins are recorded.
+    // On the active users card: since when sign-ins are recorded.
     activeUsersNote: { type: String, default: '' },
-    // Under the cards too: what an active user is.
+    // On the active users card too: what an active user is.
     activeUsersHelp: { type: String, default: '' },
   },
   computed: {
@@ -34,16 +35,11 @@ export default {
     valueLabel() {
       return this.error ? this.$t('activity.unavailable') : null;
     },
-    // Since when sign-ins are recorded: under the cards, so that no card is
-    // taller than the others. Nothing while the figures are not there.
-    footnote() {
-      return this.error || this.loading ? '' : this.activeUsersNote;
-    },
-    helpNote() {
-      return this.error || this.loading ? '' : this.activeUsersHelp;
-    },
-    hasNotes() {
-      return !!(this.footnote || this.helpNote);
+    // What an active user is, then since when sign-ins are recorded (not
+    // while the figures are not there): the tooltip of the active users card.
+    activeUsersTip() {
+      const note = this.error || this.loading ? '' : this.activeUsersNote;
+      return [this.activeUsersHelp, note].filter(Boolean);
     },
     cards() {
       // The two key figures first, then the secondary ones: the DOM order is
@@ -77,8 +73,7 @@ export default {
         },
       ].map(({ figure, caption, ...card }) => ({
         ...card,
-        describedby:
-          card.key === 'activeUsers' && this.hasNotes ? NOTE_ID : null,
+        tip: card.key === 'activeUsers' ? this.activeUsersTip : [],
         caption: caption || this.periodLabel,
         style: {
           borderTopColor: METRICS[card.key].color,
@@ -102,13 +97,18 @@ export default {
         class="activity-kpi"
         :class="{ 'activity-kpi--primary': card.primary }"
         :style="card.style"
-        :aria-describedby="card.describedby"
       >
         <v-skeleton-loader v-if="loading" type="heading, text" />
         <dl v-else class="activity-kpi__body">
           <dt class="activity-kpi__label">
             <activity-metric-icon :metric="card.key" :size="32" />
             <span>{{ card.label }}</span>
+            <activity-info-tip
+              v-if="card.tip.length"
+              class="activity-kpi__tip"
+              :text="card.tip"
+              :label="$t('activity.aboutInfo', { name: card.label })"
+            />
           </dt>
           <dd class="activity-kpi__value">
             <span
@@ -125,18 +125,6 @@ export default {
         </dl>
       </v-card>
     </div>
-    <!-- What an active user is, then since when sign-ins are recorded: tied to
-         the card by `aria-describedby`. -->
-    <div v-if="hasNotes" id="activity-kpis-note">
-      <p v-if="helpNote" class="activity-kpis__note">
-        <v-icon x-small class="mr-1" v-text="'mdi-information-outline'" />
-        <span>{{ helpNote }}</span>
-      </p>
-      <p v-if="footnote" class="activity-kpis__note">
-        <v-icon x-small class="mr-1" v-text="'mdi-information-outline'" />
-        <span>{{ footnote }}</span>
-      </p>
-    </div>
   </div>
 </template>
 
@@ -151,14 +139,6 @@ export default {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     align-items: stretch;
     gap: 16px;
-  }
-
-  &__note {
-    display: flex;
-    align-items: center;
-    margin: 12px 0 0;
-    font-size: 0.75rem;
-    color: var(--gray-800);
   }
 }
 
@@ -205,6 +185,11 @@ export default {
   // The key figures: the same card, a bolder figure.
   &--primary &__value {
     font-weight: 700;
+  }
+
+  // The info icon follows the label, closer than the metric icon.
+  &__tip {
+    margin-left: -8px;
   }
 
   &__caption {

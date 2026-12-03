@@ -14,6 +14,16 @@ const groupStatus = require('~/helpers/group-status.js');
 const PARTIALS = 'packages/ui/routes/activity/__partials';
 const mocks = { $t: (key) => key, $i18n: { locale: 'en' } };
 
+// Vuetify's tooltip as far as the page uses it: its activator, then its text.
+require('vue').component('VTooltip', {
+  render(h) {
+    return h('span', { class: 'tooltip-stub' }, [
+      this.$scopedSlots.activator({ on: {}, attrs: {} }),
+      h('span', { class: 'tooltip-text' }, this.$slots.default),
+    ]);
+  },
+});
+
 afterEach(() => {
   document.body.innerHTML = '';
 });
@@ -29,6 +39,7 @@ describe('the filters of the Platform view', () => {
       },
       mocks,
       imports: {
+        '~/components/activity/activity-info-tip.vue': {},
         '~/components/activity/activity-period-picker.vue': {},
         '~/components/form/bs-select.vue': {},
         '~/helpers/group-status.js': groupStatus,
@@ -64,10 +75,29 @@ describe('the filters of the Platform view', () => {
     });
   });
 
-  it('says only the active companies are shown while the default holds', async () => {
+  // The tooltips of the row: the info icons, by what they say.
+  const tips = (vm) =>
+    [...vm.$el.querySelectorAll('activity-info-tip')].map((tip) =>
+      tip.getAttribute('text')
+    );
+
+  it('says only the active companies are shown, in a tooltip, while the default holds', async () => {
     const vm = mountFilters(DEFAULT);
     await settle(vm);
-    expect(vm.$el.textContent).toContain('activity.statusFilterHint');
+    expect(tips(vm)).toEqual(['activity.statusFilterHint']);
+    expect(vm.$el.textContent).not.toContain('activity.statusFilterHint');
+  });
+
+  it('drops that tooltip once another status is ticked', async () => {
+    const vm = mountFilters({ ...DEFAULT, statuses: ['active', 'demo'] });
+    await settle(vm);
+    expect(tips(vm)).toEqual([]);
+  });
+
+  it('has no panel and no line of information between the fields and the cards', async () => {
+    const vm = mountFilters(DEFAULT);
+    await settle(vm);
+    expect(vm.$el.querySelectorAll('p')).toHaveLength(0);
   });
 });
 
@@ -208,5 +238,237 @@ describe('the users list of the Platform view', () => {
   it('has no icon before its title', () => {
     const { vm } = mountUsers({ companyId: '' });
     expect(vm.$el.querySelector('activity-metric-icon')).toBeNull();
+  });
+});
+
+describe('the freshness of the figures, in the header of the page', () => {
+  function mountFreshness(props) {
+    return mountSfc(`${PARTIALS}/activity-freshness.vue`, {
+      props,
+      mocks,
+      imports: {
+        'lucide-vue': { RefreshCw: {} },
+        '~/components/activity/activity-info-tip.vue': {},
+        '~/helpers/activity.js': activity,
+      },
+    });
+  }
+
+  const button = (vm) => vm.$el.querySelector('v-btn');
+
+  it('says the date of the figures, and refreshes them from a discreet icon named in a tooltip', async () => {
+    const vm = mountFreshness({ computedAt: '2026-12-03T13:21:00.000Z' });
+    const refresh = jest.fn();
+    vm.$on('refresh', refresh);
+    await settle(vm);
+    expect(vm.$el.textContent).toContain('activity.computedAt');
+    expect(button(vm).hasAttribute('icon')).toBe(true);
+    expect(button(vm).getAttribute('aria-label')).toBe('activity.refresh');
+    expect(vm.$el.querySelector('.tooltip-text').textContent).toContain(
+      'activity.refresh'
+    );
+    button(vm).click();
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it('says from which month the figures are available in the tooltip of their date', async () => {
+    const vm = mountFreshness({
+      computedAt: '2026-12-03T13:21:00.000Z',
+      historyText: 'Figures available from November 2026.',
+    });
+    await settle(vm);
+    expect(vm.infoTexts).toEqual([
+      'activity.computedHint',
+      'Figures available from November 2026.',
+    ]);
+    expect(vm.$el.querySelector('activity-info-tip')).not.toBeNull();
+  });
+
+  it('keeps the loading state of a refresh on the button', async () => {
+    const vm = mountFreshness({
+      computedAt: '2026-12-03T13:21:00.000Z',
+      refreshing: true,
+    });
+    await settle(vm);
+    expect(button(vm).getAttribute('loading')).toBe('true');
+    expect(button(vm).getAttribute('disabled')).toBe('true');
+  });
+
+  it('says the figures were never calculated, and calculates them with the same button', async () => {
+    const vm = mountFreshness({ computedAt: null });
+    await settle(vm);
+    expect(vm.$el.textContent).toContain('activity.neverComputed');
+    expect(button(vm).getAttribute('aria-label')).toBe('activity.compute');
+  });
+
+  it('says nothing while the figures load, or when they failed', async () => {
+    const loading = mountFreshness({ computedAt: null, loading: true });
+    const failed = mountFreshness({ computedAt: null, failed: true });
+    await settle(loading);
+    expect(loading.$el.nodeType).toBe(Node.COMMENT_NODE);
+    expect(failed.$el.nodeType).toBe(Node.COMMENT_NODE);
+  });
+});
+
+describe('an info icon of the page', () => {
+  function mountTip(text) {
+    return mountSfc('packages/ui/components/activity/activity-info-tip.vue', {
+      props: { text, label: 'More about: Status' },
+      mocks,
+      imports: { 'lucide-vue': { Info: {} } },
+    });
+  }
+
+  it('is a button named by what it explains, described by the text of its tooltip', async () => {
+    const vm = mountTip(['What an active user is.', 'Since when.']);
+    await settle(vm);
+    const icon = vm.$el.querySelector('button');
+    expect(icon.getAttribute('aria-label')).toBe('More about: Status');
+    const described = document.getElementById(
+      icon.getAttribute('aria-describedby')
+    );
+    expect(described.textContent).toBe('What an active user is. Since when.');
+    expect(vm.$el.querySelector('.tooltip-text').textContent).toContain(
+      'What an active user is.'
+    );
+  });
+
+  it('shows nothing without a text', () => {
+    expect(mountTip(['']).$el.nodeType).toBe(Node.COMMENT_NODE);
+  });
+});
+
+describe('the Platform view', () => {
+  const SUMMARY = {
+    companies: [
+      { id: 'a', name: 'Alpha', status: 'active', emails: 3 },
+      { id: 'b', name: 'Beta', status: 'active', emails: 7 },
+    ],
+    companyOptions: [
+      { id: 'a', name: 'Alpha' },
+      { id: 'b', name: 'Beta' },
+    ],
+    totals: { emails: 10 },
+    computedAt: '2026-12-03T13:21:00.000Z',
+    historyFrom: '2026-11',
+    historyComplete: false,
+    firstMonth: '2026-11',
+  };
+  // The partials of the view, as plain components that keep their props.
+  const stub = (name, props) => ({
+    name,
+    props,
+    render(h) {
+      return h('div', { class: `stub-${name}` });
+    },
+  });
+  const Users = stub('users', ['companies', 'companyId']);
+  const Comparison = stub('comparison', ['companies', 'selectedId']);
+
+  function mountView() {
+    const push = jest.fn();
+    const post = jest.fn().mockResolvedValue({});
+    const get = jest.fn().mockResolvedValue(SUMMARY);
+    const vm = mountSfc(`${PARTIALS}/activity-platform-view.vue`, {
+      props: {
+        period: { preset: 'current', from: '2026-12', to: '2026-12' },
+      },
+      mocks: {
+        ...mocks,
+        $axios: { $get: get, $post: post },
+        $router: { push },
+      },
+      imports: {
+        vuex: {
+          mapGetters: () => ({
+            can() {
+              return () => true;
+            },
+          }),
+        },
+        '~/components/activity/activity-export-link.vue': {},
+        '~/components/activity/activity-status-text.vue': {},
+        '~/components/data-table/bs-data-table.vue': {},
+        '~/helpers/group-status.js': groupStatus,
+        '~/helpers/api-routes.js': require('~/helpers/api-routes.js'),
+        '~/store/user.js': { CAN: 'CAN', USER: 'user' },
+        '../../../../shared/access/roles.js': require('../../../packages/shared/access/roles.js'),
+        '~/helpers/activity.js': activity,
+        './activity-kpis.vue': stub('kpis', []),
+        './activity-platform-comparison.vue': Comparison,
+        './activity-platform-filters.vue': stub('filters', []),
+        './activity-platform-users.vue': Users,
+      },
+    });
+    return { vm, push, post, get };
+  }
+
+  const child = (vm, name) =>
+    vm.$el.querySelector(`.stub-${name}`) &&
+    vm.$el.querySelector(`.stub-${name}`).__vue__;
+
+  it('opens the Company view of the row clicked', async () => {
+    const { vm, push } = mountView();
+    await settle(vm);
+    vm.openCompany(SUMMARY.companies[1]);
+    expect(push).toHaveBeenCalledWith({
+      path: '/activity',
+      query: { companyId: 'b' },
+    });
+  });
+
+  it('shows the users section from the start, with no company picked, over the companies of the table', async () => {
+    const { vm } = mountView();
+    await settle(vm);
+    expect(child(vm, 'users').companyId).toBe('');
+    expect(child(vm, 'users').companies.map(({ id }) => id)).toEqual([
+      'a',
+      'b',
+    ]);
+  });
+
+  it('picks the company of the users section from a bar of the comparison, which marks it', async () => {
+    const { vm } = mountView();
+    await settle(vm);
+    child(vm, 'comparison').$emit('select', SUMMARY.companies[1]);
+    await vm.$nextTick();
+    expect(child(vm, 'users').companyId).toBe('b');
+    expect(child(vm, 'comparison').selectedId).toBe('b');
+  });
+
+  it('takes the pick of the users select', async () => {
+    const { vm } = mountView();
+    await settle(vm);
+    child(vm, 'users').$emit('change', 'a');
+    await vm.$nextTick();
+    expect(child(vm, 'users').companyId).toBe('a');
+  });
+
+  it('hands the page the freshness of its figures, the missing history included', async () => {
+    const { vm } = mountView();
+    const sent = jest.fn();
+    vm.$on('freshness', sent);
+    await settle(vm);
+    expect(sent).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        computedAt: SUMMARY.computedAt,
+        historyText: 'activity.historyIncomplete',
+        loading: false,
+        refreshing: false,
+      })
+    );
+  });
+
+  it('recomputes the figures on a refresh, then reads them again, and says when that failed', async () => {
+    const { vm, post, get } = mountView();
+    await settle(vm);
+    const reads = get.mock.calls.length;
+    await vm.refresh();
+    expect(post).toHaveBeenCalledWith('/activity/platform/rollups/refresh');
+    expect(get.mock.calls.length).toBe(reads + 1);
+    post.mockRejectedValueOnce(new Error('down'));
+    await vm.refresh();
+    await settle(vm);
+    expect(vm.$el.querySelector('v-alert[role="alert"]')).not.toBeNull();
   });
 });

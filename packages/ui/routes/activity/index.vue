@@ -20,7 +20,9 @@ import {
 } from '~/helpers/activity.js';
 import BsPageHeader from '~/components/layout/bs-page-header.vue';
 import BsSelect from '~/components/form/bs-select.vue';
+import ActivityInfoTip from '~/components/activity/activity-info-tip.vue';
 import ActivityPeriodPicker from '~/components/activity/activity-period-picker.vue';
+import ActivityFreshness from './__partials/activity-freshness.vue';
 import ActivityKpis from './__partials/activity-kpis.vue';
 import ActivityMonthlyChart from './__partials/activity-monthly-chart.vue';
 import ActivitySummaryTable from './__partials/activity-summary-table.vue';
@@ -39,6 +41,8 @@ export default {
   components: {
     BsPageHeader,
     BsSelect,
+    ActivityFreshness,
+    ActivityInfoTip,
     ActivityPeriodPicker,
     ActivityKpis,
     ActivityMonthlyChart,
@@ -76,6 +80,8 @@ export default {
     failed: false,
     // Answers of a request that is no longer the latest are dropped.
     requestCount: 0,
+    // How fresh the Platform view's figures are, shown in the header.
+    freshness: null,
   }),
   head() {
     return { title: this.title };
@@ -181,6 +187,10 @@ export default {
     this.load();
   },
   methods: {
+    // The refresh of the header recomputes the Platform view's figures.
+    refreshPlatform() {
+      if (this.$refs.platform) this.$refs.platform.refresh();
+    },
     // `Since the start` of another company starts elsewhere: once the first
     // month of the one on screen is known, the period follows it.
     followFirstMonth() {
@@ -263,12 +273,19 @@ export default {
       @toggle-mobile-menu="$root.$emit('toggle-mobile-menu')"
     >
       <template #title>{{ title }}</template>
+      <!-- The date of the Platform view's figures and their refresh, next to
+           the title: discreet, no block of its own. -->
+      <template v-if="view === 'platform' && freshness" #badge>
+        <activity-freshness v-bind="freshness" @refresh="refreshPlatform" />
+      </template>
     </bs-page-header>
     <v-container fluid>
       <activity-platform-view
         v-if="view === 'platform'"
+        ref="platform"
         :period="period"
         @period="period = $event"
+        @freshness="freshness = $event"
       />
       <template v-else>
         <p class="bs-visually-hidden" role="status" aria-live="polite">
@@ -281,7 +298,7 @@ export default {
           </v-btn>
         </p>
         <p class="activity-intro">{{ $t('activity.subtitle') }}</p>
-        <!-- The look of the filters of the email listing: a bordered panel,
+        <!-- Plain fields on one line, right above the KPI cards: no panel,
              the labels above the fields (bs-select). -->
         <section class="activity-filters" :aria-label="$t('activity.filters')">
           <div class="activity-filters__row">
@@ -290,24 +307,29 @@ export default {
               :first-month="firstMonth"
               @problem="periodProblem = $event"
             />
-            <bs-select
-              v-model="templateId"
-              class="activity-filters__field"
-              :items="templateItems"
-              :label="$t('activity.template')"
-              item-value="value"
-              item-text="text"
-              dense
-            />
+            <div class="activity-filters__group">
+              <bs-select
+                v-model="templateId"
+                class="activity-filters__field"
+                :items="templateItems"
+                :label="$t('activity.template')"
+                item-value="value"
+                item-text="text"
+                dense
+              />
+              <activity-info-tip
+                class="activity-filters__tip"
+                :text="$t('activity.templateFilterHint')"
+                :label="
+                  $t('activity.aboutInfo', { name: $t('activity.template') })
+                "
+              />
+            </div>
           </div>
-          <!-- What would make a field taller sits under the row, not in it. -->
+          <!-- A range the page cannot take is said under the row. -->
           <p v-if="periodProblem" class="activity-filters__note" role="alert">
             <v-icon x-small class="mr-1" v-text="'mdi-alert-circle-outline'" />
             {{ periodProblem }}
-          </p>
-          <p v-if="templateId" class="activity-filters__note">
-            <v-icon x-small class="mr-1" v-text="'mdi-information-outline'" />
-            {{ $t('activity.templateFilterHint') }}
           </p>
         </section>
         <activity-kpis
@@ -382,20 +404,32 @@ export default {
   color: var(--gray-700);
 }
 
-// The panel of the email listing's filters (mailings-filters.vue): the fields
-// on one line on a desktop, the notes under them.
+// The fields of the row, with no panel around them: the select's own 16px
+// margin and this one make the 24px above the KPI cards.
 .activity-filters {
-  margin-bottom: 24px;
-  padding: 16px 16px 4px;
-  background: var(--surface-muted);
-  border: 1px solid var(--gray-300);
-  border-radius: 10px;
+  margin-bottom: 8px;
 
   &__row {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
     gap: 0 16px;
+  }
+
+  // A field and the info icon that explains it, level with the field.
+  &__group {
+    display: flex;
+    align-items: flex-end;
+    gap: 0 4px;
+
+    @media (max-width: 600px) {
+      flex-basis: 100%;
+    }
+  }
+
+  // Centred on the 40px field, above the select's 16px margin.
+  &__tip {
+    margin-bottom: 24px;
   }
 
   &__field {
@@ -411,9 +445,9 @@ export default {
   &__note {
     display: flex;
     align-items: center;
-    margin: 0 0 12px;
+    margin: 0 0 16px;
     font-size: 0.75rem;
-    color: var(--gray-800);
+    color: var(--danger-ink);
   }
 }
 

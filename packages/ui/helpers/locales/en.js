@@ -1223,17 +1223,16 @@ export default {
     allStatuses: 'All statuses',
     statusFilterHint:
       'Only active companies are shown. Tick other statuses to add them.',
-    computedAt: 'Figures up to date as of {date}',
-    computedHint:
-      'Recalculated every night. Refresh to update them now.',
-    historyIncomplete:
-      'Older history is not calculated yet: the figures start in {month}.',
-    neverComputed: 'The figures have not been calculated yet.',
+    computedAt: 'Up to date as of {date}',
+    computedHint: 'Figures recalculated every night. The refresh button recalculates them right away.',
+    historyIncomplete: 'Figures available from {month}.',
+    neverComputed: 'Figures not calculated yet',
     neverComputedHint:
       'This view shows figures calculated ahead of time, every night. Calculate them once to fill it.',
     compute: 'Calculate the figures',
+    freshnessInfo: 'More about these figures',
+    aboutInfo: 'More about: {name}',
     refresh: 'Refresh',
-    refreshing: 'Refreshing…',
     refreshFailed: 'The figures could not be refreshed.',
     comparisonTitle: 'Comparison between companies',
     comparisonHint:

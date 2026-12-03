@@ -98,10 +98,15 @@ describe('the figures a section shows', () => {
     });
   });
 
-  it('explains what an active user is, under the cards of both views', () => {
+  it('explains what an active user is, in a tooltip of the active users card, in both views', () => {
     expect(read(SECTIONS.page)).toMatch(/:active-users-help=/);
     expect(read(SECTIONS.platform)).toMatch(/:active-users-help=/);
-    expect(templateOf(read(SECTIONS.kpis))).toMatch(/helpNote/);
+    const kpis = read(SECTIONS.kpis);
+    expect(kpis).toMatch(/\[this\.activeUsersHelp, note\]/);
+    expect(kpis).toMatch(/tip: card\.key === 'activeUsers'/);
+    expect(templateOf(kpis)).toMatch(
+      /<activity-info-tip[\s\S]*?:text="card\.tip"/
+    );
   });
 
   it('describes a chart in words, for those who cannot see it', () => {
@@ -1102,13 +1107,14 @@ describe('the key figures come first', () => {
     expect(source).not.toMatch(/:size="card\.primary/);
   });
 
-  it('keeps the history note on the active users card', () => {
-    // Under the cards, so that the card is not taller than the others, and
-    // tied to it for assistive technology.
+  it('keeps the history note on the active users card, in its tooltip, with no line under the cards', () => {
     const source = read(SECTIONS.kpis);
     expect(source).toMatch(/activeUsersNote/);
-    expect(templateOf(source)).toMatch(/aria-describedby=/);
-    expect(templateOf(source)).toMatch(/id="activity-kpis-note"/);
+    expect(templateOf(source)).not.toMatch(/activity-kpis__note|kpis-note/);
+    // The tooltip's text is in the page too, tied to its icon.
+    const tip = read('components/activity/activity-info-tip.vue');
+    expect(tip).toMatch(/:aria-describedby="describedId"/);
+    expect(tip).toMatch(/<v-tooltip bottom open-on-focus/);
   });
 });
 
@@ -1342,10 +1348,11 @@ describe('the filters of the Platform view (#1652)', () => {
 
   it('says only the active companies are shown while that is true, and no longer once another status is ticked', () => {
     const source = read(SECTIONS.platformFilters);
-    // The hint hangs on the computed that compares the selection with the
-    // default (the active status alone), not on an unconditional line.
+    // The hint is the tooltip of an icon next to the status filter, and hangs
+    // on the computed that compares the selection with the default (the
+    // active status alone).
     expect(source).toMatch(
-      /<p v-if="onlyActiveShown"[^>]*>[\s\S]*?activity\.statusFilterHint/
+      /<activity-info-tip\s+v-if="onlyActiveShown"[\s\S]*?activity\.statusFilterHint/
     );
     expect(source).toMatch(/onlyActiveShown\(\) \{/);
   });
@@ -1354,20 +1361,50 @@ describe('the filters of the Platform view (#1652)', () => {
 describe('what the Platform view says of its figures (#1652)', () => {
   const source = () => read(SECTIONS.platform);
 
-  it('says since when the rollups are up to date, in plain words, with a quiet refresh', () => {
-    expect(source()).toMatch(/activity\.computedAt/);
-    expect(source()).toMatch(/activity\.computedHint/);
-    expect(source()).toMatch(/<v-btn\s+text\s+small/);
+  const freshness = () =>
+    read('routes/activity/__partials/activity-freshness.vue');
+
+  it('says since when the rollups are up to date in the header of the page, with a discreet refresh icon', () => {
+    const page = templateOf(read(SECTIONS.page));
+    expect(page).toMatch(
+      /<template v-if="view === 'platform' && freshness" #badge>\s*<activity-freshness/
+    );
+    expect(page).toMatch(/@freshness="freshness = \$event"/);
+    expect(page).toMatch(/@refresh="refreshPlatform"/);
+    expect(read(SECTIONS.page)).toMatch(/this\.\$refs\.platform\.refresh\(\)/);
+    expect(freshness()).toMatch(/activity\.computedAt/);
+    expect(freshness()).toMatch(/activity\.computedHint/);
+    // An icon button with its name in a tooltip and for a screen reader, and
+    // the loading state of the refresh.
+    expect(templateOf(freshness())).toMatch(
+      /<v-btn\s+icon\s+small[\s\S]*?:aria-label="actionText"[\s\S]*?:loading="refreshing"/
+    );
+    // No block of its own in the view any more.
+    expect(templateOf(source())).not.toMatch(
+      /activity-platform__fresh|mdi-refresh|activity\.computed/
+    );
+    expect(source()).toMatch(/this\.\$emit\('freshness', freshness\)/);
   });
 
   it('says so when no figure was ever calculated, and offers to calculate them', () => {
-    expect(source()).toMatch(/activity\.neverComputed\b/);
-    expect(source()).toMatch(/activity\.compute\b/);
+    expect(freshness()).toMatch(/activity\.neverComputed\b/);
+    expect(freshness()).toMatch(/activity\.compute\b/);
   });
 
-  it('warns that the older months are not calculated yet, instead of showing them as zeros', () => {
+  it('says from which month the figures are available, in the tooltip of their date, instead of showing older months as zeros', () => {
     expect(source()).toMatch(/historyComplete/);
     expect(source()).toMatch(/activity\.historyIncomplete/);
+    expect(freshness()).toMatch(
+      /\[this\.\$t\('activity\.computedHint'\), this\.historyText\]/
+    );
+    const en = require('../../../packages/ui/helpers/locales/en.js').default;
+    const fr = require('../../../packages/ui/helpers/locales/fr.js').default;
+    expect(en.activity.historyIncomplete).toBe(
+      'Figures available from {month}.'
+    );
+    expect(fr.activity.historyIncomplete).toBe(
+      'Chiffres disponibles à partir de {month}.'
+    );
     ['fr', 'en'].forEach((locale) => {
       const {
         activity,
@@ -1878,11 +1915,20 @@ describe('the period of the page', () => {
 
   describe('the filters row', () => {
     ['page', 'platformFilters'].forEach((name) => {
-      it(`${name}: holds the fields on one line, the notes under them`, () => {
+      it(`${name}: holds the fields on one line, with no panel and no line of information`, () => {
         const source = read(SECTIONS[name]);
         expect(templateOf(source)).toMatch(/activity-filters__row/);
         expect(source).toMatch(/&__row \{\s*display: flex;\s*flex-wrap: wrap;/);
-        expect(templateOf(source)).toMatch(/activity-filters__note/);
+        // No surface: no fill, no frame.
+        const style = /\.activity-filters \{[\s\S]*?\n\}/.exec(source)[0];
+        expect(style).not.toMatch(/background|border:/);
+        // What a filter leaves out is a tooltip next to it; only a refused
+        // range is said under the row.
+        expect(templateOf(source)).toMatch(/<activity-info-tip/);
+        expect(templateOf(source)).not.toMatch(/mdi-information-outline/);
+        expect(templateOf(source)).toMatch(
+          /<p v-if="periodProblem" class="activity-filters__note" role="alert">/
+        );
         // No hint inside a field: it would make the row taller.
         expect(templateOf(source)).not.toMatch(/<bs-select[^>]*:hint=/);
       });
@@ -1910,10 +1956,26 @@ describe('the period of the page', () => {
       });
     });
 
-    it('says what the template filter leaves alone under the row', () => {
+    it('says what the template filter leaves alone in a tooltip next to it', () => {
       expect(templateOf(read(SECTIONS.page))).toMatch(
-        /\$t\('activity\.templateFilterHint'\)/
+        /<activity-info-tip[\s\S]*?:text="\$t\('activity\.templateFilterHint'\)"/
       );
+    });
+
+    it('page: the filters sit right above the KPI cards, with nothing between them', () => {
+      [SECTIONS.page, SECTIONS.platform].forEach((file) => {
+        const template = templateOf(read(file));
+        const between = template.slice(
+          template.indexOf('activity-filters') === -1
+            ? template.indexOf('<activity-platform-filters')
+            : template.indexOf(
+                '</section>',
+                template.indexOf('activity-filters')
+              ),
+          template.indexOf('<activity-kpis')
+        );
+        expect(between).not.toMatch(/<p|<div|<v-alert/);
+      });
     });
   });
 

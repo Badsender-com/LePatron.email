@@ -1509,17 +1509,16 @@ export default {
     allStatuses: 'Tous les statuts',
     statusFilterHint:
       'Seules les entreprises actives sont affichées. Cochez d’autres statuts pour les ajouter.',
-    computedAt: 'Chiffres à jour au {date}',
-    computedHint:
-      'Recalculés chaque nuit. Actualisez pour les mettre à jour maintenant.',
-    historyIncomplete:
-      'L’historique plus ancien n’est pas encore calculé : les chiffres commencent en {month}.',
-    neverComputed: 'Les chiffres n’ont pas encore été calculés.',
+    computedAt: 'À jour au {date}',
+    computedHint: 'Chiffres recalculés chaque nuit. Le bouton d’actualisation les recalcule tout de suite.',
+    historyIncomplete: 'Chiffres disponibles à partir de {month}.',
+    neverComputed: 'Chiffres pas encore calculés',
     neverComputedHint:
       'Cette vue affiche des chiffres calculés à l’avance, chaque nuit. Calculez-les une première fois pour la remplir.',
     compute: 'Calculer les chiffres',
+    freshnessInfo: 'En savoir plus sur ces chiffres',
+    aboutInfo: 'En savoir plus : {name}',
     refresh: 'Actualiser',
-    refreshing: 'Actualisation…',
     refreshFailed: 'Les chiffres n’ont pas pu être actualisés.',
     comparisonTitle: 'Comparaison entre entreprises',
     comparisonHint:
