@@ -214,6 +214,20 @@ describe('the Activity routes: who may call what', () => {
     );
   });
 
+  describe('a super admin who names no company', () => {
+    it('reads no company view, not even the selected company: the page does not use it (ADR 0030)', async () => {
+      const superAdmin = {
+        ...requestUserOf(SUPER_ADMIN),
+        selectedGroup: { id: COMPANY_B },
+      };
+      const res = await request(appAs(superAdmin)).get(
+        '/api/activity/company/summary'
+      );
+      expect(res.status).toBe(400);
+      expect(service.getCompanySummary).not.toHaveBeenCalled();
+    });
+  });
+
   describe('the bootstrap account', () => {
     it('opens the platform view (#1652)', async () => {
       const res = await request(appAs(BOOTSTRAP_ACCOUNT)).get(

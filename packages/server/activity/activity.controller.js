@@ -6,7 +6,6 @@ const mongoose = require('mongoose');
 
 const ERROR_CODES = require('../constant/error-codes.js');
 const permissions = require('../account/permissions.js');
-const { selectedGroupIdOf } = require('../account/request-scope.js');
 const { CAPABILITIES } = require('../../shared/access/roles.js');
 const months = require('./activity.months.js');
 const service = require('./activity.service.js');
@@ -42,8 +41,9 @@ module.exports = {
  * The company a Company view request reads. Scope is checked apart from the
  * capability (ADR 0004): a company admin and a tech admin read their own
  * company, whatever the query names; whoever holds `activity.read-platform`
- * (a super admin, the bootstrap account) names one, and by default reads the
- * company it selected (ADR 0002), the Platform view being a later ticket.
+ * (a super admin, the bootstrap account) names one with `companyId`, the
+ * Platform view's filter: the page does not read the selected company of
+ * ADR 0002, so none named is refused.
  *
  * @param {Object} req
  * @returns {string} a company id
@@ -60,12 +60,13 @@ function companyIdOf(req) {
     throw new createError.BadRequest(ERROR_CODES.INVALID_OBJECT_ID);
   }
   if (permissions.can(user, CAPABILITIES.ACTIVITY_READ_PLATFORM)) {
-    const id = companyId || selectedGroupIdOf(user);
-    if (!id) throw new createError.BadRequest(ERROR_CODES.GROUP_NOT_FOUND);
-    if (!permissions.canAccessGroup(user, id)) {
+    if (!companyId) {
+      throw new createError.BadRequest(ERROR_CODES.GROUP_NOT_FOUND);
+    }
+    if (!permissions.canAccessGroup(user, companyId)) {
       throw new createError.Forbidden(ERROR_CODES.FORBIDDEN_RESOURCE_OR_ACTION);
     }
-    return String(id);
+    return companyId;
   }
   const ownId = permissions.groupIdOf(user);
   if (!ownId) throw new createError.BadRequest(ERROR_CODES.GROUP_NOT_FOUND);
