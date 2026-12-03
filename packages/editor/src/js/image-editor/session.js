@@ -14,6 +14,8 @@ const tilt = require('./tilt');
 const { tiltActions } = require('./session-tilt');
 const { backgroundActions } = require('./session-background');
 const { shadowActions } = require('./session-shadow');
+const { adjustActions } = require('./session-adjust');
+const { openedState } = require('./session-state');
 const shadow = require('./shadow');
 const { savedOutput, LOSSY_QUALITY } = require('./output-format');
 const { layerActions } = require('./session-layers');
@@ -45,24 +47,7 @@ function createSession({ width, height, mimeType, label }) {
   // of the saved image, where the source lands in it (see matrix.js), and what
   // has been done to get there, which the screen shows. Flips are those of the
   // image as it is seen, after the rotation.
-  const opened = {
-    width,
-    height,
-    rotation: 0,
-    flipX: false,
-    flipY: false,
-    matrix: [...matrix.IDENTITY],
-    // the angle the base image is turned by, and the image as it was before
-    // it (null when it is not turned): see tilt.js
-    tilt: 0,
-    tiltFrom: null,
-    // a colour behind everything, or none
-    background: null,
-    // what is done to the base image itself
-    base: { corners: corners.square(), shadow: null },
-    // what is stacked above the image, from the back to the front
-    layers: [],
-  };
+  const opened = openedState({ width, height });
   let state = clone(opened);
   const undoable = [];
   let redoable = [];
@@ -119,6 +104,7 @@ function createSession({ width, height, mimeType, label }) {
     ...tiltActions(access),
     ...backgroundActions(access),
     ...shadowActions(access),
+    ...adjustActions(access),
 
     state: () => ({
       ...clone(state),

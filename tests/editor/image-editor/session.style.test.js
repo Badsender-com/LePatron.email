@@ -806,7 +806,7 @@ describe('image editor session — shadow and saved area', () => {
   });
 });
 
-describe.skip('image editor session — adjustments', () => {
+describe('image editor session — adjustments', () => {
   // Turned on by #1732 (black and white, brightness and contrast)
   let createSession;
   let session;
@@ -864,5 +864,113 @@ describe.skip('image editor session — adjustments', () => {
     session.undo();
 
     expect(session.state().adjustments.grayscale).toBe(false);
+  });
+
+  it('changes one adjustment and leaves the others as they are', () => {
+    session.setAdjustments({ brightness: 0.2, contrast: 30 });
+
+    session.setAdjustments({ grayscale: true });
+
+    expect(session.state().adjustments).toEqual({
+      grayscale: true,
+      brightness: 0.2,
+      contrast: 30,
+    });
+  });
+
+  it('refuses an adjustment that does not exist, or a value that is out of range', () => {
+    expect(() => session.setAdjustments({ blur: 5 })).toThrow(RangeError);
+    expect(() => session.setAdjustments({ pixelate: 5 })).toThrow(RangeError);
+    expect(() => session.setAdjustments({ invert: true })).toThrow(RangeError);
+    expect(() => session.setAdjustments({ brightness: 1.5 })).toThrow(
+      RangeError
+    );
+    expect(() => session.setAdjustments({ brightness: NaN })).toThrow(
+      RangeError
+    );
+    expect(() => session.setAdjustments({ contrast: -101 })).toThrow(
+      RangeError
+    );
+    expect(() => session.setAdjustments({ grayscale: 'yes' })).toThrow(
+      RangeError
+    );
+  });
+
+  it('is one step of the history, and none when nothing changes', () => {
+    session.setAdjustments({ contrast: 30 });
+    session.setAdjustments({ contrast: 30 });
+    session.setAdjustments({});
+
+    session.undo();
+
+    expect(session.state().adjustments.contrast).toBe(0);
+    expect(session.canUndo()).toBe(false);
+  });
+
+  it('follows a slider as it is dragged as one step: the values it goes through are not each one to undo', () => {
+    session.setAdjustments({ brightness: 0.1 }, { live: true });
+    session.setAdjustments({ brightness: 0.2 }, { live: true });
+    session.setAdjustments({ brightness: 0.3 }, { live: true });
+
+    expect(session.state().adjustments.brightness).toBe(0.3);
+    session.undo();
+    expect(session.state().adjustments.brightness).toBe(0);
+    expect(session.canUndo()).toBe(false);
+  });
+
+  it('rounds what is typed, to a hundredth of the brightness and a whole contrast', () => {
+    session.setAdjustments({ brightness: 0.12345, contrast: 29.6 });
+
+    expect(session.state().adjustments).toMatchObject({
+      brightness: 0.12,
+      contrast: 30,
+    });
+  });
+
+  it('resets the adjustments as one step that can be undone, and none when there is none', () => {
+    session.resetAdjustments();
+    expect(session.canUndo()).toBe(false);
+
+    session.setAdjustments({ grayscale: true, contrast: 30 });
+    session.resetAdjustments();
+    session.undo();
+
+    expect(session.state().adjustments).toEqual({
+      grayscale: true,
+      brightness: 0,
+      contrast: 30,
+    });
+  });
+
+  it('makes the image dirty, and is saved with it', () => {
+    session.setAdjustments({ grayscale: true });
+
+    expect(session.isDirty()).toBe(true);
+    expect(session.output().adjustments.grayscale).toBe(true);
+    session.undo();
+    expect(session.isDirty()).toBe(false);
+  });
+
+  it('keeps the adjustments through a turn, a mirror, a resize and a crop, and a reset puts them back', () => {
+    session.setAdjustments({ brightness: 0.2 });
+    session.rotate(90);
+    session.mirror('x');
+    session.resize({ width: 600 });
+    session.startCrop({ ratio: '1:1' });
+    session.applyCrop();
+    expect(session.state().adjustments.brightness).toBe(0.2);
+
+    session.reset();
+
+    expect(session.state().adjustments.brightness).toBe(0);
+  });
+
+  it('keeps a JPEG a JPEG: an adjustment leaves nothing empty', () => {
+    session.setAdjustments({ grayscale: true, brightness: 0.2, contrast: 30 });
+
+    expect(session.output()).toMatchObject({
+      mimeType: 'image/jpeg',
+      changedForTransparency: false,
+    });
   });
 });
