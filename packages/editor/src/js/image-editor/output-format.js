@@ -7,6 +7,7 @@
 
 const matrix = require('./matrix');
 const corners = require('./corners');
+const shadow = require('./shadow');
 
 // Formats that are re-encoded with a quality setting. Anything else is saved
 // as a PNG, so that transparency survives the round trip.
@@ -43,13 +44,16 @@ function fillsSavedArea({ width, height, matrix: placed }, source) {
 
 /**
  * Whether the saved copy has empty parts: rounded corners on the base image, or
- * an image that is turned and does not fill what it was turned in. What lies on
- * the image (a layer, whatever its corners or shape) cannot make it empty, and a
- * background colour fills what would be.
+ * an image that is turned and does not fill what it was turned in, or the room
+ * the shadow of the base image takes past it. What lies on the image (a layer,
+ * whatever its corners or shape) cannot make it empty, and a background colour
+ * fills what would be.
  */
 const needsTransparency = (state, source) =>
   !state.background &&
-  (corners.isRounded(state.base.corners) || !fillsSavedArea(state, source));
+  (corners.isRounded(state.base.corners) ||
+    shadow.takesRoom(shadow.margin(state.base.shadow)) ||
+    !fillsSavedArea(state, source));
 
 // `photo (2).jpg` is `photo (2).png`; a label with no extension gets one
 const withPngExtension = (label) =>
@@ -81,4 +85,24 @@ function savedFormat({ mimeType, label }, state, source) {
   };
 }
 
-module.exports = { savedFormat, needsTransparency, LOSSY_QUALITY };
+/**
+ * What saving writes: the state of the image with the size of the saved area,
+ * which the shadow of the base image makes larger than the image (`frame`) by
+ * `margin`, and the type, label and quality of the copy.
+ * @param {object} state a copy of the state of the image
+ * @param {{mimeType: string, label: string}} opened the file the image comes from
+ * @param {{width: number, height: number}} source the image as it was opened
+ */
+function savedOutput(state, opened, source) {
+  const room = shadow.margin(state.base.shadow);
+  return {
+    ...state,
+    frame: { width: state.width, height: state.height },
+    width: state.width + room.left + room.right,
+    height: state.height + room.top + room.bottom,
+    margin: room,
+    ...savedFormat(opened, state, source),
+  };
+}
+
+module.exports = { savedFormat, savedOutput, needsTransparency, LOSSY_QUALITY };

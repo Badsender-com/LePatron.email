@@ -211,6 +211,14 @@ module.exports = `
         @style="setShapeStyle"
       />
 
+      <shadow-options
+        v-if="tool === 'shadow'"
+        :base="baseShadow"
+        :layer="selectedLayer"
+        :messages="messages"
+        @shadow="setShadow"
+      />
+
       <background-options
         v-if="tool === 'background'"
         :background="background"

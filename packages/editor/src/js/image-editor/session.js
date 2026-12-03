@@ -13,7 +13,9 @@ const { cornerActions } = require('./session-corners');
 const tilt = require('./tilt');
 const { tiltActions } = require('./session-tilt');
 const { backgroundActions } = require('./session-background');
-const { savedFormat, LOSSY_QUALITY } = require('./output-format');
+const { shadowActions } = require('./session-shadow');
+const shadow = require('./shadow');
+const { savedOutput, LOSSY_QUALITY } = require('./output-format');
 const { layerActions } = require('./session-layers');
 
 // How many steps can be undone. The oldest are forgotten, and are the reason
@@ -57,7 +59,7 @@ function createSession({ width, height, mimeType, label }) {
     // a colour behind everything, or none
     background: null,
     // what is done to the base image itself
-    base: { corners: corners.square() },
+    base: { corners: corners.square(), shadow: null },
     // what is stacked above the image, from the back to the front
     layers: [],
   };
@@ -116,6 +118,7 @@ function createSession({ width, height, mimeType, label }) {
     ...cornerActions(access),
     ...tiltActions(access),
     ...backgroundActions(access),
+    ...shadowActions(access),
 
     state: () => ({
       ...clone(state),
@@ -210,10 +213,11 @@ function createSession({ width, height, mimeType, label }) {
           resized.height / next.height,
           transient.measured
         );
-        next.base.corners = corners.scaled(
-          next.base.corners,
-          Math.sqrt((resized.width / next.width) * (resized.height / next.height))
+        const glyph = Math.sqrt(
+          (resized.width / next.width) * (resized.height / next.height)
         );
+        next.base.corners = corners.scaled(next.base.corners, glyph);
+        next.base.shadow = shadow.scaled(next.base.shadow, glyph);
         next.matrix = matrix.scale(
           next.matrix,
           resized.width / next.width,
@@ -274,15 +278,12 @@ function createSession({ width, height, mimeType, label }) {
 
     /**
      * What saving writes: the size, the type, the label of the copy, and what
-     * the canvas has to apply to the image to draw it.
-     * @returns {{width: number, height: number, matrix: number[], mimeType: string, label: string, quality?: number, changedForTransparency: boolean}}
+     * the canvas has to apply to the image to draw it. The size is that of the
+     * saved area, which the shadow of the base image makes larger than the
+     * image (`frame`), by `margin`.
+     * @returns {{width: number, height: number, matrix: number[], frame: {width: number, height: number}, margin: {left: number, top: number, right: number, bottom: number}, mimeType: string, label: string, quality?: number, changedForTransparency: boolean}}
      */
-    output() {
-      return {
-        ...clone(state),
-        ...savedFormat({ mimeType, label }, state, { width, height }),
-      };
-    },
+    output: () => savedOutput(clone(state), { mimeType, label }, { width, height }),
   };
 }
 

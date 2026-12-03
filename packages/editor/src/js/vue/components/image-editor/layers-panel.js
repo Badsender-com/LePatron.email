@@ -1,6 +1,7 @@
 'use strict';
 
 const AngleControl = require('./angle-control');
+const layerLabel = require('./layer-label');
 const template = require('./layers-panel.template.js');
 
 /**
@@ -37,13 +38,7 @@ module.exports = {
   methods: {
     // What names a layer in the list: its words, for a text
     label(layer) {
-      if (layer.type === 'image') {
-        return layer.label || this.messages.editor_image_layer;
-      }
-      if (layer.type === 'rectangle' || layer.type === 'ellipse') {
-        return this.messages[`editor_shape_${layer.type}`];
-      }
-      return layer.text.trim() || this.messages.editor_text_empty;
+      return layerLabel(layer, this.messages);
     },
   },
 };
