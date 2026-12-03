@@ -28,6 +28,9 @@ const SECTIONS = {
   exports: 'routes/activity/__partials/activity-esp-exports-list.vue',
   logs: 'routes/activity/__partials/activity-logs-list.vue',
   platform: 'routes/activity/__partials/activity-platform-view.vue',
+  platformFilters: 'routes/activity/__partials/activity-platform-filters.vue',
+  platformComparison:
+    'routes/activity/__partials/activity-platform-comparison.vue',
 };
 
 // Turned on by #1646 (page, KPIs and one chart), #1647 (all KPIs and charts)
@@ -330,7 +333,7 @@ describe('the states and accessibility of a section', () => {
   });
 
   it('chart: draws the Platform view in the colour of the metric it compares, not a palette of its own (#1652)', () => {
-    const source = read(SECTIONS.platform);
+    const source = read(SECTIONS.platformComparison);
     expect(source).toMatch(/color: METRICS\[this\.metric\]\.color/);
     expect(source).not.toMatch(/palette/i);
     expect(
@@ -821,7 +824,9 @@ describe('the icon and colour of a metric', () => {
         /color="(accent|info|secondary)"/
       );
     });
-    expect(read(SECTIONS.platform)).not.toMatch(/#[0-9a-f]{6}/i);
+    ['platform', 'platformFilters', 'platformComparison'].forEach((name) =>
+      expect(read(SECTIONS[name])).not.toMatch(/#[0-9a-f]{6}/i)
+    );
   });
 
   it('kpis, chart and lists take their icon and colour from the same place', () => {
@@ -1265,7 +1270,7 @@ describe('the filters of the Platform view (#1652)', () => {
   });
 
   it('puts "All statuses" first in the list of the status filter', () => {
-    expect(read(SECTIONS.platform)).toMatch(
+    expect(read(SECTIONS.platformFilters)).toMatch(
       /statusItems\(\) \{\s*return \[\s*\{ value: ALL_STATUSES/
     );
   });
@@ -1292,13 +1297,13 @@ describe('the filters of the Platform view (#1652)', () => {
   });
 
   it('puts "All companies" first in the list of the company filter', () => {
-    expect(read(SECTIONS.platform)).toMatch(
+    expect(read(SECTIONS.platformFilters)).toMatch(
       /items = \[\s*\{ value: ALL_COMPANIES|return \[\s*\{ value: ALL_COMPANIES/
     );
   });
 
   it('says only the active companies are shown while that is true, and no longer once another status is ticked', () => {
-    const source = read(SECTIONS.platform);
+    const source = read(SECTIONS.platformFilters);
     // The hint hangs on the computed that compares the selection with the
     // default (the active status alone), not on an unconditional line.
     expect(source).toMatch(
@@ -1828,7 +1833,7 @@ describe('the period of the page', () => {
   });
 
   describe('the filters row', () => {
-    ['page', 'platform'].forEach((name) => {
+    ['page', 'platformFilters'].forEach((name) => {
       it(`${name}: holds the fields on one line, the notes under them`, () => {
         const source = read(SECTIONS[name]);
         expect(templateOf(source)).toMatch(/activity-filters__row/);
@@ -2050,7 +2055,9 @@ describe('since the start: the long history on the page', () => {
     expect(page).toMatch(/:first-month="firstMonth"/);
     expect(page).toMatch(/summary\.firstMonth/);
     expect(page).not.toMatch(/periodAllCapped|mayHideOlderData/);
-    const platform = read(SECTIONS.platform);
+    // The view hands it to its filters, which hand it to the picker.
+    expect(read(SECTIONS.platform)).toMatch(/:first-month="firstMonth"/);
+    const platform = read(SECTIONS.platformFilters);
     expect(platform).toMatch(/:first-month="firstMonth"/);
     expect(platform).toMatch(/periodFromRollups/);
     expect(platform).not.toMatch(/periodAllCapped/);

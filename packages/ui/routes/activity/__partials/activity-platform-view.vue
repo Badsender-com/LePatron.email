@@ -1,10 +1,7 @@
 <script>
 import { mapGetters } from 'vuex';
-import ActivityPeriodPicker from '~/components/activity/activity-period-picker.vue';
-import ActivityChart from '~/components/activity/activity-chart.vue';
 import ActivityExportLink from '~/components/activity/activity-export-link.vue';
 import BsDataTable from '~/components/data-table/bs-data-table.vue';
-import BsSelect from '~/components/form/bs-select.vue';
 import { getRoleLabelKey } from '~/helpers/constants/roles.js';
 import {
   groupStatusColor,
@@ -20,15 +17,10 @@ import {
 import { CAN, USER } from '~/store/user.js';
 import { CAPABILITIES } from '../../../../shared/access/roles.js';
 import {
-  COMPARISON_METRICS,
   ALL_COMPANIES,
-  ALL_STATUSES,
   DEFAULT_PLATFORM_STATUSES,
   PRESETS,
-  METRICS,
-  PLATFORM_STATUS_OPTIONS,
   companyIdsOf,
-  comparisonRows,
   formatCount,
   formatDateTime,
   formatMonth,
@@ -36,32 +28,28 @@ import {
   periodRangeText,
   sectionState,
   selectCompanies,
-  selectStatuses,
-  statusSelectionOf,
   totalsAsMonths,
 } from '~/helpers/activity.js';
 import ActivityCursorList from './activity-cursor-list.vue';
 import ActivityKpis from './activity-kpis.vue';
+import ActivityPlatformComparison from './activity-platform-comparison.vue';
+import ActivityPlatformFilters from './activity-platform-filters.vue';
 
 // The Platform view of the Activity page (epic #1642, ADR 0030): every company
 // from the rollups, never from the live collections, so it is as fresh as
 // `computedAt`. A super admin's page (and the bootstrap account's): the users
 // list is theirs alone and is hidden from anyone who does not hold
-// `activity.read-platform`, whatever the page does.
-//
-// One chart: the companies ranked on the metric chosen above it. A monthly
-// chart per company would be as many charts as companies; the months are the
-// Company view's, one click away on each row.
+// `activity.read-platform`, whatever the page does. Its filters and its one
+// chart, the companies ranked on one metric, are partials of their own.
 export default {
   name: 'ActivityPlatformView',
   components: {
     ActivityExportLink,
-    ActivityChart,
     ActivityCursorList,
     ActivityKpis,
-    ActivityPeriodPicker,
+    ActivityPlatformComparison,
+    ActivityPlatformFilters,
     BsDataTable,
-    BsSelect,
   },
   props: {
     // { preset, from, to }: kept by the page, so that going to a company and
@@ -75,7 +63,6 @@ export default {
       statuses: [...DEFAULT_PLATFORM_STATUSES],
       companies: [ALL_COMPANIES],
     },
-    metric: 'emails',
     companies: [],
     companyOptions: [],
     totals: null,
@@ -84,8 +71,6 @@ export default {
     historyFrom: null,
     // The oldest month with a rollup, whatever the period.
     firstMonth: null,
-    // Why a custom range was not taken, under the filters.
-    periodProblem: '',
     historyComplete: true,
     // The company whose users are listed, or none.
     usersOf: null,
@@ -101,16 +86,6 @@ export default {
     statusMessage() {
       if (this.loading) return this.$t('activity.loading');
       return this.failed ? '' : this.$t('activity.updated');
-    },
-    // The hint says only the active companies are shown: true for the default
-    // selection alone, so it goes as soon as another status is ticked.
-    onlyActiveShown() {
-      return (
-        this.filters.statuses.length === DEFAULT_PLATFORM_STATUSES.length &&
-        DEFAULT_PLATFORM_STATUSES.every((status) =>
-          this.filters.statuses.includes(status)
-        )
-      );
     },
     ...mapGetters(USER, { can: CAN }),
     locale() {
@@ -135,84 +110,8 @@ export default {
     lastMonthText() {
       return formatMonth(this.period.to, this.locale);
     },
-    // `Since the start` begins at the oldest month with a rollup: this view
-    // reads rollups, not the emails, so it says where its figures begin
-    // rather than claim to know that nothing is older.
-    periodNote() {
-      return this.period.preset === PRESETS.ALL && this.firstMonth
-        ? this.$t('activity.periodFromRollups', {
-            month: formatMonth(this.firstMonth, this.locale),
-          })
-        : '';
-    },
-    // `All` first, like the company filter: it replaces checking each status.
-    statusItems() {
-      return [
-        { value: ALL_STATUSES, text: this.$t('activity.allStatuses') },
-        ...PLATFORM_STATUS_OPTIONS.map((value) => ({
-          value,
-          text: this.statusText(value),
-        })),
-      ];
-    },
-    // What the select shows as checked: `All` alone when every status is.
-    statusSelection() {
-      return statusSelectionOf(this.filters.statuses);
-    },
-    // `All` first: checked by default, it replaces checking every company.
-    companyItems() {
-      return [
-        { value: ALL_COMPANIES, text: this.$t('activity.allCompanies') },
-        ...this.companyOptions.map(({ id, name }) => ({
-          value: id,
-          text: name,
-        })),
-      ];
-    },
-    metricItems() {
-      return COMPARISON_METRICS.map((value) => ({
-        value,
-        text: this.$t(`activity.${this.metricLabelKey(value)}`),
-      }));
-    },
     kpiMonths() {
       return totalsAsMonths(this.totals);
-    },
-    // The ranked companies drawn in the chart.
-    ranked() {
-      return comparisonRows(this.companies, this.metric);
-    },
-    datasets() {
-      return [
-        {
-          label: this.$t(`activity.${this.metricLabelKey(this.metric)}`),
-          data: this.ranked.map((row) => row[this.metric]),
-          // The colour of the metric chosen, as on its KPI.
-          color: METRICS[this.metric].color,
-        },
-      ];
-    },
-    // The ranking in words: the chart's text alternative.
-    alternative() {
-      const label = this.$t(`activity.${this.metricLabelKey(this.metric)}`);
-      const parts = this.ranked.map(
-        (row) => `${row.name}: ${formatCount(row[this.metric], this.locale)}`
-      );
-      return `${label}. ${parts.join('; ')}`;
-    },
-    // The company whose users are listed stands out on the chart by opacity:
-    // the other bars fade, in the same colour.
-    chartSelected() {
-      return this.usersOf
-        ? this.ranked.findIndex(({ id }) => id === this.usersOf.id)
-        : -1;
-    },
-    chartState() {
-      return sectionState({
-        loading: this.loading,
-        error: this.failed,
-        items: this.ranked,
-      });
     },
     // Figures were computed at least once.
     hasFigures() {
@@ -295,16 +194,6 @@ export default {
     this.load();
   },
   methods: {
-    selectCompanies,
-    selectStatuses,
-    metricLabelKey(metric) {
-      return {
-        emails: 'emailsCreated',
-        customBlocks: 'customBlocksCreated',
-        activeUsers: 'activeUsers',
-        templates: 'templatesAvailable',
-      }[metric];
-    },
     formatValue(value) {
       return formatCount(value, this.locale);
     },
@@ -333,11 +222,6 @@ export default {
           title.focus({ preventScroll: true });
         }
       });
-    },
-    // A click on a bar of the chart picks the company of that bar.
-    pick(index) {
-      const company = this.ranked[index];
-      if (company) this.showUsers(company);
     },
     // `Since the start` follows the oldest month with a rollup, which a
     // refresh or a backfill can change.
@@ -408,55 +292,14 @@ export default {
       {{ $t('activity.platformSubtitle') }}
     </p>
 
-    <!-- The look of the filters of the email listing: a bordered panel, the
-         labels above the fields. -->
-    <section class="activity-filters" :aria-label="$t('activity.filters')">
-      <div class="activity-filters__row">
-        <activity-period-picker
-          :value="period"
-          :first-month="firstMonth"
-          @input="$emit('period', $event)"
-          @problem="periodProblem = $event"
-        />
-        <bs-select
-          :value="filters.companies"
-          class="activity-filters__field"
-          :items="companyItems"
-          :label="$t('activity.filterCompanies')"
-          item-value="value"
-          item-text="text"
-          multiple
-          small-chips
-          dense
-          @input="filters.companies = selectCompanies($event)"
-        />
-        <bs-select
-          :value="statusSelection"
-          class="activity-filters__field"
-          :items="statusItems"
-          :label="$t('activity.filterStatus')"
-          item-value="value"
-          item-text="text"
-          multiple
-          small-chips
-          dense
-          @input="filters.statuses = selectStatuses($event)"
-        />
-      </div>
-      <!-- What would make a field taller sits under the row, not in it. -->
-      <p v-if="periodProblem" class="activity-filters__note" role="alert">
-        <v-icon x-small class="mr-1" v-text="'mdi-alert-circle-outline'" />
-        {{ periodProblem }}
-      </p>
-      <p v-else-if="periodNote" class="activity-filters__note">
-        <v-icon x-small class="mr-1" v-text="'mdi-information-outline'" />
-        {{ periodNote }}
-      </p>
-      <p v-if="onlyActiveShown" class="activity-filters__note">
-        <v-icon x-small class="mr-1" v-text="'mdi-information-outline'" />
-        {{ $t('activity.statusFilterHint') }}
-      </p>
-    </section>
+    <activity-platform-filters
+      :period="period"
+      :filters="filters"
+      :company-options="companyOptions"
+      :first-month="firstMonth"
+      @period="$emit('period', $event)"
+      @filters="filters = $event"
+    />
 
     <!-- Where the figures come from: this view reads figures computed every
          night, the Company view reads the database live. -->
@@ -525,68 +368,14 @@ export default {
       :templates-available="totals ? totals.templates : 0"
     />
 
-    <!-- The one chart: the companies ranked on one figure. -->
-    <v-card outlined class="activity-platform__chart">
-      <header class="activity-platform__chart-header">
-        <div>
-          <h2 class="activity-platform__title">
-            {{ $t('activity.comparisonTitle') }}
-          </h2>
-          <p class="activity-platform__hint">
-            {{ $t('activity.comparisonHint') }}
-          </p>
-        </div>
-        <bs-select
-          v-model="metric"
-          class="activity-platform__metric"
-          :items="metricItems"
-          :label="$t('activity.compareOn')"
-          item-value="value"
-          item-text="text"
-          dense
-        />
-      </header>
-      <div class="activity-platform__chart-body" :aria-busy="String(loading)">
-        <v-skeleton-loader
-          v-if="chartState === 'loading'"
-          type="image"
-          height="320"
-        />
-        <div
-          v-else-if="chartState === 'error'"
-          class="activity-platform__message"
-          role="alert"
-        >
-          <v-icon
-            color="error"
-            class="mb-2"
-            v-text="'mdi-alert-circle-outline'"
-          />
-          <p class="mb-3">{{ $t('activity.error') }}</p>
-          <v-btn outlined color="primary" @click="load">
-            {{ $t('activity.retry') }}
-          </v-btn>
-        </div>
-        <div
-          v-else-if="chartState === 'empty'"
-          class="activity-platform__message"
-        >
-          <v-icon class="mb-2" v-text="'mdi-chart-bar'" />
-          <p class="mb-0">{{ $t('activity.empty') }}</p>
-        </div>
-        <activity-chart
-          v-else
-          :labels="ranked.map((row) => row.name)"
-          :datasets="datasets"
-          :alternative="alternative"
-          :caption="$t('activity.comparisonCaption')"
-          :category-label="$t('activity.companyName')"
-          :format-value="formatValue"
-          :selected-index="chartSelected"
-          @select="pick"
-        />
-      </div>
-    </v-card>
+    <activity-platform-comparison
+      :companies="companies"
+      :loading="loading"
+      :failed="failed"
+      :selected-id="usersOf ? usersOf.id : ''"
+      @select="showUsers"
+      @retry="load"
+    />
 
     <section
       class="activity-platform__section"
@@ -814,28 +603,6 @@ export default {
     color: var(--gray-900);
   }
 
-  &__chart {
-    border-radius: 10px;
-    box-shadow: none;
-  }
-
-  &__chart-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 20px 20px 0;
-  }
-
-  &__metric {
-    min-width: 260px;
-  }
-
-  &__chart-body {
-    padding: 20px;
-  }
-
   &__title {
     margin: 0;
     font-size: 1.125rem;
@@ -908,40 +675,6 @@ export default {
       outline: 2px solid var(--v-accent-base);
       outline-offset: 1px;
     }
-  }
-}
-
-// The panel of the email listing's filters (mailings-filters.vue): the fields
-// on one line on a desktop, the notes under them.
-.activity-filters {
-  padding: 16px 16px 4px;
-  background: var(--surface-muted);
-  border: 1px solid var(--gray-300);
-  border-radius: 10px;
-
-  &__row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 0 16px;
-  }
-
-  &__field {
-    flex: 0 1 280px;
-    min-width: 200px;
-
-    // On a phone every field takes the line, like the period select.
-    @media (max-width: 600px) {
-      flex-basis: 100%;
-    }
-  }
-
-  &__note {
-    display: flex;
-    align-items: center;
-    margin: 0 0 12px;
-    font-size: 0.75rem;
-    color: var(--gray-800);
   }
 }
 </style>
