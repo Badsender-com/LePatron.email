@@ -15,6 +15,9 @@ const OUTLINE = '#ffffff';
 const SIDES = ['middle-left', 'middle-right'];
 // those of a picture: the corners, which keep its proportions
 const CORNERS = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
+// those of a shape, which is stretched as the user pleases
+const ALL = [...CORNERS, 'top-center', 'middle-left', 'middle-right', 'bottom-center'];
+const SHAPES = ['rectangle', 'ellipse'];
 const MIN_WIDTH = 20;
 
 const fontStyle = ({ bold, italic }) =>
@@ -62,6 +65,31 @@ function imageNode(layer, image) {
   });
 }
 
+// One shape, turned about its middle. An ellipse is the one that fills its box.
+function shapeNode(layer) {
+  const { width, height, color } = layer;
+  const box = {
+    width,
+    height,
+    fill: color,
+    offsetX: width / 2,
+    offsetY: height / 2,
+    x: layer.x + width / 2,
+    y: layer.y + height / 2,
+    rotation: layer.rotation,
+  };
+  if (layer.type === 'rectangle') return new Konva.Rect(box);
+  return new Konva.Shape({
+    ...box,
+    sceneFunc(context, shape) {
+      context.beginPath();
+      context.ellipse(width / 2, height / 2, width / 2, height / 2, 0, 0, 2 * Math.PI);
+      context.closePath();
+      context.fillStrokeShape(shape);
+    },
+  });
+}
+
 /**
  * Draws the visible layers into a Konva container.
  * @param {Konva.Container} target
@@ -83,8 +111,11 @@ function drawLayers(
     .forEach((layer) => {
       const picture = layer.type === 'image' ? images.get(layer.source) : null;
       if (layer.type === 'image' && !picture) return;
-      const node = picture ? imageNode(layer, picture) : textNode(layer);
-      if (!picture) {
+      let node;
+      if (picture) node = imageNode(layer, picture);
+      else if (SHAPES.includes(layer.type)) node = shapeNode(layer);
+      else node = textNode(layer);
+      if (layer.type === 'text') {
         measured[layer.id] = { width: node.width(), height: node.height() };
       }
       if (interactive) {
@@ -127,7 +158,7 @@ function createSelection(overlay, { onBox }) {
   });
   overlay.add(transformer);
   let id = null;
-  let picture = false;
+  let kind = 'text';
 
   transformer.on('transformend', () => {
     const [node] = transformer.nodes();
@@ -140,7 +171,7 @@ function createSelection(overlay, { onBox }) {
     };
     // the scale is the size, and is given back to the session as such; a text
     // has no height of its own to give
-    if (picture) box.height = node.height() * scale.y;
+    if (kind !== 'text') box.height = node.height() * scale.y;
     node.setAttrs({ scaleX: 1, scaleY: 1 });
     onBox(id, box);
   });
@@ -151,11 +182,12 @@ function createSelection(overlay, { onBox }) {
       const layer = layers.find((candidate) => candidate.id === selectedId);
       const node = layer && nodes[selectedId];
       id = node ? selectedId : null;
-      picture = Boolean(layer) && layer.type === 'image';
+      kind = layer ? layer.type : 'text';
       transformer.nodes(node ? [node] : []);
-      transformer.keepRatio(picture);
+      transformer.keepRatio(kind === 'image');
       const upright = node && layer.rotation === 0;
-      transformer.enabledAnchors(!upright ? [] : picture ? CORNERS : SIDES);
+      const handles = { text: SIDES, image: CORNERS }[kind] || ALL;
+      transformer.enabledAnchors(upright ? handles : []);
     },
     destroy() {
       transformer.destroy();

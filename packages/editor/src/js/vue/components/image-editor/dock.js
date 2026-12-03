@@ -10,6 +10,7 @@ const TOOLS = [
   { id: 'transform', icon: 'refresh-cw' },
   { id: 'text', icon: 'type' },
   { id: 'image', icon: 'image' },
+  { id: 'shape', icon: 'square' },
 ];
 
 /**

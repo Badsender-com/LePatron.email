@@ -103,6 +103,16 @@ function newImage(id, { source, label = '', x, y, width, height }) {
 }
 
 /**
+ * A new shape: a rectangle or an ellipse of one colour, in a box.
+ * @param {string} id
+ * @param {'rectangle'|'ellipse'} type
+ * @param {{x: number, y: number, width: number, height: number, color: string}} options
+ */
+function newShape(id, type, { x, y, width, height, color }) {
+  return { id, type, visible: true, x, y, width, height, color, rotation: 0 };
+}
+
+/**
  * The layers after the image was turned a quarter: each goes where its middle
  * goes, and turns with it.
  * @param {object[]} layers
@@ -173,6 +183,7 @@ module.exports = {
   boxOf,
   newText,
   newImage,
+  newShape,
   turned,
   mirrored,
   scaled,

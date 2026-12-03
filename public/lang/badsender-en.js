@@ -112,6 +112,12 @@ module.exports = {
   'editor-tools': 'Tools',
   'editor-tool-transform': 'Transform',
   'editor-tool-text': 'Text',
+  'editor-tool-shape': 'Shape',
+  'editor-shape-rectangle': 'Rectangle',
+  'editor-shape-ellipse': 'Ellipse',
+  'editor-shape-color': 'Shape colour',
+  'editor-shape-hint':
+    'Add a rectangle or an ellipse, or click a shape on the image.',
   'editor-tool-image': 'Image',
   'editor-image-from-file': 'From your computer',
   'editor-image-from-gallery': 'From the gallery',
