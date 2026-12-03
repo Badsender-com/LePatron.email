@@ -32,10 +32,12 @@ module.exports = {
  * @param {Object} params.mailing
  * @param {string} [params.requested] the user's choice, `auto` for none
  * @param {Function} [params.detect] the fallback guess, from the mailing
- * @param {Array|Function} [params.sourceLanguages] the languages the provider
- *   takes (`fr`, `en-gb`), or a function reading them: the email's language is
- *   only sent as a source when it is among them, so a language the provider
- *   cannot read (`lb`) falls back to the guess rather than failing the job
+ * @param {Array|Function} [params.sourceLanguages] the group's translation
+ *   languages (`fr`, `en-gb`), the list the dialog offers as sources, or a
+ *   function reading them: the email's language is only sent as a source when
+ *   its base language is among them, so a language the group does not translate
+ *   (`lb`) falls back to the guess rather than failing the job. An empty list
+ *   restricts nothing.
  * @returns {Promise<string>} a language code, or `auto`
  */
 async function sourceLanguageFor({
@@ -56,13 +58,17 @@ async function sourceLanguageFor({
   return detect(mailing);
 }
 
+// Whether the email's language is among the group's translation languages,
+// by its base language (`fr` matches `fr` and `fr-ca`). No list, or an empty
+// one, restricts nothing.
 async function takesAsSource(sourceLanguages, language) {
   if (!sourceLanguages) return true;
   const list =
-    typeof sourceLanguages === 'function'
+    (typeof sourceLanguages === 'function'
       ? await sourceLanguages()
-      : sourceLanguages;
-  return (list || []).some(
+      : sourceLanguages) || [];
+  if (list.length === 0) return true;
+  return list.some(
     (code) => String(code).split('-')[0].toLowerCase() === language
   );
 }

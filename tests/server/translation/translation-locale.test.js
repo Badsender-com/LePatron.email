@@ -108,7 +108,7 @@ describe('translation source language from the email', () => {
     ).toBe('auto');
   });
 
-  it('falls back to detection when the provider takes no such source language', async () => {
+  it("falls back to detection when the group's translation languages leave out the email's", async () => {
     await givenLanguageUnderMarket();
 
     expect(
@@ -125,6 +125,20 @@ describe('translation source language from the email', () => {
         mailing: email([belgium, french]),
         requested: 'auto',
         sourceLanguages: ['en-gb', 'fr'],
+      })
+    ).toBe('fr');
+  });
+
+  it("starts from the email's language when the group lists no translation language", async () => {
+    await givenLanguageUnderMarket();
+
+    expect(
+      await sourceLanguageFor({
+        mailing: email([belgium, french], {
+          previewHtml: '<html lang="de"><body></body></html>',
+        }),
+        requested: 'auto',
+        sourceLanguages: async () => [],
       })
     ).toBe('fr');
   });
