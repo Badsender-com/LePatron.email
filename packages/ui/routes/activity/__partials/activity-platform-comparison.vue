@@ -41,6 +41,9 @@ export default {
     ranked() {
       return comparisonRows(this.companies, this.metric);
     },
+    labels() {
+      return this.ranked.map((row) => row.name);
+    },
     datasets() {
       return [
         {
@@ -147,7 +150,7 @@ export default {
       </div>
       <activity-chart
         v-else
-        :labels="ranked.map((row) => row.name)"
+        :labels="labels"
         :datasets="datasets"
         :alternative="alternative"
         :caption="$t('activity.comparisonCaption')"

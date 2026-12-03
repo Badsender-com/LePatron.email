@@ -35,6 +35,9 @@ export default {
     // The route of the CSV download of this list (ticket 1653), read with the same
     // params; none, no link.
     exportRoute: { type: String, default: '' },
+    // Said in place of the list while it cannot be asked yet (the users list
+    // before a company is picked): nothing is requested.
+    idleMessage: { type: String, default: '' },
   },
   data: () => ({
     items: [],
@@ -102,6 +105,13 @@ export default {
     },
     async load() {
       const request = ++this.requestCount;
+      if (this.idleMessage) {
+        this.items = [];
+        this.nextCursor = null;
+        this.failed = false;
+        this.loading = false;
+        return;
+      }
       this.loading = true;
       this.failed = false;
       try {
@@ -179,7 +189,15 @@ export default {
       </div>
     </header>
 
-    <div v-if="state === 'error'" class="activity-list__message" role="alert">
+    <div v-if="idleMessage" class="activity-list__message">
+      <v-icon class="mb-2" v-text="'mdi-account-search-outline'" />
+      <p class="mb-0">{{ idleMessage }}</p>
+    </div>
+    <div
+      v-else-if="state === 'error'"
+      class="activity-list__message"
+      role="alert"
+    >
       <v-icon color="error" class="mb-2" v-text="'mdi-alert-circle-outline'" />
       <p class="mb-3">{{ $t('activity.error') }}</p>
       <v-btn outlined color="primary" @click="load">

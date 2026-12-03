@@ -112,3 +112,101 @@ describe('the comparison chart of the Platform view', () => {
     expect(retry).toHaveBeenCalled();
   });
 });
+
+describe('the users list of the Platform view', () => {
+  const { componentOf } = require('../../helpers/mount-sfc.js');
+  const cursorList = componentOf(`${PARTIALS}/activity-cursor-list.vue`, {
+    '~/components/data-table/bs-data-table.vue': {},
+    '~/components/activity/activity-metric-icon.vue': {},
+    '~/components/activity/activity-export-link.vue': {},
+    '~/helpers/activity.js': activity,
+  });
+  // The select of the design system, as far as the section uses it: it holds
+  // its items and hands a pick back.
+  const SelectStub = {
+    name: 'BsSelect',
+    props: {
+      value: { default: null },
+      items: { type: Array, default: () => [] },
+    },
+    render(h) {
+      return h('div', { class: 'select-stub' });
+    },
+  };
+
+  function mountUsers(props) {
+    const vm = mountSfc(`${PARTIALS}/activity-platform-users.vue`, {
+      props: {
+        companies: [
+          { id: 'b', name: 'Beta' },
+          { id: 'a', name: 'Alpha' },
+        ],
+        ...props,
+      },
+      mocks,
+      imports: {
+        '~/components/activity/activity-status-text.vue': {},
+        '~/components/form/bs-select.vue': SelectStub,
+        '~/helpers/constants/roles.js': require('~/helpers/constants/roles.js'),
+        '~/helpers/api-routes.js': require('~/helpers/api-routes.js'),
+        '~/helpers/activity.js': activity,
+        './activity-cursor-list.vue': cursorList,
+      },
+    });
+    return { vm, get: axios.$get };
+  }
+
+  const select = (vm) => vm.$el.querySelector('.select-stub').__vue__;
+
+  // The list inside the section is a child: it reads the same mocks.
+  const Vue = require('vue');
+  let axios;
+  beforeEach(() => {
+    axios = { $get: jest.fn().mockResolvedValue({ items: [] }) };
+    Object.assign(Vue.prototype, { ...mocks, $axios: axios });
+  });
+  afterEach(() => {
+    ['$t', '$i18n', '$axios'].forEach((key) => delete Vue.prototype[key]);
+  });
+
+  it('is on the page before a company is picked, says to pick one, and asks nothing', async () => {
+    const { vm, get } = mountUsers({ companyId: '' });
+    await settle(vm);
+    expect(vm.$el.textContent).toContain('activity.usersTitle');
+    expect(vm.$el.textContent).toContain('activity.usersPickCompany');
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it('offers the companies of the view, by name, in its select', async () => {
+    const { vm } = mountUsers({ companyId: '' });
+    await settle(vm);
+    expect(select(vm).items.map(({ text }) => text)).toEqual(['Alpha', 'Beta']);
+  });
+
+  it('sends the company picked back to the view', async () => {
+    const { vm } = mountUsers({ companyId: '' });
+    const change = jest.fn();
+    vm.$on('change', change);
+    await settle(vm);
+    select(vm).$emit('input', 'a');
+    expect(change).toHaveBeenCalledWith('a');
+  });
+
+  it('lists the users of the company picked, and stops saying to pick one', async () => {
+    const { vm, get } = mountUsers({ companyId: 'a' });
+    await settle(vm);
+    expect(get).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        params: expect.objectContaining({ companyId: 'a' }),
+      })
+    );
+    expect(select(vm).value).toBe('a');
+    expect(vm.$el.textContent).not.toContain('activity.usersPickCompany');
+  });
+
+  it('has no icon before its title', () => {
+    const { vm } = mountUsers({ companyId: '' });
+    expect(vm.$el.querySelector('activity-metric-icon')).toBeNull();
+  });
+});

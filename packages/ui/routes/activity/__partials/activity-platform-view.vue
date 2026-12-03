@@ -1,8 +1,8 @@
 <script>
 import { mapGetters } from 'vuex';
 import ActivityExportLink from '~/components/activity/activity-export-link.vue';
+import ActivityStatusText from '~/components/activity/activity-status-text.vue';
 import BsDataTable from '~/components/data-table/bs-data-table.vue';
-import { getRoleLabelKey } from '~/helpers/constants/roles.js';
 import {
   groupStatusColor,
   groupStatusLabelKey,
@@ -11,8 +11,6 @@ import {
   activityPlatformRollupsRefresh,
   activityPlatformSummary,
   activityPlatformSummaryCsv,
-  activityPlatformUsers,
-  activityPlatformUsersCsv,
 } from '~/helpers/api-routes.js';
 import { CAN, USER } from '~/store/user.js';
 import { CAPABILITIES } from '../../../../shared/access/roles.js';
@@ -30,10 +28,10 @@ import {
   selectCompanies,
   totalsAsMonths,
 } from '~/helpers/activity.js';
-import ActivityCursorList from './activity-cursor-list.vue';
 import ActivityKpis from './activity-kpis.vue';
 import ActivityPlatformComparison from './activity-platform-comparison.vue';
 import ActivityPlatformFilters from './activity-platform-filters.vue';
+import ActivityPlatformUsers from './activity-platform-users.vue';
 
 // The Platform view of the Activity page (epic #1642, ADR 0030): every company
 // from the rollups, never from the live collections, so it is as fresh as
@@ -45,10 +43,11 @@ export default {
   name: 'ActivityPlatformView',
   components: {
     ActivityExportLink,
-    ActivityCursorList,
     ActivityKpis,
     ActivityPlatformComparison,
     ActivityPlatformFilters,
+    ActivityPlatformUsers,
+    ActivityStatusText,
     BsDataTable,
   },
   props: {
@@ -72,8 +71,8 @@ export default {
     // The oldest month with a rollup, whatever the period.
     firstMonth: null,
     historyComplete: true,
-    // The company whose users are listed, or none.
-    usersOf: null,
+    // The id of the company whose users are listed, '' for none.
+    usersOf: '',
     loading: true,
     failed: false,
     refreshing: false,
@@ -164,19 +163,6 @@ export default {
       return params;
     },
     summaryCsv: () => activityPlatformSummaryCsv(),
-    usersCsv: () => activityPlatformUsersCsv(),
-    usersParams() {
-      return { companyId: this.usersOf ? this.usersOf.id : '' };
-    },
-    usersUrl: () => activityPlatformUsers(),
-    usersHeaders() {
-      return [
-        { text: this.$t('activity.userName'), value: 'name' },
-        { text: this.$t('activity.userRole'), value: 'role' },
-        { text: this.$t('activity.userLastActivity'), value: 'lastActivity' },
-        { text: this.$t('activity.userStatus'), value: 'isDeactivated' },
-      ].map((header) => ({ ...header, sortable: false }));
-    },
   },
   watch: {
     period: 'load',
@@ -195,13 +181,6 @@ export default {
       const key = groupStatusLabelKey(status);
       return key ? this.$t(key) : status;
     },
-    roleText(role) {
-      const key = getRoleLabelKey(role);
-      return key ? this.$t(key) : role;
-    },
-    dateOf(value) {
-      return formatDateTime(value, this.locale);
-    },
     companyViewRoute(company) {
       return { path: '/activity', query: { companyId: company.id } };
     },
@@ -209,8 +188,10 @@ export default {
     openCompany(company) {
       this.$router.push(this.companyViewRoute(company));
     },
+    // A bar of the comparison picks the company of the users list, which is
+    // brought into view.
     showUsers(company) {
-      this.usersOf = company;
+      this.usersOf = company.id;
       this.$nextTick(() => {
         const title = document.getElementById('activity-users-title');
         if (title) {
@@ -248,15 +229,17 @@ export default {
         this.firstMonth = summary.firstMonth || null;
         this.followFirstMonth();
         this.historyComplete = summary.historyComplete !== false;
-        // A status that no longer lists a company drops it from the filter and
-        // from the users list.
+        // A status that no longer lists a company drops it from the filter,
+        // and the users list keeps a company of the table only.
         const known = new Set(this.companyOptions.map(({ id }) => id));
         const asked = companyIdsOf(this.filters.companies);
         const kept = asked.filter((id) => known.has(id));
         if (kept.length !== asked.length) {
           this.filters.companies = selectCompanies(kept);
         }
-        if (this.usersOf && !known.has(this.usersOf.id)) this.usersOf = null;
+        if (!this.companies.some(({ id }) => id === this.usersOf)) {
+          this.usersOf = '';
+        }
       } catch (error) {
         if (request !== this.requestCount) return;
         this.failed = true;
@@ -368,7 +351,7 @@ export default {
       :companies="companies"
       :loading="loading"
       :failed="failed"
-      :selected-id="usersOf ? usersOf.id : ''"
+      :selected-id="usersOf"
       @select="showUsers"
       @retry="load"
     />
@@ -444,20 +427,16 @@ export default {
             <span>{{ $t('activity.openCompanyDetail') }}</span>
           </v-tooltip>
         </template>
+        <!-- Text, not a chip: the status must not look like a control. -->
         <template #item.status="{ item }">
-          <v-chip
-            small
-            :color="groupStatusColor(item.status)"
-            :outlined="item.status !== 'active'"
-            :dark="item.status === 'active'"
-            :class="`activity-platform__chip--${item.status}`"
-          >
-            {{ statusText(item.status) }}
-          </v-chip>
+          <activity-status-text
+            :tone="groupStatusColor(item.status)"
+            :text="statusText(item.status)"
+          />
         </template>
-        <template #item.emails="{ item }">{{
-          formatValue(item.emails)
-        }}</template>
+        <template #item.emails="{ item }">
+          {{ formatValue(item.emails) }}
+        </template>
         <template #item.customBlocks="{ item }">
           {{ formatValue(item.customBlocks) }}
         </template>
@@ -470,78 +449,17 @@ export default {
       </bs-data-table>
     </section>
 
-    <activity-cursor-list
-      v-if="canSeeUsers && usersOf"
-      :key="usersOf.id"
+    <activity-platform-users
+      v-if="canSeeUsers"
       class="activity-platform__section"
-      metric="activeUsers"
-      :url="usersUrl"
-      :params="usersParams"
-      :export-route="usersCsv"
-      :headers="usersHeaders"
-      :empty-message="$t('activity.noUsers')"
-      :title="$t('activity.usersTitle', { company: usersOf.name })"
-      :hint="$t('activity.usersHint')"
-      title-id="activity-users-title"
-    >
-      <template #actions>
-        <v-btn text small @click="usersOf = null">
-          {{ $t('activity.closeUsers') }}
-        </v-btn>
-      </template>
-      <template #item.name="{ item }">
-        <span class="activity-platform__name">{{ item.name }}</span>
-      </template>
-      <template #item.role="{ item }">
-        <span class="text--secondary">{{ roleText(item.role) }}</span>
-      </template>
-      <template #item.lastActivity="{ item }">
-        <span class="text--secondary">{{ dateOf(item.lastActivity) }}</span>
-      </template>
-      <template #item.isDeactivated="{ item }">
-        <v-chip
-          small
-          label
-          outlined
-          :class="`activity-platform__chip--${
-            item.isDeactivated ? 'warning' : 'success'
-          }`"
-        >
-          {{
-            item.isDeactivated
-              ? $t('activity.userDeactivated')
-              : $t('activity.userActive')
-          }}
-        </v-chip>
-      </template>
-    </activity-cursor-list>
+      :companies="companies"
+      :company-id="usersOf"
+      @change="usersOf = $event"
+    />
   </div>
 </template>
 
 <style lang="scss" scoped>
-// The text of an outlined chip takes the base colour of the theme, under 4.5:1
-// on white: the dark "ink" tokens of the feedback colours carry the text.
-.activity-platform__chip {
-  &--success.v-chip.v-chip--outlined {
-    color: var(--success-ink);
-  }
-
-  &--warning.v-chip.v-chip--outlined {
-    color: var(--warning-ink);
-  }
-
-  // The companies list's chips (active filled, the others outlined): the
-  // outlined text takes the dark ink, as the base colours are under 4.5:1
-  // (`!important`: Vuetify's own `info--text` is).
-  &--demo.v-chip.v-chip--outlined {
-    color: var(--info-ink) !important;
-  }
-
-  &--inactive.v-chip.v-chip--outlined {
-    color: var(--gray-800) !important;
-  }
-}
-
 .activity-platform {
   display: flex;
   flex-direction: column;

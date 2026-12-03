@@ -31,6 +31,7 @@ const SECTIONS = {
   platformFilters: 'routes/activity/__partials/activity-platform-filters.vue',
   platformComparison:
     'routes/activity/__partials/activity-platform-comparison.vue',
+  platformUsers: 'routes/activity/__partials/activity-platform-users.vue',
 };
 
 // Turned on by #1646 (page, KPIs and one chart), #1647 (all KPIs and charts)
@@ -153,7 +154,12 @@ const TRACER_SECTIONS = [
 ];
 const TRACER_FILES = [
   ...TRACER_SECTIONS.map((name) => SECTIONS[name]),
+  SECTIONS.platform,
+  SECTIONS.platformFilters,
+  SECTIONS.platformComparison,
+  SECTIONS.platformUsers,
   'components/activity/activity-chart.vue',
+  'components/activity/activity-status-text.vue',
 ];
 
 // Turned on by #1646
@@ -1540,9 +1546,13 @@ describe('the CSV export of the lists (#1653)', () => {
     });
 
     it('the users list of the Platform view is the shared list too, so its export sits in the same place', () => {
-      const view = partial('activity-platform-view.vue');
-      expect(view).toMatch(
-        /<activity-cursor-list[\s\S]*:export-route="usersCsv"/
+      const users = partial('activity-platform-users.vue');
+      expect(users).toMatch(
+        /<activity-cursor-list[\s\S]*:export-route="exportRoute"/
+      );
+      // No company picked, no export.
+      expect(users).toMatch(
+        /this\.companyId \? activityPlatformUsersCsv\(\) : ''/
       );
     });
 
@@ -1568,7 +1578,9 @@ describe('the CSV export of the lists (#1653)', () => {
     it('the companies table and the users list of the Platform view export too', () => {
       const view = partial('activity-platform-view.vue');
       expect(view).toContain('activityPlatformSummaryCsv');
-      expect(view).toContain('activityPlatformUsersCsv');
+      expect(partial('activity-platform-users.vue')).toContain(
+        'activityPlatformUsersCsv'
+      );
       expect(view).toMatch(/<activity-export-link/);
     });
 
@@ -1968,23 +1980,29 @@ describe('the accessibility pass', () => {
     );
   });
 
-  it('draws the text of the status chips with the dark ink tokens', () => {
-    const source = read(SECTIONS.platform);
-    expect(source).toMatch(/var\(--success-ink\)/);
-    expect(source).toMatch(/var\(--warning-ink\)/);
-    expect(source).toMatch(/var\(--info-ink\)/);
+  it('draws a status as text in the dark ink tokens, after a dot of its colour, never as a chip', () => {
+    const status = read('components/activity/activity-status-text.vue');
+    expect(status).toMatch(/var\(--success-ink\)/);
+    expect(status).toMatch(/var\(--warning-ink\)/);
+    expect(status).toMatch(/var\(--info-ink\)/);
+    expect(status).toMatch(/__dot" aria-hidden="true"/);
+    // Nothing that reacts to the pointer.
+    expect(status).not.toMatch(/:hover|cursor/);
+    [SECTIONS.platform, SECTIONS.platformUsers].forEach((file) => {
+      expect(templateOf(read(file))).not.toMatch(/<v-chip/);
+      expect(templateOf(read(file))).toMatch(/<activity-status-text/);
+    });
   });
 
-  it('draws a company status as the companies list does: the same colour, wording and fill', () => {
+  it('draws a company status as the companies list does: the same colour family and wording', () => {
     const source = read(SECTIONS.platform);
     const list = read('routes/groups/index.vue');
     [source, list].forEach((code) => {
       expect(code).toMatch(/group-status\.js/);
     });
     expect(templateOf(source)).toMatch(
-      /:color="groupStatusColor\(item\.status\)"/
+      /:tone="groupStatusColor\(item\.status\)"/
     );
-    expect(templateOf(source)).toMatch(/:outlined="item\.status !== 'active'"/);
     const status = require('../../../packages/ui/helpers/group-status.js');
     expect(
       ['active', 'demo', 'inactive'].map(status.groupStatusColor)

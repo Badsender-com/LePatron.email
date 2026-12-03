@@ -1539,7 +1539,10 @@ export default {
     openCompanyDetail: 'Voir le détail de l’entreprise',
     openCompanyDetailOf: 'Voir le détail de {company}',
     backToPlatform: 'Retour à la vue plateforme',
-    usersTitle: 'Utilisateurs de {company}',
+    usersTitle: 'Utilisateurs',
+    usersCompany: 'Entreprise des utilisateurs',
+    usersCompanyPlaceholder: 'Choisir une entreprise',
+    usersPickCompany: 'Choisissez une entreprise pour voir ses utilisateurs.',
     usersHint:
       'Compte le plus récent en premier. Visible des super administrateurs uniquement.',
     userName: 'Nom',
@@ -1549,7 +1552,6 @@ export default {
     userActive: 'Actif',
     userDeactivated: 'Désactivé',
     noUsers: 'Aucun utilisateur à lister.',
-    closeUsers: 'Fermer la liste des utilisateurs',
   },
   crmIntelligence: {
     title: 'CRM Intelligence',
