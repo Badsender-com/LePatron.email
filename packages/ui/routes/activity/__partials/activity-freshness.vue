@@ -48,8 +48,8 @@ export default {
 </script>
 
 <template>
-  <div v-if="computedAt || never" class="activity-freshness" aria-live="polite">
-    <span class="activity-freshness__text">
+  <div v-if="computedAt || never" class="activity-freshness">
+    <span class="activity-freshness__text" aria-live="polite">
       {{ never ? $t('activity.neverComputed') : dateText }}
     </span>
     <activity-info-tip

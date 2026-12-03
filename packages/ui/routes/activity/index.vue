@@ -105,14 +105,14 @@ export default {
     title() {
       return this.$t('activity.title');
     },
-    // The company a super admin narrowed the page to, by the link of a row of
-    // the Platform view. Anyone else is scoped by the server to their own.
     // Back to the Platform view with the filters it had.
     platformRoute() {
       const query = { ...this.$route.query };
       delete query.companyId;
       return { path: '/activity', query };
     },
+    // The company a super admin narrowed the page to, by the link of a row of
+    // the Platform view. Anyone else is scoped by the server to their own.
     queryCompanyId() {
       const { companyId } = this.$route.query;
       return typeof companyId === 'string' ? companyId : '';
