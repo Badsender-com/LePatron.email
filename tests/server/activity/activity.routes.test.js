@@ -736,7 +736,7 @@ describe('the Activity routes: what a response holds', () => {
     expect(second.exportedAt).toBeNull();
   });
 
-  it.skip('keeps a page at 25 rows by default and at 100 at most', async () => {
+  it('keeps a page at 25 rows by default and at 100 at most', async () => {
     service.listEmails.mockResolvedValue({ items: [], nextCursor: null });
     await request(appAs(requestUserOf(GROUP_ADMIN))).get(
       '/api/activity/company/emails?month=2026-03'
@@ -750,7 +750,9 @@ describe('the Activity routes: what a response holds', () => {
     expect(res.status).toBe(400);
   });
 
-  it.skip('refuses a malformed month and a malformed cursor', async () => {
+  // A cursor that is a string but was not issued is the service's to refuse
+  // (activity.service.test.js); the route refuses what is not a string.
+  it('refuses a malformed month and a cursor that is not a string', async () => {
     const admin = appAs(requestUserOf(GROUP_ADMIN));
     expect(
       (await request(admin).get('/api/activity/company/emails?month=2026-13'))
@@ -759,10 +761,11 @@ describe('the Activity routes: what a response holds', () => {
     expect(
       (
         await request(admin).get(
-          '/api/activity/company/emails?month=2026-03&cursor=%7B%22$gt%22:1%7D'
+          '/api/activity/company/emails?month=2026-03&cursor[$gt]=1'
         )
       ).status
     ).toBe(400);
+    expect(service.listEmails).not.toHaveBeenCalled();
   });
 
   it('sends the users of a company, with role, last activity and deactivation, to a super admin only', async () => {
