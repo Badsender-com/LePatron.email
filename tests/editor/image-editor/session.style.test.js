@@ -17,7 +17,7 @@ const photo = (overrides = {}) => ({
 
 const BLACK_SHADOW = { color: '#000000', offsetX: 10, offsetY: 10, blur: 20 };
 
-describe.skip('image editor session — corners', () => {
+describe('image editor session — corners', () => {
   // Turned on by #1728 (corners rounded to a value in pixels)
   let createSession;
   let session;
@@ -96,6 +96,167 @@ describe.skip('image editor session — corners', () => {
       bottomRight: 0,
       bottomLeft: 0,
     });
+  });
+
+  it('rounds the corners of a rectangle and of an added image, each with its own cap', () => {
+    const rectangle = session.addRectangle({
+      x: 0,
+      y: 0,
+      width: 100,
+      height: 50,
+      color: '#ff8800',
+    });
+    const logo = session.addImage({
+      source: 'logo.png',
+      x: 0,
+      y: 0,
+      width: 200,
+      height: 80,
+    });
+
+    session.setCorners(rectangle, 10);
+    session.setCorners(logo, 500);
+
+    expect(session.layer(rectangle).corners).toEqual({
+      topLeft: 10,
+      topRight: 10,
+      bottomRight: 10,
+      bottomLeft: 10,
+    });
+    // half the shortest side of 200 x 80
+    expect(session.layer(logo).corners.topLeft).toBe(40);
+    expect(session.can('corners', logo)).toBe(true);
+  });
+
+  it('starts every shape and image with square corners', () => {
+    const rectangle = session.addRectangle({
+      x: 0,
+      y: 0,
+      width: 100,
+      height: 50,
+      color: '#ff8800',
+    });
+
+    expect(session.layer(rectangle).corners).toEqual({
+      topLeft: 0,
+      topRight: 0,
+      bottomRight: 0,
+      bottomLeft: 0,
+    });
+    expect(session.isDirty()).toBe(true);
+  });
+
+  it('changes one corner and leaves the others as they are', () => {
+    session.setCorners('base', 20);
+
+    session.setCorners('base', { topLeft: 50 });
+
+    expect(session.state().base.corners).toEqual({
+      topLeft: 50,
+      topRight: 20,
+      bottomRight: 20,
+      bottomLeft: 20,
+    });
+  });
+
+  it('refuses a radius that is not a number of pixels, and corners for what has none', () => {
+    const text = session.addText({ text: 'A', x: 0, y: 0 });
+
+    expect(() => session.setCorners('base', -5)).toThrow(RangeError);
+    expect(() => session.setCorners('base', 'big')).toThrow(RangeError);
+    expect(() => session.setCorners('base', { topLeft: NaN })).toThrow(
+      RangeError
+    );
+    expect(() => session.setCorners(text, 10)).toThrow(RangeError);
+    expect(() => session.setCorners('nope', 10)).toThrow(RangeError);
+    expect(session.can('corners', 'nope')).toBe(false);
+  });
+
+  it('is a change that can be undone, and is no change when the radius is the same', () => {
+    session.setCorners('base', 20);
+    session.setCorners('base', 20);
+    session.undo();
+
+    expect(session.isDirty()).toBe(false);
+    expect(session.canUndo()).toBe(false);
+  });
+
+  it('turns the corners with the image: a quarter turn to the right moves each one clockwise', () => {
+    session.setCorners('base', {
+      topLeft: 10,
+      topRight: 20,
+      bottomRight: 30,
+      bottomLeft: 40,
+    });
+
+    session.rotate(90);
+
+    expect(session.state().base.corners).toEqual({
+      topLeft: 40,
+      topRight: 10,
+      bottomRight: 20,
+      bottomLeft: 30,
+    });
+  });
+
+  it('mirrors the corners with the image', () => {
+    session.setCorners('base', {
+      topLeft: 10,
+      topRight: 20,
+      bottomRight: 30,
+      bottomLeft: 40,
+    });
+
+    session.mirror('x');
+    expect(session.state().base.corners).toEqual({
+      topLeft: 20,
+      topRight: 10,
+      bottomRight: 40,
+      bottomLeft: 30,
+    });
+
+    // top to bottom, on what was already mirrored: the top pair and the
+    // bottom pair change places
+    session.mirror('y');
+    expect(session.state().base.corners).toEqual({
+      topLeft: 30,
+      topRight: 40,
+      bottomRight: 10,
+      bottomLeft: 20,
+    });
+  });
+
+  it('keeps the proportion of the corners when the image is resized', () => {
+    session.setCorners('base', 40);
+
+    session.resize({ width: 600 });
+
+    expect(session.state().base.corners.topLeft).toBe(20);
+  });
+
+  it('keeps the cap when the image becomes smaller: a crop cannot leave a radius that does not fit', () => {
+    session.setCorners('base', 400);
+
+    session.startCrop({ ratio: 'free' });
+    session.setCropRect({ x: 0, y: 0, width: 300, height: 200 });
+    session.applyCrop();
+
+    expect(session.state().base.corners.topLeft).toBe(100);
+  });
+
+  it('carries the corners of a layer with it when the image is resized', () => {
+    const rectangle = session.addRectangle({
+      x: 100,
+      y: 100,
+      width: 200,
+      height: 100,
+      color: '#ff8800',
+    });
+    session.setCorners(rectangle, 20);
+
+    session.resize({ width: 600 });
+
+    expect(session.layer(rectangle).corners.topLeft).toBe(10);
   });
 });
 

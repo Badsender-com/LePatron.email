@@ -12,6 +12,10 @@ const resizeActions = require('./resize-actions');
 const zoomActions = require('./zoom-actions');
 const ImageOptions = require('./image-options');
 const TransformOptions = require('./transform-options');
+const CropOptions = require('./crop-options');
+const CornersOptions = require('./corners-options');
+const cornerActions = require('./corner-actions');
+const selectedLayers = require('./selected-layers');
 const GalleryPicker = require('./gallery-picker');
 const ToolDock = require('./dock');
 const LayersPanel = require('./layers-panel');
@@ -19,7 +23,6 @@ const TextOptions = require('./text-options');
 
 const ZOOM_STEPS = require('./zoom-steps');
 
-const SHAPES = ['rectangle', 'ellipse'];
 
 // A key typed into a field is that field's, not an undo of the image
 const TYPING_IN = 'input, textarea, select, [contenteditable]';
@@ -36,7 +39,7 @@ const TYPING_IN = 'input, textarea, select, [contenteditable]';
  */
 module.exports = {
   template,
-  components: { ToolDock, LayersPanel, TextOptions, ImageOptions, ShapeOptions, TransformOptions, GalleryPicker },
+  components: { ToolDock, LayersPanel, TextOptions, ImageOptions, ShapeOptions, TransformOptions, CropOptions, CornersOptions, GalleryPicker },
   props: {
     // the loaded image to edit
     image: { type: HTMLImageElement, required: true },
@@ -64,6 +67,8 @@ module.exports = {
     // the layers, from the back to the front, and the one selected, if any
     layers: [],
     selectedId: null,
+    // the corners of the base image
+    baseCorners: { topLeft: 0, topRight: 0, bottomRight: 0, bottomLeft: 0 },
     // the image tool: whether the gallery can be picked from, whether the
     // gallery is open, a picture being read, and what went wrong with the last
     canPick: false,
@@ -81,19 +86,7 @@ module.exports = {
     canZoomOut() {
       return this.zoom > ZOOM_STEPS[0];
     },
-    selectedLayer() {
-      return this.layers.find((layer) => layer.id === this.selectedId) || null;
-    },
-    // the selected layer, when it is a shape
-    selectedShape() {
-      const layer = this.selectedLayer;
-      return layer && SHAPES.includes(layer.type) ? layer : null;
-    },
-    // the selected layer, when it is a text
-    selectedText() {
-      const layer = this.selectedLayer;
-      return layer && layer.type === 'text' ? layer : null;
-    },
+    ...selectedLayers,
     // the first warning worth showing, in the user's language
     warningText() {
       const texts = {
@@ -143,6 +136,7 @@ module.exports = {
     ...layerActions,
     ...imageActions,
     ...shapeActions,
+    ...cornerActions,
     ...resizeActions,
     ...zoomActions,
 
@@ -157,6 +151,7 @@ module.exports = {
       this.size = { width: state.width, height: state.height };
       this.crop = state.crop;
       this.layers = state.layers;
+      this.baseCorners = state.base.corners;
       // an undo can take the layer selected away
       if (!state.layers.some((layer) => layer.id === this.selectedId)) {
         this.selectedId = null;
@@ -187,7 +182,8 @@ module.exports = {
     // would change for Vue to render, and the field would keep what was typed.
     writeSizeFields() {
       this.$nextTick(() => {
-        const { sizeWidth, sizeHeight, cropWidth, cropHeight } = this.$refs;
+        const { sizeWidth, sizeHeight, cropOptions } = this.$refs;
+        const { cropWidth, cropHeight } = cropOptions ? cropOptions.$refs : {};
         if (sizeWidth) sizeWidth.value = this.size.width;
         if (sizeHeight) sizeHeight.value = this.size.height;
         if (cropWidth && this.crop) cropWidth.value = this.crop.width;

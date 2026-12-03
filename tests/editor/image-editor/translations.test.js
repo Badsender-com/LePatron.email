@@ -36,6 +36,10 @@ const SOURCES = [
   'vue/components/image-editor/image-actions.js',
   'vue/components/image-editor/image-options.template.js',
   'vue/components/image-editor/shape-options.template.js',
+  'vue/components/image-editor/corners-options.js',
+  'vue/components/image-editor/corners-options.template.js',
+  'vue/components/image-editor/crop-options.js',
+  'vue/components/image-editor/crop-options.template.js',
   'vue/components/image-editor/gallery-picker.template.js',
   'vue/components/image-editor/transform-options.template.js',
 ];
@@ -91,8 +95,11 @@ describe('image editor translations — names built in the markup', () => {
     ...GROUPS.map((group) => `editor_font_group_${group}`),
     ...['mailing', 'template'].map((type) => `editor_gallery_${type}`),
     ...['rectangle', 'ellipse'].map((type) => `editor_shape_${type}`),
+    ...['topLeft', 'topRight', 'bottomRight', 'bottomLeft'].map(
+      (corner) => `editor_corner_${corner}`
+    ),
     ...['left', 'center', 'right'].map((align) => `editor_text_align_${align}`),
-    ...['crop', 'resize', 'transform', 'text', 'image', 'shape'].map(
+    ...['crop', 'resize', 'transform', 'text', 'image', 'shape', 'corners'].map(
       (tool) => `editor_tool_${tool}`
     ),
   ];
