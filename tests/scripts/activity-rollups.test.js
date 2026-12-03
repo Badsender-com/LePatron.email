@@ -159,6 +159,28 @@ describeOnMongo('the nightly rollup script', () => {
     expect(total).toBe(3);
   });
 
+  it('computes every company when there are more than one batch of them', async () => {
+    // Companies are computed a few at a time: nine more companies, an email
+    // each in April, span several batches.
+    const extra = Array.from(
+      { length: 9 },
+      () => new mongoose.Types.ObjectId()
+    );
+    await mongoose.connection.db.collection('creations').insertMany(
+      extra.map((company) => ({
+        _company: company,
+        createdAt: new Date('2026-04-10T10:00:00Z'),
+      }))
+    );
+    await recomputeRollups({ now: NOW });
+    for (const company of extra) {
+      expect(await valueOf(String(company), 'emails', '2026-04')).toBe(1);
+    }
+    expect(await valueOf(fixture.COMPANY_A, 'emails', '2026-04')).toBe(
+      fixture.EXPECTED_A.emails['2026-04']
+    );
+  });
+
   it('is a script the hosting platform can run: it exits 0 on success', async () => {
     const { main } = require('../../scripts/activity-rollups.js');
     await expect(main({ argv: [], now: NOW })).resolves.toBe(0);

@@ -440,6 +440,9 @@ function usersCompanyIdOf({ query, user }) {
  */
 // One recomputation at a time: a second request while one runs waits for it
 // and gets its answer, instead of starting a second platform-wide aggregation.
+// The lock lives in this worker process only: two requests on two workers of
+// the cluster still run two recomputations, each correct (every write is an
+// upsert on company, metric and month), at twice the cost.
 let refreshInFlight = null;
 
 async function refreshRollups(req, res) {

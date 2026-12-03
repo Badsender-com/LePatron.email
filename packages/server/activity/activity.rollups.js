@@ -61,8 +61,61 @@ async function countByMonth({ model, pipeline }) {
   );
 }
 
+// How many companies are computed at once: a few queries each, so a handful
+// in parallel shortens a run without crowding the database.
+const COMPANIES_IN_PARALLEL = 4;
+
+// The monthly counts of one company, metric by metric.
+async function countsOf(company, metrics, from, to) {
+  const counts = {};
+  if (metrics.includes(M.EMAILS)) {
+    counts[M.EMAILS] = await countByMonth(
+      queries.emailsSeries(company, from, to)
+    );
+  }
+  if (metrics.includes(M.CUSTOM_BLOCKS)) {
+    counts[M.CUSTOM_BLOCKS] = await countByMonth(
+      queries.customBlocksSeries(company, from, to)
+    );
+  }
+  if (metrics.includes(M.ACTIVE_USERS)) {
+    counts[M.ACTIVE_USERS] = await activeUsersByMonth(company, from, to);
+  }
+  return counts;
+}
+
+// The upserts of one company's rollups.
+async function operationsOf(
+  company,
+  { list, metrics, templatesMonth, from, to, computedAt }
+) {
+  const operations = [];
+  const push = (metric, month, value) =>
+    operations.push({
+      updateOne: {
+        filter: { _company: company, metric, month },
+        update: { $set: { value, computedAt } },
+        upsert: true,
+      },
+    });
+  const counts = await countsOf(company, metrics, from, to);
+  for (const [metric, byMonth] of Object.entries(counts)) {
+    for (const month of list) push(metric, month, byMonth[month] || 0);
+  }
+  if (metrics.includes(M.TEMPLATES) && templatesMonth) {
+    const available = queries.templatesAvailable(company);
+    push(
+      M.TEMPLATES,
+      templatesMonth,
+      await available.model.countDocuments(available.filter)
+    );
+  }
+  return operations;
+}
+
 /**
- * Recomputes the rollups of some months and upserts them.
+ * Recomputes the rollups of some months and upserts them, a few companies at
+ * a time (`COMPANIES_IN_PARALLEL`).
  *
  * @param {Object} params
  * @param {string[]} params.months consecutive months, 'YYYY-MM'
@@ -78,50 +131,25 @@ async function computeRollups({
   templatesMonth,
   now = new Date(),
 }) {
-  const computedAt = now;
-  const from = months.startOfMonth(list[0]);
-  const to = months.startOfMonth(months.addMonths(list[list.length - 1]));
+  const context = {
+    list,
+    metrics,
+    templatesMonth,
+    computedAt: now,
+    from: months.startOfMonth(list[0]),
+    to: months.startOfMonth(months.addMonths(list[list.length - 1])),
+  };
+  const companies = await companyIds();
   const operations = [];
-  const push = (company, metric, month, value) =>
-    operations.push({
-      updateOne: {
-        filter: { _company: company, metric, month },
-        update: { $set: { value, computedAt } },
-        upsert: true,
-      },
-    });
-
-  for (const company of await companyIds()) {
-    const counts = {};
-    if (metrics.includes(M.EMAILS)) {
-      counts[M.EMAILS] = await countByMonth(
-        queries.emailsSeries(company, from, to)
-      );
-    }
-    if (metrics.includes(M.CUSTOM_BLOCKS)) {
-      counts[M.CUSTOM_BLOCKS] = await countByMonth(
-        queries.customBlocksSeries(company, from, to)
-      );
-    }
-    if (metrics.includes(M.ACTIVE_USERS)) {
-      counts[M.ACTIVE_USERS] = await activeUsersByMonth(company, from, to);
-    }
-    for (const [metric, byMonth] of Object.entries(counts)) {
-      for (const month of list)
-        push(company, metric, month, byMonth[month] || 0);
-    }
-    if (metrics.includes(M.TEMPLATES) && templatesMonth) {
-      const available = queries.templatesAvailable(company);
-      push(
-        company,
-        M.TEMPLATES,
-        templatesMonth,
-        await available.model.countDocuments(available.filter)
-      );
-    }
+  for (let i = 0; i < companies.length; i += COMPANIES_IN_PARALLEL) {
+    const batch = companies.slice(i, i + COMPANIES_IN_PARALLEL);
+    const results = await Promise.all(
+      batch.map((company) => operationsOf(company, context))
+    );
+    operations.push(...results.flat());
   }
   if (operations.length) await writeOperations(operations);
-  return { computedAt, written: operations.length };
+  return { computedAt: now, written: operations.length };
 }
 
 // An upsert that loses a race with another run (the nightly job and a forced
