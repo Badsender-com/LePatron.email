@@ -291,6 +291,30 @@ describe.skip('image editor session — saved format', () => {
     });
   });
 
+  it('saves a PNG when the image is turned by a free angle, whose corners are empty', () => {
+    // Turned on by #1729: turning by any angle (session.tilt.test.js) leaves
+    // transparent corners in the grown saved area, as rounded corners do
+    const session = createSession(photo());
+    session.setTilt(12);
+
+    expect(session.output()).toMatchObject({
+      mimeType: 'image/png',
+      label: 'photo (2).png',
+      changedForTransparency: true,
+    });
+  });
+
+  it('keeps a JPEG a JPEG for a quarter turn, which leaves nothing empty', () => {
+    // Turned on by #1729
+    const session = createSession(photo());
+    session.setTilt(90);
+
+    expect(session.output()).toMatchObject({
+      mimeType: 'image/jpeg',
+      changedForTransparency: false,
+    });
+  });
+
   it('does the same for a WebP source', () => {
     const session = createSession(
       photo({ mimeType: 'image/webp', label: 'photo (2).webp' })

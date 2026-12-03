@@ -155,9 +155,13 @@ function scaled(layers, x, y, measured) {
   const glyph = Math.sqrt(x * y);
   return layers.map((layer) => {
     const box = boxOf(layer, measured);
+    // a box turned by a quarter has its sides along those of the image, which
+    // can be stretched apart; turned by any other angle it could only be
+    // skewed, so both sides grow by the same share
+    const quarter = layer.rotation % 90 === 0;
     const sideways = layer.rotation % 180 !== 0;
-    const along = sideways ? y : x;
-    const across = sideways ? x : y;
+    const along = !quarter ? glyph : sideways ? y : x;
+    const across = !quarter ? glyph : sideways ? x : y;
     const [cx, cy] = middleOf(box);
     if (layer.type === 'text') {
       // the box of a text that takes the room it needs grows with its font
@@ -180,6 +184,39 @@ function scaled(layers, x, y, measured) {
   });
 }
 
+/**
+ * An angle of a layer: between 0 and 360, to a tenth of a degree.
+ * @param {number} degrees
+ */
+function normalizeRotation(degrees) {
+  if (typeof degrees !== 'number' || !Number.isFinite(degrees)) {
+    throw new RangeError('an angle is a number of degrees');
+  }
+  return (Math.round((((degrees % 360) + 360) % 360) * 10) / 10) % 360;
+}
+
+/**
+ * The layers after the saved area was turned: each goes where its middle goes,
+ * and is turned by the same angle.
+ * @param {object[]} layers
+ * @param {number[]} m where a point of the area goes (see matrix.js)
+ * @param {number} angle by how many degrees the area was turned
+ */
+function carried(layers, m, angle, measured) {
+  return layers.map((layer) => {
+    const box = boxOf(layer, measured);
+    const moved = centredAt(layer, box, matrix.apply(m, middleOf(box)), {
+      rotation: normalizeRotation(layer.rotation + angle),
+    });
+    // floating point leaves 700 as 700.0000000000002: a thousandth of a pixel is enough
+    return {
+      ...moved,
+      x: Math.round(moved.x * 1000) / 1000,
+      y: Math.round(moved.y * 1000) / 1000,
+    };
+  });
+}
+
 /** The layers after the image was moved under the frame. */
 function moved(layers, dx, dy) {
   return layers.map((layer) => ({ ...layer, x: layer.x + dx, y: layer.y + dy }));
@@ -196,4 +233,6 @@ module.exports = {
   mirrored,
   scaled,
   moved,
+  carried,
+  normalizeRotation,
 };

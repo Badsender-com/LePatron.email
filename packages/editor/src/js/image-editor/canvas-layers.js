@@ -9,6 +9,7 @@
 const Konva = require('konva');
 const { LINE_HEIGHT } = require('./layers');
 const { radiiOf } = require('./canvas-corners');
+const { createAngleLabel } = require('./canvas-angle');
 
 const OUTLINE = '#ffffff';
 // the handles that give a text its width: the sides, since it is only the
@@ -150,7 +151,11 @@ function drawLayers(
  */
 function createSelection(overlay, { onBox }) {
   const transformer = new Konva.Transformer({
-    rotateEnabled: false,
+    // every layer can be turned on its own, by the handle above it, which
+    // holds the straight angles a little
+    rotateEnabled: true,
+    rotationSnaps: [0, 90, 180, 270],
+    rotationSnapTolerance: 4,
     flipEnabled: false,
     borderStroke: OUTLINE,
     anchorStroke: '#555',
@@ -160,22 +165,36 @@ function createSelection(overlay, { onBox }) {
     ignoreStroke: true,
     boundBoxFunc: (before, after) => (after.width < MIN_WIDTH ? before : after),
   });
+  // the angle, over the middle of the layer, while it is being turned
+  const angle = createAngleLabel(overlay);
   overlay.add(transformer);
   let id = null;
   let kind = 'text';
 
+  transformer.on('transform', () => {
+    const [node] = transformer.nodes();
+    if (!node || transformer.getActiveAnchor() !== 'rotater') return;
+    angle.show(node, node.rotation());
+  });
+
   transformer.on('transformend', () => {
+    angle.hide();
     const [node] = transformer.nodes();
     if (!node || !id) return;
     const scale = { x: node.scaleX(), y: node.scaleY() };
+    const width = node.width() * scale.x;
+    const height = node.height() * scale.y;
+    // The middle of the node is the point it turns about, and stays where it
+    // is whatever the handle did: the box is placed from it, turned or not
     const box = {
-      x: node.x() - node.offsetX() * scale.x,
-      y: node.y() - node.offsetY() * scale.y,
-      width: node.width() * scale.x,
+      x: node.x() - width / 2,
+      y: node.y() - height / 2,
+      width,
+      rotation: node.rotation(),
     };
     // the scale is the size, and is given back to the session as such; a text
     // has no height of its own to give
-    if (kind !== 'text') box.height = node.height() * scale.y;
+    if (kind !== 'text') box.height = height;
     node.setAttrs({ scaleX: 1, scaleY: 1 });
     onBox(id, box);
   });
@@ -187,14 +206,14 @@ function createSelection(overlay, { onBox }) {
       const node = layer && nodes[selectedId];
       id = node ? selectedId : null;
       kind = layer ? layer.type : 'text';
+      angle.hide();
       transformer.nodes(node ? [node] : []);
       transformer.keepRatio(kind === 'image');
-      const upright = node && layer.rotation === 0;
-      const handles = { text: SIDES, image: CORNERS }[kind] || ALL;
-      transformer.enabledAnchors(upright ? handles : []);
+      transformer.enabledAnchors({ text: SIDES, image: CORNERS }[kind] || ALL);
     },
     destroy() {
       transformer.destroy();
+      angle.destroy();
     },
   };
 }

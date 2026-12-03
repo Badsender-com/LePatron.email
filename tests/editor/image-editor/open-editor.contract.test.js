@@ -18,6 +18,7 @@ const mockCanvas = {
   measured: jest.fn(() => ({})),
   registerImage: jest.fn(),
   setResizeMode: jest.fn(),
+  setTiltMode: jest.fn(),
   destroy: jest.fn(),
   toBlob: jest.fn(),
 };
@@ -52,6 +53,9 @@ const MESSAGES = {
   editor_tools: 'Outils',
   editor_tool_transform: 'Transformer',
   editor_tool_text: 'Text',
+  editor_angle_base: 'Rotation of the image',
+  editor_angle_layer: 'Rotation of the layer',
+  editor_angle_reset: 'Reset to 0°',
   editor_tool_corners: 'Corners',
   editor_corners_base: 'Base image',
   editor_corners_radius: 'Radius (px)',
@@ -1131,6 +1135,177 @@ describe('image editor contract — corners', () => {
 
     expect(mockCanvas.toBlob).toHaveBeenCalledWith(
       expect.objectContaining({ base: { corners: same(20) } })
+    );
+  });
+});
+
+describe('image editor contract — turning by hand', () => {
+  // ADR 0033: any angle, for the base image from the transform tool, and for
+  // every layer on its own
+  const BASE_VALUE = '[data-editor-options] [data-editor-angle-value]';
+  const BASE_RESET = '[data-editor-options] [data-editor-angle-reset]';
+  const LAYER_VALUE = '.image-editor__layer-angle [data-editor-angle-value]';
+  const LAYER_RESET = '.image-editor__layer-angle [data-editor-angle-reset]';
+  it('offers the angle of the image with the transform tool, and only there', async () => {
+    open();
+    expect($(BASE_VALUE)).toBeNull();
+
+    await press('[data-editor-tool="transform"]');
+
+    expect($(BASE_VALUE).value).toBe('0');
+    expect($(BASE_RESET).disabled).toBe(true);
+  });
+
+  it('turns the image to the angle typed, and grows the saved area', async () => {
+    open();
+    await press('[data-editor-tool="transform"]');
+
+    await typeInto(BASE_VALUE, '30');
+
+    expect(lastDrawn()).toMatchObject({ tilt: 30, width: 1439, height: 1293 });
+    expect($(BASE_VALUE).value).toBe('30');
+    expect($(BASE_RESET).disabled).toBe(false);
+  });
+
+  it('puts the field back when what was typed is not an angle', async () => {
+    open();
+    await press('[data-editor-tool="transform"]');
+    await typeInto(BASE_VALUE, '30');
+
+    await typeInto(BASE_VALUE, 'tilted');
+
+    expect($(BASE_VALUE).value).toBe('30');
+    expect(lastDrawn().tilt).toBe(30);
+  });
+
+  const tiltOptions = () => {
+    const {
+      createCanvas,
+    } = require('../../../packages/editor/src/js/image-editor/canvas');
+    return createCanvas.mock.calls.slice(-1)[0][0];
+  };
+  const lastTiltMode = () => mockCanvas.setTiltMode.mock.calls.slice(-1)[0][0];
+
+  it('shows the handle that turns the image with the transform tool, and only there', async () => {
+    open();
+    expect(lastTiltMode()).toBe(false);
+
+    await press('[data-editor-tool="transform"]');
+    expect(lastTiltMode()).toBe(true);
+
+    await press('[data-editor-tool="crop"]');
+    expect(lastTiltMode()).toBe(false);
+  });
+
+  it('follows the handle as it is dragged, one angle after the other', async () => {
+    open();
+    await press('[data-editor-tool="transform"]');
+
+    tiltOptions().onTilt(12);
+    await flush();
+    expect(lastDrawn()).toMatchObject({ tilt: 12 });
+    tiltOptions().onTilt(30);
+    await flush();
+
+    expect(lastDrawn()).toMatchObject({ tilt: 30, width: 1439, height: 1293 });
+    // the field says the angle as the handle goes
+    expect($(BASE_VALUE).value).toBe('30');
+  });
+
+  it('makes the whole drag of the handle one step of the history', async () => {
+    open();
+    await press('[data-editor-tool="transform"]');
+
+    tiltOptions().onTilt(5);
+    tiltOptions().onTilt(12);
+    tiltOptions().onTilt(20);
+    tiltOptions().onTiltEnd(20);
+    await flush();
+    await press('[data-editor-undo]');
+
+    expect(lastDrawn().tilt).toBe(0);
+    expect($('[data-editor-undo]').disabled).toBe(true);
+  });
+
+  it('keeps an angle that is let go of at the one the handle ended on', async () => {
+    open();
+    await press('[data-editor-tool="transform"]');
+
+    tiltOptions().onTilt(41.27);
+    tiltOptions().onTiltEnd(41.27);
+    await flush();
+
+    expect(lastDrawn().tilt).toBe(41.3);
+  });
+
+  it('takes the angle off with the button, and undoes it', async () => {
+    open();
+    await press('[data-editor-tool="transform"]');
+    await typeInto(BASE_VALUE, '30');
+
+    await press(BASE_RESET);
+    expect(lastDrawn()).toMatchObject({ tilt: 0, width: 1200, height: 800 });
+
+    await press('[data-editor-undo]');
+    expect(lastDrawn().tilt).toBe(30);
+  });
+
+  it('shows no angle for a layer until one is selected, then its own', async () => {
+    open();
+    await press('[data-editor-tool="text"]');
+    expect($(LAYER_VALUE)).toBeNull();
+
+    await press('[data-editor-text-add]');
+
+    expect($(LAYER_VALUE).value).toBe('0');
+    expect($(LAYER_RESET).disabled).toBe(true);
+  });
+
+  it('turns the selected layer to the angle typed, whatever the tool', async () => {
+    open();
+    await press('[data-editor-tool="shape"]');
+    await press('[data-editor-shape-add="rectangle"]');
+
+    await typeInto(LAYER_VALUE, '45');
+
+    expect(lastDrawn().layers[0].rotation).toBe(45);
+    expect($(LAYER_VALUE).value).toBe('45');
+    expect($(LAYER_RESET).disabled).toBe(false);
+  });
+
+  it('writes the angle of a layer between 0 and 360, and takes it off', async () => {
+    open();
+    await press('[data-editor-tool="shape"]');
+    await press('[data-editor-shape-add="ellipse"]');
+
+    await typeInto(LAYER_VALUE, '-30');
+    expect(lastDrawn().layers[0].rotation).toBe(330);
+
+    await press(LAYER_RESET);
+    expect(lastDrawn().layers[0].rotation).toBe(0);
+  });
+
+  it('turns one layer without touching the other', async () => {
+    open();
+    await press('[data-editor-tool="shape"]');
+    await press('[data-editor-shape-add="rectangle"]');
+    await press('[data-editor-shape-add="ellipse"]');
+
+    await typeInto(LAYER_VALUE, '20');
+
+    expect(lastDrawn().layers.map((layer) => layer.rotation)).toEqual([0, 20]);
+  });
+
+  it('is saved with its angles', async () => {
+    open();
+    await press('[data-editor-tool="transform"]');
+    await typeInto(BASE_VALUE, '30');
+
+    click('[data-editor-save]');
+    await flush();
+
+    expect(mockCanvas.toBlob).toHaveBeenCalledWith(
+      expect.objectContaining({ tilt: 30, width: 1439, height: 1293 })
     );
   });
 });

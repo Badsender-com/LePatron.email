@@ -78,6 +78,24 @@ function translate(m, x, y) {
 }
 
 /**
+ * The matrix that undoes another: `then(m, invert(m))` is the identity.
+ * @param {number[]} m
+ * @returns {number[]}
+ */
+function invert(m) {
+  const det = m[0] * m[3] - m[1] * m[2];
+  if (!det) throw new RangeError('this matrix cannot be undone');
+  return [
+    m[3] / det,
+    -m[1] / det,
+    -m[2] / det,
+    m[0] / det,
+    (m[2] * m[5] - m[3] * m[4]) / det,
+    (m[1] * m[4] - m[0] * m[5]) / det,
+  ].map(clean);
+}
+
+/**
  * How much the matrix stretches the source along its own sides, whatever it
  * has been turned or mirrored: 1 is its pixels one for one, over 1 blurs it.
  * @returns {{x: number, y: number}}
@@ -94,5 +112,6 @@ module.exports = {
   mirror,
   scale,
   translate,
+  invert,
   scaleOf,
 };

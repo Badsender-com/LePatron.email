@@ -6,6 +6,7 @@
 const matrix = require('./matrix');
 const crop = require('./crop');
 const layers = require('./layers');
+const tilt = require('./tilt');
 
 /**
  * @param {object} session what the crop needs of the session
@@ -84,6 +85,7 @@ function cropActions({ transient, frame, state, change }) {
         return;
       }
       change((next) => {
+        tilt.settle(next);
         next.matrix = matrix.translate(next.matrix, -x, -y);
         next.layers = layers.moved(next.layers, -x, -y);
         next.width = w;
