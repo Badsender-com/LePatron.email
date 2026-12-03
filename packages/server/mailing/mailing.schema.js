@@ -229,27 +229,30 @@ MailingSchema.index({ _company: 1, _workspace: 1, updatedAt: -1 });
 // composite { _company, <sortField> } index, Mongo scans a global single-field
 // index and filters _company doc-by-doc, which times out on large companies.
 // One index per sortable column of the admin table (admin-table.vue); a single
-// direction suffices since Mongo can read an index in reverse.
+// direction suffices since Mongo can read an index in reverse. The sort by
+// creation is served by the first two keys of the index of the emails by
+// creation below.
 MailingSchema.index({ _company: 1, updatedAt: -1 });
-MailingSchema.index({ _company: 1, createdAt: -1 });
 // The Activity page counts the emails made from a template, by month (ADR
 // 0030). Created in production before the release.
 MailingSchema.index({ _company: 1, _wireframe: 1, createdAt: 1 });
-// Activity page: the users who created an email in a month, read from the
-// index alone (ADR 0030).
-MailingSchema.index({ _company: 1, createdAt: 1, _user: 1 });
-// The emails of a month, newest first, `_id` breaking the ties so that the
-// keyset cursor of the Activity page is exact: an index that stops before
-// `_id` cannot serve that sort, and MongoDB would read and sort the whole
-// month for each page. Created in production before the release.
-MailingSchema.index({ _company: 1, createdAt: -1, _id: -1 });
+// The emails of a company by creation, one index for every read on them
+// (ADR 0030): the admin table sorted by creation (its first two keys), the
+// Activity page's emails of a month newest first with `_id` breaking the ties
+// (the keyset cursor needs `_id` in the index, or MongoDB reads and sorts the
+// whole month for each page), the count of a period and the users who created
+// an email in a month, read from the keys alone (`_user` closes it), and the
+// oldest email of a company. It replaces `{ _company, createdAt: -1 }`,
+// `{ _company, createdAt, _user }` and `{ _company, createdAt: -1, _id: -1 }`.
+// Created in production before the release.
+MailingSchema.index({ _company: 1, createdAt: -1, _id: -1, _user: 1 });
 // The emails exported to an ESP, newest first, for the Activity page (ADR
 // 0030). Partial: only the emails with an export are in it, a small share of
 // a company's emails, so that a page reads exported emails only. The query
 // must repeat the filter `'espIds.0': { $exists: true }` for MongoDB to use
 // it. MongoDB 4.0 holds one index per key pattern, whatever its options: the
 // trailing `name` (which the list shows) keeps the pattern apart from the
-// index above. Created in production before the release, in the background.
+// index of the emails by creation above. Created in production before the release, in the background.
 MailingSchema.index(
   { _company: 1, createdAt: -1, _id: -1, name: 1 },
   {

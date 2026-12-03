@@ -84,8 +84,9 @@ function dailyCount(model, companyField, companyId, from, to, extra = {}) {
 }
 
 // The emails of a company, one month, by day: the same match as the monthly
-// series (so the same index, `{ _company, createdAt }` or, with a template,
-// `{ _company, _wireframe, createdAt }`), the month bounding the date.
+// series (so the same index, `{ _company, createdAt: -1, _id: -1, _user }`
+// or, with a template, `{ _company, _wireframe, createdAt }`), the month
+// bounding the date.
 const emailsDaily = (companyId, from, to, templateId) =>
   dailyCount(
     Mailings,
@@ -96,8 +97,9 @@ const emailsDaily = (companyId, from, to, templateId) =>
     templateId ? { _wireframe: toObjectId(templateId) } : {}
   );
 
-// Index: Mailing `{ _company, createdAt }`, or, for the emails made from a
-// template (`_wireframe`), `{ _company, _wireframe, createdAt }`. A mailing
+// Index: Mailing `{ _company, createdAt: -1, _id: -1, _user }`, read from the
+// keys alone, or, for the emails made from a template (`_wireframe`),
+// `{ _company, _wireframe, createdAt }`. A mailing
 // with no company is never matched: it is ignored by every figure; one whose
 // template was deleted is counted when no template is asked, and by no
 // template.
@@ -120,9 +122,9 @@ const templatesAvailable = (companyId) => ({
   filter: { _company: toObjectId(companyId) },
 });
 
-// Index: PersonalizedBlock `{ _group, createdAt, _template }` (`_group` is the
-// company). A template narrows the blocks: it is matched after the date, the
-// third key of the same index.
+// Index: PersonalizedBlock `{ _group, createdAt, _user, _template }` (`_group`
+// is the company), read from the keys alone. A template narrows the blocks:
+// it is matched after the date, on the last key of the same index.
 const customBlocksSeries = (companyId, from, to, templateId) =>
   monthlyCount(
     PersonalizedBlocks,
@@ -143,7 +145,8 @@ const customBlocksSeries = (companyId, from, to, templateId) =>
 // saved), the opening of anything.
 //
 // Indexes: SignInEvent `{ _company, createdAt, _user }`, Mailing `{ _company,
-// createdAt, _user }`, PersonalizedBlock `{ _group, createdAt, _user }`,
+// createdAt: -1, _id: -1, _user }`, PersonalizedBlock `{ _group, createdAt,
+// _user, _template }`,
 // Comment `{ _company, createdAt, _author, isDeleted }`: the match and the
 // group read the index alone, no document is fetched.
 function activeUsersSources(companyId, from, to) {
@@ -197,8 +200,9 @@ const firstSignInEvent = (companyId) => ({
 // (an email, a custom block, a comment), whatever the period: the first month
 // with data. Each is one read of an index, in order, that stops at its first
 // key and fetches nothing (the date alone is asked, which the index holds):
-// Mailing `{ _company, createdAt }`, PersonalizedBlock `{ _group, createdAt }`,
-// Comment `{ _company, createdAt }` (first keys of the indexes above).
+// Mailing `{ _company, createdAt: -1, ... }` (read backwards),
+// PersonalizedBlock `{ _group, createdAt, ... }`, Comment `{ _company,
+// createdAt, ... }` (first keys of the indexes above).
 const firstActivity = (companyId) =>
   [
     [Mailings, '_company'],
@@ -229,8 +233,9 @@ const templateOptions = (companyId) => ({
 // One page of the emails created in a Paris month, newest first, `_id` breaking
 // the ties so that the order is total: the cursor is the (createdAt, _id) of
 // the last row, and the next page is what sorts after it (keyset, no skip).
-// Index: Mailing `{ _company, createdAt }` (or `{ _company, _wireframe,
-// createdAt }` for a template) bounds the month; `_id` is only compared
+// Index: Mailing `{ _company, createdAt: -1, _id: -1, _user }` bounds the
+// month and gives the order (or `{ _company, _wireframe, createdAt }` for a
+// template, then sorted in memory over the month); `_id` is only compared
 // within the rows that share a createdAt.
 //
 // @param {?{createdAt: Date, id: string}} cursor the last row of the previous page
@@ -264,8 +269,8 @@ function afterCursor(cursor) {
 // One page of the custom blocks of a company (`_group`), newest first, `_id`
 // breaking the ties. A template narrows them. The block's `content` is never
 // read: the list shows names, not markup. Index: PersonalizedBlock
-// `{ _group, createdAt, _template }` bounds the company and the keyset, the
-// template is matched on its third key. `_id` is not in that index, so the
+// `{ _group, createdAt, _user, _template }` bounds the company and the
+// keyset, the template is matched on its last key. `_id` is not in that index, so the
 // sort is made in memory over the blocks of one company after the cursor: a
 // company has tens or hundreds of blocks, not thousands, and no index is
 // added for it.

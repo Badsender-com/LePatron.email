@@ -384,7 +384,7 @@ describeOnMongo('the query plans of the Activity module', () => {
       await names(queries.emailsSeries(company, from, to, template))
     ).toEqual(['_company_1__wireframe_1_createdAt_1']);
     expect(await names(queries.emailsSeries(company, from, to))).toEqual([
-      '_company_1_createdAt_-1',
+      '_company_1_createdAt_-1__id_-1__user_1',
     ]);
   });
 
@@ -396,7 +396,7 @@ describeOnMongo('the query plans of the Activity module', () => {
       new Date('2026-05-01T00:00:00Z'),
     ];
     expect(await names(queries.emailsDaily(company, ...month))).toEqual([
-      '_company_1_createdAt_-1',
+      '_company_1_createdAt_-1__id_-1__user_1',
     ]);
     expect(
       await names(queries.emailsDaily(company, ...month, template))
@@ -457,13 +457,33 @@ describeOnMongo('the query plans of the Activity module', () => {
       );
     });
 
-    it('has { _group, createdAt, _template } on personalized blocks (#1647)', () => {
+    it('has one index of the blocks by creation, { _group, createdAt, _user, _template } (#1647)', () => {
       const {
         PersonalizedBlocks,
       } = require('../../../packages/server/common/models.common.js');
-      expect(declared(PersonalizedBlocks)).toContain(
-        JSON.stringify({ _group: 1, createdAt: 1, _template: 1 })
+      const byCreation = declared(PersonalizedBlocks).filter((spec) =>
+        spec.startsWith('{"_group":1,"createdAt"')
       );
+      expect(byCreation).toEqual([
+        JSON.stringify({ _group: 1, createdAt: 1, _user: 1, _template: 1 }),
+      ]);
+    });
+
+    it('has one index of the emails by creation, { _company, createdAt: -1, _id: -1, _user }, besides the partial one of the exports', () => {
+      const {
+        Mailings,
+      } = require('../../../packages/server/common/models.common.js');
+      const byCreation = Mailings.schema
+        .indexes()
+        .filter(
+          ([spec, options]) =>
+            JSON.stringify(spec).startsWith('{"_company":1,"createdAt"') &&
+            !options.partialFilterExpression
+        )
+        .map(([spec]) => JSON.stringify(spec));
+      expect(byCreation).toEqual([
+        JSON.stringify({ _company: 1, createdAt: -1, _id: -1, _user: 1 }),
+      ]);
     });
 
     it('has a partial index on the emails with an ESP export (#1649)', () => {

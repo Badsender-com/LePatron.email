@@ -143,8 +143,10 @@ TemplateSchema.virtual('hasMarkup').get(function () {
   return Boolean(this.markup);
 });
 TemplateSchema.index({ name: 1 });
-// The templates a company created over a date range (Activity page, ADR 0030):
-// match on the company first, then the date.
+// The templates of a company (Activity page, ADR 0030): their count, and the
+// list to filter on, in creation order. Kept although small: without it both
+// read every template, markup included (a COLLSCAN, which ADR 0030 rules out
+// for its queries), and the nightly run counts them for every company.
 TemplateSchema.index({ _company: 1, createdAt: 1 });
 
 TemplateSchema.statics.findForApi = async function findForApi(query = {}) {
