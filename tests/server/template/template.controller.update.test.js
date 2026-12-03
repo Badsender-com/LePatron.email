@@ -16,10 +16,6 @@ jest.mock('../../../packages/server/common/file-manage.service.js', () => ({
 }));
 // The controller's other routes pull image processing in (sharp): not this one.
 jest.mock(
-  '../../../packages/server/template/generate-preview.controller.js',
-  () => ({})
-);
-jest.mock(
   '../../../packages/server/template/template-blocks.controller.js',
   () => ({})
 );

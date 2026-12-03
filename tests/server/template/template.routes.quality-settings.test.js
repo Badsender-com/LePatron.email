@@ -16,17 +16,6 @@ jest.mock('../../../packages/server/common/models.common.js', () => ({
   Users: {},
 }));
 jest.mock('../../../packages/server/common/file-manage.service.js', () => ({}));
-jest.mock(
-  '../../../packages/server/template/generate-preview.controller.js',
-  () => {
-    const answer = (req, res) => res.json({});
-    return {
-      previewMarkup: answer,
-      generatePreviews: answer,
-      previewEvents: answer,
-    };
-  }
-);
 jest.mock('../../../packages/server/utils/logger.js', () => ({
   log: jest.fn(),
   info: jest.fn(),
