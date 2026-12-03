@@ -33,6 +33,10 @@ const {
 const nuxtConfig = require('../../nuxt.config.js');
 const logger = require('./utils/logger.js');
 const { connectDatabase } = require('./utils/connect-database.js');
+const {
+  openSessionStore,
+  deferMiddleware,
+} = require('./utils/session-store.js');
 const versionRouter = require('./version/version.routes');
 const groupRouter = require('./group/group.routes');
 const workspaceRouter = require('./workspace/workspace.routes');
@@ -119,26 +123,42 @@ if (cluster.isMaster) {
 } else {
   const app = express();
 
-  const store = new MongoDBStore({
-    uri: config.database,
-    collection: 'sessions',
+  // Resolved once Mongoose has connected, at the end of the startup below.
+  let databaseOpened;
+  const databaseOpen = new Promise((resolve) => {
+    databaseOpened = resolve;
   });
 
-  app.use(
-    session({
-      secret: config.sessionSecret,
-      name: 'badsender.sid',
-      resave: false,
-      saveUninitialized: false,
-      store: store,
-      rolling: true, // Reset cookie expiry on each request (idle timeout)
-      // The platform's proxy ends TLS: its X-Forwarded-Proto tells the
-      // session the request was HTTPS, so the secure cookie is set. For the
-      // session only, not `trust proxy`: req.ip stays as rate-limit.js reads it.
-      proxy: true,
-      cookie: sessionCookieOptions(config),
-    })
-  );
+  // The session store opens its own connection: started once the database
+  // answers, it no longer times out while the app is still loading.
+  const sessionReady = databaseOpen
+    .then(() =>
+      openSessionStore({
+        createStore: (callback) =>
+          new MongoDBStore(
+            { uri: config.database, collection: 'sessions' },
+            callback
+          ),
+        logger,
+      })
+    )
+    .then((store) =>
+      session({
+        secret: config.sessionSecret,
+        name: 'badsender.sid',
+        resave: false,
+        saveUninitialized: false,
+        store: store,
+        rolling: true, // Reset cookie expiry on each request (idle timeout)
+        // The platform's proxy ends TLS: its X-Forwarded-Proto tells the
+        // session the request was HTTPS, so the secure cookie is set. For the
+        // session only, not `trust proxy`: req.ip stays as rate-limit.js reads it.
+        proxy: true,
+        cookie: sessionCookieOptions(config),
+      })
+    );
+
+  app.use(deferMiddleware(sessionReady));
 
   mongoose.set('useFindAndModify', false);
   mongoose.set('useCreateIndex', true);
@@ -489,7 +509,7 @@ if (cluster.isMaster) {
       socketTimeoutMS: 45000,
     },
     logger,
-  });
+  }).then(databaseOpened);
 
   const server = app.listen(config.PORT, () => {
     console.log(
