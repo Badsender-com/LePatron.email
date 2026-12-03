@@ -9,6 +9,7 @@ const createError = require('http-errors');
 const mongoose = require('mongoose');
 
 const ERROR_CODES = require('../constant/error-codes.js');
+const logger = require('../utils/logger.js');
 const months = require('./activity.months.js');
 const queries = require('./activity.queries.js');
 const rollups = require('./activity.rollups.js');
@@ -567,7 +568,9 @@ function exportDateOf(esp) {
 
 /**
  * The ids of the users of a company whose logs are the company's, read once
- * for a whole export rather than for each of its pages.
+ * for a whole export rather than for each of its pages. A company with more
+ * than `MAX_COMPANY_USERS` users has the logs of the others left out: a warning
+ * says so.
  *
  * @param {string} companyId the company, as a string
  * @returns {Promise<string[]>}
@@ -580,6 +583,11 @@ async function logUserIdsOf(companyId) {
     .select(users.select)
     .limit(users.limit)
     .lean();
+  if (userDocs.length >= queries.MAX_COMPANY_USERS) {
+    logger.warn(
+      `Activity call log: company ${companyId} has at least ${queries.MAX_COMPANY_USERS} users, the logs of the others are not listed`
+    );
+  }
   return userDocs.map((user) => String(user._id));
 }
 

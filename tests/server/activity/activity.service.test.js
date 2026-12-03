@@ -1028,14 +1028,39 @@ describe('the call log of a company', () => {
   });
 
   describe('the users a log list reads', () => {
+    const logger = require('../../../packages/server/utils/logger.js');
     const {
       logUserIdsOf,
     } = require('../../../packages/server/activity/activity.service.js');
+    const {
+      MAX_COMPANY_USERS,
+    } = require('../../../packages/server/activity/activity.queries.js');
+    const usersOfA = (count) =>
+      Array.from({ length: count }, (_, i) => ({
+        _id: (i + 1).toString(16).padStart(24, '0'),
+        _company: fixture.COMPANY_A,
+      }));
+
+    beforeEach(() => jest.spyOn(logger, 'warn').mockImplementation(() => {}));
+    afterEach(() => logger.warn.mockRestore());
 
     it('are the ids of the users of the company, as strings', async () => {
       expect(await logUserIdsOf(fixture.COMPANY_A)).toEqual([
         String(fixture.USER_A1),
       ]);
+      expect(logger.warn).not.toHaveBeenCalled();
+    });
+
+    it('stop at the limit, with a warning that the logs of the others are left out', async () => {
+      models.Users.records.splice(
+        0,
+        Infinity,
+        ...usersOfA(MAX_COMPANY_USERS + 5)
+      );
+      const ids = await logUserIdsOf(fixture.COMPANY_A);
+      expect(ids).toHaveLength(MAX_COMPANY_USERS);
+      expect(logger.warn).toHaveBeenCalledTimes(1);
+      expect(logger.warn.mock.calls[0][0]).toContain(fixture.COMPANY_A);
     });
 
     it('refuse a company id that is not a string', async () => {

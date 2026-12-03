@@ -312,7 +312,8 @@ function espExportsPage(companyId, cursor, limit) {
 // The most users read for one company. A company has tens, at most a few
 // hundred users (nothing in the app caps it): the bound keeps the `$in` of the
 // logs finite, and an account beyond it would have its oldest users' logs
-// missing from the list, not a failing page.
+// missing from the list, not a failing page: the service logs a warning when
+// a company reaches it.
 const MAX_COMPANY_USERS = 2000;
 
 // The ids of the users of a company, deactivated ones included: their logs are
