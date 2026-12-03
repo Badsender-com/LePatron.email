@@ -1959,7 +1959,7 @@ export default {
       dimensionNameIsToken:
         '“{name}” is already the name of a design token of a value: the dimension would turn it off. Choose another name, or rename the token first.',
       dimensionNameReserved:
-        'This name is reserved by JavaScript (like constructor or toString) or by the editor (like theme or type): a value chosen under it would be lost, misread or would damage the email.',
+        'This name is reserved by JavaScript (like constructor or toString), by the editor (like theme or type) or for the email’s language, which the template receives under the name locale: a value chosen under it would be lost, misread or would damage the email.',
       dimensionNameTooLong: 'The name cannot exceed {limit} characters.',
       invalidDimension:
         'This dimension could not be saved: check its name and its label.',

@@ -129,7 +129,8 @@ const SPELLED_OUT_PATTERN = new RegExp(
  * `constructor`, `toString`…), under which an email's value would be lost or
  * read back as an inherited function; or a piece of the content the editor
  * builds itself (`type`, `theme`, `mainBlocks`, `customStyle`), which
- * publishing the dimension would overwrite.
+ * publishing the dimension would overwrite; or `locale`, the email's language,
+ * which the application publishes to the template itself.
  *
  * @param {*} name
  * @returns {boolean}

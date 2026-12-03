@@ -29,10 +29,6 @@ const {
 const { assertRoleIsFree } = require('./dimension-role.js');
 const logger = require('../../utils/logger.js');
 
-// Published by the application to every template (ADR-0023): a dimension of
-// that name would shadow it.
-const RESERVED_NAMES = Object.freeze(['locale']);
-
 module.exports = {
   listDimensions,
   createDimension,
@@ -84,10 +80,7 @@ async function createDimension({ user, groupId, payload = {} }) {
   const companyId = await resolveExistingCompanyId(user, groupId);
   const { name: rawName, confirmCaseVariant = false, ...rest } = payload;
   const name = readDimensionName(rawName);
-  if (
-    RESERVED_NAMES.includes(name) ||
-    typeof confirmCaseVariant !== 'boolean'
-  ) {
+  if (typeof confirmCaseVariant !== 'boolean') {
     throw new BadRequest(ERROR_CODES.INVALID_DIMENSION);
   }
   const fields = validateDimensionPayload(rest, { partial: false });

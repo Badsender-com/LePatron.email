@@ -324,8 +324,9 @@ function readDimensionName(value) {
   }
   // Valid as a template property, but a name every object already answers to,
   // under which a value would be lost (`__proto__`) or read back as an
-  // inherited function, or a piece of the content the editor builds, which
-  // publishing the dimension would overwrite (packages/shared/taxonomy/constants.js).
+  // inherited function, a piece of the content the editor builds, which
+  // publishing the dimension would overwrite, or a name the application
+  // publishes itself, like `locale` (packages/shared/taxonomy/constants.js).
   if (RESERVED_DIMENSION_NAMES.includes(value)) {
     throw new BadRequest(ERROR_CODES.DIMENSION_NAME_RESERVED);
   }

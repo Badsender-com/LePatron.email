@@ -128,7 +128,7 @@ describe('dimension roles', () => {
       declare({ name: 'locale', label: 'Locale' })
     ).rejects.toMatchObject({
       status: 400,
-      message: ERROR_CODES.INVALID_DIMENSION,
+      message: ERROR_CODES.DIMENSION_NAME_RESERVED,
     });
   });
 });
