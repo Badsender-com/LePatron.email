@@ -25,7 +25,6 @@ jest.mock('../../../packages/server/activity/activity.service', () => ({
   listCustomBlocks: jest.fn(),
   listEspExports: jest.fn(),
   listLogs: jest.fn(),
-  logUserIdsOf: jest.fn(),
   getPlatformSummary: jest.fn(),
   listCompanyUsers: jest.fn(),
   refreshRollups: jest.fn(),
@@ -869,7 +868,6 @@ describe('the CSV exports of the Activity lists (#1653)', () => {
     'listCustomBlocks',
     'listEspExports',
     'listLogs',
-    'logUserIdsOf',
     'getPlatformSummary',
     'listCompanyUsers',
   ];
@@ -887,7 +885,6 @@ describe('the CSV exports of the Activity lists (#1653)', () => {
     service.listCustomBlocks.mockResolvedValue({ items: [], nextCursor: null });
     service.listEspExports.mockResolvedValue({ items: [], nextCursor: null });
     service.listLogs.mockResolvedValue({ items: [], nextCursor: null });
-    service.logUserIdsOf.mockResolvedValue([]);
     service.getPlatformSummary.mockResolvedValue({ companies: [] });
     service.listCompanyUsers.mockResolvedValue({ items: [], nextCursor: null });
   });
@@ -1389,14 +1386,13 @@ describe('the CSV exports of the Activity lists (#1653)', () => {
       });
     });
 
-    it('reads the users of the company once for a whole call log export, not once a page', async () => {
+    it('reads the call log export page after page, by the company alone', async () => {
       const log = (n) => ({
         _id: `l${n}`,
         responseStatus: 502,
         response: 'bad gateway',
         createdAt: new Date('2026-03-10T09:00:00Z'),
       });
-      service.logUserIdsOf.mockResolvedValue(['u1', 'u2']);
       service.listLogs
         .mockResolvedValueOnce({ items: [log(1)], nextCursor: 'c1' })
         .mockResolvedValueOnce({ items: [log(2)], nextCursor: 'c2' })
@@ -1405,24 +1401,19 @@ describe('the CSV exports of the Activity lists (#1653)', () => {
         '/api/activity/company/logs.csv'
       );
       expect(res.text.trimEnd().split('\r\n')).toHaveLength(4);
-      expect(service.logUserIdsOf).toHaveBeenCalledTimes(1);
-      expect(service.logUserIdsOf).toHaveBeenCalledWith(COMPANY_A);
       expect(service.listLogs.mock.calls.map(([args]) => args)).toEqual([
         {
           companyId: COMPANY_A,
-          userIds: ['u1', 'u2'],
           cursor: undefined,
           limit: 100,
         },
         {
           companyId: COMPANY_A,
-          userIds: ['u1', 'u2'],
           cursor: 'c1',
           limit: 100,
         },
         {
           companyId: COMPANY_A,
-          userIds: ['u1', 'u2'],
           cursor: 'c2',
           limit: 100,
         },

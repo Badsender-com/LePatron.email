@@ -134,8 +134,8 @@ const UserSchema = Schema(
 
 // easily hide keys from toJSON
 // https://www.npmjs.com/package/mongoose-hidden
-// The users of a company: the Activity call log reads a company's logs through
-// its users, so it needs their ids without scanning the collection.
+// The users of a company: the Platform view of the Activity page lists them
+// without scanning the collection.
 UserSchema.index({ _company: 1 });
 
 UserSchema.plugin(mongooseHidden, {

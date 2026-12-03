@@ -1,9 +1,9 @@
 'use strict';
 
 /**
- * Who a log of a failed ESP call belongs to. The Activity page reads the logs
- * of a company through its users, so a log written without the user who made
- * the call is in no company. Runs on a real MongoDB (ACTIVITY_TEST_MONGO_URI,
+ * Who a log of a failed ESP call belongs to: the user who made the call, and
+ * that user's company, which the Activity page reads the logs of a company by.
+ * A log written without the user who made the call is in no company. Runs on a real MongoDB (ACTIVITY_TEST_MONGO_URI,
  * see tests/helpers/activity-database.js).
  */
 
@@ -30,6 +30,7 @@ describeOnMongo('the user of a log of a failed ESP call', () => {
   ];
   let ana;
   let bob;
+  let carl;
 
   beforeAll(async () => {
     mongoose = await connect();
@@ -44,8 +45,7 @@ describeOnMongo('the user of a log of a failed ESP call', () => {
     } = require('../../../packages/server/activity/activity.service.js'));
     await buildIndexes(Logs);
     await buildIndexes(Users);
-    const ids = [company(), company()];
-    [ana, bob] = ids.map((id) => id);
+    [ana, bob, carl] = [company(), company(), company()];
     await Users.collection.insertMany([
       {
         _id: ana,
@@ -57,6 +57,8 @@ describeOnMongo('the user of a log of a failed ESP call', () => {
         email: 'bob@b.test',
         _company: new mongoose.Types.ObjectId(companyB),
       },
+      // A user with no company.
+      { _id: carl, email: 'carl@c.test' },
     ]);
   });
 
@@ -79,6 +81,48 @@ describeOnMongo('the user of a log of a failed ESP call', () => {
     expect(String(stored._user)).toBe(String(ana));
   });
 
+  it('writes the company of that user on the log', async () => {
+    const log = await createLog(
+      { query: '{}', responseStatus: 502, response: '{}' },
+      String(bob)
+    );
+    const stored = await Logs.collection.findOne({ _id: log._id });
+    expect(String(stored._company)).toBe(companyB);
+  });
+
+  it('keeps the company the user had when the log was written', async () => {
+    const log = await createLog(
+      { query: '{}', responseStatus: 502, response: '{}' },
+      ana
+    );
+    await Users.collection.updateOne(
+      { _id: ana },
+      { $set: { _company: new mongoose.Types.ObjectId(companyB) } }
+    );
+    try {
+      expect(
+        String((await Logs.collection.findOne({ _id: log._id }))._company)
+      ).toBe(companyA);
+      expect((await listLogs({ companyId: companyA })).items).toHaveLength(1);
+      expect((await listLogs({ companyId: companyB })).items).toHaveLength(0);
+    } finally {
+      await Users.collection.updateOne(
+        { _id: ana },
+        { $set: { _company: new mongoose.Types.ObjectId(companyA) } }
+      );
+    }
+  });
+
+  it('writes no company for a user who has none', async () => {
+    const log = await createLog(
+      { query: '{}', responseStatus: 500, response: '{}' },
+      carl
+    );
+    const stored = await Logs.collection.findOne({ _id: log._id });
+    expect(String(stored._user)).toBe(String(carl));
+    expect(stored._company).toBeNull();
+  });
+
   it.each([undefined, null, ''])(
     'writes a log without a user when the user id is %p, whatever users exist',
     async (userId) => {
@@ -88,6 +132,7 @@ describeOnMongo('the user of a log of a failed ESP call', () => {
       );
       const stored = await Logs.collection.findOne({ _id: log._id });
       expect(stored._user).toBeNull();
+      expect(stored._company).toBeNull();
     }
   );
 
@@ -96,7 +141,9 @@ describeOnMongo('the user of a log of a failed ESP call', () => {
       { query: '{}', responseStatus: 500, response: '{}' },
       company()
     );
-    expect((await Logs.collection.findOne({ _id: log._id }))._user).toBeNull();
+    const stored = await Logs.collection.findOne({ _id: log._id });
+    expect(stored._user).toBeNull();
+    expect(stored._company).toBeNull();
   });
 
   describe('the Adobe connector', () => {

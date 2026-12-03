@@ -309,43 +309,18 @@ function espExportsPage(companyId, cursor, limit) {
   };
 }
 
-// The most users read for one company. A company has tens, at most a few
-// hundred users (nothing in the app caps it): the bound keeps the `$in` of the
-// logs finite, and an account beyond it would have its oldest users' logs
-// missing from the list, not a failing page: the service logs a warning when
-// a company reaches it.
-const MAX_COMPANY_USERS = 2000;
-
-// The ids of the users of a company, deactivated ones included: their logs are
-// still the company's. Index: User `{ _company }`.
-const companyUsers = (companyId) => ({
-  model: Users,
-  filter: { _company: toObjectId(companyId) },
-  select: '_id',
-  limit: MAX_COMPANY_USERS,
-});
-
-// The users a single log query names. MongoDB merges the ordered scans of an
-// `$in` into one sorted stream only up to 200 of them (`internalQueryMaxScansToExplode`);
-// past that it sorts every log of those users in memory. A company with more
-// users is read in chunks of this size and the pages are merged by the
-// service: at most MAX_COMPANY_USERS / 100 = 20 small queries.
-const USERS_PER_LOG_QUERY = 100;
-
 const LOG_SELECT = 'responseStatus response createdAt';
 
-// One page of the call log of some users, newest first, `_id` breaking the
-// ties (keyset, as the other lists). The company is not on a log: it is read
-// through its users, so `userIds` are the ids of the users of one company and
-// nothing else. The stored `query` (the request, with its headers) is not
-// selected. Index: Log `{ _user, createdAt, _id }`: the `$in` is a merge of
-// ordered scans, one per user, so the page needs no sort in memory, for up to
-// USERS_PER_LOG_QUERY users: more are split by the caller.
+// One page of the call log of a company, newest first, `_id` breaking the
+// ties (keyset, as the other lists). A log holds the company of the user who
+// made the call, set when it is written; a log written without a user has
+// none and is in no company's page. The stored `query` (the request, with its
+// headers) is not selected. Index: Log `{ _company, createdAt: -1, _id: -1 }`:
+// the page is read in index order, no sort in memory.
 //
-// @param {string[]} userIds
 // @param {?{createdAt: Date, id: string}} cursor the last row of the previous page
-function logsPage(userIds, cursor, limit) {
-  const filter = { _user: { $in: userIds.map(toObjectId) } };
+function logsPage(companyId, cursor, limit) {
+  const filter = { _company: toObjectId(companyId) };
   if (cursor) filter.$or = afterCursor(cursor);
   return {
     model: Logs,
@@ -411,7 +386,7 @@ function platformRollups({ from, to, companyIds }) {
 // One page of the users of a company, newest account first. The id is the
 // order: an ObjectId starts with the time it was made, so the cursor needs no
 // date of the account. Index: User `{ _company }`; the sort is made in memory
-// over the users of one company (tens, at most MAX_COMPANY_USERS).
+// over the users of one company (tens, a few hundred at most).
 //
 // @param {?{id: string}} cursor the last row of the previous page
 function companyUsersPage(companyId, cursor, limit) {
@@ -433,9 +408,6 @@ module.exports = {
   platformRollups,
   platformTemplates,
   companyUsersPage,
-  MAX_COMPANY_USERS,
-  USERS_PER_LOG_QUERY,
-  companyUsers,
   logsPage,
   customBlocksPage,
   espExportsPage,

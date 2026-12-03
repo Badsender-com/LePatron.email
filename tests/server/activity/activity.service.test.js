@@ -933,26 +933,35 @@ describe('the call log of a company', () => {
       {
         _id: 'l1',
         _user: fixture.USER_A1,
+        _company: fixture.COMPANY_A,
         responseStatus: 200,
         response: 'ok',
       },
       {
         _id: 'l2',
         _user: fixture.USER_B1,
+        _company: fixture.COMPANY_B,
         responseStatus: 200,
         response: 'other',
       },
-      { _id: 'l3', _user: null, responseStatus: 200, response: 'bootstrap' },
+      {
+        _id: 'l3',
+        _user: null,
+        _company: null,
+        responseStatus: 200,
+        response: 'bootstrap',
+      },
       {
         _id: 'l4',
         _user: fixture.USER_A1,
+        _company: fixture.COMPANY_A,
         responseStatus: 502,
         response: 'error '.repeat(200),
       }
     );
   });
 
-  it('returns the logs of the users of the company, and only those', async () => {
+  it('returns the logs of the company, and only those', async () => {
     const page = await listLogs({ companyId: fixture.COMPANY_A });
     expect(
       viewsOf(page)
@@ -979,17 +988,35 @@ describe('the call log of a company', () => {
     expect(viewsOf(page).map((log) => log.id)).not.toContain('l3');
   });
 
-  it('answers nothing for a company with no user, and reads no log', async () => {
+  it('reads the logs by the company they hold, and no user', async () => {
+    await listLogs({ companyId: fixture.COMPANY_A });
+    expect(models.Users.find).not.toHaveBeenCalled();
+    const [filter] = models.Logs.find.mock.calls[0];
+    expect(Object.keys(filter)).toEqual(['_company']);
+    expect(String(filter._company)).toBe(fixture.COMPANY_A);
+  });
+
+  it('lists a log by its company, even when its user has moved or is gone', async () => {
+    // The company is the one of the user when the log was written.
     models.Users.records.splice(0, Infinity);
     const page = await listLogs({ companyId: fixture.COMPANY_A });
+    expect(
+      viewsOf(page)
+        .map((log) => log.id)
+        .sort()
+    ).toEqual(['l1', 'l4']);
+  });
+
+  it('answers nothing for a company with no log', async () => {
+    const page = await listLogs({ companyId: '5f0000000000000000000c01' });
     expect(page).toEqual({ items: [], nextCursor: null });
-    expect(models.Logs.find).not.toHaveBeenCalled();
   });
 
   it('never sends the stored request: it holds credentials and headers', async () => {
     models.Logs.records.push({
       _id: 'l5',
       _user: fixture.USER_A1,
+      _company: fixture.COMPANY_A,
       responseStatus: 401,
       response: 'denied',
       query: '{"headers":{"Authorization":"Bearer SECRET-HEADER"}}',
@@ -1003,6 +1030,7 @@ describe('the call log of a company', () => {
     models.Logs.records.push({
       _id: 'l6',
       _user: fixture.USER_A1,
+      _company: fixture.COMPANY_A,
       responseStatus: 400,
       response: `${'x'.repeat(
         240
@@ -1012,69 +1040,6 @@ describe('the call log of a company', () => {
     const shown = viewsOf(page).find((log) => log.id === 'l6');
     expect(shown.body).not.toContain('SECRET');
     expect(JSON.stringify(viewsOf(page))).not.toContain('jane.doe');
-  });
-
-  it('reads no user when the caller already holds the ids of the company', async () => {
-    const page = await listLogs({
-      companyId: fixture.COMPANY_A,
-      userIds: [String(fixture.USER_A1)],
-    });
-    expect(
-      viewsOf(page)
-        .map((log) => log.id)
-        .sort()
-    ).toEqual(['l1', 'l4']);
-    expect(models.Users.find).not.toHaveBeenCalled();
-  });
-
-  describe('the users a log list reads', () => {
-    const logger = require('../../../packages/server/utils/logger.js');
-    const {
-      logUserIdsOf,
-    } = require('../../../packages/server/activity/activity.service.js');
-    const {
-      MAX_COMPANY_USERS,
-    } = require('../../../packages/server/activity/activity.queries.js');
-    const usersOfA = (count) =>
-      Array.from({ length: count }, (_, i) => ({
-        _id: (i + 1).toString(16).padStart(24, '0'),
-        _company: fixture.COMPANY_A,
-      }));
-
-    beforeEach(() => jest.spyOn(logger, 'warn').mockImplementation(() => {}));
-    afterEach(() => logger.warn.mockRestore());
-
-    it('are the ids of the users of the company, as strings', async () => {
-      expect(await logUserIdsOf(fixture.COMPANY_A)).toEqual([
-        String(fixture.USER_A1),
-      ]);
-      expect(logger.warn).not.toHaveBeenCalled();
-    });
-
-    it('stop at the limit, with a warning that the logs of the others are left out', async () => {
-      models.Users.records.splice(
-        0,
-        Infinity,
-        ...usersOfA(MAX_COMPANY_USERS + 5)
-      );
-      const ids = await logUserIdsOf(fixture.COMPANY_A);
-      expect(ids).toHaveLength(MAX_COMPANY_USERS);
-      expect(logger.warn).toHaveBeenCalledTimes(1);
-      expect(logger.warn.mock.calls[0][0]).toContain(fixture.COMPANY_A);
-    });
-
-    it('refuse a company id that is not a string', async () => {
-      await expect(
-        logUserIdsOf({ $ne: fixture.COMPANY_A })
-      ).rejects.toMatchObject({ status: 400 });
-    });
-  });
-
-  it('looks the users up by company, nothing else', async () => {
-    await listLogs({ companyId: fixture.COMPANY_A });
-    const [filter] = models.Users.find.mock.calls[0];
-    expect(Object.keys(filter)).toEqual(['_company']);
-    expect(String(filter._company)).toBe(fixture.COMPANY_A);
   });
 
   it('refuses a company id that is not a string', async () => {
@@ -1087,56 +1052,6 @@ describe('the call log of a company', () => {
     await expect(listLogs({})).rejects.toMatchObject({ status: 400 });
   });
 
-  describe('a company with many users', () => {
-    // 250 users, three log queries of at most 100 users each.
-    const hex = (n) => n.toString(16).padStart(24, '0');
-
-    beforeEach(() => {
-      models.Users.records.splice(
-        0,
-        Infinity,
-        ...Array.from({ length: 250 }, (_, i) => ({
-          _id: hex(i + 1),
-          _company: fixture.COMPANY_A,
-        }))
-      );
-      models.Logs.records.splice(
-        0,
-        Infinity,
-        ...Array.from({ length: 250 }, (_, i) => ({
-          _id: hex(1000 + i),
-          _user: hex(i + 1),
-          responseStatus: 200,
-          response: `call ${i}`,
-          // The newest logs are the ones of the last users.
-          createdAt: new Date(Date.UTC(2026, 2, 10, 0, 0, i)),
-        }))
-      );
-    });
-
-    it('reads the logs by chunks of at most 100 users, so that MongoDB can merge them in index order', async () => {
-      await listLogs({ companyId: fixture.COMPANY_A, limit: 10 });
-      const filters = models.Logs.find.mock.calls.map(([filter]) => filter);
-      expect(filters).toHaveLength(3);
-      filters.forEach((filter) =>
-        expect(filter._user.$in.length).toBeLessThanOrEqual(100)
-      );
-    });
-
-    it('still answers the newest logs of the whole company, page after page', async () => {
-      const first = await listLogs({ companyId: fixture.COMPANY_A, limit: 10 });
-      expect(viewsOf(first).map((log) => log.body)).toEqual(
-        Array.from({ length: 10 }, (_, i) => `call ${249 - i}`)
-      );
-      const second = await listLogs({
-        companyId: fixture.COMPANY_A,
-        limit: 10,
-        cursor: first.nextCursor,
-      });
-      expect(viewsOf(second)[0].body).toBe('call 239');
-    });
-  });
-
   describe('paginated by keyset', () => {
     beforeEach(() => {
       models.Logs.records.splice(
@@ -1145,6 +1060,7 @@ describe('the call log of a company', () => {
         ...Array.from({ length: 60 }, (_, i) => ({
           _id: `5f0000000000000000000${String(100 + i)}`,
           _user: i % 2 ? fixture.USER_A1 : null,
+          _company: i % 2 ? fixture.COMPANY_A : null,
           responseStatus: 200,
           response: `call ${i}`,
           createdAt: new Date(Date.UTC(2026, 2, 10, 0, 0, Math.floor(i / 3))),

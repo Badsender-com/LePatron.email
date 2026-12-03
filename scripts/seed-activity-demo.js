@@ -562,6 +562,8 @@ async function seed({ company, models }) {
         query: log.query,
       },
       set: {
+        // The company of the user, as createLog stores it; none without one.
+        _company: log.user ? companyId : null,
         responseStatus: log.status,
         response: log.body,
         createdAt: log.createdAt,

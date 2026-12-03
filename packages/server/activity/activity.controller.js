@@ -179,10 +179,9 @@ async function getCompanyEspExports(req, res) {
  *
  * @apiDescription The log only holds the calls to an ESP that failed (the Adobe
  *   connector writes one when a call fails; a successful call leaves none).
- *   A log holds no company: the company's logs are the ones of
- *   its users (up to 2000 of them). Only a status and a shortened body (256
- *   characters, secrets and email addresses hidden) are sent: never the stored
- *   response, nor the stored request. A log with no user (an error written
+ *   A log holds the company of the user who made the call. Only a status and
+ *   a shortened body (256 characters, secrets and email addresses hidden) are
+ *   sent: never the stored response, nor the stored request. A log with no user (an error written
  *   without one, notably the older ones) belongs to no company and is never
  *   listed.
  *

@@ -110,38 +110,31 @@ async function seedVolume() {
       createdAt: at(i),
     }))
   );
-  // The users of the first company, and of the others; the logs are theirs.
+  // The users of the companies (the Platform view lists them), and the logs:
+  // one in ten written without a user, so with no company.
   // (the email of a user is unique)
-  const users = docs(2000, (i) => ({
-    _company: companies[i % 40],
-    _id: new ObjectId(),
-    email: `user-${i}@example.test`,
-  }));
-  await db.collection('users').insertMany(users);
+  await db.collection('users').insertMany(
+    docs(2000, (i) => ({
+      _company: companies[i % 40],
+      _id: new ObjectId(),
+      email: `user-${i}@example.test`,
+    }))
+  );
   await db.collection('logs').insertMany(
     docs(10000, (i) => ({
-      _user: i % 10 === 0 ? null : users[i % 2000]._id,
+      _user: i % 10 === 0 ? null : new ObjectId(),
+      _company: i % 10 === 0 ? null : companies[i % 40],
       createdAt: at(i),
     }))
   );
-  // A company with 500 users, the largest the plan is checked with, and a
-  // log a day for each.
-  const bigCompany = companies[0];
-  const manyUsers = docs(500, () => new ObjectId());
-  await db.collection('users').insertMany(
-    manyUsers.map((_id, i) => ({
-      _id,
-      _company: bigCompany,
-      email: `big-${i}@example.test`,
+  // The biggest company has many more logs: 10 000 of its own.
+  await db.collection('logs').insertMany(
+    docs(10000, (i) => ({
+      _user: new ObjectId(),
+      _company: companies[0],
+      createdAt: at(i * 7),
     }))
   );
-  await db
-    .collection('logs')
-    .insertMany(
-      manyUsers.flatMap((_id, i) =>
-        docs(20, (day) => ({ _user: _id, createdAt: at(i + day * 7) }))
-      )
-    );
   // The blocks of the company are on one template, to filter on.
   const blockTemplate = new ObjectId();
   await db.collection('personalizedblocks').insertMany(
@@ -155,7 +148,6 @@ async function seedVolume() {
     company: companies[0],
     template: templates[0],
     blockTemplate,
-    manyUsers,
   };
 }
 
@@ -163,12 +155,11 @@ describeOnMongo('the query plans of the Activity module', () => {
   let company;
   let template;
   let blockTemplate;
-  let manyUsers;
 
   beforeAll(async () => {
     mongoose = await connect();
     require('../../../packages/server/common/models.common.js');
-    ({ company, template, blockTemplate, manyUsers } = await seedVolume());
+    ({ company, template, blockTemplate } = await seedVolume());
     await Promise.all(Object.values(mongoose.models).map(buildIndexes));
     queries = require('../../../packages/server/activity/activity.queries.js');
     expect(fixture.COMPANY_A).toBeDefined();
@@ -307,38 +298,18 @@ describeOnMongo('the query plans of the Activity module', () => {
   ])('%s uses an index and never scans the collection', plan);
 
   it.each([
-    ['the users of a company (#1650)', () => queries.companyUsers(company)],
-    ['a page of logs (#1650)', () => queries.logsPage([company], null, 25)],
+    ['a page of logs (#1650)', () => queries.logsPage(company, null, 25)],
     [
       'the next page of logs (#1650)',
-      () => queries.logsPage([company], cursor, 25),
-    ],
-    [
-      'a page of logs of 100 users (#1650)',
-      () => queries.logsPage(manyUsers.slice(0, 100), null, 25),
-    ],
-    [
-      'the next page of logs of 100 users (#1650)',
-      () => queries.logsPage(manyUsers.slice(0, 100), cursor, 25),
+      () => queries.logsPage(company, cursor, 25),
     ],
   ])('%s uses an index and never scans the collection', plan);
 
-  it('keeps a chunk of users under the 200 scans MongoDB merges in order (#1650)', () => {
-    expect(queries.USERS_PER_LOG_QUERY).toBeLessThanOrEqual(200);
-  });
-
   it.each([
-    ['one user', () => queries.logsPage([company], null, 25)],
-    [
-      '100 users, the size of a chunk',
-      () => queries.logsPage(manyUsers.slice(0, 100), null, 25),
-    ],
-    [
-      'the next page of a chunk',
-      () => queries.logsPage(manyUsers.slice(0, 100), cursor, 25),
-    ],
+    ['the first page', () => queries.logsPage(company, null, 25)],
+    ['the next page', () => queries.logsPage(company, cursor, 25)],
   ])(
-    'reads the logs of %s in index order: no sort in memory, a page examines about a page',
+    'reads %s of the logs of a company in index order: no sort in memory, a page examines about a page',
     async (_name, build) => {
       const query = build();
       const [result] = [].concat(
@@ -350,9 +321,13 @@ describeOnMongo('the query plans of the Activity module', () => {
       );
       const { executionStats, queryPlanner } = result;
       expect(stagesOf(queryPlanner.winningPlan)).not.toContain('SORT');
-      // One scan per user of the `$in`, merged in order, then the page:
-      // bounded by the users of the chunk and the page, never by the logs.
-      expect(executionStats.totalDocsExamined).toBeLessThanOrEqual(30);
+      // The keyset `$or` of a next page reads the same index twice, merged.
+      expect([...new Set(indexNamesOf(queryPlanner.winningPlan))]).toEqual([
+        '_company_1_createdAt_-1__id_-1',
+      ]);
+      // The page and the row that says there is a next one, never the logs
+      // of the company.
+      expect(executionStats.totalDocsExamined).toBeLessThanOrEqual(26);
     }
   );
 
@@ -503,14 +478,15 @@ describeOnMongo('the query plans of the Activity module', () => {
       });
     });
 
-    it('has { _user, createdAt, _id } on logs, and { _company } on users (#1650)', () => {
+    it('has { _company, createdAt: -1, _id: -1 } on logs, no index by user, and { _company } on users (#1650)', () => {
       const {
         Logs,
-      } = require('../../../packages/server/common/models.common.js');
-      const {
         Users,
       } = require('../../../packages/server/common/models.common.js');
       expect(declared(Logs)).toContain(
+        JSON.stringify({ _company: 1, createdAt: -1, _id: -1 })
+      );
+      expect(declared(Logs)).not.toContain(
         JSON.stringify({ _user: 1, createdAt: 1, _id: 1 })
       );
       expect(declared(Users)).toContain(JSON.stringify({ _company: 1 }));

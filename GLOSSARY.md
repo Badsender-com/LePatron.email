@@ -129,7 +129,7 @@ _UI_: Export ESP
 _Avoid_: sending
 
 **Call error**:
-A record (`Log`) of a call to an ESP that failed, written by the Adobe connector only when the call fails, never for a successful call: the status of the response, its start, the request, the user who made the call. A call error with no user belongs to no company (older records, or an error written without one) and is not listed by the Activity page. The page lists a company's call errors, those of its users, shortened and with secrets hidden.
+A record (`Log`) of a call to an ESP that failed, written by the Adobe connector only when the call fails, never for a successful call: the status of the response, its start, the request, the user who made the call and that user's company at the time. A call error with no user belongs to no company (older records, or an error written without one) and is not listed by the Activity page. The page lists a company's call errors, by the company they hold, shortened and with secrets hidden.
 _UI_: Erreur d'appel API et ESP
 _Avoid_: Call log, API log (the record is an error log, not a journal of all calls)
 
