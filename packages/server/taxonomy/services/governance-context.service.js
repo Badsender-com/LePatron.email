@@ -9,7 +9,7 @@ const { compareDimensions } = require('../../../shared/taxonomy/sort.js');
 const { EmailTriggerDefinitions } = require('../../constant/email-trigger.js');
 const { buildStandardDimensions } = require('./default-dimensions.js');
 const { pickSeedLang } = require('./default-email-types.js');
-const { readEmailLocale } = require('./email-locale.service.js');
+const { localeFromValues } = require('./email-locale.service.js');
 const logger = require('../../utils/logger.js');
 
 /**
@@ -44,8 +44,15 @@ async function buildGovernanceContext({ mailing, lang }) {
 
   const companyId = mailing._company?._id || mailing._company;
   const active = await activeDimensions(companyId, lang);
-  const values = await valuesOf(mailing, companyId);
-  const emailLocale = await readEmailLocale({ mailing });
+  const items = await carriedValues(mailing, companyId);
+  const values = valuesByName(items, mailing);
+  // The locale reads the list of values only, as readEmailLocale does: the
+  // email type, in its own field, holds no role.
+  const listed = new Set((mailing._taxonomyItems || []).map(String));
+  const emailLocale = localeFromValues({
+    dimensions: active,
+    items: items.filter((item) => listed.has(String(item._id))),
+  });
 
   const dimensions = [];
   const missing = [];
@@ -145,6 +152,7 @@ async function activeDimensions(companyId, lang) {
       order: 1,
       isActive: 1,
       createdAt: 1,
+      role: 1,
     })
     .lean();
   const storedNames = new Set(stored.map((dimension) => dimension.name));
@@ -161,21 +169,24 @@ async function activeDimensions(companyId, lang) {
   );
 }
 
-// The values the email carries, by dimension name. Read within the email's
-// company only: an id pointing elsewhere reads as no value.
-async function valuesOf(mailing, companyId) {
+// The values the email carries. Read within the email's company only: an id
+// pointing elsewhere reads as no value.
+async function carriedValues(mailing, companyId) {
   const ids = [mailing._emailType, ...(mailing._taxonomyItems || [])].filter(
     Boolean
   );
-  if (ids.length === 0) return new Map();
+  if (ids.length === 0) return [];
 
-  const items = await TaxonomyItems.find({
+  return TaxonomyItems.find({
     _id: { $in: ids },
     _company: companyId,
   })
-    .select({ type: 1, label: 1, canonicalType: 1, description: 1 })
+    .select({ type: 1, label: 1, canonicalType: 1, description: 1, code: 1 })
     .lean();
+}
 
+// The same, by dimension name.
+function valuesByName(items, mailing) {
   // The email type travels in its own field: a value of that dimension in the
   // list would be a stray, not the email's type.
   const emailTypeId = mailing._emailType && String(mailing._emailType);

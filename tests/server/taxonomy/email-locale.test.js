@@ -271,3 +271,48 @@ describe('governance context: the language of an email', () => {
     expect(context.locale).toBeNull();
   });
 });
+
+describe('the locale from values already read', () => {
+  const {
+    localeFromValues,
+  } = require('../../../packages/server/taxonomy/services/email-locale.service.js');
+
+  const market = { name: 'market', role: 'country', isActive: true };
+  const language = { name: 'language', role: 'language', isActive: true };
+
+  it('applies the same rule without a query', () => {
+    expect(
+      localeFromValues({
+        dimensions: [market, language, { name: 'audience', isActive: true }],
+        items: [
+          { type: 'market', code: 'BE' },
+          { type: 'language', code: 'fr' },
+          { type: 'audience', code: 'xx' },
+        ],
+      })
+    ).toEqual({
+      language: 'fr',
+      country: 'BE',
+      locale: 'fr-BE',
+      hasRole: true,
+    });
+  });
+
+  it('reads nothing from a deactivated dimension, and no role from none', () => {
+    expect(
+      localeFromValues({
+        dimensions: [market, { ...language, isActive: false }],
+        items: [
+          { type: 'market', code: 'BE' },
+          { type: 'language', code: 'fr' },
+        ],
+      })
+    ).toEqual({ language: null, country: 'BE', locale: null, hasRole: true });
+    expect(localeFromValues({ dimensions: [], items: [] })).toEqual({
+      language: null,
+      country: null,
+      locale: null,
+      hasRole: false,
+    });
+  });
+});

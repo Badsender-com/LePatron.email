@@ -17,7 +17,7 @@ const {
  * Read by the governance context and the translation; the expertises and the
  * spelling correction will read it too.
  */
-module.exports = { resolveEmailLocale, readEmailLocale };
+module.exports = { resolveEmailLocale, readEmailLocale, localeFromValues };
 
 /**
  * @param {Object} params
@@ -39,22 +39,21 @@ async function resolveEmailLocale({ mailing }) {
  */
 async function readEmailLocale({ mailing }) {
   const companyId = mailing._company?._id || mailing._company;
-  if (!companyId) return { ...composeLocale({}), hasRole: false };
+  if (!companyId) return localeFromValues({ dimensions: [], items: [] });
 
-  // Active dimensions only: a deactivated one says nothing to the template or
-  // the AI any more (ADR-0032), its language included.
   const dimensions = await TaxonomyDimensions.find({
     _company: companyId,
     isActive: true,
     role: { $in: ROLES },
   })
-    .select({ name: 1, role: 1 })
+    .select({ name: 1, role: 1, isActive: 1 })
     .lean();
-  if (dimensions.length === 0) return { ...composeLocale({}), hasRole: false };
+  if (dimensions.length === 0) {
+    return localeFromValues({ dimensions: [], items: [] });
+  }
 
   const ids = (mailing._taxonomyItems || []).filter(Boolean);
-  // Within the email's company only: an id pointing elsewhere says nothing. A
-  // deactivated value still counts: it is the one the email carries.
+  // Within the email's company only: an id pointing elsewhere says nothing.
   const items = ids.length
     ? await TaxonomyItems.find({
         _id: { $in: ids },
@@ -65,8 +64,38 @@ async function readEmailLocale({ mailing }) {
         .lean()
     : [];
 
-  const codes = dimensions.reduce((byRole, dimension) => {
-    const item = items.find((candidate) => candidate.type === dimension.name);
+  return localeFromValues({ dimensions, items });
+}
+
+/**
+ * The locale of an email from what a caller already read, without a query: the
+ * governance context and the translation load the dimensions and the values
+ * anyway.
+ *
+ * The caller reads both within the email's company: a value of another company
+ * the email would point at must not be among `items`.
+ *
+ * @param {Object} params
+ * @param {Object[]} params.dimensions the company's dimensions, with `name`,
+ *   `role` and `isActive`; any others are ignored
+ * @param {Object[]} params.items the values the email carries, with `type` and
+ *   `code`
+ * @returns {{language, country, locale, hasRole: boolean}}
+ */
+function localeFromValues({ dimensions, items }) {
+  // Active dimensions only: a deactivated one says nothing to the template or
+  // the AI any more (ADR-0032), its language included. A deactivated value
+  // still counts: it is the one the email carries.
+  const holding = (dimensions || []).filter(
+    (dimension) =>
+      dimension.isActive !== false && ROLES.includes(dimension.role)
+  );
+  if (holding.length === 0) return { ...composeLocale({}), hasRole: false };
+
+  const codes = holding.reduce((byRole, dimension) => {
+    const item = (items || []).find(
+      (candidate) => candidate.type === dimension.name
+    );
     byRole[dimension.role] = (item && item.code) || null;
     return byRole;
   }, {});
