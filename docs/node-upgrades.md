@@ -46,10 +46,10 @@ What stays:
 What the local run cannot cover, and the staging smoke test does:
 
 - The TLS hosts listed above, which only a real deployment reaches.
-- Chrome for puppeteer (template previews) and the sharp binary are installed by the Clever Cloud build, not by CI.
+- The sharp binary is installed by the Clever Cloud build, not by CI.
 - `node -p process.versions.openssl` on Clever Cloud should print 3.5.x: the official Node binary. A distribution build may set another security level.
 
-After changing the version, deploy once without the Clever Cloud build cache so native modules and Chrome are installed for the new Node.
+After changing the version, deploy once without the Clever Cloud build cache so native modules are installed for the new Node.
 
 ## Node 14.16.0 → 18.18.0
 

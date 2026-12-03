@@ -34,10 +34,6 @@ jest.mock('../../../packages/server/common/models.common.js', () => ({
 }));
 jest.mock('../../../packages/server/common/file-manage.service.js', () => ({}));
 jest.mock(
-  '../../../packages/server/template/generate-preview.controller.js',
-  () => ({})
-);
-jest.mock(
   '../../../packages/server/template/template-blocks.controller.js',
   () => ({})
 );

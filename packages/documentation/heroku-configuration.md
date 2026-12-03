@@ -7,9 +7,8 @@ lang: en-US
 
 ## buildpack
 
-In order for the image resize & the templates' preview generation to work you will need those build packs IN THAT ORDER:
+In order for the image resize to work you will need this build pack:
 
-- https://github.com/jontewks/puppeteer-heroku-buildpack.git
 - heroku/nodejs
 
 Copy and paste those url in the `Buildpacks` section of `Settings`
