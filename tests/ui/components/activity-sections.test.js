@@ -1111,6 +1111,25 @@ describe('the Platform view', () => {
     ).toBe('/activity/platform/rollups/refresh');
   });
 
+  it('opens the Company view by a click on a row, or by the link of its name, with no button at the end of the row', () => {
+    const source = read(SECTIONS.platform);
+    const template = templateOf(source);
+    expect(template).toMatch(/clickable[\s\S]*?@click:row="openCompany"/);
+    // The name is a real link, reachable with Tab and opened with Enter, with
+    // a tooltip on hover and on focus.
+    expect(template).toMatch(
+      /<v-tooltip bottom open-on-focus>[\s\S]*?<nuxt-link\s+:to="companyViewRoute\(item\)"/
+    );
+    expect(template).toMatch(/activity\.openCompanyDetail'/);
+    expect(template).not.toMatch(/#item\.actions/);
+    expect(source).not.toMatch(/value: 'actions'/);
+    // The hint of the section says what a click does.
+    const en = require('../../../packages/ui/helpers/locales/en.js').default;
+    const fr = require('../../../packages/ui/helpers/locales/fr.js').default;
+    expect(en.activity.companiesHint).toMatch(/^Click a company/);
+    expect(fr.activity.companiesHint).toMatch(/^Cliquez sur une entreprise/);
+  });
+
   it('hides the inactive companies until the status filter asks for them', () => {
     const source = read(SECTIONS.platform);
     expect(source).toMatch(/statuses:\s*\[\.\.\.DEFAULT_PLATFORM_STATUSES\]/);

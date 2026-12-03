@@ -149,7 +149,6 @@ export default {
           value,
           align: 'end',
         })),
-        { text: '', value: 'actions', align: 'right', sortable: false },
       ];
     },
     // The filters of the companies table: what it is read with, and what the
@@ -205,6 +204,10 @@ export default {
     },
     companyViewRoute(company) {
       return { path: '/activity', query: { companyId: company.id } };
+    },
+    // A click anywhere on a row opens the Company view, as the name does.
+    openCompany(company) {
+      this.$router.push(this.companyViewRoute(company));
     },
     showUsers(company) {
       this.usersOf = company;
@@ -415,10 +418,31 @@ export default {
         sort-by="emails"
         :sort-desc="true"
         :aria-label="$t('activity.companiesTitle')"
+        clickable
         class="activity-platform__table"
+        @click:row="openCompany"
       >
+        <!-- The row opens the Company view; the name is its real link, for
+             the keyboard (Tab, Enter) and for a new tab, as in the other
+             tables of the app. -->
         <template #item.name="{ item }">
-          <span class="activity-platform__name">{{ item.name }}</span>
+          <v-tooltip bottom open-on-focus>
+            <template #activator="{ on, attrs }">
+              <nuxt-link
+                :to="companyViewRoute(item)"
+                class="activity-platform__name activity-platform__company-link"
+                :aria-label="
+                  $t('activity.openCompanyDetailOf', { company: item.name })
+                "
+                v-bind="attrs"
+                v-on="on"
+                @click.native.stop
+              >
+                {{ item.name }}
+              </nuxt-link>
+            </template>
+            <span>{{ $t('activity.openCompanyDetail') }}</span>
+          </v-tooltip>
         </template>
         <template #item.status="{ item }">
           <v-chip
@@ -442,29 +466,6 @@ export default {
         </template>
         <template #item.templates="{ item }">
           {{ formatValue(item.templates) }}
-        </template>
-        <template #item.actions="{ item }">
-          <v-btn
-            text
-            small
-            class="activity-platform__action"
-            :to="companyViewRoute(item)"
-            :aria-label="
-              $t('activity.openCompanyViewOf', { company: item.name })
-            "
-          >
-            {{ $t('activity.openCompanyView') }}
-          </v-btn>
-          <v-btn
-            v-if="canSeeUsers"
-            text
-            small
-            class="activity-platform__action"
-            :aria-label="$t('activity.showUsersOf', { company: item.name })"
-            @click="showUsers(item)"
-          >
-            {{ $t('activity.showUsers') }}
-          </v-btn>
         </template>
       </bs-data-table>
     </section>
@@ -644,6 +645,23 @@ export default {
     color: var(--gray-900);
   }
 
+  // The link of the table rows of the app (templates, users): the ink of the
+  // row, underlined on hover, the focus ring for the keyboard.
+  &__company-link {
+    text-decoration: none;
+    border-radius: 2px;
+
+    &:hover {
+      text-decoration: underline;
+      color: var(--v-primary-base);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--v-accent-base);
+      outline-offset: 1px;
+    }
+  }
+
   // The figures line up under their header, digit under digit; every header
   // stays on one line (the data table's `nowrap`), short enough to fit.
   &__table {
@@ -651,17 +669,6 @@ export default {
     ::v-deep td.text-end {
       text-align: right;
       font-variant-numeric: tabular-nums;
-    }
-  }
-
-  &__action {
-    text-transform: none;
-    letter-spacing: normal;
-
-    &:focus-visible {
-      // As the row actions menu (bs-row-actions.vue).
-      outline: 2px solid var(--v-accent-base);
-      outline-offset: 1px;
     }
   }
 }

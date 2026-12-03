@@ -1528,7 +1528,7 @@ export default {
     comparisonCaption: 'Entreprises comparées',
     companiesTitle: 'Entreprises',
     companiesHint:
-      'Une ligne par entreprise. Les emails et les blocs personnalisés sont des totaux sur la période, les utilisateurs actifs sont ceux du mois en cours, les templates sont ceux disponibles maintenant.',
+      'Cliquez sur une entreprise pour ouvrir son détail. Les emails et les blocs personnalisés sont des totaux sur la période, les utilisateurs actifs sont ceux du dernier mois de la période, les templates sont ceux disponibles maintenant.',
     companyName: 'Entreprise',
     companyStatus: 'Statut',
     columnEmails: 'Emails',
@@ -1536,10 +1536,8 @@ export default {
     columnActiveUsers: 'Utilisateurs actifs',
     columnTemplates: 'Templates',
     noCompanies: 'Aucune entreprise ne correspond à ces filtres.',
-    openCompanyView: 'Vue entreprise',
-    openCompanyViewOf: 'Ouvrir la vue entreprise de {company}',
-    showUsers: 'Utilisateurs',
-    showUsersOf: 'Lister les utilisateurs de {company}',
+    openCompanyDetail: 'Voir le détail de l’entreprise',
+    openCompanyDetailOf: 'Voir le détail de {company}',
     backToPlatform: 'Retour à la vue plateforme',
     usersTitle: 'Utilisateurs de {company}',
     usersHint:
