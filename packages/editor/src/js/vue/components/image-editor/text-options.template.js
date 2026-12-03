@@ -1,0 +1,85 @@
+'use strict';
+
+// The options of the text tool: adding a text, and the words, size, colour,
+// weight, slant and alignment of the one selected. Bare Vue with an inline
+// template, like the editor (see editor.template.js).
+module.exports = `
+  <div
+    class="image-editor__options"
+    data-editor-options
+    role="group"
+    :aria-label="messages.editor_tool_text"
+  >
+    <button type="button" class="image-editor__save" data-editor-text-add @click="$emit('add')">{{ messages.editor_text_add }}</button>
+    <template v-if="layer">
+      <input
+        ref="words"
+        type="text"
+        class="image-editor__input image-editor__input--words"
+        data-editor-text-words
+        :aria-label="messages.editor_text_words"
+        :placeholder="messages.editor_text_words"
+        :value="layer.text"
+        @change="$emit('text', $event.target.value)"
+      />
+      <input
+        ref="size"
+        type="number"
+        min="1"
+        max="2000"
+        step="1"
+        inputmode="numeric"
+        class="image-editor__input image-editor__input--short"
+        data-editor-text-size
+        :aria-label="messages.editor_text_size"
+        :title="messages.editor_text_size"
+        :value="layer.fontSize"
+        @change="sizeTo($event)"
+      />
+      <color-field
+        :value="layer.color"
+        :label="messages.editor_text_color"
+        data-editor-text-color
+        @input="colorTo"
+      />
+      <button
+        type="button"
+        class="image-editor__icon-button"
+        data-editor-text-bold
+        :title="messages.editor_text_bold"
+        :aria-label="messages.editor_text_bold"
+        :aria-pressed="layer.bold ? 'true' : 'false'"
+        @click="$emit('style', { bold: !layer.bold })"
+      >
+        <span class="lucide lucide-bold" aria-hidden="true"></span>
+      </button>
+      <button
+        type="button"
+        class="image-editor__icon-button"
+        data-editor-text-italic
+        :title="messages.editor_text_italic"
+        :aria-label="messages.editor_text_italic"
+        :aria-pressed="layer.italic ? 'true' : 'false'"
+        @click="$emit('style', { italic: !layer.italic })"
+      >
+        <span class="lucide lucide-italic" aria-hidden="true"></span>
+      </button>
+      <div class="image-editor__ratios" role="group" :aria-label="messages.editor_text_align">
+        <button
+          v-for="align in aligns"
+          :key="align"
+          type="button"
+          class="image-editor__icon-button"
+          :data-editor-text-align="align"
+          :title="messages['editor_text_align_' + align]"
+          :aria-label="messages['editor_text_align_' + align]"
+          :aria-pressed="layer.align === align ? 'true' : 'false'"
+          @click="$emit('style', { align: align })"
+        >
+          <span class="lucide" :class="'lucide-align-' + align" aria-hidden="true"></span>
+        </button>
+      </div>
+    </template>
+    <p v-else class="image-editor__hint" data-editor-text-hint>{{ messages.editor_text_hint }}</p>
+  </div>
+`;

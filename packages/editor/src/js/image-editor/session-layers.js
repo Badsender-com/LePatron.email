@@ -1,0 +1,171 @@
+'use strict';
+
+// The layers part of a session (ADR 0033): adding, ordering, hiding and
+// removing what is stacked above the base image, and the texts among them.
+// Every change is one step of the history, and is no step at all when it
+// changes nothing, so that a button pressed at the end of the stack is not
+// something to undo.
+
+const layers = require('./layers');
+const { normalizeColor } = require('./color');
+
+const ALIGNMENTS = ['left', 'center', 'right'];
+const MOVES = ['forward', 'backward', 'front', 'back'];
+// the style of a text, and how each part of it is made valid
+const STYLE = {
+  fontSize: (value) => {
+    if (!Number.isFinite(value) || value < 1) {
+      throw new RangeError('a font size is a number of px, at least 1');
+    }
+    return Math.min(Math.round(value), 2000);
+  },
+  color: (value) => {
+    const color = normalizeColor(value);
+    if (!color) throw new RangeError(`${value} is not a colour`);
+    return color;
+  },
+  bold: Boolean,
+  italic: Boolean,
+  align: (value) => {
+    if (!ALIGNMENTS.includes(value)) {
+      throw new RangeError(`cannot align a text ${value}`);
+    }
+    return value;
+  },
+  fontFamily: (value) => {
+    if (typeof value !== 'string' || !value.trim()) {
+      throw new RangeError('a font family is a name');
+    }
+    return value.trim();
+  },
+};
+
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * @param {object} session what the layers need of the session
+ * @param {{measured: object, lastId: number}} session.transient what is not
+ *   part of the image: what the canvas measured, and the ids given so far
+ * @param {() => object} session.state the state of the image
+ * @param {(next: (state: object) => object) => void} session.change one step
+ */
+function layerActions({ transient, state, change }) {
+  const find = (id) => {
+    const found = state().layers.find((layer) => layer.id === id);
+    if (!found) throw new RangeError(`there is no layer ${id}`);
+    return found;
+  };
+
+  // Changes one layer, as one step, unless it comes out as it was
+  function update(id, patch) {
+    const before = find(id);
+    if (same({ ...before, ...patch }, before)) return;
+    change((next) => {
+      next.layers = next.layers.map((layer) =>
+        layer.id === id ? { ...layer, ...patch } : layer
+      );
+      return next;
+    });
+  }
+
+  return {
+    // The ids of the layers, from the back to the front
+    layerOrder: () => state().layers.map((layer) => layer.id),
+    layer: (id) => ({ ...find(id) }),
+    // What the saved file shows, from the back to the front
+    visibleLayers: () => state().layers.filter((layer) => layer.visible),
+
+    /**
+     * Puts a text in front of the layers there are.
+     * @param {{text: string, x: number, y: number}} options and any style
+     * @returns {string} the id of the layer
+     */
+    addText(options) {
+      transient.lastId += 1;
+      const id = `layer-${transient.lastId}`;
+      const text = layers.newText(id, options);
+      change((next) => {
+        next.layers.push(text);
+        return next;
+      });
+      return id;
+    },
+
+    /**
+     * @param {string} id
+     * @param {'forward'|'backward'|'front'|'back'} where one step, or all the way
+     */
+    moveLayer(id, where) {
+      if (!MOVES.includes(where)) {
+        throw new RangeError(`cannot move a layer ${where}`);
+      }
+      find(id);
+      const order = state().layers.map((layer) => layer.id);
+      const at = order.indexOf(id);
+      const to = {
+        forward: Math.min(at + 1, order.length - 1),
+        backward: Math.max(at - 1, 0),
+        front: order.length - 1,
+        back: 0,
+      }[where];
+      if (to === at) return;
+      change((next) => {
+        const [moved] = next.layers.splice(at, 1);
+        next.layers.splice(to, 0, moved);
+        return next;
+      });
+    },
+
+    setVisible(id, visible) {
+      update(id, { visible: Boolean(visible) });
+    },
+
+    removeLayer(id) {
+      find(id);
+      change((next) => {
+        next.layers = next.layers.filter((layer) => layer.id !== id);
+        return next;
+      });
+    },
+
+    // The words of a text
+    setLayerText(id, text) {
+      if (find(id).type !== 'text') throw new RangeError('only a text has words');
+      update(id, { text: String(text) });
+    },
+
+    /**
+     * @param {string} id
+     * @param {{fontSize?: number, color?: string, bold?: boolean, italic?: boolean, align?: string, fontFamily?: string}} style
+     */
+    setTextStyle(id, style) {
+      const patch = {};
+      Object.keys(style).forEach((name) => {
+        if (!STYLE[name]) throw new RangeError(`a text has no ${name}`);
+        patch[name] = STYLE[name](style[name]);
+      });
+      update(id, patch);
+    },
+
+    // Moves or resizes a layer, by hand. Giving a text a width is what makes
+    // it wrap in a box of that width.
+    setLayerBox(id, { x, y, width }) {
+      const patch = {};
+      if (Number.isFinite(x)) patch.x = Math.round(x);
+      if (Number.isFinite(y)) patch.y = Math.round(y);
+      if (Number.isFinite(width)) {
+        patch.width = Math.max(Math.round(width), 1);
+        if (find(id).type === 'text') patch.wrap = true;
+      }
+      update(id, patch);
+    },
+
+    // What the canvas measured of the texts it drew: not the image, so not a
+    // step, only what is needed to follow a text when the image changes
+    setMeasured(measured) {
+      transient.measured = { ...measured };
+    },
+  };
+}
+
+module.exports = { layerActions };

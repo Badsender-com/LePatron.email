@@ -1,0 +1,64 @@
+'use strict';
+
+// What the editor does with the layers and the text tool: the methods of the
+// component, kept apart so that it stays readable. They run on it: `this` is
+// the editor, with its session, its `sync` and the layer that is selected.
+module.exports = {
+  // A text in the middle of the left side, in a size the image can carry
+  addText() {
+    const { width, height } = this.size;
+    const id = this.session.addText({
+      text: this.messages.editor_text_default,
+      x: Math.round(width * 0.1),
+      y: Math.round(height * 0.4),
+      fontSize: Math.max(16, Math.round(height * 0.08)),
+    });
+    this.selectedId = id;
+    this.sync();
+  },
+
+  // Picking a layer, in the panel or on the canvas, opens what edits it
+  selectLayer(id) {
+    if (this.tool !== 'text') this.chooseTool('text');
+    this.selectedId = id;
+    this.sync();
+  },
+  // The empty canvas was picked: no layer is
+  unselectLayer() {
+    if (this.selectedId === null) return;
+    this.selectedId = null;
+    this.sync();
+  },
+  // A layer was moved, or given another width, on the canvas
+  // what was moved is what is picked
+  onLayerBox(id, box) {
+    this.session.setLayerBox(id, box);
+    this.selectLayer(id);
+  },
+
+  setLayerText(text) {
+    this.session.setLayerText(this.selectedId, text);
+    this.sync();
+  },
+  // `id` is the layer the style was meant for, which is not the selected one
+  // when the user moved on before a colour settled
+  setTextStyle(style, id = this.selectedId) {
+    if (this.layers.some((layer) => layer.id === id)) {
+      this.session.setTextStyle(id, style);
+      this.sync();
+    }
+  },
+  moveLayer({ id, where }) {
+    this.session.moveLayer(id, where);
+    this.sync();
+  },
+  toggleLayer(id) {
+    const layer = this.layers.find((candidate) => candidate.id === id);
+    this.session.setVisible(id, !layer.visible);
+    this.sync();
+  },
+  removeLayer(id) {
+    this.session.removeLayer(id);
+    this.sync();
+  },
+};
