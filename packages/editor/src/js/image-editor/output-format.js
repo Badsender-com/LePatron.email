@@ -44,10 +44,12 @@ function fillsSavedArea({ width, height, matrix: placed }, source) {
 /**
  * Whether the saved copy has empty parts: rounded corners on the base image, or
  * an image that is turned and does not fill what it was turned in. What lies on
- * the image (a layer, whatever its corners or shape) cannot make it empty.
+ * the image (a layer, whatever its corners or shape) cannot make it empty, and a
+ * background colour fills what would be.
  */
 const needsTransparency = (state, source) =>
-  corners.isRounded(state.base.corners) || !fillsSavedArea(state, source);
+  !state.background &&
+  (corners.isRounded(state.base.corners) || !fillsSavedArea(state, source));
 
 // `photo (2).jpg` is `photo (2).png`; a label with no extension gets one
 const withPngExtension = (label) =>

@@ -14,7 +14,8 @@ module.exports = {
   methods: {
     colorTo(color) {
       this.pendingColor = color;
-      this.pendingId = this.layer.id;
+      // a tool with no layer to colour (the background) has no id to send
+      this.pendingId = this.layer ? this.layer.id : null;
       clearTimeout(this.colorTimer);
       this.colorTimer = setTimeout(this.settleColor, COLOR_SETTLES_AFTER);
     },

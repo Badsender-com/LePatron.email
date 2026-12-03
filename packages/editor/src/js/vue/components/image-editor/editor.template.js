@@ -211,6 +211,13 @@ module.exports = `
         @style="setShapeStyle"
       />
 
+      <background-options
+        v-if="tool === 'background'"
+        :background="background"
+        :messages="messages"
+        @style="setBackground"
+      />
+
       <corners-options
         v-if="tool === 'corners'"
         :base="baseCorners"
