@@ -70,6 +70,30 @@ describe('image editor colour field — as a tool shows it', () => {
     );
   });
 
+  it('draws a colour that is not opaque over a checkerboard, so that it reads as it is', async () => {
+    const { vm } = mount();
+
+    vm.value = '#ff000080';
+    await flush();
+
+    // jsdom keeps no gradient in a style, so what the field computes is read
+    const { swatchStyle } = vm.$children[0];
+    expect(swatchStyle.backgroundImage).toContain('linear-gradient(#ff000080');
+    expect(swatchStyle.backgroundImage).toContain('repeating-conic-gradient');
+    expect(swatchStyle.backgroundColor).toBeUndefined();
+  });
+
+  it('gives the browser’s own field the six digits it takes, whatever the opacity', async () => {
+    const { vm } = mount();
+
+    vm.value = '#ff000080';
+    await flush();
+
+    expect(document.querySelector('[data-editor-color-native]').value).toBe(
+      '#ff0000'
+    );
+  });
+
   it('shows no colour as an empty swatch, still named', () => {
     mount({ value: null });
 

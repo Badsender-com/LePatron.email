@@ -424,6 +424,31 @@ describe('image editor session — saved format', () => {
     });
   });
 
+  it('is a PNG when a crop goes past the image, and a JPEG again with a background to fill it', () => {
+    const session = createSession(photo());
+    session.startCrop({ ratio: 'free' });
+    session.setCropRect({ x: -100, y: -50, width: 1400, height: 900 });
+    session.applyCrop();
+
+    expect(session.output()).toMatchObject({
+      mimeType: 'image/png',
+      label: 'photo (2).png',
+      changedForTransparency: true,
+    });
+
+    session.setBackground('#ffffff');
+    expect(session.output().mimeType).toBe('image/jpeg');
+  });
+
+  it('stays a JPEG for a crop that stays inside the image', () => {
+    const session = createSession(photo());
+    session.startCrop({ ratio: 'free' });
+    session.setCropRect({ x: 100, y: 50, width: 500, height: 300 });
+    session.applyCrop();
+
+    expect(session.output().mimeType).toBe('image/jpeg');
+  });
+
   it('is still a PNG when a crop of a turned image takes in an empty corner', () => {
     const session = createSession(photo());
     session.setTilt(10);
@@ -531,6 +556,24 @@ describe('image editor session — background', () => {
       label: 'photo (2).jpg',
       changedForTransparency: false,
     });
+  });
+
+  it('keeps a colour that is not opaque, and needs a PNG for what it leaves clear', () => {
+    session.setCorners('base', 20);
+
+    session.setBackground('rgba(255, 255, 255, 0.5)');
+
+    expect(session.state().background).toBe('#ffffff80');
+    expect(session.output()).toMatchObject({
+      mimeType: 'image/png',
+      changedForTransparency: true,
+    });
+  });
+
+  it('keeps a JPEG with a background that is not opaque when nothing is empty', () => {
+    session.setBackground('rgba(255, 255, 255, 0.5)');
+
+    expect(session.output().mimeType).toBe('image/jpeg');
   });
 
   it('is a PNG again when the background is taken off, with the notice that goes with it', () => {

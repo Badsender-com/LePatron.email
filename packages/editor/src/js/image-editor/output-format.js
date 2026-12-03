@@ -8,6 +8,7 @@
 const matrix = require('./matrix');
 const corners = require('./corners');
 const shadow = require('./shadow');
+const { isOpaque } = require('./color');
 
 // Formats that are re-encoded with a quality setting. Anything else is saved
 // as a PNG, so that transparency survives the round trip.
@@ -50,7 +51,7 @@ function fillsSavedArea({ width, height, matrix: placed }, source) {
  * fills what would be.
  */
 const needsTransparency = (state, source) =>
-  !state.background &&
+  !(state.background && isOpaque(state.background)) &&
   (corners.isRounded(state.base.corners) ||
     shadow.takesRoom(shadow.margin(state.base.shadow)) ||
     !fillsSavedArea(state, source));
