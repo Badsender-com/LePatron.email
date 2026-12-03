@@ -250,6 +250,22 @@ describe('image editor session — layers', () => {
     ]);
   });
 
+  it('keeps the opacity of the colour of a shape and of a text', () => {
+    const band = session.addRectangle({
+      x: 0,
+      y: 0,
+      width: 100,
+      height: 50,
+      color: 'rgba(0, 0, 0, 0.5)',
+    });
+    const title = session.addText({ text: 'A', x: 0, y: 0 });
+
+    session.setTextStyle(title, { color: 'rgba(255, 0, 0, 0.25)' });
+
+    expect(session.layer(band).color).toBe('#00000080');
+    expect(session.layer(title).color).toBe('#ff000040');
+  });
+
   it('changes the colour of a shape, and writes it as #rrggbb', () => {
     const band = session.addRectangle({
       x: 0,

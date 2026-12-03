@@ -2504,7 +2504,7 @@ describe('image editor contract — dialog', () => {
       });
     });
 
-    it('moves the selection of a crop, which stays inside the image', async () => {
+    it('moves the selection of a crop, which can go past the image but keeps a pixel of it', async () => {
       open();
       await press('[data-editor-tool="crop"]');
       await press('[data-editor-crop-ratio="1:1"]');
@@ -2514,9 +2514,10 @@ describe('image editor contract — dialog', () => {
       await flush();
       expect(lastDrawn().crop.x).toBe(start.x - 10);
 
-      for (let i = 0; i < 30; i += 1) arrow('Left', { shiftKey: true });
+      for (let i = 0; i < 120; i += 1) arrow('Left', { shiftKey: true });
       await flush();
-      expect(lastDrawn().crop.x).toBe(0);
+      // all of the selection but its last column is past the left of the image
+      expect(lastDrawn().crop.x).toBe(-(start.width - 1));
     });
 
     it('leaves the arrows to a field that is being typed in', async () => {

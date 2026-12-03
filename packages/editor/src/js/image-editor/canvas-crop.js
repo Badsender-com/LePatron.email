@@ -3,10 +3,15 @@
 // The selection of a crop, drawn on the canvas (ADR 0033): a rectangle that
 // can be moved and resized, with what lies outside it dimmed. It draws what
 // the session says and tells the editor when the user moves it; the session
-// decides what the rectangle can be (inside the image, in its ratio), and the
-// canvas then draws that. Konva again, so checked in the running app.
+// decides what the rectangle can be (in its ratio, holding some of the image,
+// and no larger than an image can be), and the canvas then draws that. It can go
+// past the image, to take in what is empty, so the image is outlined, and what
+// is outside the rectangle is dimmed as far as can be seen. Konva again, so
+// checked in the running app.
 
 const Konva = require('konva');
+const { reach } = require('./crop');
+const { MAX_SIZE } = require('./size');
 
 const DIM = 'rgba(0, 0, 0, 0.5)';
 const OUTLINE = '#ffffff';
@@ -21,6 +26,8 @@ const ALL = [
 ];
 
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
+// further than anyone can see, in px of the image: what the dimming reaches to
+const FAR = 20000;
 
 /**
  * @param {Konva.Layer} layer where the selection is drawn, above the image
@@ -48,55 +55,39 @@ function createCropOverlay(layer, { onCrop }) {
   // The four bands around the selection, which is what dims the outside
   function layoutDim({ x, y, width, height }) {
     const [top, bottom, left, right] = nodes.dim;
-    top.setAttrs({ x: 0, y: 0, width: frame.width, height: y });
-    bottom.setAttrs({
-      x: 0,
-      y: y + height,
-      width: frame.width,
-      height: frame.height - y - height,
-    });
-    left.setAttrs({ x: 0, y, width: x, height });
-    right.setAttrs({
-      x: x + width,
-      y,
-      width: frame.width - x - width,
-      height,
-    });
+    top.setAttrs({ x: -FAR, y: -FAR, width: 2 * FAR, height: FAR + y });
+    bottom.setAttrs({ x: -FAR, y: y + height, width: 2 * FAR, height: FAR });
+    left.setAttrs({ x: -FAR, y, width: FAR + x, height });
+    right.setAttrs({ x: x + width, y, width: FAR, height });
   }
 
   // A rectangle held by the user: the scale a handle puts on it becomes its
-  // size, and it is kept inside the frame
-  function keepInFrame() {
+  // size, which an image can be, and it keeps a pixel of the image
+  function keepInReach() {
     const { rect } = nodes;
     const box = rectOf();
-    const left = clamp(box.x, 0, frame.width);
-    const top = clamp(box.y, 0, frame.height);
-    const right = clamp(box.x + box.width, 0, frame.width);
-    const bottom = clamp(box.y + box.height, 0, frame.height);
+    const width = clamp(box.width, 1, MAX_SIZE);
+    const height = clamp(box.height, 1, MAX_SIZE);
+    const room = reach(frame, { width, height });
     rect.setAttrs({
-      x: left,
-      y: top,
-      width: right - left,
-      height: bottom - top,
+      x: clamp(box.x, ...room.x),
+      y: clamp(box.y, ...room.y),
+      width,
+      height,
       scaleX: 1,
       scaleY: 1,
     });
   }
 
   function onMove() {
-    // a rectangle that is dragged keeps its size and is slid inside the frame
-    const { rect } = nodes;
-    const box = rectOf();
-    rect.setAttrs({
-      x: clamp(box.x, 0, Math.max(frame.width - box.width, 0)),
-      y: clamp(box.y, 0, Math.max(frame.height - box.height, 0)),
-    });
+    // a rectangle that is dragged keeps its size, and a pixel of the image
+    keepInReach();
     layoutDim(rectOf());
     onCrop(rectOf());
   }
 
   function onResize() {
-    keepInFrame();
+    keepInReach();
     layoutDim(rectOf());
     onCrop(rectOf());
   }
@@ -132,8 +123,16 @@ function createCropOverlay(layer, { onCrop }) {
       held = false;
       onCrop(rectOf());
     });
-    layer.add(...dim, rect, transformer);
-    nodes = { dim, rect, transformer };
+    // where the image is, which the selection can go past
+    const image = new Konva.Rect({
+      stroke: OUTLINE,
+      dash: [6, 4],
+      strokeWidth: 1,
+      strokeScaleEnabled: false,
+      listening: false,
+    });
+    layer.add(...dim, image, rect, transformer);
+    nodes = { dim, image, rect, transformer };
   }
 
   return {
@@ -143,6 +142,7 @@ function createCropOverlay(layer, { onCrop }) {
       if (!selection) {
         if (nodes) {
           nodes.dim.forEach((band) => band.destroy());
+          nodes.image.destroy();
           nodes.transformer.destroy();
           nodes.rect.destroy();
           nodes = null;
@@ -154,6 +154,7 @@ function createCropOverlay(layer, { onCrop }) {
         keepRatio: selection.ratio !== 'free',
         enabledAnchors: selection.ratio === 'free' ? ALL : CORNERS,
       });
+      nodes.image.setAttrs({ width: frame.width, height: frame.height });
       if (held) return;
       nodes.rect.setAttrs({
         x: selection.x,
