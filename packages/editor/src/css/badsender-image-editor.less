@@ -868,3 +868,26 @@
   font-variant-numeric: tabular-nums;
   color: @gallery-text-muted;
 }
+
+// Read by a screen reader, not seen
+.image-editor__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  border: 0;
+  clip: rect(0, 0, 0, 0);
+}
+
+// Where the keyboard is is seen: the canvas and the dialog take the focus too
+.image-editor__canvas:focus-visible {
+  outline: 2px solid @gallery-accent;
+  outline-offset: -2px;
+}
+
+.image-editor:focus {
+  outline: none;
+}

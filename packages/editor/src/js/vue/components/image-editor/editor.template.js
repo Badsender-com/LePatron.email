@@ -12,6 +12,7 @@
 module.exports = `
   <aside
     class="image-editor"
+    tabindex="-1"
     role="dialog"
     aria-modal="true"
     :aria-label="messages.editor_title"
@@ -106,7 +107,16 @@ module.exports = `
       </header>
 
       <div class="image-editor__workspace">
-        <div class="image-editor__canvas" ref="canvas" @wheel.prevent="onWheel"></div>
+        <div
+          class="image-editor__canvas"
+          ref="canvas"
+          tabindex="0"
+          role="application"
+          :aria-label="messages.editor_canvas"
+          aria-describedby="image-editor-keys"
+          @wheel.prevent="onWheel"
+        ></div>
+        <p id="image-editor-keys" class="image-editor__sr-only">{{ messages.editor_keys_hint }}</p>
         <layers-panel
           v-if="layers.length"
           :layers="layers"

@@ -200,6 +200,8 @@ var start = function (
         editor_tools: vm.t('editor-tools'),
         editor_tool_transform: vm.t('editor-tool-transform'),
         editor_tool_text: vm.t('editor-tool-text'),
+        editor_canvas: vm.t('editor-canvas'),
+        editor_keys_hint: vm.t('editor-keys-hint'),
         editor_tool_adjust: vm.t('editor-tool-adjust'),
         editor_adjust_grayscale: vm.t('editor-adjust-grayscale'),
         editor_adjust_brightness: vm.t('editor-adjust-brightness'),
