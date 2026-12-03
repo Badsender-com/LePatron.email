@@ -19,7 +19,9 @@ module.exports = {
 
   // Picking a layer, in the panel or on the canvas, opens what edits it
   selectLayer(id) {
-    if (this.tool !== 'text') this.chooseTool('text');
+    const layer = this.layers.find((candidate) => candidate.id === id);
+    const tool = layer && layer.type === 'image' ? 'image' : 'text';
+    if (this.tool !== tool) this.chooseTool(tool);
     this.selectedId = id;
     this.sync();
   },

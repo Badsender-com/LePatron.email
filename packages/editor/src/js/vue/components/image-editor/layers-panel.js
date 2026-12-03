@@ -23,6 +23,9 @@ module.exports = {
   methods: {
     // What names a layer in the list: its words, for a text
     label(layer) {
+      if (layer.type === 'image') {
+        return layer.label || this.messages.editor_image_layer;
+      }
       return layer.text.trim() || this.messages.editor_text_empty;
     },
   },

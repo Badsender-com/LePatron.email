@@ -19,6 +19,7 @@ var inlinerPlugin = require('./ext/inliner.js');
 
 var localStorageLoader = require('./ext/localstorage.js');
 const espPlugin = require('./vue/espPlugin');
+const { imageSourcesFor } = require('./ext/editor-image-sources.js');
 const customizedBlockPlugin = require('./vue/customizedBlockPlugin');
 const personalizedBlocksPlugin = require('./vue/personalizedBlocksPlugin.js');
 const trackingParamsPlugin = require('./vue/trackingParamsPlugin');
@@ -199,6 +200,19 @@ var start = function (
         editor_tools: vm.t('editor-tools'),
         editor_tool_transform: vm.t('editor-tool-transform'),
         editor_tool_text: vm.t('editor-tool-text'),
+        editor_tool_image: vm.t('editor-tool-image'),
+        editor_image_from_file: vm.t('editor-image-from-file'),
+        editor_image_from_gallery: vm.t('editor-image-from-gallery'),
+        editor_image_no_gallery: vm.t('editor-image-no-gallery'),
+        editor_image_invalid: vm.t('editor-image-invalid'),
+        editor_image_layer: vm.t('editor-image-layer'),
+        editor_gallery_title: vm.t('editor-gallery-title'),
+        editor_gallery_mailing: vm.t('editor-gallery-mailing'),
+        editor_gallery_template: vm.t('editor-gallery-template'),
+        editor_gallery_loading: vm.t('editor-gallery-loading'),
+        editor_gallery_empty: vm.t('editor-gallery-empty'),
+        editor_gallery_failed: vm.t('editor-gallery-failed'),
+        editor_gallery_read_failed: vm.t('editor-gallery-read-failed'),
         editor_layers: vm.t('editor-layers'),
         editor_layer_hide: vm.t('editor-layer-hide'),
         editor_layer_show: vm.t('editor-layer-show'),
@@ -253,6 +267,9 @@ var start = function (
         fileuploadConfig,
         options.fileuploadConfig
       );
+
+    // where the image editor takes other pictures from, besides the computer
+    fileuploadConfig.imageSources = imageSourcesFor(vm);
 
     ko.bindingHandlers['fileupload'].extendOptions = fileuploadConfig;
   };
