@@ -146,7 +146,7 @@ Framing of the image gallery redesign (epic #843), in French. ADRs 0005 and 0006
 The page of usage figures by company and by month (`/activity`). [ADR 0030](./adr/0030-the-activity-page-reads-live-scoped-by-capability-with-rollups-for-the-platform.md) and the Activity entries of [GLOSSARY.md](../GLOSSARY.md) describe it as built.
 
 - **Code**: `packages/server/activity/` (routes, service, queries, rollups, CSV), `packages/shared/activity/period.js` (the period, shared by server and page), `packages/ui/routes/activity/` and `packages/ui/components/activity/`
-- **Operations**: `scripts/activity-rollups.js` (nightly job), `scripts/activity-rollups-backfill.js` (one-time backfill), `scripts/check-mailings-without-company.js` (read-only check before release), `scripts/seed-activity-demo.js` (demo data, local databases only)
+- **Operations**: `scripts/activity-rollups.js` (nightly job, scheduled by `clevercloud/cron.json` and `cron.json`, see [DEPLOYMENT.md](./DEPLOYMENT.md)), `scripts/activity-rollups-backfill.js` (one-time backfill), `scripts/check-mailings-without-company.js` (read-only check before release), `scripts/seed-activity-demo.js` (demo data, local databases only)
 
 ### Hidden Configuration
 

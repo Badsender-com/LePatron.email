@@ -5,13 +5,14 @@
  * Recomputes the rollups of the Activity page for the last two months
  * (ADR 0030): one document per company, metric and month, upserted. It is
  * idempotent: running it again rewrites the same documents. It is the
- * nightly job of the hosting platform, since the app has no scheduler.
+ * nightly job of the hosting platform, since the app has no scheduler:
+ * `clevercloud/cron.json` (Clever Cloud) and `cron.json` (Scalingo) run it at
+ * 04:00 UTC, an hour after the follow of production (docs/DEPLOYMENT.md).
  *
  * Usage:
  *   node scripts/activity-rollups.js
  *
- * Exits 0 on success, 1 on failure. Run it once a night, off-peak, eg. with
- * the platform's cron at 03:00: `0 3 * * * cd <app> && node scripts/activity-rollups.js`.
+ * Exits 0 on success, 1 on failure.
  */
 
 const path = require('path');

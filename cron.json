@@ -2,6 +2,9 @@
   "jobs": [
     {
       "command": "0 3 * * * node scripts/follow-production.js"
+    },
+    {
+      "command": "0 4 * * * node scripts/activity-rollups.js"
     }
   ]
 }
