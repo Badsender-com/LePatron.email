@@ -2,11 +2,8 @@
 
 const ColorField = require('./color-field');
 const { GROUPS, familiesOf } = require('../../../image-editor/fonts');
+const colorSettle = require('./color-settle');
 const template = require('./text-options.template.js');
-
-// A colour dragged through the picker is one colour chosen, not a hundred: the
-// session is told when the user has stopped for a moment
-const COLOR_SETTLES_AFTER = 300;
 
 /**
  * The options of the text tool (ADR 0033). It shows the text it is given and
@@ -15,6 +12,7 @@ const COLOR_SETTLES_AFTER = 300;
  */
 module.exports = {
   template,
+  mixins: [colorSettle],
   components: { ColorField },
   props: {
     // the text selected, or null
@@ -26,9 +24,6 @@ module.exports = {
     // the fonts, by style
     groups: GROUPS.map((id) => ({ id, families: familiesOf(id) })),
   }),
-  beforeDestroy() {
-    this.settleColor();
-  },
   methods: {
     sizeTo(event) {
       const value = Number(event.target.value);
@@ -38,19 +33,6 @@ module.exports = {
         return;
       }
       this.$emit('style', { fontSize: value });
-    },
-    colorTo(color) {
-      this.pendingColor = color;
-      this.pendingId = this.layer.id;
-      clearTimeout(this.colorTimer);
-      this.colorTimer = setTimeout(this.settleColor, COLOR_SETTLES_AFTER);
-    },
-    settleColor() {
-      clearTimeout(this.colorTimer);
-      if (!this.pendingColor) return;
-      const color = this.pendingColor;
-      this.pendingColor = null;
-      this.$emit('style', { color }, this.pendingId);
     },
   },
 };

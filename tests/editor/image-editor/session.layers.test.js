@@ -201,7 +201,7 @@ describe('image editor session — layers', () => {
     expect(session.layerOrder()).toEqual([logo]);
   });
 
-  it.skip('adds a rectangle and an ellipse as layers with a colour', () => {
+  it('adds a rectangle and an ellipse as layers with a colour', () => {
     // Turned on by #1727 (a rectangle or an ellipse)
     const rectangle = session.addRectangle({
       x: 0,
@@ -225,7 +225,92 @@ describe('image editor session — layers', () => {
     expect(session.layer(ellipse)).toMatchObject({
       type: 'ellipse',
       color: '#0088ff',
+      visible: true,
+      rotation: 0,
     });
+  });
+
+  it('puts a band behind a text: it is added after it and sent to the back', () => {
+    const title = session.addText({ text: 'Soldes', x: 40, y: 720 });
+    const band = session.addRectangle({
+      x: 0,
+      y: 700,
+      width: 1200,
+      height: 100,
+      color: '#000000',
+    });
+    expect(session.layerOrder()).toEqual([title, band]);
+
+    session.moveLayer(band, 'back');
+
+    expect(session.layerOrder()).toEqual([band, title]);
+    expect(session.visibleLayers().map((layer) => layer.type)).toEqual([
+      'rectangle',
+      'text',
+    ]);
+  });
+
+  it('changes the colour of a shape, and writes it as #rrggbb', () => {
+    const band = session.addRectangle({
+      x: 0,
+      y: 0,
+      width: 100,
+      height: 50,
+      color: '#000000',
+    });
+
+    session.setShapeColor(band, 'rgb(255, 136, 0)');
+
+    expect(session.layer(band).color).toBe('#ff8800');
+  });
+
+  it('refuses a colour that is none, and a colour for what is not a shape', () => {
+    const band = session.addRectangle({
+      x: 0,
+      y: 0,
+      width: 100,
+      height: 50,
+      color: '#000000',
+    });
+    const title = session.addText({ text: 'A', x: 0, y: 0 });
+
+    expect(() => session.setShapeColor(band, 'nope')).toThrow(RangeError);
+    expect(() => session.setShapeColor(title, '#ff0000')).toThrow(RangeError);
+    expect(() =>
+      session.addEllipse({ x: 0, y: 0, width: 10, height: 10, color: 'nope' })
+    ).toThrow(RangeError);
+    expect(() =>
+      session.addRectangle({
+        x: 0,
+        y: 0,
+        width: 0,
+        height: 10,
+        color: '#000000',
+      })
+    ).toThrow(RangeError);
+  });
+
+  it('undoes a change of colour, and moves and resizes a shape by hand', () => {
+    const band = session.addRectangle({
+      x: 0,
+      y: 0,
+      width: 100,
+      height: 50,
+      color: '#000000',
+    });
+    session.setShapeColor(band, '#ff0000');
+    session.setLayerBox(band, { x: 10, y: 20, width: 300, height: 40 });
+
+    expect(session.layer(band)).toMatchObject({
+      x: 10,
+      y: 20,
+      width: 300,
+      height: 40,
+    });
+    session.undo();
+    session.undo();
+
+    expect(session.layer(band).color).toBe('#000000');
   });
 });
 
@@ -390,6 +475,28 @@ describe('image editor session — a text follows the image', () => {
 
     expect(session.layer(id).x).toBe(1100);
     expect(session.layer(id).rotation).toBe(0);
+  });
+
+  it('carries an ellipse along when the image is turned, with its size kept', () => {
+    const disc = session.addEllipse({
+      x: 100,
+      y: 100,
+      width: 200,
+      height: 100,
+      color: '#ff0000',
+    });
+
+    session.rotate(90);
+
+    // 1200 x 800 turned to the right is 800 x 1200: the middle (200, 150) of
+    // the ellipse goes to (800 - 150, 200) = (650, 200)
+    expect(session.layer(disc)).toMatchObject({
+      x: 550,
+      y: 150,
+      width: 200,
+      height: 100,
+      rotation: 90,
+    });
   });
 
   it('carries an image along in proportion, whatever it is stretched by', () => {

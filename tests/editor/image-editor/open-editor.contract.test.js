@@ -52,6 +52,12 @@ const MESSAGES = {
   editor_tools: 'Outils',
   editor_tool_transform: 'Transformer',
   editor_tool_text: 'Text',
+  editor_tool_shape: 'Shape',
+  editor_shape_rectangle: 'Rectangle',
+  editor_shape_ellipse: 'Ellipse',
+  editor_shape_color: 'Shape colour',
+  editor_shape_hint:
+    'Add a rectangle or an ellipse, or click a shape on the image.',
   editor_tool_image: 'Image',
   editor_image_from_file: 'From your computer',
   editor_image_from_gallery: 'From the gallery',
@@ -863,6 +869,111 @@ describe('image editor contract — another picture over the image', () => {
           expect.objectContaining({ type: 'text' }),
           expect.objectContaining({ type: 'image' }),
         ],
+      })
+    );
+  });
+});
+
+describe('image editor contract — shapes', () => {
+  // Turned on by #1727 (a rectangle or an ellipse)
+  const RECTANGLE = '[data-editor-shape-add="rectangle"]';
+  const ELLIPSE = '[data-editor-shape-add="ellipse"]';
+  const names = () =>
+    Array.from(
+      document.querySelectorAll('[data-editor-layer-select]')
+    ).map((row) => row.textContent.trim());
+  const openShapes = async () => {
+    const opened = open();
+    await press('[data-editor-tool="shape"]');
+    return opened;
+  };
+
+  it('offers a rectangle and an ellipse, and no colour before there is a shape', async () => {
+    await openShapes();
+
+    expect($(RECTANGLE)).not.toBeNull();
+    expect($(ELLIPSE)).not.toBeNull();
+    expect($('[data-editor-shape-color]')).toBeNull();
+    expect($('[data-editor-shape-hint]')).not.toBeNull();
+  });
+
+  it('adds a rectangle as a layer with a colour, in the middle of the image', async () => {
+    await openShapes();
+
+    await press(RECTANGLE);
+
+    expect(lastDrawn().layers).toHaveLength(1);
+    expect(lastDrawn().layers[0]).toMatchObject({
+      type: 'rectangle',
+      width: 480,
+      height: 200,
+      x: 360,
+      y: 300,
+    });
+    expect(lastDrawn().layers[0].color).toMatch(/^#[0-9a-f]{6}$/);
+    expect(names()).toEqual(['Rectangle']);
+    expect($('[data-editor-shape-color]')).not.toBeNull();
+  });
+
+  it('adds an ellipse as a layer', async () => {
+    await openShapes();
+
+    await press(ELLIPSE);
+
+    expect(lastDrawn().layers[0]).toMatchObject({ type: 'ellipse' });
+    expect(names()).toEqual(['Ellipse']);
+  });
+
+  it('can put a band behind a text, from the panel', async () => {
+    await openShapes();
+    await press('[data-editor-tool="text"]');
+    await press('[data-editor-text-add]');
+    await press('[data-editor-tool="shape"]');
+    await press(RECTANGLE);
+    expect(names()).toEqual(['Rectangle', 'Your text']);
+
+    // the band is in front of the text: it goes backward, behind it
+    await press('[data-editor-layer-backward]:not([disabled])');
+
+    expect(names()).toEqual(['Your text', 'Rectangle']);
+    expect(lastDrawn().layers.map((layer) => layer.type)).toEqual([
+      'rectangle',
+      'text',
+    ]);
+  });
+
+  it('undoes adding a shape, and removes it from the panel', async () => {
+    await openShapes();
+    await press(RECTANGLE);
+
+    await press('[data-editor-undo]');
+
+    expect(lastDrawn().layers).toEqual([]);
+    expect($('[data-editor-layers]')).toBeNull();
+  });
+
+  it('opens the shape tool when a shape is picked in the panel', async () => {
+    await openShapes();
+    await press(RECTANGLE);
+    await press('[data-editor-tool="text"]');
+    expect($(RECTANGLE)).toBeNull();
+
+    await press('[data-editor-layer-select]');
+
+    expect($(RECTANGLE)).not.toBeNull();
+    expect($('[data-editor-shape-color]')).not.toBeNull();
+  });
+
+  it('is saved with its shapes', async () => {
+    await openShapes();
+    await press(ELLIPSE);
+
+    click('[data-editor-save]');
+    await flush();
+
+    expect(mockCanvas.toBlob).toHaveBeenCalledWith(
+      expect.objectContaining({
+        layers: [expect.objectContaining({ type: 'ellipse' })],
       })
     );
   });

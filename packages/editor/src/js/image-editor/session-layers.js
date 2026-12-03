@@ -11,6 +11,7 @@ const { normalizeColor } = require('./color');
 
 const ALIGNMENTS = ['left', 'center', 'right'];
 const MOVES = ['forward', 'backward', 'front', 'back'];
+const SHAPES = ['rectangle', 'ellipse'];
 // the style of a text, and how each part of it is made valid
 const STYLE = {
   fontSize: (value) => {
@@ -66,6 +67,22 @@ function layerActions({ transient, state, change }) {
       );
       return next;
     });
+  }
+
+  function addShape(type, options) {
+    const { width, height } = options;
+    if (!(width >= 1) || !(height >= 1)) {
+      throw new RangeError('a shape needs a size, in px');
+    }
+    const color = STYLE.color(options.color);
+    transient.lastId += 1;
+    const id = `layer-${transient.lastId}`;
+    const shape = layers.newShape(id, type, { ...options, color });
+    change((next) => {
+      next.layers.push(shape);
+      return next;
+    });
+    return id;
   }
 
   return {
@@ -149,6 +166,24 @@ function layerActions({ transient, state, change }) {
         return next;
       });
       return id;
+    },
+
+    /**
+     * Puts a rectangle in front of the layers there are.
+     * @param {{x: number, y: number, width: number, height: number, color: string}} options
+     * @returns {string} the id of the layer
+     */
+    addRectangle: (options) => addShape('rectangle', options),
+
+    /** The same, an ellipse in the box. */
+    addEllipse: (options) => addShape('ellipse', options),
+
+    // The colour of a shape, written #rrggbb
+    setShapeColor(id, color) {
+      if (!SHAPES.includes(find(id).type)) {
+        throw new RangeError('only a shape has a colour of its own');
+      }
+      update(id, { color: STYLE.color(color) });
     },
 
     // The words of a text
