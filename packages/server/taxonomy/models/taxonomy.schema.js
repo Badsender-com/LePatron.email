@@ -29,6 +29,8 @@ const {
  * @apiSuccess {String} label the label shown to users, freely editable
  * @apiSuccess {String} description the company's own definition of this item
  * @apiSuccess {String} canonicalType optional mapping onto the AI skills vocabulary
+ * @apiSuccess {String} [code] the normalised code, from the list of its
+ *   dimension's role (ADR-0023); absent without one
  * @apiSuccess {Boolean} isActive
  * @apiSuccess {Number} order
  * @apiSuccess {String[]} parentIds the availability: the values of the parent

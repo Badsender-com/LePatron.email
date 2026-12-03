@@ -54,6 +54,8 @@ async function listDimensions(req, res) {
  *   `details.existingName`
  * @apiParam (Body) {String} [parentName] the dimension it hangs under
  * @apiParam (Body) {String} [role] `language`, `country` or `locale`
+ *   (ADR-0023); refused on a standard dimension, and with a 409
+ *   `DIMENSION_ROLE_TAKEN` when another dimension of the company holds it
  *
  * @apiUse taxonomyDimension
  */
@@ -77,6 +79,10 @@ async function createDimension(req, res) {
  *
  * @apiDescription Everything but the name, which templates read. A standard
  *   dimension cannot be deactivated.
+ *
+ * @apiParam (Body) {String} [role] `language`, `country` or `locale`
+ *   (ADR-0023), null takes it back; refused on a standard dimension, and with
+ *   a 409 `DIMENSION_ROLE_TAKEN` when another dimension of the company holds it
  *
  * @apiUse taxonomyDimension
  */
