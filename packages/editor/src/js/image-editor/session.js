@@ -12,12 +12,8 @@ const { cropActions } = require('./session-crop');
 const { cornerActions } = require('./session-corners');
 const tilt = require('./tilt');
 const { tiltActions } = require('./session-tilt');
+const { savedFormat, LOSSY_QUALITY } = require('./output-format');
 const { layerActions } = require('./session-layers');
-
-// Formats that are re-encoded with a quality setting. Anything else is saved
-// as a PNG, so that transparency survives the round trip.
-const LOSSY_MIME_TYPES = ['image/jpeg', 'image/webp'];
-const LOSSY_QUALITY = 0.85;
 
 // How many steps can be undone. The oldest are forgotten, and are the reason
 // the session compares itself with how it was opened rather than counting
@@ -275,15 +271,12 @@ function createSession({ width, height, mimeType, label }) {
     /**
      * What saving writes: the size, the type, the label of the copy, and what
      * the canvas has to apply to the image to draw it.
-     * @returns {{width: number, height: number, rotation: number, flipX: boolean, flipY: boolean, matrix: number[], mimeType: string, label: string, quality?: number}}
+     * @returns {{width: number, height: number, matrix: number[], mimeType: string, label: string, quality?: number, changedForTransparency: boolean}}
      */
     output() {
-      const lossy = LOSSY_MIME_TYPES.includes(mimeType);
       return {
         ...clone(state),
-        mimeType: lossy ? mimeType : 'image/png',
-        label,
-        ...(lossy ? { quality: LOSSY_QUALITY } : {}),
+        ...savedFormat({ mimeType, label }, state, { width, height }),
       };
     },
   };

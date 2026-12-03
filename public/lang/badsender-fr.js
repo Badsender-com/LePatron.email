@@ -116,6 +116,7 @@ module.exports = {
   'editor-tools': 'Outils',
   'editor-tool-transform': 'Transformer',
   'editor-tool-text': 'Texte',
+  'editor-saved-as-png': 'Enregistré en PNG pour garder la transparence',
   'editor-angle-base': 'Rotation de l’image',
   'editor-angle-layer': 'Rotation du calque',
   'editor-angle-reset': 'Remettre à 0°',

@@ -79,6 +79,8 @@ module.exports = {
     pickingFromGallery: false,
     readingImage: false,
     imageError: '',
+    // whether the copy will be a PNG, though the image is not: it needs transparency
+    changedType: false,
     confirmingDiscard: false,
     saving: false,
     failed: false,
@@ -161,6 +163,7 @@ module.exports = {
       this.layers = state.layers;
       this.baseCorners = state.base.corners;
       this.tilt = state.tilt;
+      this.changedType = this.session.output().changedForTransparency;
       // an undo can take the layer selected away
       if (!state.layers.some((layer) => layer.id === this.selectedId)) {
         this.selectedId = null;
