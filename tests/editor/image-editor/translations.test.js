@@ -1,0 +1,72 @@
+'use strict';
+
+// Epic #1717 — every string the image editor shows goes through the editor's
+// dictionaries. A key with no entry does not fail anywhere: `vm.t` warns to
+// the console and returns the key, so the user reads "editor-close" in the
+// interface (tests/editor/gallery-translations.test.js, for the gallery).
+//
+// The component reads `messages.<name>`; app.js maps each name to a key of the
+// dictionaries; the dictionaries hold the French and the English text. All
+// three are read off the sources, so a string added to the editor is checked
+// without being listed here.
+
+const fs = require('fs');
+const path = require('path');
+
+// Two dictionaries per language: the editor's own, and Mosaico's, which holds
+// the upload widget's messages the editor reuses (`generic`, for one).
+const dictionary = (language) => ({
+  ...require(`../../../public/lang/mosaico-${language}.json`),
+  ...require(`../../../public/lang/badsender-${language}.js`),
+});
+const fr = dictionary('fr');
+const en = dictionary('en');
+
+const ROOT = path.join(__dirname, '../../../packages/editor/src/js');
+const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
+
+const SOURCES = [
+  'vue/components/image-editor/editor.js',
+  'vue/components/image-editor/editor.template.js',
+];
+
+const messageNames = Array.from(
+  new Set(
+    SOURCES.flatMap((file) =>
+      Array.from(read(file).matchAll(/messages\.([a-z_]+)/g), (m) => m[1])
+    )
+  )
+);
+
+const appSource = read('app.js');
+const dictionaryKeyOf = (name) => {
+  const match = appSource.match(
+    new RegExp(`\\b${name}:\\s*vm\\.t\\(\\s*'([^']+)'`)
+  );
+  return match && match[1];
+};
+
+describe('image editor translations', () => {
+  it('reads at least the strings of its top bar', () => {
+    expect(messageNames).toEqual(
+      expect.arrayContaining([
+        'editor_title',
+        'editor_zoomin',
+        'editor_zoomout',
+        'editor_close',
+        'upload',
+      ])
+    );
+  });
+
+  it.each(messageNames)('hands "%s" to the editor from app.js', (name) => {
+    expect(dictionaryKeyOf(name)).toBeTruthy();
+  });
+
+  it.each(messageNames)('has "%s" in French and in English', (name) => {
+    const key = dictionaryKeyOf(name);
+
+    expect(fr[key]).toEqual(expect.any(String));
+    expect(en[key]).toEqual(expect.any(String));
+  });
+});

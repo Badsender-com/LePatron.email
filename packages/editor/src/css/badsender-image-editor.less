@@ -1,0 +1,204 @@
+// ==========================================================================
+// IMAGE EDITOR (ADR 0033)
+// ==========================================================================
+//
+// The editor is a larger modal, and looks like the other ones: same card, same
+// backdrop, brand colours read at runtime (--v-primary-base, --v-accent-base)
+// with the design-system colours as the fallback.
+//
+// Structure:
+// .image-editor              - full-screen backdrop
+//   .image-editor__layout    - the card
+//     .image-editor__bar     - title, zoom, save and close
+//     .image-editor__canvas  - where the image is drawn
+
+@import 'gallery-vue-tokens.less';
+
+@image-editor-backdrop: rgba(0, 0, 0, 0.5);
+@image-editor-radius: 8px;
+@image-editor-shadow: 0 11px 15px -7px rgba(0, 0, 0, 0.2),
+  0 24px 38px 3px rgba(0, 0, 0, 0.14), 0 9px 46px 8px rgba(0, 0, 0, 0.12);
+// Above #toolbar (201) and the draggable elements (10000)
+@image-editor-z-index: 10001;
+
+.image-editor {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: @image-editor-z-index;
+  box-sizing: border-box;
+  padding: 24px;
+  background-color: @image-editor-backdrop;
+  animation: image-editor-in 0.2s ease-out;
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+}
+
+@keyframes image-editor-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .image-editor {
+    animation: none;
+  }
+}
+
+.image-editor__layout {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-width: 1920px;
+  margin: 0 auto;
+  overflow: hidden;
+  background-color: @gallery-surface;
+  border-radius: @image-editor-radius;
+  box-shadow: @image-editor-shadow;
+  color: @gallery-text;
+}
+
+// --------------------------------------------------------------------------
+// Top bar
+// --------------------------------------------------------------------------
+
+.image-editor__bar {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  padding: 8px 12px 8px 20px;
+  border-bottom: 1px solid @gallery-border;
+}
+
+.image-editor__title {
+  flex: 1 1 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: @gallery-primary;
+}
+
+.image-editor__zoom {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.image-editor__zoom-value {
+  min-width: 56px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: @gallery-text-muted;
+}
+
+.image-editor__actions {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.image-editor__error {
+  margin: 0 8px 0 0;
+  font-size: 13px;
+  color: @gallery-danger;
+}
+
+.image-editor__icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  font-size: 18px;
+  line-height: 1;
+  color: @gallery-text-muted;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    color: @gallery-primary;
+    background-color: @gallery-grey;
+  }
+
+  &:focus-visible {
+    outline: 2px solid @gallery-accent;
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+}
+
+.image-editor__save {
+  height: 36px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #fff;
+  background-color: @gallery-accent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover:not(:disabled) {
+    filter: brightness(0.92);
+  }
+
+  &:focus-visible {
+    outline: 2px solid @gallery-primary;
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: progress;
+    opacity: 0.6;
+  }
+}
+
+// --------------------------------------------------------------------------
+// Canvas
+// --------------------------------------------------------------------------
+
+// A checkerboard, so that what is transparent reads as transparent
+.image-editor__canvas {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  background-color: @gallery-surface-alt;
+  background-image: linear-gradient(45deg, @gallery-grey 25%, transparent 25%),
+    linear-gradient(-45deg, @gallery-grey 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, @gallery-grey 75%),
+    linear-gradient(-45deg, transparent 75%, @gallery-grey 75%);
+  background-size: 20px 20px;
+  background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+  cursor: grab;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
