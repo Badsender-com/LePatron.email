@@ -88,7 +88,7 @@ export default {
       return emailTypeOptions(this);
     },
     languageOptions() {
-      return isoLanguageOptions();
+      return isoLanguageOptions(this.$i18n.locale);
     },
     // findApplicable requires a scope in filter mode — drives the required
     // marker and the "select a scope" preview message.

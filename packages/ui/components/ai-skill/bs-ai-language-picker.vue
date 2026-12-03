@@ -20,7 +20,7 @@ export default {
   },
   computed: {
     options() {
-      return isoLanguageOptions();
+      return isoLanguageOptions(this.$i18n.locale);
     },
   },
 };
