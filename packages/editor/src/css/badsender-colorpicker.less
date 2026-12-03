@@ -90,3 +90,9 @@
   margin-left: 0.5rem;
   font-size: 1.2rem;
 }
+
+// The picker is appended to <body> and takes its z-index from the library,
+// 1000: under the image editor (10001), which would hide it. Above it.
+.easylogic-colorpicker {
+  z-index: 10002;
+}

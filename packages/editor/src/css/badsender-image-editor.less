@@ -450,3 +450,61 @@
     opacity: 0.4;
   }
 }
+
+// --------------------------------------------------------------------------
+// A colour taken by a tool: the swatch, and the browser's own field behind it
+// --------------------------------------------------------------------------
+
+.image-editor__color {
+  position: relative;
+  display: inline-flex;
+}
+
+// A swatch is its colour. With no colour it is a checkerboard, so that none
+// reads as none and not as white.
+.image-editor__swatch {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  background-color: @gallery-surface;
+  border: 1px solid @gallery-border-strong;
+  border-radius: 6px;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: @gallery-primary;
+  }
+
+  &:focus-visible {
+    outline: 2px solid @gallery-accent;
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+}
+
+.image-editor__swatch--empty {
+  background-image: linear-gradient(45deg, @gallery-grey 25%, transparent 25%),
+    linear-gradient(-45deg, @gallery-grey 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, @gallery-grey 75%),
+    linear-gradient(-45deg, transparent 75%, @gallery-grey 75%);
+  background-size: 10px 10px;
+  background-position: 0 0, 0 5px, 5px -5px, -5px 0;
+}
+
+// Over the swatch and invisible, so that the browser's picker opens where the
+// user clicked
+.image-editor__color-native {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
