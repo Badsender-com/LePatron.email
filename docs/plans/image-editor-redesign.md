@@ -49,3 +49,20 @@ Jest n'a pas d'implémentation de canvas : le rendu (ombres, coins, polices) se 
 - Recoupement : une PR ouverte (#1609) modifie les actions de la galerie dont l'ouverture de l'éditeur dépend ; une autre (#1709) refait les panneaux de droite et la barre du haut.
 - Le bouton « Enregistrer » (place et libellé) est à revoir une fois la première version devant des utilisateurs.
 - `yarn editor:build` puis une vraie vérification dans le navigateur : build et tests verts ne suffisent pas sur `packages/editor/`.
+
+## Accessibilité (#1733)
+
+Vérifiée avec les règles Opquast qui s'appliquent à une fenêtre d'édition (thèmes Formulaires et Navigation, version qualite-numerique), les tests de `open-editor.contract.test.js` (groupe `dialog`) portant ce qui peut l'être :
+
+| Règle                             | Ce que fait l'éditeur                                                                                                                                                                |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 69 — chaque champ a son étiquette | un `<label>` qui l'entoure, ou un `aria-label` ; testé pour chaque outil, avec un calque de chaque sorte                                                                             |
+| 77 — étiquette rattachée au champ | les champs compacts (taille, angle, ombre) gardent leur nom en `aria-label` et en infobulle ; les noms longs sont écrits dans l'option                                               |
+| 93 — options regroupées           | la liste des polices a des `optgroup` par style                                                                                                                                      |
+| 95 — type de champ approprié      | `number` pour les valeurs, `range` pour les réglages, `color` en repli                                                                                                               |
+| 98 — boutons désactivés           | `disabled`, jamais `aria-hidden`                                                                                                                                                     |
+| 165 — focus visible               | `:focus-visible` sur chaque contrôle, sur le canvas et sur le dialogue                                                                                                               |
+| 166 — tout au clavier             | outils et calques en boutons ; flèches pour déplacer, Maj pour 10 px, Alt pour redimensionner ; Suppr ; Ctrl+Z ; champs pour l'angle, la taille de recadrage et du redimensionnement |
+| 167 — ordre prévisible            | barre du haut, canvas, calques, options, outils                                                                                                                                      |
+
+Le dialogue est annoncé (`role=dialog`, `aria-modal`, nommé), prend le focus à l'ouverture, le garde (Tab et Maj+Tab), se ferme avec Échap (la question de confirmation d'abord, si quelque chose serait perdu) et rend le focus à ce qui l'a ouvert. Le contraste suit les jetons du design system (`gallery-vue-tokens.less`) ; le texte blanc sur la couleur d'accent des boutons principaux est celui du design system, partagé avec les autres fenêtres.

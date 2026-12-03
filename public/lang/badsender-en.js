@@ -112,6 +112,9 @@ module.exports = {
   'editor-tools': 'Tools',
   'editor-tool-transform': 'Transform',
   'editor-tool-text': 'Text',
+  'editor-canvas': 'Image being edited',
+  'editor-keys-hint':
+    'Arrow keys: move the layer or the crop selection, Shift for 10 px, Alt to resize. Delete: remove the layer. Ctrl+Z: undo.',
   'editor-tool-adjust': 'Adjust',
   'editor-adjust-grayscale': 'Black and white',
   'editor-adjust-brightness': 'Brightness',

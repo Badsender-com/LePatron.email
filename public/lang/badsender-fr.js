@@ -116,6 +116,9 @@ module.exports = {
   'editor-tools': 'Outils',
   'editor-tool-transform': 'Transformer',
   'editor-tool-text': 'Texte',
+  'editor-canvas': 'Image en cours de retouche',
+  'editor-keys-hint':
+    'Flèches : déplacer le calque ou la sélection du recadrage, Maj pour 10 px, Alt pour redimensionner. Suppr : supprimer le calque. Ctrl+Z : annuler.',
   'editor-tool-adjust': 'Réglages',
   'editor-adjust-grayscale': 'Noir et blanc',
   'editor-adjust-brightness': 'Luminosité',

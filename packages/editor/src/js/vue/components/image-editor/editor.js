@@ -4,6 +4,7 @@ const { createSession } = require('../../../image-editor/session');
 const { createCanvas } = require('../../../image-editor/canvas');
 const template = require('./editor.template.js');
 const components = require('./components');
+const keyboard = require('./keyboard');
 const cropActions = require('./crop-actions');
 const layerActions = require('./layer-actions');
 const imageActions = require('./image-actions');
@@ -18,9 +19,6 @@ const selectedLayers = require('./selected-layers');
 const derivedState = require('./derived-state');
 const angleActions = require('./angle-actions');
 
-// A key typed into a field is that field's, not an undo of the image
-const TYPING_IN = 'input, textarea, select, [contenteditable]';
-
 /**
  * The image editor (ADR 0033). It knows nothing of the upload: it is given an
  * image and tells what happened, through two events.
@@ -34,6 +32,7 @@ const TYPING_IN = 'input, textarea, select, [contenteditable]';
 module.exports = {
   template,
   components,
+  mixins: [keyboard],
   props: {
     // the loaded image to edit
     image: { type: HTMLImageElement, required: true },
@@ -229,27 +228,6 @@ module.exports = {
     redo() {
       this.session.redo();
       this.sync();
-    },
-
-    onKeydown(event) {
-      if (event.target && event.target.closest && event.target.closest(TYPING_IN)) {
-        return;
-      }
-      // Delete takes away the layer that is selected
-      if (event.key === 'Delete' && this.selectedId) {
-        this.removeLayer(this.selectedId);
-        return;
-      }
-      if (!(event.ctrlKey || event.metaKey)) return;
-      const key = event.key.toLowerCase();
-      if (key === 'z') {
-        event.preventDefault();
-        if (event.shiftKey) this.redo();
-        else this.undo();
-      } else if (key === 'y') {
-        event.preventDefault();
-        this.redo();
-      }
     },
 
     save() {

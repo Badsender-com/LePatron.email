@@ -58,7 +58,7 @@ function layerActions({ transient, state, change }) {
   };
 
   // Changes one layer, as one step, unless it comes out as it was
-  function update(id, patch) {
+  function update(id, patch, options) {
     const before = find(id);
     if (same({ ...before, ...patch }, before)) return;
     change((next) => {
@@ -66,7 +66,7 @@ function layerActions({ transient, state, change }) {
         layer.id === id ? { ...layer, ...patch } : layer
       );
       return next;
-    });
+    }, options);
   }
 
   function addShape(type, options) {
@@ -212,7 +212,7 @@ function layerActions({ transient, state, change }) {
 
     // Moves or resizes a layer, by hand. Giving a text a width is what makes
     // it wrap in a box of that width; a picture has both sides.
-    setLayerBox(id, { x, y, width, height, rotation }) {
+    setLayerBox(id, { x, y, width, height, rotation }, { live = false } = {}) {
       const patch = {};
       if (rotation !== undefined) {
         patch.rotation = layers.normalizeRotation(rotation);
@@ -228,7 +228,8 @@ function layerActions({ transient, state, change }) {
       if (Number.isFinite(height) && find(id).type !== 'text') {
         patch.height = Math.max(Math.round(height), 1);
       }
-      update(id, patch);
+      // a run of nudges by the arrow keys is one step
+      update(id, patch, { merge: live });
     },
 
     // What the canvas measured of the texts it drew: not the image, so not a
