@@ -1,8 +1,8 @@
 'use strict';
 
 // Epic #1717 — ADR 0033. The model of an editing session: the layers stacked
-// above the base image, and the texts among them. Skipped until the tickets
-// named below ship the model; see session.history.test.js.
+// above the base image, and the texts among them. The tests of the image and
+// shape layers stay skipped until the tickets named on them ship those.
 
 const MODULE = '../../../packages/editor/src/js/image-editor/session';
 
@@ -13,7 +13,7 @@ const photo = () => ({
   label: 'photo (2).jpg',
 });
 
-describe.skip('image editor session — layers', () => {
+describe('image editor session — layers', () => {
   // Turned on by #1724 (a text over the image, and the layers panel). The
   // image and shape layers are added by #1726 and #1727, which extend it.
   let createSession;
@@ -32,16 +32,10 @@ describe.skip('image editor session — layers', () => {
   });
 
   it('puts a new layer in front of the others, bottom to top', () => {
-    const band = session.addRectangle({
-      x: 0,
-      y: 700,
-      width: 1200,
-      height: 100,
-      color: '#000000',
-    });
-    const title = session.addText({ text: 'Soldes', x: 40, y: 720 });
+    const first = session.addText({ text: 'Soldes', x: 40, y: 720 });
+    const second = session.addText({ text: '-30 %', x: 40, y: 780 });
 
-    expect(session.layerOrder()).toEqual([band, title]);
+    expect(session.layerOrder()).toEqual([first, second]);
   });
 
   it('moves a layer forward and backward one step at a time', () => {
@@ -112,7 +106,7 @@ describe.skip('image editor session — layers', () => {
     expect(session.layerOrder()).toEqual([]);
   });
 
-  it('adds an image as a layer, with the size it was given', () => {
+  it.skip('adds an image as a layer, with the size it was given', () => {
     // Turned on by #1726 (an image from a file or from the gallery)
     const logo = session.addImage({
       source: 'logo.png',
@@ -129,7 +123,7 @@ describe.skip('image editor session — layers', () => {
     });
   });
 
-  it('adds a rectangle and an ellipse as layers with a colour', () => {
+  it.skip('adds a rectangle and an ellipse as layers with a colour', () => {
     // Turned on by #1727 (a rectangle or an ellipse)
     const rectangle = session.addRectangle({
       x: 0,
@@ -157,7 +151,7 @@ describe.skip('image editor session — layers', () => {
   });
 });
 
-describe.skip('image editor session — text', () => {
+describe('image editor session — text', () => {
   // Turned on by #1724 (a text over the image, and the layers panel)
   let createSession;
   let session;
@@ -216,6 +210,49 @@ describe.skip('image editor session — text', () => {
     expect(session.layer(id)).toMatchObject({ width: 300, wrap: true });
   });
 
+  it('sets the words of a text, and refuses a style it does not know', () => {
+    const id = session.addText({ text: 'Soldes', x: 40, y: 720 });
+
+    session.setLayerText(id, 'Soldes -30 %');
+
+    expect(session.layer(id).text).toBe('Soldes -30 %');
+    expect(() => session.setTextStyle(id, { blur: 3 })).toThrow(RangeError);
+    expect(() => session.setTextStyle(id, { color: 'nope' })).toThrow(
+      RangeError
+    );
+    expect(() => session.setTextStyle(id, { fontSize: 0 })).toThrow(RangeError);
+  });
+
+  it('is no step when nothing changes', () => {
+    const id = session.addText({ text: 'Soldes', x: 40, y: 720 });
+    session.undo();
+    session.redo();
+
+    session.setTextStyle(id, { bold: false });
+
+    expect(session.canRedo()).toBe(false);
+    expect(session.layerOrder()).toEqual([id]);
+  });
+
+  it('moves a text without wrapping it, and wraps it when it is given a width', () => {
+    const id = session.addText({ text: 'Soldes', x: 40, y: 720 });
+
+    session.setLayerBox(id, { x: 100, y: 200 });
+    expect(session.layer(id)).toMatchObject({ x: 100, y: 200, wrap: false });
+
+    session.setLayerBox(id, { width: 300 });
+    expect(session.layer(id)).toMatchObject({ x: 100, wrap: true });
+  });
+
+  it('makes the image dirty, and undoing it makes it as opened again', () => {
+    session.addText({ text: 'Soldes', x: 40, y: 720 });
+    expect(session.isDirty()).toBe(true);
+
+    session.undo();
+
+    expect(session.isDirty()).toBe(false);
+  });
+
   it('undoes a change of style', () => {
     const id = session.addText({ text: 'Soldes', x: 40, y: 720 });
     session.setTextStyle(id, { color: '#ff0000' });
@@ -223,5 +260,66 @@ describe.skip('image editor session — text', () => {
     session.undo();
 
     expect(session.layer(id).color).not.toBe('#ff0000');
+  });
+});
+
+describe('image editor session — a text follows the image', () => {
+  let createSession;
+  let session;
+
+  beforeAll(() => {
+    ({ createSession } = require(MODULE));
+  });
+
+  beforeEach(() => {
+    session = createSession(photo());
+  });
+
+  it('keeps its place in proportion when the image is resized', () => {
+    const id = session.addText({ text: 'Soldes', x: 100, y: 50, width: 400 });
+
+    session.resize({ width: 600 });
+
+    expect(session.layer(id)).toMatchObject({ x: 50, y: 25, width: 200 });
+    expect(session.layer(id).fontSize).toBe(24);
+  });
+
+  it('is moved with the image when it is cropped', () => {
+    const id = session.addText({ text: 'Soldes', x: 300, y: 250 });
+
+    session.startCrop({ ratio: 'free' });
+    session.setCropRect({ x: 200, y: 100, width: 800, height: 600 });
+    session.applyCrop();
+
+    expect(session.layer(id)).toMatchObject({ x: 100, y: 150 });
+  });
+
+  it('goes where its middle goes when the image is turned, and turns with it', () => {
+    // 1200 x 800 turned to the right is 800 x 1200. A box of 100 x 100 at
+    // (50, 50) has its middle at (100, 100), which goes to (700, 100)
+    const id = session.addText({ text: 'A', x: 50, y: 50, width: 100 });
+    session.setMeasured({ [id]: { width: 100, height: 100 } });
+
+    session.rotate(90);
+
+    expect(session.layer(id)).toMatchObject({ x: 650, y: 50, rotation: 90 });
+  });
+
+  it('goes to the other side when the image is mirrored, and stays readable', () => {
+    const id = session.addText({ text: 'A', x: 0, y: 0, width: 100 });
+
+    session.mirror('x');
+
+    expect(session.layer(id).x).toBe(1100);
+    expect(session.layer(id).rotation).toBe(0);
+  });
+
+  it('is carried back by an undo of what carried it', () => {
+    const id = session.addText({ text: 'Soldes', x: 100, y: 50, width: 400 });
+    session.resize({ width: 600 });
+
+    session.undo();
+
+    expect(session.layer(id)).toMatchObject({ x: 100, y: 50, width: 400 });
   });
 });

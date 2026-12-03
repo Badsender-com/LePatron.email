@@ -1,0 +1,158 @@
+'use strict';
+
+// The layers stacked above the base image (ADR 0033): what a layer is, and
+// where it goes when the base image under it is turned, mirrored, resized or
+// cropped. Plain functions of plain data, no canvas, so that the session and
+// its tests share one answer. A layer lives in the coordinates of the saved
+// image, and follows every action done to it.
+//
+// A layer is a box (x, y, width, height) turned about its middle by `rotation`
+// (a multiple of 90). A text has no height of its own: how tall it is depends
+// on the font, which only the canvas knows. The canvas tells the session what
+// it measured (`measured`, by layer id), and until it has, a text is estimated.
+
+const matrix = require('./matrix');
+
+// The distance between two lines of a text, in font sizes; the canvas uses it
+const LINE_HEIGHT = 1.2;
+// A character is about this wide, in font sizes: only for a text not yet drawn
+const CHARACTER_WIDTH = 0.55;
+
+const TEXT_DEFAULTS = Object.freeze({
+  fontSize: 48,
+  color: '#000000',
+  bold: false,
+  italic: false,
+  align: 'left',
+  fontFamily: 'Arial',
+  // a text takes the room it needs, until its box is given a width
+  width: null,
+  wrap: false,
+  rotation: 0,
+});
+
+const modulo = (value, by) => ((value % by) + by) % by;
+
+// What a text takes before it has been drawn
+function estimate(layer) {
+  const lines = String(layer.text).split('\n');
+  const longest = Math.max(...lines.map((line) => line.length), 1);
+  const width = longest * layer.fontSize * CHARACTER_WIDTH;
+  const wrapped =
+    layer.width == null ? lines.length : Math.ceil(width / layer.width);
+  return {
+    width,
+    height: Math.max(wrapped, lines.length) * layer.fontSize * LINE_HEIGHT,
+  };
+}
+
+/**
+ * The box of a layer, before its rotation.
+ * @param {object} layer
+ * @param {Object<string, {width: number, height: number}>} [measured]
+ */
+function boxOf(layer, measured = {}) {
+  if (layer.type !== 'text') {
+    return { x: layer.x, y: layer.y, width: layer.width, height: layer.height };
+  }
+  const known = measured[layer.id] || {};
+  const guess = estimate(layer);
+  return {
+    x: layer.x,
+    y: layer.y,
+    width: layer.width != null ? layer.width : known.width || guess.width,
+    height: known.height || guess.height,
+  };
+}
+
+const middleOf = (box) => [box.x + box.width / 2, box.y + box.height / 2];
+
+// The layer with the middle of a box of the given size at a point
+function centredAt(layer, { width, height }, [x, y], patch = {}) {
+  return { ...layer, ...patch, x: x - width / 2, y: y - height / 2 };
+}
+
+/**
+ * A new text, with what the caller did not say taken from the defaults.
+ * @param {string} id
+ * @param {{text: string, x: number, y: number}} options
+ */
+function newText(id, { text, x, y, ...style }) {
+  return { id, type: 'text', visible: true, text, x, y, ...TEXT_DEFAULTS, ...style };
+}
+
+/**
+ * The layers after the image was turned a quarter: each goes where its middle
+ * goes, and turns with it.
+ * @param {object[]} layers
+ * @param {{width: number, height: number}} size the image before the turn
+ * @param {1|-1} direction 1 to the right
+ */
+function turned(layers, size, direction, measured) {
+  const step = matrix.quarterTurn(matrix.IDENTITY, size, direction);
+  return layers.map((layer) => {
+    const box = boxOf(layer, measured);
+    return centredAt(layer, box, matrix.apply(step, middleOf(box)), {
+      rotation: modulo(layer.rotation + 90 * direction, 360),
+    });
+  });
+}
+
+// A mirror puts a layer on the other side but does not mirror its content: a
+// text stays a text that can be read
+function mirroredAngle(rotation, axis) {
+  const angle = modulo(axis === 'x' ? 180 - rotation : -rotation, 360);
+  return angle > 90 && angle < 270 ? (angle + 180) % 360 : angle;
+}
+
+function mirrored(layers, size, axis, measured) {
+  const step = matrix.mirror(matrix.IDENTITY, size, axis);
+  return layers.map((layer) => {
+    const box = boxOf(layer, measured);
+    return centredAt(layer, box, matrix.apply(step, middleOf(box)), {
+      rotation: mirroredAngle(layer.rotation, axis),
+    });
+  });
+}
+
+/** The layers after the image was stretched, from its top-left corner. */
+function scaled(layers, x, y, measured) {
+  const glyph = Math.sqrt(x * y);
+  return layers.map((layer) => {
+    const box = boxOf(layer, measured);
+    const sideways = layer.rotation % 180 !== 0;
+    const along = sideways ? y : x;
+    const across = sideways ? x : y;
+    const [cx, cy] = middleOf(box);
+    if (layer.type === 'text') {
+      // the box of a text that takes the room it needs grows with its font
+      const sized = layer.width != null;
+      const width = sized ? layer.width * along : box.width * glyph;
+      const next = { width: sized ? width : null };
+      return centredAt(
+        layer,
+        { width, height: box.height * glyph },
+        [cx * x, cy * y],
+        { ...next, fontSize: layer.fontSize * glyph }
+      );
+    }
+    const next = { width: box.width * along, height: box.height * across };
+    return centredAt(layer, next, [cx * x, cy * y], next);
+  });
+}
+
+/** The layers after the image was moved under the frame. */
+function moved(layers, dx, dy) {
+  return layers.map((layer) => ({ ...layer, x: layer.x + dx, y: layer.y + dy }));
+}
+
+module.exports = {
+  LINE_HEIGHT,
+  TEXT_DEFAULTS,
+  boxOf,
+  newText,
+  turned,
+  mirrored,
+  scaled,
+  moved,
+};
