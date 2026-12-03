@@ -232,12 +232,21 @@
 .image-editor__dock {
   display: flex;
   flex: 0 0 auto;
-  align-items: stretch;
+  align-items: center;
   justify-content: center;
   gap: 8px;
   padding: 8px 16px;
   background-color: @gallery-surface;
   border-top: 1px solid @gallery-border;
+}
+
+// One height for the options of every tool: changing tool must not move the
+// canvas above. A bar too narrow for its controls wraps them, rather than
+// squeezing a label onto two lines or cutting it.
+.image-editor__options {
+  flex-wrap: wrap;
+  row-gap: 8px;
+  min-height: 76px;
 }
 
 .image-editor__tool,
@@ -317,6 +326,8 @@
 
 .image-editor__secondary,
 .image-editor__danger {
+  flex: 0 0 auto;
+  white-space: nowrap;
   height: 36px;
   padding: 0 16px;
   font-size: 14px;
@@ -356,6 +367,8 @@
 
 .image-editor__field {
   display: inline-flex;
+  flex: 0 0 auto;
+  white-space: nowrap;
   align-items: center;
   gap: 8px;
   font-size: 13px;
@@ -403,6 +416,8 @@
 }
 
 .image-editor__ratio {
+  flex: 0 0 auto;
+  white-space: nowrap;
   height: 36px;
   min-width: 48px;
   padding: 0 12px;

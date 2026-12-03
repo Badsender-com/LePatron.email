@@ -15,6 +15,7 @@
 const mockCanvas = {
   setZoom: jest.fn(),
   render: jest.fn(),
+  setResizeMode: jest.fn(),
   destroy: jest.fn(),
   toBlob: jest.fn(),
 };
@@ -499,6 +500,98 @@ describe('image editor contract — resize', () => {
       expect.objectContaining({ width: 600, height: 400 })
     );
     expect(data.files[0]).toBeInstanceOf(File);
+  });
+
+  // what the canvas does when a handle is dragged on it: it tells the editor,
+  // as it goes and when the handle is let go
+  const canvasOptions = () =>
+    require('../../../packages/editor/src/js/image-editor/canvas').createCanvas.mock.calls.slice(
+      -1
+    )[0][0];
+  const lastMode = () => mockCanvas.setResizeMode.mock.calls.slice(-1)[0][0];
+
+  it('shows handles on the image while the resize tool is open', async () => {
+    await openResize();
+
+    expect(lastMode()).toEqual({ active: true, locked: true });
+  });
+
+  it('takes the handles away with another tool', async () => {
+    await openResize();
+
+    await press('[data-editor-tool="transform"]');
+
+    expect(lastMode()).toMatchObject({ active: false });
+  });
+
+  it('has no handles at first, before any tool is chosen', () => {
+    open();
+
+    expect(lastMode()).toMatchObject({ active: false });
+  });
+
+  it('tells the handles when the ratio is unlocked', async () => {
+    await openResize();
+
+    await press(LOCK);
+
+    expect(lastMode()).toEqual({ active: true, locked: false });
+  });
+
+  it('shows the size in the fields as a handle is dragged, without changing the image yet', async () => {
+    await openResize();
+
+    canvasOptions().onResize({ width: 700.4, height: 373.6 });
+    await flush();
+
+    expect($(WIDTH).value).toBe('700');
+    expect($(HEIGHT).value).toBe('374');
+    expect(lastDrawn()).toMatchObject({ width: 1200, height: 800 });
+    expect($('[data-editor-undo]').disabled).toBe(true);
+  });
+
+  it('resizes once, when the handle is let go', async () => {
+    await openResize();
+
+    canvasOptions().onResize({ width: 700, height: 373 });
+    canvasOptions().onResizeEnd({ width: 600, height: 400 });
+    await flush();
+
+    expect(lastDrawn()).toMatchObject({ width: 600, height: 400 });
+    expect($(WIDTH).value).toBe('600');
+
+    await press('[data-editor-undo]');
+    expect(lastDrawn()).toMatchObject({ width: 1200, height: 800 });
+    expect($('[data-editor-undo]').disabled).toBe(true);
+  });
+
+  it('keeps the ratio when the handle is let go with it locked: the width leads', async () => {
+    await openResize();
+
+    canvasOptions().onResizeEnd({ width: 600, height: 999 });
+    await flush();
+
+    expect(lastDrawn()).toMatchObject({ width: 600, height: 400 });
+  });
+
+  it('takes both sides from the handle once the ratio is unlocked', async () => {
+    await openResize();
+    await press(LOCK);
+
+    canvasOptions().onResizeEnd({ width: 300, height: 500 });
+    await flush();
+
+    expect(lastDrawn()).toMatchObject({ width: 300, height: 500 });
+  });
+
+  it('cuts a handle dragged past the ceiling, and says so', async () => {
+    await openResize();
+
+    canvasOptions().onResizeEnd({ width: 6000, height: 4000 });
+    await flush();
+
+    expect(lastDrawn()).toMatchObject({ width: 4000, height: 2667 });
+    expect($(WARNING).textContent).toContain('4 000 px');
   });
 
   it('asks before closing once the image was resized', async () => {

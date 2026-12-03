@@ -8,6 +8,7 @@
 
 const Konva = require('konva');
 const { createCropOverlay } = require('./canvas-crop');
+const { createResizeHandles } = require('./canvas-resize');
 
 // Room kept around the image when it is shown at 100 %
 const PADDING = 32;
@@ -35,14 +36,24 @@ function drawImage(layer, image, state) {
  * @param {HTMLImageElement} options.image the loaded image to edit
  * @param {(rect: object) => void} [options.onCrop] called as the selection of a
  *   crop is moved or resized by hand
+ * @param {(size: object) => void} [options.onResize] called as a handle of the
+ *   resize is dragged
+ * @param {(size: object) => void} [options.onResizeEnd] called when it is let go
  * @returns {{
  *   render: (state: object) => void,
+ *   setResizeMode: (mode: {active: boolean, locked: boolean}) => void,
  *   setZoom: (factor: number) => void,
  *   toBlob: (output: object) => Promise<Blob>,
  *   destroy: () => void,
  * }}
  */
-function createCanvas({ container, image, onCrop = () => {} }) {
+function createCanvas({
+  container,
+  image,
+  onCrop = () => {},
+  onResize = () => {},
+  onResizeEnd = () => {},
+}) {
   const stage = new Konva.Stage({
     container,
     width: container.clientWidth,
@@ -55,6 +66,11 @@ function createCanvas({ container, image, onCrop = () => {} }) {
   const overlay = new Konva.Layer();
   stage.add(layer, overlay);
   const crop = createCropOverlay(overlay, { onCrop });
+  const handles = createResizeHandles(overlay, layer, {
+    onResize,
+    onResizeEnd,
+  });
+  let resizeMode = { active: false, locked: true };
 
   // what is shown, as the session last said
   let shown = {
@@ -109,7 +125,14 @@ function createCanvas({ container, image, onCrop = () => {} }) {
       layer.clip({ x: 0, y: 0, width: state.width, height: state.height });
       drawImage(layer, image, state);
       crop.update(state.crop, state);
+      handles.update(resizeMode, state);
       center();
+    },
+
+    // Shows handles on the image to resize it by dragging, and which ones
+    setResizeMode(mode) {
+      resizeMode = mode;
+      handles.update(mode, shown);
     },
 
     // Zooms around the middle of what is shown, not around the image's corner
@@ -160,6 +183,7 @@ function createCanvas({ container, image, onCrop = () => {} }) {
     destroy() {
       if (observer) observer.disconnect();
       crop.destroy();
+      handles.destroy();
       stage.destroy();
     },
   };
