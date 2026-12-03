@@ -1858,6 +1858,7 @@ export default {
         code: {
           language: 'Language code',
           country: 'Country code',
+          locale: 'Normalised code',
         },
         codeLanguage: 'Language',
         codeCountry: 'Country (optional)',

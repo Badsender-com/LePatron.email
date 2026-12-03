@@ -30,6 +30,9 @@ export default {
     locale() {
       return splitLocale(this.value);
     },
+    hintId() {
+      return `taxonomy-code-hint-${this._uid}`;
+    },
   },
   methods: {
     setLocale(part, code) {
@@ -43,25 +46,36 @@ export default {
 </script>
 
 <template>
-  <div v-if="role === 'locale'" class="taxonomy-code">
-    <bs-select
-      :value="locale.language"
-      :label="$t('taxonomy.values.form.codeLanguage')"
-      :items="languages"
-      :hint="$t('taxonomy.values.form.codeHint')"
-      :disabled="disabled"
-      clearable
-      @input="setLocale('language', $event)"
-    />
-    <bs-select
-      :value="locale.country"
-      :label="$t('taxonomy.values.form.codeCountry')"
-      :items="countries"
-      :disabled="disabled || !locale.language"
-      clearable
-      @input="setLocale('country', $event)"
-    />
-  </div>
+  <fieldset
+    v-if="role === 'locale'"
+    class="taxonomy-code"
+    :aria-describedby="hintId"
+  >
+    <legend class="taxonomy-code__legend">
+      {{ $t('taxonomy.values.form.code.locale') }}
+    </legend>
+    <div class="taxonomy-code__pair">
+      <bs-select
+        :value="locale.language"
+        :label="$t('taxonomy.values.form.codeLanguage')"
+        :items="languages"
+        :disabled="disabled"
+        clearable
+        @input="setLocale('language', $event)"
+      />
+      <bs-select
+        :value="locale.country"
+        :label="$t('taxonomy.values.form.codeCountry')"
+        :items="countries"
+        :disabled="disabled || !locale.language"
+        clearable
+        @input="setLocale('country', $event)"
+      />
+    </div>
+    <div :id="hintId" class="taxonomy-code__hint">
+      {{ $t('taxonomy.values.form.codeHint') }}
+    </div>
+  </fieldset>
   <bs-select
     v-else
     :value="value"
@@ -75,9 +89,43 @@ export default {
 </template>
 
 <style lang="scss" scoped>
+// The language and the country make one code: grouped under one legend, the
+// hint shared below them. Same type as a bs-select label and hint.
 .taxonomy-code {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
+  border: 0;
+  margin: 0 0 1rem;
+  padding: 0;
+  min-width: 0;
+
+  &__legend {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--gray-700);
+    margin-bottom: 0.375rem;
+    padding: 0;
+  }
+
+  &__pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 0.75rem;
+
+    // Each select keeps its own bottom margin; the hint sits right under them.
+    ::v-deep .bs-select {
+      margin-bottom: 0;
+    }
+
+    @media (max-width: 600px) {
+      grid-template-columns: 1fr;
+      gap: 0.75rem;
+    }
+  }
+
+  &__hint {
+    font-size: 0.75rem;
+    color: var(--field-placeholder);
+    margin-top: 0.25rem;
+    padding-left: 2px;
+  }
 }
 </style>

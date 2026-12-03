@@ -1450,6 +1450,7 @@ export default {
         code: {
           language: 'Code de langue',
           country: 'Code de pays',
+          locale: 'Code normalisé',
         },
         codeLanguage: 'Langue',
         codeCountry: 'Pays (facultatif)',
