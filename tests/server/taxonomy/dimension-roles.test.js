@@ -158,6 +158,23 @@ describe('dimension roles', () => {
     }
   );
 
+  // A standard dimension is seeded, never declared: declaring one again with a
+  // role is refused, and the seeded one stays without a role.
+  it.each(['emailType', 'trigger'])(
+    'refuses %s declared with a role, and leaves the standard one without',
+    async (name) => {
+      await expect(
+        declare({ name, label: 'Langue', role: 'language' })
+      ).rejects.toMatchObject({
+        status: 409,
+        message: ERROR_CODES.DIMENSION_NAME_ALREADY_EXISTS,
+      });
+
+      expect((await dimensionNamed(name)).role).toBeUndefined();
+      expect((await dimensionNamed(name)).standard).toBe(true);
+    }
+  );
+
   it.each(['lang', 'Language', 42])('refuses %p as a role', async (role) => {
     await expect(
       declare({ name: 'language', label: 'Langue', role })
