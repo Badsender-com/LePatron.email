@@ -419,7 +419,7 @@ module.exports = {
   INVALID_IMAGE_NAME: 'INVALID_IMAGE_NAME',
   // an upload that could not be named, so was never stored
   UPLOAD_NOT_STORED: 'UPLOAD_NOT_STORED',
-  // the Activity page: a period that is not 1 to 24 whole months
+  // the Activity page: a period that is not 1 to 240 whole months
   INVALID_ACTIVITY_PERIOD: 'INVALID_ACTIVITY_PERIOD',
   ACTIVITY_PERIOD_TOO_LONG: 'ACTIVITY_PERIOD_TOO_LONG',
   ACTIVITY_PERIOD_IN_THE_FUTURE: 'ACTIVITY_PERIOD_IN_THE_FUTURE',

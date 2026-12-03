@@ -460,15 +460,15 @@ function campaignOf(value) {
 /**
  * One page of the emails of a company exported to an ESP, newest first by
  * creation, by keyset. A page holds `limit` emails and one row per export of
- * each (an email sent to two profiles is two rows). No date of export: the
- * stored reference holds none (ADR 0030), so the date is the creation of the
- * email, named as such.
+ * each (an email sent to two profiles is two rows). `createdAt` is the
+ * creation of the email; `exportedAt` the date of the export, stored by
+ * `updateMailEspIds` since it was added, null for an older export (ADR 0030).
  *
  * @param {Object} params
  * @param {string} params.companyId a company id, as a string
  * @param {string} [params.cursor] the `nextCursor` of the previous page
  * @param {number} [params.limit=25] 1 to 100 emails
- * @returns {Promise<{items: Array<{id: string, mailingId: string, createdAt: Date, author: ?string, espType: ?string, profile: ?string, email: string, template: ?string, campaign: ?string}>, nextCursor: ?string}>}
+ * @returns {Promise<{items: Array<{id: string, mailingId: string, createdAt: Date, exportedAt: ?Date, author: ?string, espType: ?string, profile: ?string, email: string, template: ?string, campaign: ?string}>, nextCursor: ?string}>}
  */
 async function listEspExports({
   companyId,

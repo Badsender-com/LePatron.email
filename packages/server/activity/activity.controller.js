@@ -288,11 +288,9 @@ async function getCompanyEspExports(req, res) {
  *   A log holds no company: the company's logs are the ones of
  *   its users (up to 2000 of them). Only a status and a shortened body (256
  *   characters, secrets and email addresses hidden) are sent: never the stored
- *   response, nor the stored request.
- *
- *   The logs with no user (an error written without one, notably the older
- *   ones) belong to no company: `withoutUser=true` reads them and needs `activity.read-platform`
- *   (403 otherwise); it ignores `companyId`.
+ *   response, nor the stored request. A log with no user (an error written
+ *   without one, notably the older ones) belongs to no company and is never
+ *   listed.
  *
  * @apiParam {String} [companyId] a super admin names the company; anyone else
  *   reads their own, whatever is sent
