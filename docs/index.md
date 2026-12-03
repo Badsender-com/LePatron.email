@@ -19,6 +19,7 @@ Complete guide to LePatron.email documentation for developers and AI agents.
 | [emails/](./emails/README.md)                                      | Emails the platform sends: inventory, audit, refonte         | Developers               |
 | [design-system/06-emails.md](./design-system/06-emails.md)         | Design system rules for the notification emails              | UI developers, designers |
 | [node-upgrades.md](./node-upgrades.md)                             | Node version: where it is set, past upgrades                 | Developers               |
+| [package-manager.md](./package-manager.md)                         | Yarn 4: settings, install scripts, CI and Clever Cloud       | Developers               |
 | [user/mcp/](./user/mcp/README.md)                                  | Connecting an AI assistant to LePatron (FR, EN)              | Users, support           |
 | [recettes/mcp-clients.md](./recettes/mcp-clients.md)               | MCP client matrix replayed on staging before a release       | QA, release managers     |
 | [user/skills-export/](./user/skills-export/README.md)              | Moving skills and expertises between instances (FR, EN)      | Super admins, support    |
