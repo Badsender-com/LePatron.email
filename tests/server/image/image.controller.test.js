@@ -16,6 +16,18 @@ jest.mock('sharp', () => {
   return jest.fn(() => makePipeline());
 });
 
+// The GIF processor as a stream that records its arguments; a test makes it
+// fail the way gifsicle-stream does, with an `error` event.
+jest.mock('gifsicle-stream', () => {
+  const { PassThrough } = require('stream');
+  const GifSicle = jest.fn(function (args) {
+    const processor = new PassThrough();
+    processor.args = args;
+    return processor;
+  });
+  return GifSicle;
+});
+
 jest.mock('probe-image-size', () => {
   const probe = jest.fn();
   probe.sync = jest.fn();
@@ -43,6 +55,7 @@ jest.mock('../../../packages/server/image/image.service.js', () => ({
 }));
 
 const sharp = require('sharp');
+const GifSicle = require('gifsicle-stream');
 const probe = require('probe-image-size');
 const fileManager = require('../../../packages/server/common/file-manage.service.js');
 const images = require('../../../packages/server/image/image.controller.js');
@@ -154,5 +167,85 @@ describe('image.controller — cover()', () => {
     const pipeline = sharp.mock.results[0].value;
     expect(pipeline.png).not.toHaveBeenCalled();
     expect(res.set).not.toHaveBeenCalledWith('Content-Type', 'image/png');
+  });
+});
+
+describe('image.controller — animated GIFs', () => {
+  const GIF = { type: 'gif', mime: 'image/gif', width: 1000, height: 400 };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    fileManager.streamImage.mockImplementation(() =>
+      sourceStream(Buffer.from('GIF89a'))
+    );
+  });
+
+  const lastArgs = () => GifSicle.mock.results.at(-1).value.args;
+
+  it("runs the package's gifsicle, whatever the PATH holds", async () => {
+    const callback = jest.fn();
+    GifSicle.findBinary(callback);
+    // gifsicle-stream needs the answer later, never during the call.
+    expect(callback).not.toHaveBeenCalled();
+    await new Promise(process.nextTick);
+
+    expect(callback).toHaveBeenCalledWith(
+      null,
+      require(require.resolve('gifsicle', {
+        paths: [require.resolve('gifsicle-stream')],
+      }))
+    );
+  });
+
+  it('covers a GIF without a height by resizing it to the width', () => {
+    // The editor asks `cover/299xnull` for an image block whose height
+    // follows the image: no `--scale 0`, no `299xnull` size.
+    const req = {
+      path: '/cover/299xnull/a-b.gif',
+      params: { sizes: '299xnull', imageName: 'a-b.gif' },
+      imageDatas: GIF,
+    };
+
+    images.cover(req, fakeResponse(), jest.fn());
+
+    expect(lastArgs()).toEqual(['--resize', '299x_', '--resize-colors', '64']);
+  });
+
+  it('still crops a GIF covered with both sides', () => {
+    const req = {
+      path: '/cover/300x300/a-b.gif',
+      params: { sizes: '300x300', imageName: 'a-b.gif' },
+      imageDatas: GIF,
+    };
+
+    images.cover(req, fakeResponse(), jest.fn());
+
+    expect(lastArgs()).toEqual([
+      '--crop',
+      '300,0+-300x0',
+      '--scale',
+      '0.75',
+      '--resize',
+      '300x300',
+      '--resize-colors',
+      '64',
+    ]);
+  });
+
+  it('answers an error when gifsicle fails, instead of leaving the request open', () => {
+    const req = {
+      path: '/resize/299xnull/a-b.gif',
+      params: { sizes: '299xnull', imageName: 'a-b.gif' },
+      imageDatas: GIF,
+    };
+    const next = jest.fn();
+    const failure = new Error(
+      'Gifsicle: STDOUT stream ended without emitting any data.'
+    );
+
+    images.resize(req, fakeResponse(), next);
+    GifSicle.mock.results.at(-1).value.emit('error', failure);
+
+    expect(next).toHaveBeenCalledWith(failure);
   });
 });

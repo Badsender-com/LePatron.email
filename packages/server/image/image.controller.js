@@ -17,6 +17,18 @@ const imageService = require('./image.service');
 
 console.log('[IMAGES] config.images.cache', config.images.cache);
 
+// gifsicle-stream runs the first `gifsicle` on the PATH, and only falls back
+// to its package's binary. Started by a package manager, the PATH holds the
+// packages' binaries; started by `node`, it may hold the system's instead,
+// which writes nothing when it rejects an option. Always run the package's.
+const GIFSICLE_BINARY = require(require.resolve('gifsicle', {
+  paths: [require.resolve('gifsicle-stream')],
+}));
+// Answered on the next tick, like the lookup it replaces: gifsicle-stream
+// keeps buffering the input until the callback comes.
+GifSicle.findBinary = (callback) =>
+  process.nextTick(() => callback(null, GIFSICLE_BINARY));
+
 module.exports = {
   cover,
   resize,
@@ -137,7 +149,18 @@ const handleGifStream = (req, res, next, gifProcessor) => {
   const { path } = req;
   const { imageName } = req.params;
 
-  const resizedStream = fileManager.streamImage(imageName).pipe(gifProcessor);
+  // Unheard, a gifsicle failure was an uncaught exception and left the
+  // request waiting for an answer that never came.
+  gifProcessor.on('error', (e) => {
+    console.log(red('[IMAGE] gifsicle error'), path);
+    console.log(inspect(e));
+    if (res.headersSent) return res.destroy();
+    next(e);
+  });
+
+  const sourceStream = fileManager.streamImage(imageName);
+  sourceStream.on('error', handleFileStreamError(next));
+  const resizedStream = sourceStream.pipe(gifProcessor);
   const streamForResponse = resizedStream.pipe(new stream.PassThrough());
 
   streamForResponse.pipe(res);
@@ -305,11 +328,19 @@ function resize(req, res, next) {
     return handleSharpStream(req, res, next, pipeline);
   }
 
-  const resize = ['--resize'];
-  resize.push(`${width || '_'}x${height || '_'}`);
-  const gifProcessor = new GifSicle([...resize, '--resize-colors', '64']);
+  const gifProcessor = new GifSicle(gifResizeArgs(width, height));
 
   return handleGifStream(req, res, next, gifProcessor);
+}
+
+// A missing side keeps the image's ratio.
+function gifResizeArgs(width, height) {
+  return [
+    '--resize',
+    `${width || '_'}x${height || '_'}`,
+    '--resize-colors',
+    '64',
+  ];
 }
 
 /**
@@ -340,6 +371,17 @@ function cover(req, res, next) {
       res
     );
     return handleSharpStream(req, res, next, pipeline);
+  }
+
+  // Without both sides there is nothing to crop: the crop below would ask
+  // gifsicle for `--scale 0` and a `299xnull` size, which it rejects.
+  if (!width || !height) {
+    return handleGifStream(
+      req,
+      res,
+      next,
+      new GifSicle(gifResizeArgs(width, height))
+    );
   }
 
   // there is no build-in cover method with gifsicle
