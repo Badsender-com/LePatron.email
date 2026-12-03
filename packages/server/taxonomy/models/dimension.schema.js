@@ -92,7 +92,7 @@ const TaxonomyDimensionSchema = Schema(
     },
     // What the dimension stands for, so the application can read it: the
     // language, the country or the locale of an email (ADR-0023). Unique per
-    // company, checked by the service.
+    // company, by the index below.
     role: {
       type: String,
       enum: ['language', 'country', 'locale'],
@@ -109,5 +109,12 @@ const TaxonomyDimensionSchema = Schema(
 
 // The name is the contract: one company may not declare it twice.
 TaxonomyDimensionSchema.index({ _company: 1, name: 1 }, { unique: true });
+// At most one dimension per role in a company (ADR-0023). The service checks
+// first, to name the dimension holding it; the index settles two requests
+// racing past that check. Partial: the dimensions without a role are many.
+TaxonomyDimensionSchema.index(
+  { _company: 1, role: 1 },
+  { unique: true, partialFilterExpression: { role: { $type: 'string' } } }
+);
 
 module.exports = TaxonomyDimensionSchema;

@@ -12,7 +12,7 @@ const { normaliseCode } = require('../../../shared/locale/locale-codes.js');
  * then carries a code from that role's standard list, beside its free
  * identifier.
  */
-module.exports = { assertRoleIsFree, readNormalisedCode };
+module.exports = { assertRoleIsFree, isRoleTaken, readNormalisedCode };
 
 /**
  * At most one dimension per role in a company, a deactivated one included: it
@@ -34,6 +34,17 @@ async function assertRoleIsFree({ companyId, role, exceptName }) {
     error.details = { role, holder: holder.label };
     throw error;
   }
+}
+
+/**
+ * Whether a write failed on the unique index of the roles: a request that
+ * passed assertRoleIsFree while another gave the same role.
+ *
+ * @param {Error} error
+ * @returns {boolean}
+ */
+function isRoleTaken(error) {
+  return error?.code === 11000 && Boolean(error.keyPattern?.role);
 }
 
 /**

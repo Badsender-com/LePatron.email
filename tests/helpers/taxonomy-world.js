@@ -40,7 +40,14 @@ function fakeTaxonomyModels() {
   return {
     TaxonomyDimensions: fakeCollection({
       schema: require(`${SERVER}/taxonomy/models/dimension.schema.js`),
-      unique: [['_company', 'name']],
+      unique: [
+        ['_company', 'name'],
+        // Partial, as the schema's: only the dimensions carrying a role.
+        {
+          keys: ['_company', 'role'],
+          when: (record) => typeof record.role === 'string',
+        },
+      ],
     }),
     TaxonomyItems: fakeCollection({
       schema: require(`${SERVER}/taxonomy/models/taxonomy.schema.js`),

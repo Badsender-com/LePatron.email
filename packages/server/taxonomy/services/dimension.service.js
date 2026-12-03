@@ -26,7 +26,7 @@ const {
   assertNoChildDimension,
   assertNoAvailabilityToMove,
 } = require('./availability.js');
-const { assertRoleIsFree } = require('./dimension-role.js');
+const { assertRoleIsFree, isRoleTaken } = require('./dimension-role.js');
 const logger = require('../../utils/logger.js');
 
 module.exports = {
@@ -115,7 +115,10 @@ async function createDimension({ user, groupId, payload = {} }) {
       standard: false,
     });
   } catch (error) {
-    // The unique index holds the name, deactivated dimensions included.
+    if (isRoleTaken(error)) {
+      throw new Conflict(ERROR_CODES.DIMENSION_ROLE_TAKEN);
+    }
+    // The other unique index holds the name, deactivated dimensions included.
     if (error?.code === 11000) {
       throw new Conflict(ERROR_CODES.DIMENSION_NAME_ALREADY_EXISTS);
     }
@@ -235,7 +238,14 @@ async function updateDimension({ user, dimensionId, payload = {} }) {
   }
 
   Object.assign(dimension, withParentName(fields));
-  await dimension.save();
+  try {
+    await dimension.save();
+  } catch (error) {
+    if (isRoleTaken(error)) {
+      throw new Conflict(ERROR_CODES.DIMENSION_ROLE_TAKEN);
+    }
+    throw error;
+  }
   return dimension;
 }
 

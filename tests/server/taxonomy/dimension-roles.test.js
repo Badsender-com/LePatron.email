@@ -79,6 +79,50 @@ describe('dimension roles', () => {
     });
   });
 
+  // Two requests racing past the check, which reads before either writes:
+  // the unique index settles it, as a conflict and not a 500.
+  describe('when two requests give the same role at once', () => {
+    let findOne;
+    beforeEach(() => {
+      const original = models.TaxonomyDimensions.findOne;
+      findOne = jest
+        .spyOn(models.TaxonomyDimensions, 'findOne')
+        .mockImplementation((filter, ...rest) =>
+          filter && filter.role !== undefined
+            ? { select: () => ({ lean: async () => null }) }
+            : original(filter, ...rest)
+        );
+    });
+    afterEach(() => findOne.mockRestore());
+
+    it('refuses the second declaration', async () => {
+      await declare({ name: 'language', label: 'Langue', role: 'language' });
+
+      await expect(
+        declare({ name: 'idiom', label: 'Idiome', role: 'language' })
+      ).rejects.toMatchObject({
+        status: 409,
+        message: ERROR_CODES.DIMENSION_ROLE_TAKEN,
+      });
+    });
+
+    it('refuses the second edit', async () => {
+      await declare({ name: 'language', label: 'Langue', role: 'language' });
+      const idiom = await declare({ name: 'idiom', label: 'Idiome' });
+
+      await expect(
+        dimensionService.updateDimension({
+          user: adminA,
+          dimensionId: idOf(idiom),
+          payload: { role: 'language' },
+        })
+      ).rejects.toMatchObject({
+        status: 409,
+        message: ERROR_CODES.DIMENSION_ROLE_TAKEN,
+      });
+    });
+  });
+
   it('lets a deactivated dimension keep its role, so no other can take it', async () => {
     const language = await declare({
       name: 'language',

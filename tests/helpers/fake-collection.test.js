@@ -7,6 +7,7 @@
 // schema in fake-collection.schema.test.js.
 
 const { Types } = require('mongoose');
+const { fakeCollection } = require('./fake-collection.js');
 const { A, seededItems } = require('./fake-collection-fixture.js');
 
 let items;
@@ -66,7 +67,26 @@ describe('fakeCollection — writes', () => {
   it('honours a unique index with the MongoDB error code', async () => {
     await expect(
       items.create({ _company: A, label: 'Canada' })
-    ).rejects.toMatchObject({ code: 11000 });
+    ).rejects.toMatchObject({
+      code: 11000,
+      keyPattern: { _company: 1, label: 1 },
+    });
+  });
+
+  it('holds a partial unique index only over the records it accepts', async () => {
+    const roles = fakeCollection({
+      unique: [{ keys: ['_company', 'role'], when: (record) => !!record.role }],
+    });
+    await roles.create({ _company: A, role: 'language' });
+    await roles.create({ _company: A });
+
+    await expect(roles.create({ _company: A })).resolves.toBeTruthy();
+    await expect(
+      roles.create({ _company: A, role: 'language' })
+    ).rejects.toMatchObject({
+      code: 11000,
+      keyPattern: { _company: 1, role: 1 },
+    });
   });
 
   it('updates with $set, $pull and $addToSet', async () => {
