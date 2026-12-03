@@ -4,8 +4,8 @@
  *
  * The BsSelect of a long list (the ~184 languages, the ~250 countries): what
  * is typed filters the options by their name or their code, whatever its case
- * and accents. Single or multiple; chips and the like pass through to
- * Vuetify's autocomplete.
+ * and accents, the option whose code it is first. Single or multiple; chips
+ * and the like pass through to Vuetify's autocomplete.
  *
  * Usage:
  * <bs-autocomplete
@@ -16,7 +16,7 @@
  * />
  */
 import mixinInputId from '~/helpers/mixins/mixin-input-id.js';
-import { matchesSearch } from '~/helpers/search-options.js';
+import { matchesSearch, rankBySearch } from '~/helpers/search-options.js';
 
 export default {
   name: 'BsAutocomplete',
@@ -38,6 +38,10 @@ export default {
     return { searchText: '' };
   },
   computed: {
+    // The option whose code is typed comes first (see rankBySearch).
+    rankedItems() {
+      return rankBySearch(this.items, this.searchText);
+    },
     hasError() {
       if (Array.isArray(this.errorMessages)) {
         return this.errorMessages.length > 0;
@@ -84,7 +88,7 @@ export default {
       :aria-invalid="hasError ? 'true' : null"
       :aria-describedby="describedBy"
       v-bind="$attrs"
-      :items="items"
+      :items="rankedItems"
       :filter="filter"
       :placeholder="placeholder"
       :disabled="disabled"

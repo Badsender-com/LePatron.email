@@ -23,6 +23,7 @@ Vue.component('VAutocomplete', {
     items: { type: Array, default: () => [] },
     filter: { type: Function, default: null },
     disabled: { type: Boolean, default: false },
+    searchInput: { type: String, default: null },
   },
   methods: {
     search(typed) {
@@ -70,6 +71,15 @@ describe('taxonomy code field', () => {
     expect(fields).toHaveLength(1);
     expect(fields[0].search('BE')).toContain('BE');
     expect(fields[0].search('be')).toContain('BE');
+  });
+
+  it('puts the country whose code is typed first', async () => {
+    const { vm, fields } = mountField({ role: 'country', value: null });
+    const [field] = fields;
+    field.$emit('update:search-input', 'BE');
+    await vm.$nextTick();
+    expect(field.search('BE')[0]).toBe('BE');
+    expect(field.items[0].value).toBe('BE');
   });
 
   it('finds a country by its name, without its accents', () => {

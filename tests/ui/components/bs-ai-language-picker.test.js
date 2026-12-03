@@ -78,6 +78,13 @@ describe('AI language picker', () => {
     expect(field.search('Français')).toEqual(['fr']);
   });
 
+  it('puts the language whose code is typed first', async () => {
+    const { vm, field } = mountPicker([]);
+    field.$emit('update:search-input', 'BE');
+    await vm.$nextTick();
+    expect(field.search('BE')[0]).toBe('be');
+  });
+
   it('hands the picked languages on and forgets what was typed', async () => {
     const { vm, field, inputs } = mountPicker([]);
     field.$emit('update:search-input', 'fran');
