@@ -184,7 +184,7 @@ export default {
   // A field and the info icon that explains it, level with the field.
   &__group {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: flex-end;
     gap: 0 4px;
   }
