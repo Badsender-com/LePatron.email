@@ -615,12 +615,16 @@ async function exportCompanyEspExports(req, res) {
  */
 async function exportCompanyLogs(req, res) {
   const scope = logScopeOf(req);
+  // The users of the company are read once for the whole export, not for
+  // each page of it.
+  const userIds = await service.logUserIdsOf(scope.companyId);
   await exportPages(res, {
     list: 'call-errors',
     header: ['created_at', 'status', 'body'],
     fetchPage: async (cursor) => {
       const page = await service.listLogs({
         ...scope,
+        userIds,
         cursor,
         limit: EXPORT_PAGE_SIZE,
       });

@@ -566,10 +566,29 @@ function exportDateOf(esp) {
 }
 
 /**
+ * The ids of the users of a company whose logs are the company's, read once
+ * for a whole export rather than for each of its pages.
+ *
+ * @param {string} companyId the company, as a string
+ * @returns {Promise<string[]>}
+ */
+async function logUserIdsOf(companyId) {
+  assertObjectId(companyId);
+  const users = queries.companyUsers(companyId);
+  const userDocs = await users.model
+    .find(users.filter)
+    .select(users.select)
+    .limit(users.limit)
+    .lean();
+  return userDocs.map((user) => String(user._id));
+}
+
+/**
  * One page of the call log, newest first, by keyset. A company's logs are the
  * ones of its users (a log holds no company): the ids of its users are read
- * first, then the page by `$in` on them. An error written without a user
- * belongs to no company and is not part of any page.
+ * first, unless the caller already holds them, then the page by `$in` on them.
+ * An error written without a user belongs to no company and is not part of
+ * any page.
  *
  * What comes back is the stored status, response and date of each log, never
  * the stored request: the route builds what is sent from them (logView, in
@@ -577,24 +596,24 @@ function exportDateOf(esp) {
  *
  * @param {Object} params
  * @param {string} params.companyId the company, as a string
+ * @param {string[]} [params.userIds] what `logUserIdsOf(companyId)` answered,
+ *   for a caller reading many pages
  * @param {string} [params.cursor] the `nextCursor` of the previous page
  * @param {number} [params.limit=25] 1 to 100
  * @returns {Promise<{items: Array<{_id: *, responseStatus: ?number, response: *, createdAt: Date}>, nextCursor: ?string}>}
  */
-async function listLogs({ companyId, cursor, limit = DEFAULT_PAGE_SIZE }) {
+async function listLogs({
+  companyId,
+  userIds,
+  cursor,
+  limit = DEFAULT_PAGE_SIZE,
+}) {
   const after = await checkedPageArguments({ companyId, cursor, limit });
-
-  const users = queries.companyUsers(companyId);
-  const userDocs = await users.model
-    .find(users.filter)
-    .select(users.select)
-    .limit(users.limit)
-    .lean();
+  const ids = userIds || (await logUserIdsOf(companyId));
   // No user, no log: nothing to read.
-  if (!userDocs.length) return { items: [], nextCursor: null };
+  if (!ids.length) return { items: [], nextCursor: null };
   // A `$in` on many users is read in chunks (see the queries), each chunk
   // gives its own newest rows and the best of all of them is the page.
-  const ids = userDocs.map((user) => String(user._id));
   const chunks = [];
   for (let i = 0; i < ids.length; i += queries.USERS_PER_LOG_QUERY) {
     chunks.push(ids.slice(i, i + queries.USERS_PER_LOG_QUERY));
@@ -812,6 +831,7 @@ module.exports = {
   listCompanyUsers,
   getCompanySummary,
   listLogs,
+  logUserIdsOf,
   listEmails,
   listCustomBlocks,
   listEspExports,

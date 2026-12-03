@@ -1014,6 +1014,37 @@ describe('the call log of a company', () => {
     expect(JSON.stringify(viewsOf(page))).not.toContain('jane.doe');
   });
 
+  it('reads no user when the caller already holds the ids of the company', async () => {
+    const page = await listLogs({
+      companyId: fixture.COMPANY_A,
+      userIds: [String(fixture.USER_A1)],
+    });
+    expect(
+      viewsOf(page)
+        .map((log) => log.id)
+        .sort()
+    ).toEqual(['l1', 'l4']);
+    expect(models.Users.find).not.toHaveBeenCalled();
+  });
+
+  describe('the users a log list reads', () => {
+    const {
+      logUserIdsOf,
+    } = require('../../../packages/server/activity/activity.service.js');
+
+    it('are the ids of the users of the company, as strings', async () => {
+      expect(await logUserIdsOf(fixture.COMPANY_A)).toEqual([
+        String(fixture.USER_A1),
+      ]);
+    });
+
+    it('refuse a company id that is not a string', async () => {
+      await expect(
+        logUserIdsOf({ $ne: fixture.COMPANY_A })
+      ).rejects.toMatchObject({ status: 400 });
+    });
+  });
+
   it('looks the users up by company, nothing else', async () => {
     await listLogs({ companyId: fixture.COMPANY_A });
     const [filter] = models.Users.find.mock.calls[0];
