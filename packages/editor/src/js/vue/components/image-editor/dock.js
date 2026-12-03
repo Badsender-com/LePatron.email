@@ -13,6 +13,7 @@ const TOOLS = [
   { id: 'shape', icon: 'square' },
   { id: 'corners', icon: 'corner-radius' },
   { id: 'shadow', icon: 'shadow' },
+  { id: 'adjust', icon: 'sliders-horizontal' },
   { id: 'background', icon: 'paintbrush' },
 ];
 
