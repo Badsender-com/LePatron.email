@@ -32,6 +32,7 @@ const {
 } = require('../shared/access/return-path.js');
 const nuxtConfig = require('../../nuxt.config.js');
 const logger = require('./utils/logger.js');
+const { connectDatabase } = require('./utils/connect-database.js');
 const versionRouter = require('./version/version.routes');
 const groupRouter = require('./group/group.routes');
 const workspaceRouter = require('./workspace/workspace.routes');
@@ -141,18 +142,6 @@ if (cluster.isMaster) {
 
   mongoose.set('useFindAndModify', false);
   mongoose.set('useCreateIndex', true);
-  mongoose.connect(config.database, {
-    useNewUrlParser: true,
-    useUnifiedTopology: true,
-    // Bound the connection pool so a slow query can't starve every other
-    // request: without this a few heavy queries make the whole app hang.
-    maxPoolSize: 20,
-    // Fail fast instead of hanging when no server/connection is available.
-    serverSelectionTimeoutMS: 5000,
-    // Kill sockets stuck on a query that never returns, releasing the
-    // connection back to the pool.
-    socketTimeoutMS: 45000,
-  });
 
   const db = mongoose.connection;
   db.on('error', console.error.bind(console, 'connection error:'));
@@ -479,6 +468,27 @@ if (cluster.isMaster) {
     // we don't want the stack to leak in production mode
     if (config.isDev) errorResponse.stack = errStack;
     res.status(errStatus).json(errorResponse);
+  });
+
+  // Connect once the routes and Nuxt are loaded: that load runs without
+  // yielding, and on one CPU it can outlast the selection timeout, which then
+  // fires before the server's answer is read.
+  connectDatabase({
+    mongoose,
+    uri: config.database,
+    options: {
+      useNewUrlParser: true,
+      useUnifiedTopology: true,
+      // Bound the connection pool so a slow query can't starve every other
+      // request: without this a few heavy queries make the whole app hang.
+      maxPoolSize: 20,
+      // Fail fast instead of hanging when no server/connection is available.
+      serverSelectionTimeoutMS: 5000,
+      // Kill sockets stuck on a query that never returns, releasing the
+      // connection back to the pool.
+      socketTimeoutMS: 45000,
+    },
+    logger,
   });
 
   const server = app.listen(config.PORT, () => {
