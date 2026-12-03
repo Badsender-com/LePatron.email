@@ -32,6 +32,16 @@
   padding: 24px;
   background-color: @image-editor-backdrop;
   animation: image-editor-in 0.2s ease-out;
+  // Appended to <body>, which has no font of its own: left alone it would take
+  // the browser's default (serif) instead of the editor's Inter, as the other
+  // modals do (see .tracking-modal)
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    sans-serif;
+
+  // buttons do not inherit the font by themselves
+  button {
+    font-family: inherit;
+  }
 
   *,
   *::before,
@@ -200,5 +210,142 @@
 
   &:active {
     cursor: grabbing;
+  }
+}
+
+// --------------------------------------------------------------------------
+// History, in the top bar
+// --------------------------------------------------------------------------
+
+.image-editor__history {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+// --------------------------------------------------------------------------
+// Dock and options: the tools under the canvas, and the options of the active
+// one above them
+// --------------------------------------------------------------------------
+
+.image-editor__options,
+.image-editor__dock {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: stretch;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background-color: @gallery-surface;
+  border-top: 1px solid @gallery-border;
+}
+
+.image-editor__tool,
+.image-editor__option {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 72px;
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 1.2;
+  color: @gallery-text-muted;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+
+  .lucide {
+    font-size: 20px;
+  }
+
+  &:hover {
+    color: @gallery-primary;
+    background-color: @gallery-grey;
+  }
+
+  &:focus-visible {
+    outline: 2px solid @gallery-accent;
+    outline-offset: 2px;
+  }
+}
+
+// The tool whose options are shown
+.image-editor__tool[aria-pressed='true'] {
+  color: @gallery-primary;
+  background-color: @gallery-accent-soft;
+}
+
+// --------------------------------------------------------------------------
+// Asking before leaving with something to lose
+// --------------------------------------------------------------------------
+
+.image-editor__confirm {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(0, 0, 0, 0.35);
+}
+
+.image-editor__confirm-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 24px;
+  background-color: @gallery-surface;
+  border-radius: @image-editor-radius;
+  box-shadow: @image-editor-shadow;
+}
+
+.image-editor__confirm-title {
+  margin: 0 0 20px;
+  font-size: 16px;
+  font-weight: 600;
+  color: @gallery-primary;
+}
+
+.image-editor__confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.image-editor__secondary,
+.image-editor__danger {
+  height: 36px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: 6px;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid @gallery-accent;
+    outline-offset: 2px;
+  }
+}
+
+.image-editor__secondary {
+  color: @gallery-primary;
+  background-color: @gallery-surface;
+  border: 1px solid @gallery-border-strong;
+
+  &:hover {
+    background-color: @gallery-grey;
+  }
+}
+
+.image-editor__danger {
+  color: #fff;
+  background-color: @gallery-danger;
+  border: 0;
+
+  &:hover {
+    filter: brightness(0.92);
   }
 }

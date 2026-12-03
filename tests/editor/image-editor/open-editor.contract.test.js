@@ -14,6 +14,7 @@
 
 const mockCanvas = {
   setZoom: jest.fn(),
+  render: jest.fn(),
   destroy: jest.fn(),
   toBlob: jest.fn(),
 };
@@ -36,14 +37,31 @@ const MESSAGES = {
   editor_close: 'Fermer',
   editor_undo: 'Annuler la dernière action',
   editor_redo: 'Rétablir',
-  editor_rotate_right: 'Pivoter à droite',
-  editor_discard: 'Abandonner les modifications',
+  editor_tools: 'Outils',
+  editor_tool_transform: 'Transformer',
+  rotate_left: 'Pivoter à gauche',
+  rotate_right: 'Pivoter à droite',
+  horizontal_mirror: 'Miroir horizontal',
+  vertical_mirror: 'Miroir vertical',
+  reset_editor: 'Réinitialiser',
+  editor_discard_title: 'Abandonner les modifications ?',
+  editor_discard: 'Abandonner',
   editor_keep: 'Continuer à modifier',
 };
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 const $ = (selector) => document.querySelector(selector);
 const click = (selector) => $(selector).click();
+
+// Vue renders on the next tick: what a click reveals is read after it
+const press = async (selector) => {
+  click(selector);
+  await flush();
+};
+const rotateRight = async () => {
+  await press('[data-editor-tool="transform"]');
+  await press('[data-editor-rotate-right]');
+};
 
 function pickedImage() {
   const image = document.createElement('img');
@@ -64,11 +82,33 @@ function open() {
   return { next, abort, data };
 }
 
+// A test that leaves its editor open leaves the keyboard listener it put on the
+// document too: emptying the body does not destroy the Vue instance. They are
+// taken off after each test, or one test's Ctrl+Z would reach the editors of
+// the tests before it.
+let documentListeners = [];
+let addListener;
+
 beforeEach(() => {
+  documentListeners = [];
+  const add = document.addEventListener.bind(document);
+  addListener = jest
+    .spyOn(document, 'addEventListener')
+    .mockImplementation((type, listener, options) => {
+      documentListeners.push([type, listener, options]);
+      return add(type, listener, options);
+    });
   document.body.innerHTML = '';
   jest.clearAllMocks();
   mockCanvas.toBlob.mockResolvedValue(
     new Blob(['edited'], { type: 'image/jpeg' })
+  );
+});
+
+afterEach(() => {
+  addListener.mockRestore();
+  documentListeners.forEach(([type, listener, options]) =>
+    document.removeEventListener(type, listener, options)
   );
 });
 
@@ -130,15 +170,14 @@ describe('image editor contract — close', () => {
   });
 });
 
-describe.skip('image editor contract — close with changes', () => {
+describe('image editor contract — close with changes', () => {
   // Turned on by #1720 (rotate and mirror, with undo and redo): until a tool
   // can change the image there is nothing to lose
   it('asks before closing once the image was changed', async () => {
     const { abort } = open();
 
-    click('[data-editor-rotate-right]');
-    click('[data-editor-close]');
-    await flush();
+    await rotateRight();
+    await press('[data-editor-close]');
 
     expect($('[data-editor-discard]')).not.toBeNull();
     expect(abort).not.toHaveBeenCalled();
@@ -147,22 +186,21 @@ describe.skip('image editor contract — close with changes', () => {
   it('goes on editing when the user keeps the changes', async () => {
     const { abort } = open();
 
-    click('[data-editor-rotate-right]');
-    click('[data-editor-close]');
-    click('[data-editor-keep]');
-    await flush();
+    await rotateRight();
+    await press('[data-editor-close]');
+    await press('[data-editor-keep]');
 
     expect($('[role="dialog"]')).not.toBeNull();
+    expect($('[data-editor-discard]')).toBeNull();
     expect(abort).not.toHaveBeenCalled();
   });
 
   it('aborts when the user abandons the changes', async () => {
     const { abort, next } = open();
 
-    click('[data-editor-rotate-right]');
-    click('[data-editor-close]');
-    click('[data-editor-discard]');
-    await flush();
+    await rotateRight();
+    await press('[data-editor-close]');
+    await press('[data-editor-discard]');
 
     expect(abort).toHaveBeenCalledTimes(1);
     expect(next).not.toHaveBeenCalled();
@@ -171,12 +209,152 @@ describe.skip('image editor contract — close with changes', () => {
   it('does not ask once every change is undone', async () => {
     const { abort } = open();
 
-    click('[data-editor-rotate-right]');
-    click('[data-editor-undo]');
-    click('[data-editor-close]');
-    await flush();
+    await rotateRight();
+    await press('[data-editor-undo]');
+    await press('[data-editor-close]');
 
     expect(abort).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('image editor contract — rotate, mirror and history', () => {
+  // Turned on by #1720 (rotate and mirror, with undo and redo)
+  const lastDrawn = () => mockCanvas.render.mock.calls.slice(-1)[0][0];
+
+  it('draws the image as it was opened at first', () => {
+    open();
+
+    expect(lastDrawn()).toMatchObject({
+      width: 1200,
+      height: 800,
+      rotation: 0,
+      flipX: false,
+      flipY: false,
+    });
+  });
+
+  it('has nothing to undo or redo at first', () => {
+    open();
+
+    expect($('[data-editor-undo]').disabled).toBe(true);
+    expect($('[data-editor-redo]').disabled).toBe(true);
+    expect($('[data-editor-reset]').disabled).toBe(true);
+  });
+
+  it('turns the image to the right and to the left, and the canvas follows', async () => {
+    open();
+    await press('[data-editor-tool="transform"]');
+
+    await press('[data-editor-rotate-right]');
+    expect(lastDrawn()).toMatchObject({
+      rotation: 90,
+      width: 800,
+      height: 1200,
+    });
+
+    await press('[data-editor-rotate-left]');
+    await press('[data-editor-rotate-left]');
+    expect(lastDrawn()).toMatchObject({
+      rotation: 270,
+      width: 800,
+      height: 1200,
+    });
+  });
+
+  it('mirrors the image horizontally and vertically', async () => {
+    open();
+    await press('[data-editor-tool="transform"]');
+
+    await press('[data-editor-mirror-horizontal]');
+    expect(lastDrawn()).toMatchObject({ flipX: true, flipY: false });
+
+    await press('[data-editor-mirror-vertical]');
+    expect(lastDrawn()).toMatchObject({ flipX: true, flipY: true });
+  });
+
+  it('undoes and redoes with the buttons', async () => {
+    open();
+    await rotateRight();
+    expect($('[data-editor-undo]').disabled).toBe(false);
+
+    await press('[data-editor-undo]');
+    expect(lastDrawn()).toMatchObject({
+      rotation: 0,
+      width: 1200,
+      height: 800,
+    });
+    expect($('[data-editor-undo]').disabled).toBe(true);
+    expect($('[data-editor-redo]').disabled).toBe(false);
+
+    await press('[data-editor-redo]');
+    expect(lastDrawn()).toMatchObject({
+      rotation: 90,
+      width: 800,
+      height: 1200,
+    });
+  });
+
+  it('undoes with Ctrl+Z and redoes with Ctrl+Shift+Z', async () => {
+    open();
+    await rotateRight();
+
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true })
+    );
+    await flush();
+    expect(lastDrawn()).toMatchObject({ rotation: 0 });
+
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Z',
+        ctrlKey: true,
+        shiftKey: true,
+        bubbles: true,
+      })
+    );
+    await flush();
+    expect(lastDrawn()).toMatchObject({ rotation: 90 });
+  });
+
+  it('resets to the image as opened, and the reset can be undone', async () => {
+    open();
+    await rotateRight();
+
+    await press('[data-editor-reset]');
+    expect(lastDrawn()).toMatchObject({ rotation: 0, width: 1200 });
+
+    await press('[data-editor-undo]');
+    expect(lastDrawn()).toMatchObject({ rotation: 90, width: 800 });
+  });
+
+  it('saves the image as it is drawn: rotated, with the size it has now', async () => {
+    const { data } = open();
+    await rotateRight();
+
+    await press('[data-editor-save]');
+
+    expect(mockCanvas.toBlob).toHaveBeenCalledWith(
+      expect.objectContaining({
+        width: 800,
+        height: 1200,
+        rotation: 90,
+        mimeType: 'image/jpeg',
+      })
+    );
+    expect(data.files[0]).toBeInstanceOf(File);
+  });
+
+  it('stops listening to the keyboard once the editor is closed', async () => {
+    open();
+    await press('[data-editor-close]');
+    mockCanvas.render.mockClear();
+
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true })
+    );
+    await flush();
+
+    expect(mockCanvas.render).not.toHaveBeenCalled();
   });
 });
 
