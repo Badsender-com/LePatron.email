@@ -1,5 +1,5 @@
 <script>
-import BsSelect from '~/components/form/bs-select.vue';
+import BsAutocomplete from '~/components/form/bs-autocomplete.vue';
 import {
   codeOptions,
   splitLocale,
@@ -9,11 +9,12 @@ import {
 /**
  * The normalised code of a value whose dimension has a role (ADR-0023): a
  * language, a country, or a locale picked as a language and an optional
- * country. Named in the admin's language; the identifier beside it stays free.
+ * country. Named in the admin's language and searched by name or by code; the
+ * identifier beside it stays free.
  */
 export default {
   name: 'BsTaxonomyCodeField',
-  components: { BsSelect },
+  components: { BsAutocomplete },
   props: {
     // `language`, `country` or `locale`.
     role: { type: String, required: true },
@@ -55,7 +56,7 @@ export default {
       {{ $t('taxonomy.values.form.code.locale') }}
     </legend>
     <div class="taxonomy-code__pair">
-      <bs-select
+      <bs-autocomplete
         :value="locale.language"
         :label="$t('taxonomy.values.form.codeLanguage')"
         :items="languages"
@@ -63,7 +64,7 @@ export default {
         clearable
         @input="setLocale('language', $event)"
       />
-      <bs-select
+      <bs-autocomplete
         :value="locale.country"
         :label="$t('taxonomy.values.form.codeCountry')"
         :items="countries"
@@ -76,7 +77,7 @@ export default {
       {{ $t('taxonomy.values.form.codeHint') }}
     </div>
   </fieldset>
-  <bs-select
+  <bs-autocomplete
     v-else
     :value="value"
     :label="$t(`taxonomy.values.form.code.${role}`)"
@@ -90,7 +91,7 @@ export default {
 
 <style lang="scss" scoped>
 // The language and the country make one code: grouped under one legend, the
-// hint shared below them. Same type as a bs-select label and hint.
+// hint shared below them. Same type as a bs-autocomplete label and hint.
 .taxonomy-code {
   border: 0;
   margin: 0 0 1rem;
@@ -111,7 +112,7 @@ export default {
     gap: 0 0.75rem;
 
     // Each select keeps its own bottom margin; the hint sits right under them.
-    ::v-deep .bs-select {
+    ::v-deep .bs-autocomplete {
       margin-bottom: 0;
     }
 
