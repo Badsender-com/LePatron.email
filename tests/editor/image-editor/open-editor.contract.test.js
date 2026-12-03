@@ -53,6 +53,10 @@ const MESSAGES = {
   editor_tools: 'Outils',
   editor_tool_transform: 'Transformer',
   editor_tool_text: 'Text',
+  editor_tool_background: 'Background',
+  editor_background_none: 'No background',
+  editor_background_hint:
+    'Fills what is transparent: rounded corners, empty corners, a PNG image.',
   editor_saved_as_png: 'Saved as PNG to keep the transparency',
   editor_angle_base: 'Rotation of the image',
   editor_angle_layer: 'Rotation of the layer',
@@ -1377,6 +1381,73 @@ describe('image editor contract — the type of the saved copy', () => {
     await typeInto('[data-editor-options] [data-editor-angle-value]', '12');
 
     expect($(NOTICE)).not.toBeNull();
+  });
+});
+
+describe('image editor contract — background', () => {
+  // Turned on by #1731 (a background colour behind a transparent image)
+  const NONE = '[data-editor-background-none]';
+  const NOTICE = '[data-editor-png-notice]';
+  const openBackground = async () => {
+    const opened = open();
+    await press('[data-editor-tool="background"]');
+    return opened;
+  };
+  // the colour field's own colour input, which the picker falls back on
+  const pick = async (color) => {
+    const input = $('[data-editor-options] input[type="color"]');
+    input.value = color;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    await new Promise((resolve) => setTimeout(resolve, 400));
+  };
+
+  it('offers a colour, and no way to take away what is not there', async () => {
+    await openBackground();
+
+    expect($('[data-editor-background-color]')).not.toBeNull();
+    expect($(NONE).disabled).toBe(true);
+    expect($('[data-editor-background-hint]')).not.toBeNull();
+  });
+
+  it('puts the colour chosen behind the image', async () => {
+    await openBackground();
+
+    await pick('#336699');
+
+    expect(lastDrawn().background).toBe('#336699');
+    expect($(NONE).disabled).toBe(false);
+  });
+
+  it('takes the background off, and undoes it', async () => {
+    await openBackground();
+    await pick('#336699');
+
+    await press(NONE);
+    expect(lastDrawn().background).toBeNull();
+
+    await press('[data-editor-undo]');
+    expect(lastDrawn().background).toBe('#336699');
+  });
+
+  it('keeps the copy a JPEG when the colour fills the rounded corners, and says nothing', async () => {
+    const { data } = open();
+    await press('[data-editor-tool="corners"]');
+    await typeInto('[data-editor-corners-all]', '20');
+    expect($(NOTICE)).not.toBeNull();
+
+    await press('[data-editor-tool="background"]');
+    await pick('#ffffff');
+    expect($(NOTICE)).toBeNull();
+
+    click('[data-editor-save]');
+    await flush();
+
+    expect(data.files[0].type).toBe('image/jpeg');
+    expect(data.files[0].name).toBe('photo (2).jpg');
+    expect(mockCanvas.toBlob).toHaveBeenCalledWith(
+      expect.objectContaining({ background: '#ffffff' })
+    );
   });
 });
 

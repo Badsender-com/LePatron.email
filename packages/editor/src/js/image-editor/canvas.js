@@ -9,30 +9,13 @@
 const Konva = require('konva');
 const { createCropOverlay } = require('./canvas-crop');
 const { createResizeHandles } = require('./canvas-resize');
-const { drawLayers, createSelection } = require('./canvas-layers');
+const { createSelection } = require('./canvas-layers');
+const { drawScene } = require('./canvas-scene');
 const { createTiltHandle, keepMiddle } = require('./canvas-tilt');
 const { ensureFonts } = require('./font-loader');
-const { framePath } = require('./canvas-corners');
 
 // Room kept around the image when it is shown at 100 %
 const PADDING = 32;
-
-// The image, drawn as the session says: the source taken to the saved image by
-// the matrix of the session (see matrix.js), which is everything that was
-// done to it, turned, mirrored, stretched and moved under the frame.
-function drawImage(layer, image, state) {
-  layer.add(
-    new Konva.Shape({
-      listening: false,
-      sceneFunc(context) {
-        context.save();
-        context.transform(...state.matrix);
-        context.drawImage(image, 0, 0);
-        context.restore();
-      },
-    })
-  );
-}
 
 /**
  * @param {object} options
@@ -174,13 +157,11 @@ function createCanvas({
       });
       layer.destroyChildren();
       // What a crop took away is still in the source: only the frame shows
-      layer.clipFunc((context) =>
-        framePath(context, state.width, state.height, state.base.corners)
-      );
-      drawImage(layer, image, state);
+      layer.clip({ x: 0, y: 0, width: state.width, height: state.height });
       // the layers can be picked and moved, but not while the image is being
       // cropped or resized, which are about the image
-      const drawn = drawLayers(layer, state.layers, {
+      const drawn = drawScene(layer, state, {
+        image,
         interactive: !state.crop && !resizeMode.active && !tiltMode,
         images,
         onSelect,
@@ -256,12 +237,7 @@ function createCanvas({
       });
       const outputLayer = new Konva.Layer();
       offscreen.add(outputLayer);
-      // the corners the base image was rounded to are left transparent
-      outputLayer.clipFunc((context) =>
-        framePath(context, width, height, output.base.corners)
-      );
-      drawImage(outputLayer, image, output);
-      drawLayers(outputLayer, output.layers, { images });
+      drawScene(outputLayer, output, { image, images });
 
       return new Promise((resolve, reject) => {
         offscreen.toBlob({

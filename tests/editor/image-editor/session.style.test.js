@@ -448,7 +448,7 @@ describe('image editor session — saved format', () => {
     expect(dotted.output().label).toBe('a.b.photo.png');
   });
 
-  it.skip('stays a JPEG when a background colour fills the rounded corners', () => {
+  it('stays a JPEG when a background colour fills the rounded corners', () => {
     // Turned on by #1731 (a background colour behind a transparent image)
     const session = createSession(photo());
     session.setCorners('base', 20);
@@ -459,6 +459,122 @@ describe('image editor session — saved format', () => {
       label: 'photo (2).jpg',
       changedForTransparency: false,
     });
+  });
+});
+
+describe('image editor session — background', () => {
+  // Turned on by #1731 (a background colour behind a transparent image)
+  let createSession;
+  let session;
+
+  beforeAll(() => {
+    ({ createSession } = require(MODULE));
+  });
+
+  beforeEach(() => {
+    session = createSession(photo());
+  });
+
+  it('starts with no background', () => {
+    expect(session.state().background).toBeNull();
+  });
+
+  it('sets a background colour, written #rrggbb', () => {
+    session.setBackground('#FFF');
+    expect(session.state().background).toBe('#ffffff');
+
+    session.setBackground('rgb(255, 136, 0)');
+    expect(session.state().background).toBe('#ff8800');
+  });
+
+  it('takes the background off with none', () => {
+    session.setBackground('#ff8800');
+
+    session.setBackground(null);
+
+    expect(session.state().background).toBeNull();
+    expect(session.isDirty()).toBe(false);
+  });
+
+  it('refuses what is not a colour', () => {
+    expect(() => session.setBackground('nope')).toThrow(RangeError);
+    expect(() => session.setBackground(12)).toThrow(RangeError);
+    expect(() => session.setBackground('')).toThrow(RangeError);
+  });
+
+  it('is one step of the history, and no step when the colour is the same', () => {
+    session.setBackground('#ff8800');
+    session.setBackground('#ff8800');
+
+    session.undo();
+
+    expect(session.state().background).toBeNull();
+    expect(session.canUndo()).toBe(false);
+    session.redo();
+    expect(session.state().background).toBe('#ff8800');
+  });
+
+  it('is saved with the image, for the canvas to draw it under everything', () => {
+    session.setBackground('#ff8800');
+
+    expect(session.output().background).toBe('#ff8800');
+  });
+
+  it('keeps a JPEG a JPEG when it fills the corners of an image turned by an angle', () => {
+    session.setTilt(12);
+    expect(session.output().mimeType).toBe('image/png');
+
+    session.setBackground('#ffffff');
+
+    expect(session.output()).toMatchObject({
+      mimeType: 'image/jpeg',
+      label: 'photo (2).jpg',
+      changedForTransparency: false,
+    });
+  });
+
+  it('is a PNG again when the background is taken off, with the notice that goes with it', () => {
+    session.setCorners('base', 20);
+    session.setBackground('#ffffff');
+    expect(session.output().mimeType).toBe('image/jpeg');
+
+    session.setBackground(null);
+
+    expect(session.output()).toMatchObject({
+      mimeType: 'image/png',
+      changedForTransparency: true,
+    });
+  });
+
+  it('leaves a PNG source a PNG, as it was', () => {
+    const png = createSession(
+      photo({ mimeType: 'image/png', label: 'photo (2).png' })
+    );
+    png.setBackground('#ffffff');
+
+    expect(png.output()).toMatchObject({
+      mimeType: 'image/png',
+      changedForTransparency: false,
+    });
+  });
+
+  it('is kept by a quarter turn, a mirror, a resize and a crop', () => {
+    session.setBackground('#ff8800');
+    session.rotate(90);
+    session.mirror('x');
+    session.resize({ width: 600 });
+    session.startCrop({ ratio: '1:1' });
+    session.applyCrop();
+
+    expect(session.state().background).toBe('#ff8800');
+  });
+
+  it('is put back by reset along with the rest', () => {
+    session.setBackground('#ff8800');
+
+    session.reset();
+
+    expect(session.state().background).toBeNull();
   });
 });
 
