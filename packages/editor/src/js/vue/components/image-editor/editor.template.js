@@ -110,11 +110,13 @@ module.exports = `
           v-if="layers.length"
           :layers="layers"
           :selected-id="selectedId"
+          :selected="selectedLayer"
           :messages="messages"
           @select="selectLayer"
           @toggle="toggleLayer"
           @move="moveLayer"
           @remove="removeLayer"
+          @rotate="rotateLayer"
         />
       </div>
 
@@ -184,7 +186,9 @@ module.exports = `
 
       <transform-options
         v-if="tool === 'transform'"
+        :tilt="tilt"
         :messages="messages"
+        @tilt="tiltTo"
         @rotate="rotate"
         @mirror="mirror"
       />
