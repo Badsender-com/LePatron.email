@@ -10,7 +10,16 @@ module.exports = `
     role="group"
     :aria-label="messages.editor_tool_text"
   >
-    <button type="button" class="image-editor__save" data-editor-text-add @click="$emit('add')">{{ messages.editor_text_add }}</button>
+    <button
+      type="button"
+      class="image-editor__icon-button image-editor__icon-button--primary"
+      data-editor-text-add
+      :title="messages.editor_text_add"
+      :aria-label="messages.editor_text_add"
+      @click="$emit('add')"
+    >
+      <span class="lucide lucide-plus" aria-hidden="true"></span>
+    </button>
     <template v-if="layer">
       <input
         ref="words"
@@ -36,6 +45,26 @@ module.exports = `
         :value="layer.fontSize"
         @change="sizeTo($event)"
       />
+      <select
+        class="image-editor__select"
+        data-editor-text-font
+        :aria-label="messages.editor_text_font"
+        :title="messages.editor_text_font"
+        @change="$emit('style', { fontFamily: $event.target.value })"
+      >
+        <optgroup
+          v-for="group in groups"
+          :key="group.id"
+          :label="messages['editor_font_group_' + group.id]"
+        >
+          <option
+            v-for="family in group.families"
+            :key="family"
+            :value="family"
+            :selected="family === layer.fontFamily"
+          >{{ family }}</option>
+        </optgroup>
+      </select>
       <color-field
         :value="layer.color"
         :label="messages.editor_text_color"

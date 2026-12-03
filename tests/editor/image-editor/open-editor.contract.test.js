@@ -52,6 +52,11 @@ const MESSAGES = {
   editor_text_empty: '(empty text)',
   editor_text_add: 'Add a text',
   editor_text_words: 'Text',
+  editor_text_font: 'Font',
+  editor_font_group_sans: 'Sans serif',
+  editor_font_group_serif: 'Serif',
+  editor_font_group_handwriting: 'Handwriting',
+  editor_font_group_display: 'Display',
   editor_text_size: 'Size',
   editor_text_color: 'Text colour',
   editor_text_bold: 'Bold',
@@ -468,6 +473,25 @@ describe('image editor contract — text and layers', () => {
     expect($('[data-editor-text-bold]').getAttribute('aria-pressed')).toBe(
       'true'
     );
+  });
+
+  it('offers the fonts by style, and sets the one chosen', async () => {
+    await openText();
+    await press(ADD);
+
+    const groups = Array.from(
+      document.querySelectorAll('[data-editor-text-font] optgroup')
+    ).map((group) => group.label);
+    expect(groups).toEqual(['Sans serif', 'Serif', 'Handwriting', 'Display']);
+    expect($('[data-editor-text-font]').value).toBe('Arial');
+
+    $('[data-editor-text-font]').value = 'Pacifico';
+    $('[data-editor-text-font]').dispatchEvent(
+      new Event('change', { bubbles: true })
+    );
+    await flush();
+
+    expect(lastDrawn().layers[0].fontFamily).toBe('Pacifico');
   });
 
   it('puts the layer in front on top of the list, and reorders it', async () => {
