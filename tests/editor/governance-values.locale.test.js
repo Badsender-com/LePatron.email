@@ -168,3 +168,41 @@ describe('a company dimension named locale, declared before the name was reserve
     ).toBe('bel_fr');
   });
 });
+
+// #1511: from the values chosen to the content of the template, the way the
+// editor chains them.
+describe('the locale reaching the template content', () => {
+  const ko = require('knockout');
+  const {
+    governanceValues,
+  } = require('../../packages/editor/src/js/utils/governance-values.js');
+  const {
+    publishToTemplate,
+  } = require('../../packages/editor/src/js/utils/publish-to-template.js');
+
+  const publish = (content, selections) =>
+    publishToTemplate(
+      content,
+      governanceValues({ dimensions: [MARKET, LANGUAGE], selections }).values
+    );
+
+  it('writes the composed locale into a template declaring it', () => {
+    const content = { locale: ko.observable('en'), title: ko.observable('Hi') };
+
+    const { applied } = publish(content, { market: 'be', language: 'fr' });
+
+    expect(content.locale()).toBe('fr-BE');
+    expect(applied).toContain('locale');
+    expect(content.title()).toBe('Hi');
+  });
+
+  it('leaves a template that does not declare it alone', () => {
+    const content = { title: ko.observable('Hi') };
+
+    const { applied } = publish(content, { market: 'be', language: 'fr' });
+
+    expect(content).not.toHaveProperty('locale');
+    expect(applied).not.toContain('locale');
+    expect(content.title()).toBe('Hi');
+  });
+});
