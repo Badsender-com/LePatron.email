@@ -3,6 +3,7 @@
 const asyncHandler = require('express-async-handler');
 
 const service = require('./activity.service.js');
+const platformService = require('./activity.platform.service.js');
 const { logView } = require('./activity.logs.js');
 const {
   companyIdOf,
@@ -230,7 +231,9 @@ async function getCompanyLogs(req, res) {
  * @apiSuccess {Object} totals the sums of the rows
  */
 async function getPlatformSummary(req, res) {
-  const summary = await service.getPlatformSummary(platformFiltersOf(req));
+  const summary = await platformService.getPlatformSummary(
+    platformFiltersOf(req)
+  );
   res.json(summary);
 }
 
@@ -249,7 +252,7 @@ async function getPlatformSummary(req, res) {
  */
 async function getPlatformUsers(req, res) {
   const { query } = req;
-  const page = await service.listCompanyUsers({
+  const page = await platformService.listCompanyUsers({
     companyId: usersCompanyIdOf(req),
     cursor: cursorOf(query),
     limit: limitOf(query),
@@ -277,7 +280,7 @@ let refreshInFlight = null;
 
 async function refreshRollups(req, res) {
   if (!refreshInFlight) {
-    refreshInFlight = service.refreshRollups().finally(() => {
+    refreshInFlight = platformService.refreshRollups().finally(() => {
       refreshInFlight = null;
     });
   }

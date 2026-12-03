@@ -4,6 +4,7 @@ const asyncHandler = require('express-async-handler');
 
 const months = require('./activity.months.js');
 const service = require('./activity.service.js');
+const platformService = require('./activity.platform.service.js');
 const { logView } = require('./activity.logs.js');
 const {
   EXPORT_PAGE_SIZE,
@@ -221,7 +222,7 @@ async function exportCompanyLogs(req, res) {
  *   not a paged list: its rows are written one by one all the same.
  */
 async function exportPlatformSummary(req, res) {
-  const { companies } = await service.getPlatformSummary(
+  const { companies } = await platformService.getPlatformSummary(
     platformFiltersOf(req)
   );
   await streamCsv(res, {
@@ -260,7 +261,11 @@ async function exportPlatformUsers(req, res) {
     list: 'platform-users',
     header: ['name', 'role', 'last_activity', 'status'],
     fetchPage: (cursor) =>
-      service.listCompanyUsers({ companyId, cursor, limit: EXPORT_PAGE_SIZE }),
+      platformService.listCompanyUsers({
+        companyId,
+        cursor,
+        limit: EXPORT_PAGE_SIZE,
+      }),
     toRow: (item) => [
       item.name,
       item.role,

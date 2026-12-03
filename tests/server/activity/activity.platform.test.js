@@ -90,7 +90,7 @@ describeOnMongo('the Platform view', () => {
     }));
     ids = users.map(({ _id }) => String(_id));
     await models.Users.collection.insertMany(users);
-    service = require('../../../packages/server/activity/activity.service.js');
+    service = require('../../../packages/server/activity/activity.platform.service.js');
   }, 60000);
 
   afterAll(() => disconnect(mongoose));

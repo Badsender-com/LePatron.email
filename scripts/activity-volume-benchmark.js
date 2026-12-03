@@ -287,6 +287,11 @@ async function main() {
   const months = require(path.join(SERVER, 'activity', 'activity.months.js'));
   const queries = require(path.join(SERVER, 'activity', 'activity.queries.js'));
   const service = require(path.join(SERVER, 'activity', 'activity.service.js'));
+  const platformService = require(path.join(
+    SERVER,
+    'activity',
+    'activity.platform.service.js'
+  ));
   const rollups = require(path.join(SERVER, 'activity', 'activity.rollups.js'));
   const { activeUsersByMonth } = require(path.join(
     SERVER,
@@ -463,7 +468,7 @@ async function main() {
 
   // The Platform view: 130 months, all the active companies, and 12 months.
   const platform = (count) => () =>
-    service.getPlatformSummary({
+    platformService.getPlatformSummary({
       from: months.addMonths(months.monthOf(now), -(count - 1)),
       to: months.monthOf(now),
       now,

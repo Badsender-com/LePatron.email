@@ -30,6 +30,18 @@ jest.mock('../../../packages/server/activity/activity.service', () => ({
   listCompanyUsers: jest.fn(),
   refreshRollups: jest.fn(),
 }));
+// The Platform view's functions live in their own service: the mock hands over
+// the same mocks, so that `service` below holds every function a route calls.
+jest.mock('../../../packages/server/activity/activity.platform.service', () => {
+  const service = jest.requireMock(
+    '../../../packages/server/activity/activity.service'
+  );
+  return {
+    getPlatformSummary: service.getPlatformSummary,
+    listCompanyUsers: service.listCompanyUsers,
+    refreshRollups: service.refreshRollups,
+  };
+});
 
 const express = require('express');
 const request = require('../../helpers/local-request.js');
