@@ -476,7 +476,12 @@
 
 .image-editor__secondary,
 .image-editor__danger {
+  // an icon beside the label sits on the middle of the line, not on its baseline
+  display: inline-flex;
   flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   white-space: nowrap;
   height: 36px;
   padding: 0 16px;
@@ -484,6 +489,12 @@
   font-weight: 500;
   border-radius: 6px;
   cursor: pointer;
+
+  .lucide {
+    flex: 0 0 auto;
+    font-size: 16px;
+    line-height: 1;
+  }
 
   &:focus-visible {
     outline: 2px solid @gallery-accent;
