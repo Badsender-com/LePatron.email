@@ -213,6 +213,125 @@
   }
 }
 
+// The canvas, and the layers beside it when there are some
+.image-editor__workspace {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+
+  .image-editor__canvas {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+// --------------------------------------------------------------------------
+// Layers, the one in front first
+// --------------------------------------------------------------------------
+
+.image-editor__layers {
+  display: flex;
+  flex: 0 0 240px;
+  flex-direction: column;
+  width: 240px;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background-color: @gallery-surface;
+  border-left: 1px solid @gallery-border;
+}
+
+.image-editor__layers-title {
+  margin: 0;
+  padding: 12px 16px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: @gallery-primary;
+}
+
+.image-editor__layer-list {
+  flex: 1 1 auto;
+  margin: 0;
+  padding: 0 8px 8px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.image-editor__layer {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 2px;
+  border-radius: 6px;
+
+  &--selected {
+    background-color: @gallery-accent-soft;
+  }
+
+  &--hidden .image-editor__layer-name {
+    opacity: 0.5;
+  }
+
+  .image-editor__icon-button {
+    flex: 0 0 auto;
+    width: 24px;
+    height: 24px;
+    font-size: 14px;
+  }
+}
+
+.image-editor__layer-name {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+  font-size: 13px;
+  color: @gallery-text;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+
+  &:hover {
+    background-color: @gallery-grey;
+  }
+
+  &:focus-visible {
+    outline: 2px solid @gallery-accent;
+    outline-offset: 1px;
+  }
+}
+
+.image-editor__layer-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// The words of a text, wider than a number
+.image-editor__input--words {
+  flex: 1 1 96px;
+  min-width: 96px;
+  width: auto;
+}
+
+// A size, a few digits
+.image-editor__input--short {
+  width: 72px;
+}
+
+.image-editor__hint {
+  flex: 0 1 auto;
+  margin: 0;
+  font-size: 13px;
+  color: @gallery-text-muted;
+}
+
 // --------------------------------------------------------------------------
 // History, in the top bar
 // --------------------------------------------------------------------------

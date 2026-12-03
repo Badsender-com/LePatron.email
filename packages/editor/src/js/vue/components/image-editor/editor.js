@@ -3,6 +3,11 @@
 const { createSession } = require('../../../image-editor/session');
 const { createCanvas } = require('../../../image-editor/canvas');
 const template = require('./editor.template.js');
+const cropActions = require('./crop-actions');
+const layerActions = require('./layer-actions');
+const ToolDock = require('./dock');
+const LayersPanel = require('./layers-panel');
+const TextOptions = require('./text-options');
 
 // The zoom steps, in percent. 100 is the whole image in the room there is.
 const ZOOM_STEPS = [25, 50, 75, 100, 125, 150, 200, 300, 400];
@@ -22,6 +27,7 @@ const TYPING_IN = 'input, textarea, select, [contenteditable]';
  */
 module.exports = {
   template,
+  components: { ToolDock, LayersPanel, TextOptions },
   props: {
     // the loaded image to edit
     image: { type: HTMLImageElement, required: true },
@@ -43,6 +49,9 @@ module.exports = {
     warnings: [],
     // the crop being drawn, or null
     crop: null,
+    // the layers, from the back to the front, and the one selected, if any
+    layers: [],
+    selectedId: null,
     confirmingDiscard: false,
     saving: false,
     failed: false,
@@ -53,6 +62,9 @@ module.exports = {
     },
     canZoomOut() {
       return this.zoom > ZOOM_STEPS[0];
+    },
+    selectedLayer() {
+      return this.layers.find((layer) => layer.id === this.selectedId) || null;
     },
     // the first warning worth showing, in the user's language
     warningText() {
@@ -83,6 +95,9 @@ module.exports = {
       // a handle of the resize was dragged: as it goes, and when it is let go
       onResize: this.onResizeDrag,
       onResizeEnd: this.onResizeEnd,
+      // a layer was picked, or let go of, moved or given a width, on the canvas
+      onSelect: (id) => (id ? this.selectLayer(id) : this.unselectLayer()),
+      onLayerBox: this.onLayerBox,
     });
     this.sync();
     document.addEventListener('keydown', this.onKeydown);
@@ -92,6 +107,9 @@ module.exports = {
     if (this.canvas) this.canvas.destroy();
   },
   methods: {
+    ...cropActions,
+    ...layerActions,
+
     // Reads the session again, and has the canvas draw what it says
     sync() {
       this.canUndo = this.session.canUndo();
@@ -102,9 +120,18 @@ module.exports = {
       const state = this.session.state();
       this.size = { width: state.width, height: state.height };
       this.crop = state.crop;
+      this.layers = state.layers;
+      // an undo can take the layer selected away
+      if (!state.layers.some((layer) => layer.id === this.selectedId)) {
+        this.selectedId = null;
+      }
       // an undo can take the selection away from under the crop tool
       if (this.tool === 'crop' && !state.crop) this.tool = null;
-      if (this.canvas) this.canvas.render(state);
+      if (this.canvas) {
+        this.canvas.render(state, this.selectedId);
+        // what the texts came out as, for the session to follow them
+        this.session.setMeasured(this.canvas.measured());
+      }
       this.writeSizeFields();
       this.syncResizeMode();
     },
@@ -139,46 +166,6 @@ module.exports = {
       if (this.tool === 'crop' && next !== 'crop') this.session.cancelCrop();
       this.tool = next;
       if (next === 'crop') this.session.startCrop({ ratio: 'free' });
-      this.sync();
-    },
-
-    ratioLabel(ratio) {
-      return ratio === 'free' ? this.messages.editor_ratio_free : ratio;
-    },
-    chooseRatio(ratio) {
-      this.session.startCrop({ ratio, orientation: this.crop.orientation });
-      this.sync();
-    },
-    toggleOrientation() {
-      this.session.setCropOrientation(
-        this.crop.orientation === 'portrait' ? 'landscape' : 'portrait'
-      );
-      this.sync();
-    },
-    // A crop size typed in one of the fields, as for the resize
-    cropSizeTo(side, event) {
-      const typed = event.target.value.trim();
-      const value = Number(typed);
-      if (typed === '' || !Number.isFinite(value)) {
-        this.writeSizeFields();
-        return;
-      }
-      this.session.setCropSize({ [side]: value });
-      this.sync();
-    },
-    // the selection, moved or resized on the canvas
-    onCrop(rect) {
-      this.session.setCropRect(rect);
-      this.sync();
-    },
-    applyCrop() {
-      this.session.applyCrop();
-      this.tool = null;
-      this.sync();
-    },
-    cancelCrop() {
-      this.session.cancelCrop();
-      this.tool = null;
       this.sync();
     },
 
@@ -235,10 +222,15 @@ module.exports = {
     },
 
     onKeydown(event) {
-      if (!(event.ctrlKey || event.metaKey)) return;
       if (event.target && event.target.closest && event.target.closest(TYPING_IN)) {
         return;
       }
+      // Delete takes away the layer that is selected
+      if (event.key === 'Delete' && this.selectedId) {
+        this.removeLayer(this.selectedId);
+        return;
+      }
+      if (!(event.ctrlKey || event.metaKey)) return;
       const key = event.key.toLowerCase();
       if (key === 'z') {
         event.preventDefault();

@@ -15,6 +15,7 @@
 const mockCanvas = {
   setZoom: jest.fn(),
   render: jest.fn(),
+  measured: jest.fn(() => ({})),
   setResizeMode: jest.fn(),
   destroy: jest.fn(),
   toBlob: jest.fn(),
@@ -40,6 +41,26 @@ const MESSAGES = {
   editor_redo: 'Rétablir',
   editor_tools: 'Outils',
   editor_tool_transform: 'Transformer',
+  editor_tool_text: 'Text',
+  editor_layers: 'Layers',
+  editor_layer_hide: 'Hide the layer',
+  editor_layer_show: 'Show the layer',
+  editor_layer_forward: 'Bring forward',
+  editor_layer_backward: 'Send backward',
+  editor_layer_remove: 'Delete the layer',
+  editor_text_default: 'Your text',
+  editor_text_empty: '(empty text)',
+  editor_text_add: 'Add a text',
+  editor_text_words: 'Text',
+  editor_text_size: 'Size',
+  editor_text_color: 'Text colour',
+  editor_text_bold: 'Bold',
+  editor_text_italic: 'Italic',
+  editor_text_align: 'Alignment',
+  editor_text_align_left: 'Align left',
+  editor_text_align_center: 'Align centre',
+  editor_text_align_right: 'Align right',
+  editor_text_hint: 'Add a text, or click a text on the image to edit it.',
   editor_tool_resize: 'Redimensionner',
   editor_tool_crop: 'Recadrer',
   editor_crop_ratio: 'Format',
@@ -376,6 +397,169 @@ describe('image editor contract — rotate, mirror and history', () => {
     await flush();
 
     expect(mockCanvas.render).not.toHaveBeenCalled();
+  });
+});
+
+describe('image editor contract — text and layers', () => {
+  // Turned on by #1724 (a text over the image, and the layers panel)
+  const ADD = '[data-editor-text-add]';
+  const WORDS = '[data-editor-text-words]';
+  const names = () =>
+    Array.from(
+      document.querySelectorAll('[data-editor-layer-select]')
+    ).map((row) => row.textContent.trim());
+  const addText = async (words) => {
+    await press(ADD);
+    await typeInto(WORDS, words);
+  };
+  const openText = async () => {
+    const opened = open();
+    await press('[data-editor-tool="text"]');
+    return opened;
+  };
+
+  it('offers to add a text, and shows no layers panel before there is one', async () => {
+    await openText();
+
+    expect($(ADD)).not.toBeNull();
+    expect($('[data-editor-layers]')).toBeNull();
+    expect($('[data-editor-text-hint]')).not.toBeNull();
+  });
+
+  it('adds a text as a layer, in the panel and on the canvas', async () => {
+    await openText();
+
+    await press(ADD);
+
+    expect(names()).toEqual(['Your text']);
+    expect(lastDrawn().layers).toHaveLength(1);
+    expect(lastDrawn().layers[0]).toMatchObject({
+      type: 'text',
+      text: 'Your text',
+    });
+    expect($(WORDS).value).toBe('Your text');
+  });
+
+  it('changes the words of the text', async () => {
+    await openText();
+    await press(ADD);
+
+    await typeInto(WORDS, 'Soldes');
+
+    expect(names()).toEqual(['Soldes']);
+    expect(lastDrawn().layers[0].text).toBe('Soldes');
+  });
+
+  it('sets the size, the weight, the slant and the alignment', async () => {
+    await openText();
+    await press(ADD);
+
+    await typeInto('[data-editor-text-size]', '72');
+    await press('[data-editor-text-bold]');
+    await press('[data-editor-text-italic]');
+    await press('[data-editor-text-align="center"]');
+
+    expect(lastDrawn().layers[0]).toMatchObject({
+      fontSize: 72,
+      bold: true,
+      italic: true,
+      align: 'center',
+    });
+    expect($('[data-editor-text-bold]').getAttribute('aria-pressed')).toBe(
+      'true'
+    );
+  });
+
+  it('puts the layer in front on top of the list, and reorders it', async () => {
+    await openText();
+    await addText('A');
+    await addText('B');
+    expect(names()).toEqual(['B', 'A']);
+
+    // B is at the front already, so the one that can go forward is A
+    await press('[data-editor-layer-forward]:not([disabled])');
+
+    // back to front, what is drawn; front to back, what is listed
+    expect(lastDrawn().layers.map((layer) => layer.text)).toEqual(['B', 'A']);
+    expect(names()).toEqual(['A', 'B']);
+  });
+
+  it('hides a layer from the saved image and keeps it in the panel', async () => {
+    await openText();
+    await addText('A');
+
+    await press('[data-editor-layer-visible]');
+
+    expect(lastDrawn().layers[0].visible).toBe(false);
+    expect(names()).toEqual(['A']);
+    expect($('[data-editor-layer-visible]').getAttribute('aria-pressed')).toBe(
+      'true'
+    );
+  });
+
+  it('removes a layer, and the panel goes with the last one', async () => {
+    await openText();
+    await addText('A');
+
+    await press('[data-editor-layer-remove]');
+
+    expect(lastDrawn().layers).toEqual([]);
+    expect($('[data-editor-layers]')).toBeNull();
+  });
+
+  it('undoes what was done to a text, one step at a time', async () => {
+    await openText();
+    await addText('A');
+    await press('[data-editor-text-bold]');
+
+    await press('[data-editor-undo]');
+    expect(lastDrawn().layers[0].bold).toBe(false);
+
+    await press('[data-editor-undo]');
+    expect(lastDrawn().layers[0].text).toBe('Your text');
+
+    await press('[data-editor-undo]');
+    expect(lastDrawn().layers).toEqual([]);
+    expect($(WORDS)).toBeNull();
+  });
+
+  it('takes the selected layer away with the Delete key', async () => {
+    await openText();
+    await addText('A');
+
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Delete', bubbles: true })
+    );
+    await flush();
+
+    expect(lastDrawn().layers).toEqual([]);
+  });
+
+  it('opens the text tool when a layer is picked in the panel', async () => {
+    await openText();
+    await addText('A');
+    await press('[data-editor-tool="text"]');
+    expect($(ADD)).toBeNull();
+
+    await press('[data-editor-layer-select]');
+
+    expect($(WORDS).value).toBe('A');
+  });
+
+  it('is saved with its layers, and counts as a change', async () => {
+    const { abort } = await openText();
+    await addText('A');
+    expect($('[data-editor-reset]').disabled).toBe(false);
+
+    click('[data-editor-save]');
+    await flush();
+
+    expect(mockCanvas.toBlob).toHaveBeenCalledWith(
+      expect.objectContaining({
+        layers: [expect.objectContaining({ text: 'A' })],
+      })
+    );
+    expect(abort).not.toHaveBeenCalled();
   });
 });
 
