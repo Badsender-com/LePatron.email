@@ -31,6 +31,32 @@ const button = (rect) => {
 afterEach(() => picker.unregister());
 
 describe('image editor colour picker — the editor’s own, shared', () => {
+  it('hands on a colour with its opacity, as the picker writes it', () => {
+    const shared = fakePicker();
+    picker.register(shared);
+    const onChange = jest.fn();
+    picker.open({ anchor: button(), color: '#ff0000', onChange });
+    const [, , chosen] = shared.show.mock.calls[0];
+
+    chosen('#ff000080');
+    chosen('#00ff00');
+
+    expect(onChange.mock.calls).toEqual([['#ff000080'], ['#00ff00']]);
+  });
+
+  it('opens on a colour that is not opaque as it is', () => {
+    const shared = fakePicker();
+    picker.register(shared);
+
+    picker.open({
+      anchor: button(),
+      color: 'rgba(255, 0, 0, 0.5)',
+      onChange: jest.fn(),
+    });
+
+    expect(shared.show.mock.calls[0][1]).toBe('#ff000080');
+  });
+
   it('is not there until the editor registers it', () => {
     expect(picker.isAvailable()).toBe(false);
     expect(

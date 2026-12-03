@@ -122,7 +122,7 @@ module.exports = {
   'editor-tool-background': 'Background',
   'editor-background-none': 'No background',
   'editor-background-hint':
-    'Fills what is transparent: rounded corners, empty corners, a PNG image.',
+    'Fills what is transparent: rounded corners, empty corners, room added by a crop, a PNG image.',
   'editor-saved-as-png': 'Saved as PNG to keep the transparency',
   'editor-angle-base': 'Rotation of the image',
   'editor-angle-layer': 'Rotation of the layer',

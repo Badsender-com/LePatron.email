@@ -39,7 +39,7 @@ const isAvailable = () => shared !== null;
  * @param {HTMLElement} options.anchor the control it opens from
  * @param {string|null} options.color the colour the tool has
  * @param {(color: string) => void} options.onChange called with each colour
- *   chosen, as `#rrggbb`
+ *   chosen, as `#rrggbb` (`#rrggbbaa` with an opacity)
  * @returns {boolean} whether there was a picker to open
  */
 function open({ anchor, color, onChange }) {

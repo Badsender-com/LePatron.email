@@ -4,6 +4,10 @@
 // cropping make of the saved size. Skipped until the tickets named below
 // ship the model; see session.history.test.js.
 
+const {
+  apply: applyMatrix,
+} = require('../../../packages/editor/src/js/image-editor/matrix');
+
 const MODULE = '../../../packages/editor/src/js/image-editor/session';
 
 const photo = () => ({
@@ -241,11 +245,75 @@ describe('image editor session — crop', () => {
     });
   });
 
-  it('keeps the selection inside the image', () => {
+  it('lets the selection go past the image, to take in what is empty', () => {
     session.startCrop({ ratio: 'free' });
-    session.setCropRect({ x: 1000, y: 0, width: 500, height: 500 });
+    session.setCropRect({ x: -100, y: -50, width: 1400, height: 900 });
 
-    expect(session.state().crop).toMatchObject({ x: 700, width: 500 });
+    expect(session.state().crop).toMatchObject({
+      x: -100,
+      y: -50,
+      width: 1400,
+      height: 900,
+    });
+  });
+
+  it('keeps at least a pixel of the image in the selection', () => {
+    session.startCrop({ ratio: 'free' });
+
+    session.setCropRect({ x: 5000, y: 0, width: 500, height: 500 });
+    expect(session.state().crop).toMatchObject({ x: 1199, width: 500 });
+
+    session.setCropRect({ x: -900, y: -900, width: 500, height: 500 });
+    expect(session.state().crop).toMatchObject({ x: -499, y: -499 });
+  });
+
+  it('does not make an image larger than the ceiling', () => {
+    session.startCrop({ ratio: 'free' });
+
+    session.setCropRect({ x: 0, y: 0, width: 9000, height: 9000 });
+
+    expect(session.state().crop).toMatchObject({ width: 4000, height: 4000 });
+  });
+
+  it('gives a ratio crop the room it asks for, past the image too', () => {
+    session.startCrop({ ratio: '1:1' });
+
+    session.setCropSize({ width: 2000 });
+
+    expect(session.state().crop).toMatchObject({ width: 2000, height: 2000 });
+  });
+
+  it('applies a crop that goes past the image: the saved image is larger, the image placed in it', () => {
+    session.startCrop({ ratio: 'free' });
+    session.setCropRect({ x: -100, y: -50, width: 1400, height: 900 });
+
+    session.applyCrop();
+
+    const state = session.state();
+    expect(state).toMatchObject({ width: 1400, height: 900 });
+    // the top-left corner of the image is 100 px in, and 50 px down
+    expect(applyMatrix(state.matrix, [0, 0])).toEqual([100, 50]);
+  });
+
+  it('moves the layers into a crop that goes past the image', () => {
+    const text = session.addText({ text: 'A', x: 10, y: 10 });
+    session.startCrop({ ratio: 'free' });
+    session.setCropRect({ x: -100, y: -50, width: 1400, height: 900 });
+
+    session.applyCrop();
+
+    expect(session.layer(text)).toMatchObject({ x: 110, y: 60 });
+  });
+
+  it('can be undone, the image as it was', () => {
+    session.startCrop({ ratio: 'free' });
+    session.setCropRect({ x: -100, y: -50, width: 1400, height: 900 });
+    session.applyCrop();
+
+    session.undo();
+
+    expect(session.state()).toMatchObject({ width: 1200, height: 800 });
+    expect(session.state().matrix).toEqual([1, 0, 0, 1, 0, 0]);
   });
 
   it('follows the ratio when a width is typed: the height is deduced', () => {
@@ -363,15 +431,15 @@ describe('image editor session — crop, with the rest of the editing', () => {
     expect(session.state().crop).toMatchObject({ width: 640, height: 360 });
   });
 
-  it('never makes a selection larger than the image, nor smaller than a pixel', () => {
+  it('never makes a selection larger than an image can be, nor smaller than a pixel', () => {
     session.startCrop({ ratio: 'free' });
 
     session.setCropRect({ x: -50, y: -50, width: 5000, height: 0 });
 
     expect(session.state().crop).toMatchObject({
-      x: 0,
-      y: 0,
-      width: 1200,
+      x: -50,
+      y: -0,
+      width: 4000,
       height: 1,
     });
   });
