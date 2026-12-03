@@ -80,6 +80,9 @@ module.exports = {
       image: this.image,
       // the selection of a crop was dragged, on the canvas
       onCrop: this.onCrop,
+      // a handle of the resize was dragged: as it goes, and when it is let go
+      onResize: this.onResizeDrag,
+      onResizeEnd: this.onResizeEnd,
     });
     this.sync();
     document.addEventListener('keydown', this.onKeydown);
@@ -103,6 +106,17 @@ module.exports = {
       if (this.tool === 'crop' && !state.crop) this.tool = null;
       if (this.canvas) this.canvas.render(state);
       this.writeSizeFields();
+      this.syncResizeMode();
+    },
+
+    // The canvas shows handles on the image while the resize tool is open, and
+    // which ones depends on whether the ratio is kept
+    syncResizeMode() {
+      if (!this.canvas) return;
+      this.canvas.setResizeMode({
+        active: this.tool === 'resize',
+        locked: this.ratioLocked,
+      });
     },
 
     // The fields are written by hand as well as bound: a value typed and then
@@ -183,6 +197,20 @@ module.exports = {
     toggleRatio() {
       this.session.setRatioLocked(!this.session.isRatioLocked());
       this.ratioLocked = this.session.isRatioLocked();
+      this.syncResizeMode();
+    },
+    // A handle being dragged: the fields follow, and nothing is done to the
+    // image, or to the history, until it is let go
+    onResizeDrag(size) {
+      this.size = {
+        width: Math.round(size.width),
+        height: Math.round(size.height),
+      };
+      this.writeSizeFields();
+    },
+    onResizeEnd(size) {
+      this.session.resize({ width: size.width, height: size.height });
+      this.sync();
     },
 
     rotate(degrees) {

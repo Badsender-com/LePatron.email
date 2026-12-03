@@ -95,7 +95,7 @@ module.exports = {
   'editor-crop-panel-title': 'Selector area',
   'editor-actions-panel-title': 'Actions',
   'editor-filters-panel-title': 'Filters',
-  'editor-ratio-free': 'Freeform',
+  'editor-ratio-free': 'Free',
   'editor-ratio-egal': 'Egal',
   'editor-ratio-standard': 'Standard (4:3)',
   'editor-ratio-landscape': 'Landscape (19:9)',
