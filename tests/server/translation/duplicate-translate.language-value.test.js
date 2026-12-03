@@ -102,4 +102,17 @@ describe('duplicate + translate: the language value of the copy', () => {
       targetLanguage: 'en',
     });
   });
+
+  it('keeps the values of the source and says so when reading the language value fails', async () => {
+    copyLanguageValues.mockRejectedValue(new Error('database unavailable'));
+
+    const { result } = await duplicateAndTranslate();
+
+    await expect(
+      mailingService.duplicateWithTranslatedData.mock.results[0].value
+    ).resolves.toMatchObject({ taxonomyItemIds: undefined });
+    expect(result.warningKeys).toContain(
+      'translation.warnings.languageValueFailed'
+    );
+  });
 });

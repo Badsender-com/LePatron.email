@@ -14,6 +14,7 @@ const { BLOCK_BUILDER_BLOCK } = require('../../shared/synthetic-blocks.js');
 const {
   warningKeysFor,
   LANGUAGE_VALUE_WARNING_KEYS,
+  LANGUAGE_VALUE_FAILED,
 } = require('./translation-warnings.js');
 const {
   sourceLanguageFor,
@@ -133,6 +134,25 @@ async function translateSource({
 }
 
 /**
+ * The copy's language value (ADR-0023), a step of its own. It runs once the
+ * translation is paid for: failing, it costs the copy its language value only,
+ * never the job. The copy then keeps the source's values, and the user is told
+ * to check them.
+ */
+async function languageValuesStep({ mailing, targetLanguage }) {
+  try {
+    return await runTranslationStep('copyLanguageValues', () =>
+      copyLanguageValues({ mailing, targetLanguage })
+    );
+  } catch (error) {
+    logger.error(
+      `[Translation] The copy's language value failed: ${error.message}`
+    );
+    return { taxonomyItemIds: undefined, warning: LANGUAGE_VALUE_FAILED };
+  }
+}
+
+/**
  * Process translation asynchronously (runs in background after response)
  *
  * Heavy work that used to run synchronously inside the HTTP handler is done
@@ -162,7 +182,7 @@ async function processTranslationAsync(params) {
       // Read from the source as it is when the copy is made: its values may
       // have changed while the job translated.
       languageValuesOf: async (current) => {
-        languageValues = await copyLanguageValues({
+        languageValues = await languageValuesStep({
           mailing: current,
           targetLanguage,
         });

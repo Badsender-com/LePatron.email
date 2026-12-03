@@ -636,6 +636,8 @@ export default {
         'The language of the copy: no value of your taxonomy matches the target language for this market. Choose it in the email settings.',
       languageValueAmbiguous:
         'The language of the copy: several values of your taxonomy match the target language. Choose it in the email settings.',
+      languageValueFailed:
+        "The language of the copy: it could not be set for the target language, so the copy keeps the original email's. Check it in the email settings.",
       composedBlockUntranslated: 'Composed blocks: some could not be translated, or were rebuilt with a newer version of the block builder',
     },
     understood: 'Got it',

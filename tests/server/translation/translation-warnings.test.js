@@ -8,6 +8,7 @@ const fr = require('../../../packages/ui/helpers/locales/fr').default;
 const {
   WARNING_KEYS,
   COMPOSED_BLOCK_WARNING_KEY,
+  LANGUAGE_VALUE_WARNING_KEYS,
   warningKeysFor,
 } = require('../../../packages/server/translation/translation-warnings.js');
 
@@ -16,7 +17,11 @@ const wordingOf = (locale, key) =>
 
 describe('translation warning keys', () => {
   test.each(
-    [...WARNING_KEYS, COMPOSED_BLOCK_WARNING_KEY].flatMap((key) => [
+    [
+      ...WARNING_KEYS,
+      COMPOSED_BLOCK_WARNING_KEY,
+      ...Object.values(LANGUAGE_VALUE_WARNING_KEYS),
+    ].flatMap((key) => [
       ['en', key],
       ['fr', key],
     ])

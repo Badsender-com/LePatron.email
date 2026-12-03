@@ -34,18 +34,23 @@ function warningKeysFor(stats, missedComposedBlocks) {
     : WARNING_KEYS;
 }
 
+// Reading the copy's language value failed: the copy keeps the source's.
+const LANGUAGE_VALUE_FAILED = 'TRANSLATION_LANGUAGE_VALUE_FAILED';
+
 // The copy could not be given the language value of the target (ADR-0023):
-// none offered under its market, or several.
+// none offered under its market, several, or the reading failed.
 const LANGUAGE_VALUE_WARNING_KEYS = Object.freeze({
   TRANSLATION_LANGUAGE_VALUE_NOT_FOUND:
     'translation.warnings.languageValueNotFound',
   TRANSLATION_LANGUAGE_VALUE_AMBIGUOUS:
     'translation.warnings.languageValueAmbiguous',
+  [LANGUAGE_VALUE_FAILED]: 'translation.warnings.languageValueFailed',
 });
 
 module.exports = {
   WARNING_KEYS,
   COMPOSED_BLOCK_WARNING_KEY,
   LANGUAGE_VALUE_WARNING_KEYS,
+  LANGUAGE_VALUE_FAILED,
   warningKeysFor,
 };

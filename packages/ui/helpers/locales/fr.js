@@ -648,6 +648,8 @@ export default {
         "La langue de la copie : aucune valeur de votre taxonomie ne correspond à la langue cible pour ce marché. Choisissez-la dans les réglages de l'email.",
       languageValueAmbiguous:
         "La langue de la copie : plusieurs valeurs de votre taxonomie correspondent à la langue cible. Choisissez-la dans les réglages de l'email.",
+      languageValueFailed:
+        "La langue de la copie : elle n'a pas pu être choisie pour la langue cible, la copie garde celle de l'email d'origine. Vérifiez-la dans les réglages de l'email.",
       composedBlockUntranslated: 'Les blocs composés : certains n\'ont pas pu être traduits, ou ont été reconstruits avec une version plus récente du constructeur de blocs',
     },
     understood: 'J\'ai compris',
