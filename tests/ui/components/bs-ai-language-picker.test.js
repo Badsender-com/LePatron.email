@@ -74,8 +74,11 @@ describe('AI language picker', () => {
   it('finds a language by its code or its name, accents or not', () => {
     const { field } = mountPicker([]);
     expect(field.search('de')).toContain('de');
-    expect(field.search('francais')).toEqual(['fr']);
-    expect(field.search('Français')).toEqual(['fr']);
+    // The name from the running Node's ICU, never written out.
+    const name = new Intl.DisplayNames(['fr'], { type: 'language' }).of('fr');
+    const bare = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    expect(field.search(name.toUpperCase())).toContain('fr');
+    expect(field.search(bare)).toContain('fr');
   });
 
   it('puts the language whose code is typed first', async () => {

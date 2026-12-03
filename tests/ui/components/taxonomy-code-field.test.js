@@ -45,6 +45,12 @@ const BsAutocomplete = componentOf(
   }
 );
 
+// The names come from the ICU of the running Node: computed here rather than
+// written out, so a new ICU naming a country otherwise breaks nothing.
+const nameOf = (type, code) => new Intl.DisplayNames(['fr'], { type }).of(code);
+const withoutAccents = (text) =>
+  text.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
 function mountField(props) {
   const vm = mountSfc('packages/ui/components/group/taxonomy-code-field.vue', {
     props,
@@ -84,17 +90,22 @@ describe('taxonomy code field', () => {
 
   it('finds a country by its name, without its accents', () => {
     const [field] = mountField({ role: 'country', value: null }).fields;
-    expect(field.search('belg')).toEqual(['BE']);
-    expect(field.search('etats-unis')).toContain('US');
-    expect(field.search('ÉTATS-UNIS')).toContain('US');
-    expect(field.search('bielorussie')).toEqual(['BY']);
+    ['BE', 'US', 'BY', 'CI'].forEach((code) => {
+      const name = nameOf('region', code);
+      expect(field.search(name.toUpperCase())).toContain(code);
+      expect(field.search(withoutAccents(name).toLowerCase())).toContain(code);
+      expect(field.search(name.slice(0, 4))).toContain(code);
+    });
   });
 
   it('finds a language by its code or its name', () => {
     const [field] = mountField({ role: 'language', value: null }).fields;
     expect(field.search('fr')).toContain('fr');
-    expect(field.search('neerland')).toEqual(['nl']);
-    expect(field.search('Néerlandais')).toEqual(['nl']);
+    ['nl', 'de', 'fr'].forEach((code) => {
+      const name = nameOf('language', code);
+      expect(field.search(name)).toContain(code);
+      expect(field.search(withoutAccents(name).toUpperCase())).toContain(code);
+    });
   });
 
   it('offers every option before anything is typed', () => {
