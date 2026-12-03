@@ -23,7 +23,8 @@ module.exports = {
     const tool = { image: 'image', rectangle: 'shape', ellipse: 'shape' }[
       layer && layer.type
     ] || 'text';
-    if (this.tool !== tool) this.chooseTool(tool);
+    // rounding the corners follows what is picked, it does not leave for its tool
+    if (this.tool !== 'corners' && this.tool !== tool) this.chooseTool(tool);
     this.selectedId = id;
     this.sync();
   },

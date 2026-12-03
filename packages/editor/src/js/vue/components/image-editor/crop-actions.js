@@ -4,9 +4,6 @@
 // apart so that the component stays readable. They run on it: `this` is the
 // editor, with its session and its `sync`.
 module.exports = {
-    ratioLabel(ratio) {
-      return ratio === 'free' ? this.messages.editor_ratio_free : ratio;
-    },
     chooseRatio(ratio) {
       this.session.startCrop({ ratio, orientation: this.crop.orientation });
       this.sync();
