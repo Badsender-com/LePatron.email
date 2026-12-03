@@ -41,6 +41,8 @@ module.exports = {
     size: { width: 0, height: 0 },
     ratioLocked: true,
     warnings: [],
+    // the crop being drawn, or null
+    crop: null,
     confirmingDiscard: false,
     saving: false,
     failed: false,
@@ -76,6 +78,8 @@ module.exports = {
     this.canvas = createCanvas({
       container: this.$refs.canvas,
       image: this.image,
+      // the selection of a crop was dragged, on the canvas
+      onCrop: this.onCrop,
     });
     this.sync();
     document.addEventListener('keydown', this.onKeydown);
@@ -94,6 +98,9 @@ module.exports = {
       this.warnings = this.session.warnings();
       const state = this.session.state();
       this.size = { width: state.width, height: state.height };
+      this.crop = state.crop;
+      // an undo can take the selection away from under the crop tool
+      if (this.tool === 'crop' && !state.crop) this.tool = null;
       if (this.canvas) this.canvas.render(state);
       this.writeSizeFields();
     },
@@ -103,14 +110,62 @@ module.exports = {
     // would change for Vue to render, and the field would keep what was typed.
     writeSizeFields() {
       this.$nextTick(() => {
-        const { sizeWidth, sizeHeight } = this.$refs;
+        const { sizeWidth, sizeHeight, cropWidth, cropHeight } = this.$refs;
         if (sizeWidth) sizeWidth.value = this.size.width;
         if (sizeHeight) sizeHeight.value = this.size.height;
+        if (cropWidth && this.crop) cropWidth.value = this.crop.width;
+        if (cropHeight && this.crop) cropHeight.value = this.crop.height;
       });
     },
 
+    // Choosing the crop starts a selection; leaving it for another tool, or
+    // for none, drops it
     chooseTool(tool) {
-      this.tool = this.tool === tool ? null : tool;
+      const next = this.tool === tool ? null : tool;
+      if (this.tool === 'crop' && next !== 'crop') this.session.cancelCrop();
+      this.tool = next;
+      if (next === 'crop') this.session.startCrop({ ratio: 'free' });
+      this.sync();
+    },
+
+    ratioLabel(ratio) {
+      return ratio === 'free' ? this.messages.editor_ratio_free : ratio;
+    },
+    chooseRatio(ratio) {
+      this.session.startCrop({ ratio, orientation: this.crop.orientation });
+      this.sync();
+    },
+    toggleOrientation() {
+      this.session.setCropOrientation(
+        this.crop.orientation === 'portrait' ? 'landscape' : 'portrait'
+      );
+      this.sync();
+    },
+    // A crop size typed in one of the fields, as for the resize
+    cropSizeTo(side, event) {
+      const typed = event.target.value.trim();
+      const value = Number(typed);
+      if (typed === '' || !Number.isFinite(value)) {
+        this.writeSizeFields();
+        return;
+      }
+      this.session.setCropSize({ [side]: value });
+      this.sync();
+    },
+    // the selection, moved or resized on the canvas
+    onCrop(rect) {
+      this.session.setCropRect(rect);
+      this.sync();
+    },
+    applyCrop() {
+      this.session.applyCrop();
+      this.tool = null;
+      this.sync();
+    },
+    cancelCrop() {
+      this.session.cancelCrop();
+      this.tool = null;
+      this.sync();
     },
 
     // A size typed in one of the fields, committed when it is left. Something
@@ -190,6 +245,8 @@ module.exports = {
       if (this.saving) return;
       this.saving = true;
       this.failed = false;
+      // What is framed is what is saved: a crop still pending is applied
+      if (this.crop) this.applyCrop();
       const output = this.session.output();
       this.canvas
         .toBlob(output)

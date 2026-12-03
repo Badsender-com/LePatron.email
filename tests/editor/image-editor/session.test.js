@@ -106,3 +106,33 @@ describe('image editor session — edge cases of the history', () => {
     });
   });
 });
+
+describe('image editor session — where the image lands', () => {
+  it('has the source at the origin, unstretched, as opened', () => {
+    expect(opened().output().matrix).toEqual([1, 0, 0, 1, 0, 0]);
+  });
+
+  it('turns the 1200 x 800 source a quarter to the right', () => {
+    const session = opened();
+    session.rotate(90);
+
+    expect(session.output().matrix).toEqual([0, 1, -1, 0, 800, 0]);
+  });
+
+  it('stretches it by the half when resized to 600 x 400', () => {
+    const session = opened();
+    session.resize({ width: 600 });
+
+    expect(session.output().matrix).toEqual([0.5, 0, 0, 0.5, 0, 0]);
+  });
+
+  it('is not dirty once a resize is undone by the opposite one', () => {
+    const session = opened();
+    // 600 is exactly half; at 400 the height would be rounded to 267, and the
+    // way back would give 801 pixels, which is no longer the opened image
+    session.resize({ width: 600 });
+    session.resize({ width: 1200 });
+
+    expect(session.isDirty()).toBe(false);
+  });
+});

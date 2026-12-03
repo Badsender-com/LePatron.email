@@ -7,53 +7,42 @@
 // the running app.
 
 const Konva = require('konva');
+const { createCropOverlay } = require('./canvas-crop');
 
 // Room kept around the image when it is shown at 100 %
 const PADDING = 32;
 
-// The image, drawn as the session says: its source centred on the middle of a
-// scene of `state.width` by `state.height`, turned, stretched to that size,
-// then mirrored on the axes as they are seen. The stretch and the mirror are a
-// group's, so they come after the rotation of the image inside it, and apply to
-// the axes of the scene: a mirror on the image itself would follow its turn.
+// The image, drawn as the session says: the source taken to the saved image by
+// the matrix of the session (see matrix.js), which is everything that was
+// done to it, turned, mirrored, stretched and moved under the frame.
 function drawImage(layer, image, state) {
-  const { naturalWidth, naturalHeight } = image;
-  // the source as it is turned: a quarter turn swaps its sides
-  const turned = state.rotation % 180 !== 0;
-  const turnedWidth = turned ? naturalHeight : naturalWidth;
-  const turnedHeight = turned ? naturalWidth : naturalHeight;
-  const group = new Konva.Group({
-    x: state.width / 2,
-    y: state.height / 2,
-    scaleX: (state.width / turnedWidth) * (state.flipX ? -1 : 1),
-    scaleY: (state.height / turnedHeight) * (state.flipY ? -1 : 1),
-  });
-  group.add(
-    new Konva.Image({
-      image,
-      width: naturalWidth,
-      height: naturalHeight,
-      offsetX: naturalWidth / 2,
-      offsetY: naturalHeight / 2,
-      rotation: state.rotation,
+  layer.add(
+    new Konva.Shape({
+      listening: false,
+      sceneFunc(context) {
+        context.save();
+        context.transform(...state.matrix);
+        context.drawImage(image, 0, 0);
+        context.restore();
+      },
     })
   );
-  layer.add(group);
-  return group;
 }
 
 /**
  * @param {object} options
  * @param {HTMLElement} options.container the element the canvas fills
  * @param {HTMLImageElement} options.image the loaded image to edit
+ * @param {(rect: object) => void} [options.onCrop] called as the selection of a
+ *   crop is moved or resized by hand
  * @returns {{
- *   render: (state: {width: number, height: number, rotation: number, flipX: boolean, flipY: boolean}) => void,
+ *   render: (state: object) => void,
  *   setZoom: (factor: number) => void,
  *   toBlob: (output: object) => Promise<Blob>,
  *   destroy: () => void,
  * }}
  */
-function createCanvas({ container, image }) {
+function createCanvas({ container, image, onCrop = () => {} }) {
   const stage = new Konva.Stage({
     container,
     width: container.clientWidth,
@@ -62,15 +51,16 @@ function createCanvas({ container, image }) {
     draggable: true,
   });
   const layer = new Konva.Layer();
-  stage.add(layer);
+  // above the image: the selection of a crop, and what it dims
+  const overlay = new Konva.Layer();
+  stage.add(layer, overlay);
+  const crop = createCropOverlay(overlay, { onCrop });
 
   // what is shown, as the session last said
   let shown = {
     width: image.naturalWidth,
     height: image.naturalHeight,
-    rotation: 0,
-    flipX: false,
-    flipY: false,
+    matrix: [1, 0, 0, 1, 0, 0],
   };
   let factor = 1;
 
@@ -109,12 +99,16 @@ function createCanvas({ container, image }) {
   if (observer) observer.observe(container);
 
   return {
-    // Draws the image as the session says. The size can have changed (a
-    // quarter turn swaps it), so the image is shown again as fitted.
+    // Draws the image as the session says, with the selection of a crop if
+    // there is one. The size can have changed (a quarter turn swaps it, a crop
+    // makes it smaller), so the image is shown again as fitted.
     render(state) {
       shown = state;
       layer.destroyChildren();
+      // What a crop took away is still in the source: only the frame shows
+      layer.clip({ x: 0, y: 0, width: state.width, height: state.height });
       drawImage(layer, image, state);
+      crop.update(state.crop, state);
       center();
     },
 
@@ -135,10 +129,9 @@ function createCanvas({ container, image }) {
       });
     },
 
-
     // Draws the image again, on a stage of its own at its saved size and at
-    // scale 1, so that neither the zoom nor the position being shown reaches
-    // the file.
+    // scale 1, so that neither the zoom nor the position being shown, nor the
+    // selection of a crop, reaches the file.
     toBlob(output) {
       const { width, height, mimeType, quality } = output;
       const offscreen = new Konva.Stage({
@@ -166,6 +159,7 @@ function createCanvas({ container, image }) {
 
     destroy() {
       if (observer) observer.disconnect();
+      crop.destroy();
       stage.destroy();
     },
   };
