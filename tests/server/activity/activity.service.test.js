@@ -905,6 +905,12 @@ describe('the custom blocks and the ESP exports', () => {
 // Turned on by #1650 (API and ESP call log of the company)
 describe('the call log of a company', () => {
   let listLogs;
+  // What the route sends of a page: the view of each log the service read
+  // (activity.logs.js), never the stored log.
+  const {
+    logView,
+  } = require('../../../packages/server/activity/activity.logs.js');
+  const viewsOf = (page) => page.items.map(logView);
 
   beforeAll(() => {
     ({
@@ -948,17 +954,21 @@ describe('the call log of a company', () => {
 
   it('returns the logs of the users of the company, and only those', async () => {
     const page = await listLogs({ companyId: fixture.COMPANY_A });
-    expect(page.items.map((log) => log.id).sort()).toEqual(['l1', 'l4']);
+    expect(
+      viewsOf(page)
+        .map((log) => log.id)
+        .sort()
+    ).toEqual(['l1', 'l4']);
   });
 
   it('never returns a log with no user to a company admin', async () => {
     const page = await listLogs({ companyId: fixture.COMPANY_A });
-    expect(page.items.map((log) => log.id)).not.toContain('l3');
+    expect(viewsOf(page).map((log) => log.id)).not.toContain('l3');
   });
 
   it('truncates the body to 256 characters and keeps the status', async () => {
     const page = await listLogs({ companyId: fixture.COMPANY_A });
-    const failed = page.items.find((log) => log.id === 'l4');
+    const failed = viewsOf(page).find((log) => log.id === 'l4');
     expect(failed.status).toBe(502);
     expect(failed.body).toHaveLength(256);
     expect(failed).not.toHaveProperty('response');
@@ -966,7 +976,7 @@ describe('the call log of a company', () => {
 
   it('lists no log without a user, whatever the company', async () => {
     const page = await listLogs({ companyId: fixture.COMPANY_A });
-    expect(page.items.map((log) => log.id)).not.toContain('l3');
+    expect(viewsOf(page).map((log) => log.id)).not.toContain('l3');
   });
 
   it('answers nothing for a company with no user, and reads no log', async () => {
@@ -985,8 +995,8 @@ describe('the call log of a company', () => {
       query: '{"headers":{"Authorization":"Bearer SECRET-HEADER"}}',
     });
     const page = await listLogs({ companyId: fixture.COMPANY_A });
-    expect(JSON.stringify(page)).not.toContain('SECRET-HEADER');
-    page.items.forEach((log) => expect(log).not.toHaveProperty('query'));
+    expect(JSON.stringify(viewsOf(page))).not.toContain('SECRET-HEADER');
+    viewsOf(page).forEach((log) => expect(log).not.toHaveProperty('query'));
   });
 
   it('shows no secret of a response, even one cut by the truncation', async () => {
@@ -999,9 +1009,9 @@ describe('the call log of a company', () => {
       )} {"access_token":"SECRET-ACCESS-TOKEN"} contact jane.doe@example.com`,
     });
     const page = await listLogs({ companyId: fixture.COMPANY_A });
-    const shown = page.items.find((log) => log.id === 'l6');
+    const shown = viewsOf(page).find((log) => log.id === 'l6');
     expect(shown.body).not.toContain('SECRET');
-    expect(JSON.stringify(page)).not.toContain('jane.doe');
+    expect(JSON.stringify(viewsOf(page))).not.toContain('jane.doe');
   });
 
   it('looks the users up by company, nothing else', async () => {
@@ -1059,7 +1069,7 @@ describe('the call log of a company', () => {
 
     it('still answers the newest logs of the whole company, page after page', async () => {
       const first = await listLogs({ companyId: fixture.COMPANY_A, limit: 10 });
-      expect(first.items.map((log) => log.body)).toEqual(
+      expect(viewsOf(first).map((log) => log.body)).toEqual(
         Array.from({ length: 10 }, (_, i) => `call ${249 - i}`)
       );
       const second = await listLogs({
@@ -1067,7 +1077,7 @@ describe('the call log of a company', () => {
         limit: 10,
         cursor: first.nextCursor,
       });
-      expect(second.items[0].body).toBe('call 239');
+      expect(viewsOf(second)[0].body).toBe('call 239');
     });
   });
 
@@ -1095,7 +1105,7 @@ describe('the call log of a company', () => {
         do {
           const page = await listLogs({ ...scope, cursor, limit: 7 });
           expect(page.items.length).toBeLessThanOrEqual(7);
-          seen.push(...page.items.map((log) => log.id));
+          seen.push(...viewsOf(page).map((log) => log.id));
           cursor = page.nextCursor || undefined;
         } while (cursor);
         expect(new Set(seen).size).toBe(total);

@@ -11,7 +11,6 @@ const mongoose = require('mongoose');
 const ERROR_CODES = require('../constant/error-codes.js');
 const months = require('./activity.months.js');
 const queries = require('./activity.queries.js');
-const { logView } = require('./activity.logs.js');
 const rollups = require('./activity.rollups.js');
 const { activeUsersByMonth } = require('./activity.active-users.js');
 const { firstMonthOf } = require('./activity.first-month.js');
@@ -572,14 +571,15 @@ function exportDateOf(esp) {
  * first, then the page by `$in` on them. An error written without a user
  * belongs to no company and is not part of any page.
  *
- * What comes back is the status and a redacted, shortened body: never the
- * stored response or request (see activity.logs.js).
+ * What comes back is the stored status, response and date of each log, never
+ * the stored request: the route builds what is sent from them (logView, in
+ * activity.logs.js), a redacted and shortened body.
  *
  * @param {Object} params
  * @param {string} params.companyId the company, as a string
  * @param {string} [params.cursor] the `nextCursor` of the previous page
  * @param {number} [params.limit=25] 1 to 100
- * @returns {Promise<{items: Array<{id: string, status: ?number, body: string, createdAt: Date}>, nextCursor: ?string}>}
+ * @returns {Promise<{items: Array<{_id: *, responseStatus: ?number, response: *, createdAt: Date}>, nextCursor: ?string}>}
  */
 async function listLogs({ companyId, cursor, limit = DEFAULT_PAGE_SIZE }) {
   const after = await checkedPageArguments({ companyId, cursor, limit });
@@ -606,7 +606,7 @@ async function listLogs({ companyId, cursor, limit = DEFAULT_PAGE_SIZE }) {
   const rows = found.slice(0, limit);
 
   return {
-    items: rows.map(logView),
+    items: rows,
     nextCursor:
       found.length > limit ? encodeCursor(rows[rows.length - 1]) : null,
   };

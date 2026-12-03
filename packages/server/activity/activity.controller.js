@@ -311,7 +311,7 @@ async function getCompanyLogs(req, res) {
     cursor: cursorOf(query),
     limit: limitOf(query),
   });
-  // Whatever the service hands over, only the view leaves.
+  // Only the view of a log leaves, never what the model holds.
   res.json({ items: page.items.map(logView), nextCursor: page.nextCursor });
 }
 
@@ -624,7 +624,7 @@ async function exportCompanyLogs(req, res) {
         cursor,
         limit: EXPORT_PAGE_SIZE,
       });
-      // Whatever the service hands over, only the view leaves.
+      // Only the view of a log leaves, never what the model holds.
       return { items: page.items.map(logView), nextCursor: page.nextCursor };
     },
     toRow: (item) => [item.createdAt, textOf(item.status), textOf(item.body)],
