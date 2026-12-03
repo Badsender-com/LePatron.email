@@ -7,6 +7,24 @@
 // too (ADR 0031): the publication route, on the real services, refuses a
 // minor version without both, and a release note over 500 characters.
 
+// The subject expertise of the fixtures matches text generation's filter
+// (ADR 0016): these tests are about publishing an expertise no feature uses,
+// so text generation's manifest stays out.
+jest.mock(
+  '../../../../packages/server/ai-skill/services/manifest-registry.js',
+  () => {
+    const actual = jest.requireActual(
+      '../../../../packages/server/ai-skill/services/manifest-registry.js'
+    );
+    return {
+      ...actual,
+      listManifests: () =>
+        actual
+          .listManifests()
+          .filter((manifest) => manifest.featureType !== 'text_generation'),
+    };
+  }
+);
 jest.mock('../../../../packages/server/common/models.common', () => {
   const { createMcpStore } = require('../../../helpers/mcp-fake-models.js');
   const store = createMcpStore();
