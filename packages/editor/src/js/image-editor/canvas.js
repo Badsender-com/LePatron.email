@@ -10,7 +10,7 @@ const Konva = require('konva');
 const { createCropOverlay } = require('./canvas-crop');
 const { createResizeHandles } = require('./canvas-resize');
 const { createSelection } = require('./canvas-layers');
-const { drawScene } = require('./canvas-scene');
+const { drawScene, extentOf } = require('./canvas-scene');
 const { createTiltHandle, keepMiddle } = require('./canvas-tilt');
 const { ensureFonts } = require('./font-loader');
 
@@ -115,15 +115,18 @@ function createCanvas({
       width: Math.max(stage.width() - PADDING * 2, 1),
       height: Math.max(stage.height() - PADDING * 2, 1),
     };
-    return Math.min(1, room.width / shown.width, room.height / shown.height);
+    const area = extentOf(shown);
+    return Math.min(1, room.width / area.width, room.height / area.height);
   }
 
   function center() {
     const scale = fitScale() * factor;
     stage.scale({ x: scale, y: scale });
+    // the whole of what is saved, the room of the shadow of the image included
+    const area = extentOf(shown);
     stage.position({
-      x: (stage.width() - shown.width * scale) / 2,
-      y: (stage.height() - shown.height * scale) / 2,
+      x: (stage.width() - area.width * scale) / 2 - area.x * scale,
+      y: (stage.height() - area.height * scale) / 2 - area.y * scale,
     });
   }
 
@@ -157,7 +160,7 @@ function createCanvas({
       });
       layer.destroyChildren();
       // What a crop took away is still in the source: only the frame shows
-      layer.clip({ x: 0, y: 0, width: state.width, height: state.height });
+      layer.clip(extentOf(state));
       // the layers can be picked and moved, but not while the image is being
       // cropped or resized, which are about the image
       const drawn = drawScene(layer, state, {
@@ -235,7 +238,11 @@ function createCanvas({
         width,
         height,
       });
-      const outputLayer = new Konva.Layer();
+      // the image is inside the saved area, which its shadow made larger
+      const outputLayer = new Konva.Layer({
+        x: output.margin.left,
+        y: output.margin.top,
+      });
       offscreen.add(outputLayer);
       drawScene(outputLayer, output, { image, images });
 

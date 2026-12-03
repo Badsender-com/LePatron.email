@@ -8,18 +8,59 @@
 const Konva = require('konva');
 const { drawLayers } = require('./canvas-layers');
 const { framePath } = require('./canvas-corners');
+const shadow = require('./shadow');
 
-// The image, drawn as the session says: the source taken to the saved image by
-// the matrix of the session (see matrix.js), which is everything that was
-// done to it, turned, mirrored, stretched and moved under the frame.
+// The shadow of what is drawn, as Konva takes it
+const shadowAttrs = (given) =>
+  given
+    ? {
+        shadowColor: given.color,
+        shadowBlur: given.blur,
+        shadowOffsetX: given.offsetX,
+        shadowOffsetY: given.offsetY,
+        shadowOpacity: 1,
+      }
+    : {};
+
+// The base image painted on a 2D context: the source taken to the saved image by
+// the matrix of the session (see matrix.js), which is everything that was done
+// to it, turned, mirrored, stretched and moved under the frame, with the corners
+// it was rounded to.
+function paintImage(context, image, { width, height, matrix, base }) {
+  context.save();
+  framePath(context, width, height, base.corners);
+  context.clip();
+  context.transform(...matrix);
+  context.drawImage(image, 0, 0);
+  context.restore();
+}
+
+// The base image. It carries its own shadow, which falls outside the frame. A
+// clip cuts what is drawn through it, a shadow too, and Konva puts a shadow only
+// on what it fills or strokes: so the image is painted, clipped, on a canvas of
+// its own, and that canvas is drawn with the shadow, which nothing clips.
 function drawImage(parent, image, state) {
   parent.add(
     new Konva.Shape({
       listening: false,
-      sceneFunc(context) {
+      ...shadowAttrs(state.base.shadow),
+      sceneFunc(context, shape) {
+        if (!state.base.shadow) {
+          paintImage(context, image, state);
+          return;
+        }
+        const native = context._context;
+        const { a, b } = native.getTransform();
+        const scale = Math.hypot(a, b) || 1;
+        const own = document.createElement('canvas');
+        own.width = Math.max(Math.ceil(state.width * scale), 1);
+        own.height = Math.max(Math.ceil(state.height * scale), 1);
+        const ownContext = own.getContext('2d');
+        ownContext.scale(own.width / state.width, own.height / state.height);
+        paintImage(ownContext, image, state);
         context.save();
-        context.transform(...state.matrix);
-        context.drawImage(image, 0, 0);
+        context._applyShadow(shape);
+        native.drawImage(own, 0, 0, state.width, state.height);
         context.restore();
       },
     })
@@ -27,32 +68,46 @@ function drawImage(parent, image, state) {
 }
 
 /**
+ * The area that is shown and saved: the image, and the room the shadow of the
+ * base image takes past it. In the coordinates of the image.
+ * @param {{width: number, height: number, base: {shadow: object|null}}} state
+ * @returns {{x: number, y: number, width: number, height: number}}
+ */
+function extentOf(state) {
+  const room = shadow.margin(state.base.shadow);
+  return {
+    x: -room.left,
+    y: -room.top,
+    width: state.frame ? state.frame.width + room.left + room.right : state.width + room.left + room.right,
+    height: state.frame ? state.frame.height + room.top + room.bottom : state.height + room.top + room.bottom,
+  };
+}
+
+/**
  * Draws the whole image into a Konva container.
  * @param {Konva.Container} target
- * @param {object} state what the session says (or its output)
+ * @param {object} state what the session says, or its output (whose `frame` is the image inside the saved area)
  * @param {{image: HTMLImageElement, images: Map<string, HTMLImageElement>, interactive?: boolean, onSelect?: Function, onBox?: Function}} options
  * @returns {{nodes: object, measured: object}} what drawLayers answers
  */
 function drawScene(target, state, { image, ...layerOptions }) {
-  const { width, height } = state;
+  const area = extentOf(state);
+  const { width, height } = state.frame || state;
   // The background fills the whole saved area, the corners the base image was
-  // rounded to included: it is not under the clip of the image
+  // rounded to and the room of its shadow included: it is not under the clip of
+  // the image
   if (state.background) {
     target.add(
-      new Konva.Rect({
-        width,
-        height,
-        fill: state.background,
-        listening: false,
-      })
+      new Konva.Rect({ ...area, fill: state.background, listening: false })
     );
   }
+  drawImage(target, image, { ...state, width, height });
+  // What the layers carry past the frame is cut, their shadows too
   const content = new Konva.Group({
     clipFunc: (context) => framePath(context, width, height, state.base.corners),
   });
   target.add(content);
-  drawImage(content, image, state);
   return drawLayers(content, state.layers, layerOptions);
 }
 
-module.exports = { drawScene };
+module.exports = { drawScene, extentOf };
