@@ -22,6 +22,11 @@ const {
 } = require('../helpers/activity-database.js');
 const fixture = require('../helpers/activity-fixtures.js');
 
+// Each file drops its database and builds every index of the schemas before
+// it seeds: under the parallel load of the whole suite that exceeds Jest's
+// default 5 s for a hook, as for the other MongoDB files.
+jest.setTimeout(30000);
+
 const NOW = new Date('2026-04-15T12:00:00Z');
 let mongoose;
 let Rollups;
