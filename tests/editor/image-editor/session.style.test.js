@@ -578,7 +578,7 @@ describe('image editor session — background', () => {
   });
 });
 
-describe.skip('image editor session — shadow and saved area', () => {
+describe('image editor session — shadow and saved area', () => {
   // Turned on by #1730 (a drop shadow on a layer or on the base image)
   let createSession;
   let session;
@@ -642,6 +642,167 @@ describe.skip('image editor session — shadow and saved area', () => {
     session.undo();
 
     expect(session.output()).toMatchObject({ width: 1200, height: 800 });
+  });
+
+  it('starts every layer and the base image with no shadow', () => {
+    const rectangle = session.addRectangle({
+      x: 0,
+      y: 0,
+      width: 100,
+      height: 50,
+      color: '#ff8800',
+    });
+    const logo = session.addImage({
+      source: 'logo.png',
+      x: 0,
+      y: 0,
+      width: 100,
+      height: 50,
+    });
+    const text = session.addText({ text: 'A', x: 0, y: 0 });
+
+    expect(session.state().base.shadow).toBeNull();
+    [rectangle, logo, text].forEach((id) => {
+      expect(session.layer(id).shadow).toBeNull();
+    });
+  });
+
+  it('gives a shadow to the base image, an image, a shape and a text alike', () => {
+    const ellipse = session.addEllipse({
+      x: 0,
+      y: 0,
+      width: 100,
+      height: 50,
+      color: '#0088ff',
+    });
+
+    session.setShadow('base', BLACK_SHADOW);
+    session.setShadow(ellipse, BLACK_SHADOW);
+
+    expect(session.state().base.shadow).toEqual(BLACK_SHADOW);
+    expect(session.layer(ellipse).shadow).toEqual(BLACK_SHADOW);
+  });
+
+  it('writes the colour as #rrggbb, and the offsets and blur in whole pixels', () => {
+    const text = session.addText({ text: 'A', x: 0, y: 0 });
+
+    session.setShadow(text, {
+      color: 'rgb(255, 0, 0)',
+      offsetX: 3.6,
+      offsetY: -2.4,
+      blur: 7.5,
+    });
+
+    expect(session.layer(text).shadow).toEqual({
+      color: '#ff0000',
+      offsetX: 4,
+      offsetY: -2,
+      blur: 8,
+    });
+  });
+
+  it('refuses a shadow that is not one, and a shadow for what is not there', () => {
+    const text = session.addText({ text: 'A', x: 0, y: 0 });
+
+    expect(() =>
+      session.setShadow(text, { ...BLACK_SHADOW, color: 'nope' })
+    ).toThrow(RangeError);
+    expect(() =>
+      session.setShadow(text, { ...BLACK_SHADOW, blur: -1 })
+    ).toThrow(RangeError);
+    expect(() =>
+      session.setShadow(text, { ...BLACK_SHADOW, offsetX: NaN })
+    ).toThrow(RangeError);
+    expect(() => session.setShadow(text, { color: '#000000' })).toThrow(
+      RangeError
+    );
+    expect(() => session.setShadow('nope', BLACK_SHADOW)).toThrow(RangeError);
+  });
+
+  it('is one step of the history, and none when the shadow is the same', () => {
+    const text = session.addText({ text: 'A', x: 0, y: 0 });
+    session.setShadow(text, BLACK_SHADOW);
+    session.setShadow(text, { ...BLACK_SHADOW });
+
+    session.undo();
+
+    expect(session.layer(text).shadow).toBeNull();
+  });
+
+  it('grows the saved area by the room the shadow takes on each side', () => {
+    // a blur of 20 reaches 20 px past the edge, and an offset of 10 pushes the
+    // room from the left and the top to the right and the bottom
+    session.setShadow('base', BLACK_SHADOW);
+
+    expect(session.output()).toMatchObject({
+      width: 1240,
+      height: 840,
+      margin: { left: 10, top: 10, right: 30, bottom: 30 },
+    });
+  });
+
+  it('takes no room for a shadow that stays under the image', () => {
+    session.setShadow('base', {
+      color: '#000000',
+      offsetX: 0,
+      offsetY: 0,
+      blur: 0,
+    });
+
+    expect(session.output()).toMatchObject({
+      width: 1200,
+      height: 800,
+      mimeType: 'image/jpeg',
+    });
+  });
+
+  it('keeps a JPEG when a background colour fills the room the shadow takes', () => {
+    session.setShadow('base', BLACK_SHADOW);
+    session.setBackground('#ffffff');
+
+    expect(session.output()).toMatchObject({
+      width: 1240,
+      mimeType: 'image/jpeg',
+      changedForTransparency: false,
+    });
+  });
+
+  it('is grown after the image is turned, cropped or resized, never before', () => {
+    session.setShadow('base', BLACK_SHADOW);
+
+    session.resize({ width: 600 });
+
+    // the shadow grew with the image: blur 10, offset 5
+    expect(session.state().base.shadow).toMatchObject({
+      offsetX: 5,
+      offsetY: 5,
+      blur: 10,
+    });
+    expect(session.output()).toMatchObject({ width: 620, height: 420 });
+  });
+
+  it('grows a layer shadow with the layer when the image is resized', () => {
+    const text = session.addText({ text: 'A', x: 0, y: 0 });
+    session.setShadow(text, BLACK_SHADOW);
+
+    session.resize({ width: 600 });
+
+    expect(session.layer(text).shadow).toMatchObject({
+      offsetX: 5,
+      offsetY: 5,
+      blur: 10,
+    });
+  });
+
+  it('keeps the shadows where they are when the image is turned: the light does not move', () => {
+    const text = session.addText({ text: 'A', x: 0, y: 0 });
+    session.setShadow(text, BLACK_SHADOW);
+    session.setShadow('base', BLACK_SHADOW);
+
+    session.rotate(90);
+
+    expect(session.layer(text).shadow).toEqual(BLACK_SHADOW);
+    expect(session.state().base.shadow).toEqual(BLACK_SHADOW);
   });
 });
 

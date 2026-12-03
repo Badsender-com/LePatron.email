@@ -53,6 +53,15 @@ const MESSAGES = {
   editor_tools: 'Outils',
   editor_tool_transform: 'Transformer',
   editor_tool_text: 'Text',
+  editor_shadow_target: 'Shadow of…',
+  editor_tool_shadow: 'Shadow',
+  editor_shadow_add: 'Add a shadow',
+  editor_shadow_remove: 'Remove the shadow',
+  editor_shadow_color: 'Shadow colour',
+  editor_shadow_offsetX: 'Horizontal offset (px)',
+  editor_shadow_offsetY: 'Vertical offset (px)',
+  editor_shadow_blur: 'Blur (px)',
+  editor_shadow_blur_short: 'Blur',
   editor_tool_background: 'Background',
   editor_background_none: 'No background',
   editor_background_hint:
@@ -1139,7 +1148,9 @@ describe('image editor contract — corners', () => {
     await flush();
 
     expect(mockCanvas.toBlob).toHaveBeenCalledWith(
-      expect.objectContaining({ base: { corners: same(20) } })
+      expect.objectContaining({
+        base: expect.objectContaining({ corners: same(20) }),
+      })
     );
   });
 });
@@ -1448,6 +1459,164 @@ describe('image editor contract — background', () => {
     expect(mockCanvas.toBlob).toHaveBeenCalledWith(
       expect.objectContaining({ background: '#ffffff' })
     );
+  });
+});
+
+describe('image editor contract — shadow', () => {
+  // Turned on by #1730 (a drop shadow on a layer or on the base image)
+  const ADD = '[data-editor-shadow-add]';
+  const REMOVE = '[data-editor-shadow-remove]';
+  const field = (name) => `[data-editor-shadow-field="${name}"]`;
+  const FIRST = { color: '#000000', offsetX: 4, offsetY: 4, blur: 8 };
+  const openShadow = async () => {
+    const opened = open();
+    await press('[data-editor-tool="shadow"]');
+    return opened;
+  };
+
+  it('offers to add a shadow to the base image, and no fields before there is one', async () => {
+    await openShadow();
+
+    expect($(ADD)).not.toBeNull();
+    expect($(field('blur'))).toBeNull();
+    expect($('[data-editor-shadow-target]')).toBeNull();
+  });
+
+  it('gives the base image a soft shadow, with its colour, offsets and blur to set', async () => {
+    await openShadow();
+
+    await press(ADD);
+
+    expect(lastDrawn().base.shadow).toEqual(FIRST);
+    expect($(field('offsetX')).value).toBe('4');
+    expect($(field('offsetY')).value).toBe('4');
+    expect($(field('blur')).value).toBe('8');
+    expect($('[data-editor-shadow-color]')).not.toBeNull();
+    expect($(ADD)).toBeNull();
+  });
+
+  it('follows the offsets and the blur typed', async () => {
+    await openShadow();
+    await press(ADD);
+
+    await typeInto(field('offsetX'), '12');
+    await typeInto(field('offsetY'), '-6');
+    await typeInto(field('blur'), '20');
+
+    expect(lastDrawn().base.shadow).toEqual({
+      color: '#000000',
+      offsetX: 12,
+      offsetY: -6,
+      blur: 20,
+    });
+  });
+
+  it('puts the field back when what was typed is not a size, a blur under nothing included', async () => {
+    await openShadow();
+    await press(ADD);
+
+    await typeInto(field('blur'), '-3');
+    expect($(field('blur')).value).toBe('8');
+    await typeInto(field('offsetX'), 'wide');
+
+    expect($(field('offsetX')).value).toBe('4');
+    expect(lastDrawn().base.shadow).toEqual(FIRST);
+  });
+
+  it('takes the shadow off, and undoes it', async () => {
+    await openShadow();
+    await press(ADD);
+
+    await press(REMOVE);
+    expect(lastDrawn().base.shadow).toBeNull();
+    expect($(ADD)).not.toBeNull();
+
+    await press('[data-editor-undo]');
+    expect(lastDrawn().base.shadow).toEqual(FIRST);
+  });
+
+  it('shades the layer that is selected, and the base image on its own button', async () => {
+    open();
+    await press('[data-editor-tool="text"]');
+    await press('[data-editor-text-add]');
+    await press('[data-editor-tool="shadow"]');
+    expect($('[data-editor-shadow-target]').value).toBe('layer');
+
+    await press(ADD);
+    expect(lastDrawn().layers[0].shadow).toEqual(FIRST);
+    expect(lastDrawn().base.shadow).toBeNull();
+
+    $('[data-editor-shadow-target]').value = 'base';
+    $('[data-editor-shadow-target]').dispatchEvent(
+      new Event('change', { bubbles: true })
+    );
+    await flush();
+    await press(ADD);
+    expect(lastDrawn().base.shadow).toEqual(FIRST);
+  });
+
+  it('offers a shadow to every kind of layer', async () => {
+    open();
+    await press('[data-editor-tool="shape"]');
+    await press('[data-editor-shape-add="ellipse"]');
+    await press('[data-editor-tool="shadow"]');
+
+    await press(ADD);
+
+    expect(lastDrawn().layers[0]).toMatchObject({
+      type: 'ellipse',
+      shadow: FIRST,
+    });
+  });
+
+  it('follows the layer that is picked in the panel while the tool stays open', async () => {
+    open();
+    await press('[data-editor-tool="shape"]');
+    await press('[data-editor-shape-add="rectangle"]');
+    await press('[data-editor-shape-add="rectangle"]');
+    await press('[data-editor-tool="shadow"]');
+
+    await press('[data-editor-layer-select]');
+
+    expect($(ADD)).not.toBeNull();
+    expect($('[data-editor-shadow-target]').value).toBe('layer');
+  });
+
+  it('saves a PNG that is larger by the room the shadow of the base image takes, and says why', async () => {
+    const { data } = open();
+    await press('[data-editor-tool="shadow"]');
+    await press(ADD);
+    await typeInto(field('offsetX'), '10');
+    await typeInto(field('offsetY'), '10');
+    await typeInto(field('blur'), '20');
+    expect($('[data-editor-png-notice]')).not.toBeNull();
+
+    click('[data-editor-save]');
+    await flush();
+
+    expect(data.files[0].type).toBe('image/png');
+    expect(mockCanvas.toBlob).toHaveBeenCalledWith(
+      expect.objectContaining({
+        width: 1240,
+        height: 840,
+        margin: { left: 10, top: 10, right: 30, bottom: 30 },
+        frame: { width: 1200, height: 800 },
+      })
+    );
+  });
+
+  it('keeps the JPEG for the shadow of a layer, which stays inside the image', async () => {
+    const { data } = open();
+    await press('[data-editor-tool="text"]');
+    await press('[data-editor-text-add]');
+    await press('[data-editor-tool="shadow"]');
+    await press(ADD);
+    expect($('[data-editor-png-notice]')).toBeNull();
+
+    click('[data-editor-save]');
+    await flush();
+
+    expect(data.files[0].type).toBe('image/jpeg');
   });
 });
 

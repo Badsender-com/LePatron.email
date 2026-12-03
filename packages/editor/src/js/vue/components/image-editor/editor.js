@@ -17,6 +17,8 @@ const CornersOptions = require('./corners-options');
 const cornerActions = require('./corner-actions');
 const BackgroundOptions = require('./background-options');
 const backgroundActions = require('./background-actions');
+const ShadowOptions = require('./shadow-options');
+const shadowActions = require('./shadow-actions');
 const selectedLayers = require('./selected-layers');
 const derivedState = require('./derived-state');
 const angleActions = require('./angle-actions');
@@ -43,7 +45,7 @@ const TYPING_IN = 'input, textarea, select, [contenteditable]';
  */
 module.exports = {
   template,
-  components: { ToolDock, LayersPanel, TextOptions, ImageOptions, ShapeOptions, TransformOptions, CropOptions, CornersOptions, BackgroundOptions, AngleControl, GalleryPicker },
+  components: { ToolDock, LayersPanel, TextOptions, ImageOptions, ShapeOptions, TransformOptions, CropOptions, CornersOptions, BackgroundOptions, ShadowOptions, AngleControl, GalleryPicker },
   props: {
     // the loaded image to edit
     image: { type: HTMLImageElement, required: true },
@@ -71,6 +73,8 @@ module.exports = {
     // the layers, from the back to the front, and the one selected, if any
     layers: [],
     selectedId: null,
+    // the shadow of the base image, or none
+    baseShadow: null,
     // the colour behind the image, or none
     background: null,
     // the angle the base image is turned by
@@ -137,6 +141,7 @@ module.exports = {
     ...shapeActions,
     ...cornerActions,
     ...backgroundActions,
+    ...shadowActions,
     ...angleActions,
     ...resizeActions,
     ...zoomActions,
@@ -155,6 +160,7 @@ module.exports = {
       this.baseCorners = state.base.corners;
       this.tilt = state.tilt;
       this.background = state.background;
+      this.baseShadow = state.base.shadow;
       this.changedType = this.session.output().changedForTransparency;
       // an undo can take the layer selected away
       if (!state.layers.some((layer) => layer.id === this.selectedId)) {
