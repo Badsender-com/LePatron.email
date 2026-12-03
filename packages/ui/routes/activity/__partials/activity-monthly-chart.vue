@@ -121,7 +121,9 @@ export default {
 </script>
 
 <template>
-  <v-card outlined class="activity-monthly-chart">
+  <!-- The title and the hint head the section, as the lists do; the card
+       holds the chart alone. -->
+  <section class="activity-monthly-chart">
     <header class="activity-monthly-chart__header">
       <h2 class="activity-monthly-chart__title">
         <activity-metric-icon v-if="metric" :metric="metric" :size="32" />
@@ -129,8 +131,9 @@ export default {
       </h2>
       <p v-if="hint" class="activity-monthly-chart__hint">{{ hint }}</p>
     </header>
-    <div
-      class="activity-monthly-chart__body"
+    <v-card
+      outlined
+      class="activity-monthly-chart__card activity-monthly-chart__body"
       :aria-busy="String(state === 'loading')"
     >
       <v-skeleton-loader v-if="state === 'loading'" type="image" height="320" />
@@ -169,16 +172,18 @@ export default {
         :selected-index="selectedIndex"
         @select="pick"
       />
-    </div>
-  </v-card>
+    </v-card>
+  </section>
 </template>
 
 <style lang="scss" scoped>
 .activity-monthly-chart {
-  border-radius: 10px;
-
   &__header {
-    padding: 20px 20px 0;
+    margin-bottom: 16px;
+  }
+
+  &__card {
+    border-radius: 10px;
   }
 
   &__title {

@@ -263,6 +263,19 @@ describe('the states and accessibility of a section', () => {
     expect(template).toMatch(/@click="(\$emit\('retry'\)|retry)"/);
   });
 
+  it.each(['chart', 'platformComparison'])(
+    '%s: the title and the hint head the section, outside the card, which holds the chart alone',
+    (name) => {
+      const template = templateOf(read(SECTIONS[name]));
+      const header = template.indexOf('<header');
+      const card = template.indexOf('<v-card');
+      expect(template.trim()).toMatch(/^<!--[\s\S]*?-->\s*<section/);
+      expect(header).toBeGreaterThan(-1);
+      expect(card).toBeGreaterThan(template.indexOf('</header>'));
+      expect(template.slice(card)).not.toMatch(/<h2|__hint/);
+    }
+  );
+
   it('chart: carries a text alternative and does not rely on colour alone', () => {
     const wrapper = read('components/activity/activity-chart.vue');
     expect(wrapper).toMatch(/role="img"/);

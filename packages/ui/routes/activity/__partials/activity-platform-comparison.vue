@@ -99,10 +99,11 @@ export default {
 </script>
 
 <template>
-  <!-- The one chart: the companies ranked on one figure. -->
-  <v-card outlined class="activity-platform__chart">
+  <!-- The one chart: the companies ranked on one figure. The title, the hint
+       and the metric head the section; the card holds the chart alone. -->
+  <section class="activity-platform__comparison">
     <header class="activity-platform__chart-header">
-      <div>
+      <div class="activity-platform__heading">
         <h2 class="activity-platform__title">
           {{ $t('activity.comparisonTitle') }}
         </h2>
@@ -120,7 +121,11 @@ export default {
         dense
       />
     </header>
-    <div class="activity-platform__chart-body" :aria-busy="String(loading)">
+    <v-card
+      outlined
+      class="activity-platform__chart activity-platform__chart-body"
+      :aria-busy="String(loading)"
+    >
       <v-skeleton-loader
         v-if="chartState === 'loading'"
         type="image"
@@ -159,8 +164,8 @@ export default {
         :selected-index="chartSelected"
         @select="pick"
       />
-    </div>
-  </v-card>
+    </v-card>
+  </section>
 </template>
 
 <style lang="scss" scoped>
@@ -177,17 +182,26 @@ export default {
     box-shadow: none;
   }
 
+  // The heading takes the room left and wraps its text; the metric keeps the
+  // right end of the line, as the export of a list does.
   &__chart-header {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
     justify-content: space-between;
     gap: 16px;
-    padding: 20px 20px 0;
+    margin-bottom: 16px;
   }
 
-  &__metric {
+  &__heading {
+    flex: 1 1 320px;
+    min-width: 0;
+  }
+
+  // On the line of the title: no room kept under it for a hint.
+  &__comparison &__metric {
     min-width: 260px;
+    margin-bottom: 0;
   }
 
   &__chart-body {
