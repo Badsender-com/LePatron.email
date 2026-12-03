@@ -128,8 +128,9 @@ module.exports = `
           type="button"
           class="image-editor__ratio"
           data-editor-crop-orientation
-          :aria-pressed="crop.orientation === 'portrait' ? 'true' : 'false'"
+          :aria-pressed="crop.orientation === 'portrait' && crop.ratio !== 'free' && crop.ratio !== '1:1' ? 'true' : 'false'"
           :disabled="crop.ratio === 'free' || crop.ratio === '1:1'"
+          :title="crop.ratio === 'free' || crop.ratio === '1:1' ? messages.editor_crop_portrait_unavailable : ''"
           @click="toggleOrientation"
         >{{ messages.editor_crop_portrait }}</button>
         <label class="image-editor__field">
