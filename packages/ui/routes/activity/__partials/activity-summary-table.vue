@@ -68,8 +68,11 @@ export default {
     hidden() {
       return this.step.hidden;
     },
+    // A failed load shows no row, so offers no earlier one (the error state
+    // of sectionState: loaded and failed).
     hasHidden() {
-      return this.state === 'error' ? false : this.hidden > 0;
+      const failed = !this.loading && Boolean(this.error);
+      return !failed && this.hidden > 0;
     },
     shownText() {
       return this.$t('activity.earlierShown', {
