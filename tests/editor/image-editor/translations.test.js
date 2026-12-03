@@ -33,6 +33,10 @@ const SOURCES = [
   'vue/components/image-editor/layers-panel.template.js',
   'vue/components/image-editor/text-options.template.js',
   'vue/components/image-editor/dock.template.js',
+  'vue/components/image-editor/image-actions.js',
+  'vue/components/image-editor/image-options.template.js',
+  'vue/components/image-editor/gallery-picker.template.js',
+  'vue/components/image-editor/transform-options.template.js',
 ];
 
 const messageNames = Array.from(
@@ -84,8 +88,9 @@ describe('image editor translations — names built in the markup', () => {
   } = require('../../../packages/editor/src/js/image-editor/fonts');
   const built = [
     ...GROUPS.map((group) => `editor_font_group_${group}`),
+    ...['mailing', 'template'].map((type) => `editor_gallery_${type}`),
     ...['left', 'center', 'right'].map((align) => `editor_text_align_${align}`),
-    ...['crop', 'resize', 'transform', 'text'].map(
+    ...['crop', 'resize', 'transform', 'text', 'image'].map(
       (tool) => `editor_tool_${tool}`
     ),
   ];

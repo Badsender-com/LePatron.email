@@ -106,7 +106,7 @@ describe('image editor session — layers', () => {
     expect(session.layerOrder()).toEqual([]);
   });
 
-  it.skip('adds an image as a layer, with the size it was given', () => {
+  it('adds an image as a layer, with the size it was given', () => {
     // Turned on by #1726 (an image from a file or from the gallery)
     const logo = session.addImage({
       source: 'logo.png',
@@ -118,9 +118,87 @@ describe('image editor session — layers', () => {
 
     expect(session.layer(logo)).toMatchObject({
       type: 'image',
+      source: 'logo.png',
+      width: 200,
+      height: 80,
+      visible: true,
+      rotation: 0,
+    });
+  });
+
+  it('puts an image in front of, or behind, any other layer', () => {
+    const title = session.addText({ text: 'Soldes', x: 40, y: 720 });
+    const logo = session.addImage({
+      source: 'logo.png',
+      x: 20,
+      y: 20,
       width: 200,
       height: 80,
     });
+    const badge = session.addText({ text: '-30 %', x: 40, y: 780 });
+
+    session.moveLayer(logo, 'back');
+    expect(session.layerOrder()).toEqual([logo, title, badge]);
+
+    session.moveLayer(logo, 'front');
+    expect(session.layerOrder()).toEqual([title, badge, logo]);
+
+    session.moveLayer(logo, 'backward');
+    expect(session.layerOrder()).toEqual([title, logo, badge]);
+  });
+
+  it('gives an image a size by hand, and refuses one that is not a size', () => {
+    const logo = session.addImage({
+      source: 'logo.png',
+      x: 20,
+      y: 20,
+      width: 200,
+      height: 80,
+    });
+
+    session.setLayerBox(logo, { x: 50, y: 60, width: 300, height: 120 });
+
+    expect(session.layer(logo)).toMatchObject({
+      x: 50,
+      y: 60,
+      width: 300,
+      height: 120,
+    });
+    expect(() =>
+      session.addImage({ source: 'a.png', x: 0, y: 0, width: 0, height: 10 })
+    ).toThrow(RangeError);
+    expect(() =>
+      session.addImage({ source: '', x: 0, y: 0, width: 10, height: 10 })
+    ).toThrow(RangeError);
+  });
+
+  it('keeps the name of the file an image came from, to name it in the panel', () => {
+    const logo = session.addImage({
+      source: 'file-1',
+      label: 'logo.png',
+      x: 0,
+      y: 0,
+      width: 10,
+      height: 10,
+    });
+
+    expect(session.layer(logo).label).toBe('logo.png');
+  });
+
+  it('undoes adding an image, and removes it from the panel', () => {
+    const logo = session.addImage({
+      source: 'logo.png',
+      x: 0,
+      y: 0,
+      width: 10,
+      height: 10,
+    });
+
+    session.removeLayer(logo);
+    expect(session.layerOrder()).toEqual([]);
+
+    session.undo();
+    expect(session.layerOrder()).toEqual([logo]);
   });
 
   it.skip('adds a rectangle and an ellipse as layers with a colour', () => {
@@ -312,6 +390,25 @@ describe('image editor session — a text follows the image', () => {
 
     expect(session.layer(id).x).toBe(1100);
     expect(session.layer(id).rotation).toBe(0);
+  });
+
+  it('carries an image along in proportion, whatever it is stretched by', () => {
+    const logo = session.addImage({
+      source: 'logo.png',
+      x: 100,
+      y: 50,
+      width: 200,
+      height: 100,
+    });
+
+    session.resize({ width: 600 });
+
+    expect(session.layer(logo)).toMatchObject({
+      x: 50,
+      y: 25,
+      width: 100,
+      height: 50,
+    });
   });
 
   it('is carried back by an undo of what carried it', () => {

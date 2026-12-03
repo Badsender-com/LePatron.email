@@ -19,8 +19,19 @@ const ImageEditor = require('../vue/components/image-editor/editor.js');
  * @param {HTMLElement|null} parent unused: the editor is appended to the body,
  *   out of any stacking context
  * @param {HTMLImageElement} image the picked image, already loaded
+ * @param {object} [imageSources] where other pictures can be taken from, besides
+ *   the computer (ext/editor-image-sources.js); none, none are offered
  */
-export function OpenEditor(next, abort, data, file, messages, parent, image) {
+export function OpenEditor(
+  next,
+  abort,
+  data,
+  file,
+  messages,
+  parent,
+  image,
+  imageSources
+) {
   const mountPoint = document.createElement('div');
   document.body.appendChild(mountPoint);
 
@@ -34,7 +45,7 @@ export function OpenEditor(next, abort, data, file, messages, parent, image) {
   app = new Vue({
     render: (h) =>
       h(ImageEditor, {
-        props: { image, file, messages },
+        props: { image, file, messages, imageSources: imageSources || null },
         on: {
           save: (edited) => {
             data.files[file.index] = edited;

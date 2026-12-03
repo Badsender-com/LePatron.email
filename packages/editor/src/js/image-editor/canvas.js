@@ -50,6 +50,7 @@ function drawImage(layer, image, state) {
  * @returns {{
  *   render: (state: object, selectedId?: string|null) => void,
  *   measured: () => Object<string, {width: number, height: number}>,
+ *   registerImage: (source: string, picture: HTMLImageElement) => void,
  *   setResizeMode: (mode: {active: boolean, locked: boolean}) => void,
  *   setZoom: (factor: number) => void,
  *   toBlob: (output: object) => Promise<Blob>,
@@ -86,6 +87,8 @@ function createCanvas({
   let resizeMode = { active: false, locked: true };
   let measured = {};
   let destroyed = false;
+  // the pictures of the image layers, by source: a layer is data, a picture is not
+  const images = new Map();
   // a click on the canvas itself, not on a layer, lets go of the layer
   stage.on('click tap', (event) => {
     if (event.target === stage) onSelect(null);
@@ -154,6 +157,7 @@ function createCanvas({
       // cropped or resized, which are about the image
       const drawn = drawLayers(layer, state.layers, {
         interactive: !state.crop && !resizeMode.active,
+        images,
         onSelect,
         onBox: onLayerBox,
       });
@@ -170,6 +174,11 @@ function createCanvas({
 
     // What the texts came out as, which the session needs to follow them
     measured: () => measured,
+
+    // Holds a picture for the image layers that name it as their source
+    registerImage(source, picture) {
+      images.set(source, picture);
+    },
 
     // Shows handles on the image to resize it by dragging, and which ones
     setResizeMode(mode) {
@@ -209,7 +218,7 @@ function createCanvas({
       const outputLayer = new Konva.Layer();
       offscreen.add(outputLayer);
       drawImage(outputLayer, image, output);
-      drawLayers(outputLayer, output.layers);
+      drawLayers(outputLayer, output.layers, { images });
 
       return new Promise((resolve, reject) => {
         offscreen.toBlob({

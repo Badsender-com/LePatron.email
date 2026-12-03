@@ -9,6 +9,7 @@ const TOOLS = [
   { id: 'resize', icon: 'scaling' },
   { id: 'transform', icon: 'refresh-cw' },
   { id: 'text', icon: 'type' },
+  { id: 'image', icon: 'image' },
 ];
 
 /**
