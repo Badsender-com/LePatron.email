@@ -40,6 +40,12 @@ const MESSAGES = {
   editor_tools: 'Outils',
   editor_tool_transform: 'Transformer',
   editor_tool_resize: 'Redimensionner',
+  editor_tool_crop: 'Recadrer',
+  editor_crop_ratio: 'Format',
+  editor_ratio_free: 'Libre',
+  editor_crop_portrait: 'Portrait',
+  editor_crop_apply: 'Appliquer',
+  editor_crop_cancel: 'Annuler',
   input_width: 'Largeur',
   input_height: 'Hauteur',
   editor_keep_ratio: 'Conserver les proportions',
@@ -498,6 +504,240 @@ describe('image editor contract — resize', () => {
   it('asks before closing once the image was resized', async () => {
     await openResize();
     await typeInto(WIDTH, '600');
+
+    await press('[data-editor-close]');
+
+    expect($('[data-editor-discard]')).not.toBeNull();
+  });
+});
+
+describe('image editor contract — crop', () => {
+  // Turned on by #1722 (crop freely or to a preset ratio)
+  const WIDTH = '[data-editor-crop-width]';
+  const HEIGHT = '[data-editor-crop-height]';
+  const ORIENTATION = '[data-editor-crop-orientation]';
+  const APPLY = '[data-editor-crop-apply]';
+  const CANCEL = '[data-editor-crop-cancel]';
+  const ratio = (name) => `[data-editor-crop-ratio="${name}"]`;
+  const openCrop = async () => {
+    const opened = open();
+    await press('[data-editor-tool="crop"]');
+    return opened;
+  };
+  // what the canvas does when the selection is dragged: it tells the editor
+  const dragTo = async (rect) => {
+    const {
+      createCanvas,
+    } = require('../../../packages/editor/src/js/image-editor/canvas');
+    createCanvas.mock.calls.slice(-1)[0][0].onCrop(rect);
+    await flush();
+  };
+
+  it('starts with the whole image selected, free', async () => {
+    await openCrop();
+
+    expect(lastDrawn().crop).toMatchObject({
+      ratio: 'free',
+      x: 0,
+      y: 0,
+      width: 1200,
+      height: 800,
+    });
+    expect($(WIDTH).value).toBe('1200');
+    expect($(HEIGHT).value).toBe('800');
+    expect($(ratio('free')).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('offers free, 1:1, 4:3, 3:2 and 16:9, and nothing else', async () => {
+    await openCrop();
+
+    const offered = Array.from(
+      document.querySelectorAll('[data-editor-crop-ratio]')
+    ).map((button) => button.getAttribute('data-editor-crop-ratio'));
+    expect(offered).toEqual(['free', '1:1', '4:3', '3:2', '16:9']);
+  });
+
+  it('selects the largest centred square for 1:1', async () => {
+    await openCrop();
+
+    await press(ratio('1:1'));
+
+    expect(lastDrawn().crop).toMatchObject({
+      ratio: '1:1',
+      x: 200,
+      y: 0,
+      width: 800,
+      height: 800,
+    });
+    expect($(WIDTH).value).toBe('800');
+    expect($(ratio('1:1')).getAttribute('aria-pressed')).toBe('true');
+    expect($(ratio('free')).getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('turns a ratio to portrait with the orientation switch', async () => {
+    await openCrop();
+    await press(ratio('16:9'));
+    expect(lastDrawn().crop).toMatchObject({ width: 1200, height: 675 });
+
+    await press(ORIENTATION);
+
+    expect(lastDrawn().crop).toMatchObject({
+      orientation: 'portrait',
+      x: 375,
+      width: 450,
+      height: 800,
+    });
+    expect($(ORIENTATION).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('keeps the orientation when the ratio is changed', async () => {
+    await openCrop();
+    await press(ratio('16:9'));
+    await press(ORIENTATION);
+
+    await press(ratio('4:3'));
+
+    expect(lastDrawn().crop).toMatchObject({
+      orientation: 'portrait',
+      width: 600,
+      height: 800,
+    });
+  });
+
+  it('has no orientation to switch for a free crop or a square', async () => {
+    await openCrop();
+    expect($(ORIENTATION).disabled).toBe(true);
+
+    await press(ratio('1:1'));
+    expect($(ORIENTATION).disabled).toBe(true);
+
+    await press(ratio('3:2'));
+    expect($(ORIENTATION).disabled).toBe(false);
+  });
+
+  it('follows a typed width, and deduces the height when a ratio is kept', async () => {
+    await openCrop();
+    await press(ratio('16:9'));
+
+    await typeInto(WIDTH, '640');
+
+    expect(lastDrawn().crop).toMatchObject({ width: 640, height: 360 });
+    expect($(HEIGHT).value).toBe('360');
+  });
+
+  it('crops to the exact size typed, free', async () => {
+    await openCrop();
+
+    await typeInto(WIDTH, '300');
+    await typeInto(HEIGHT, '200');
+
+    expect(lastDrawn().crop).toMatchObject({ width: 300, height: 200 });
+  });
+
+  it('puts a field back as it was when it is left with something else than a number', async () => {
+    await openCrop();
+
+    await typeInto(WIDTH, 'abc');
+    await typeInto(HEIGHT, '');
+
+    expect($(WIDTH).value).toBe('1200');
+    expect($(HEIGHT).value).toBe('800');
+  });
+
+  it('follows the selection when it is dragged on the canvas', async () => {
+    await openCrop();
+
+    await dragTo({ x: 10, y: 20, width: 300, height: 200 });
+
+    expect(lastDrawn().crop).toMatchObject({
+      x: 10,
+      y: 20,
+      width: 300,
+      height: 200,
+    });
+    expect($(WIDTH).value).toBe('300');
+    expect($(HEIGHT).value).toBe('200');
+  });
+
+  it('applies the crop: the canvas draws the cropped image and the tool closes', async () => {
+    await openCrop();
+    await press(ratio('1:1'));
+
+    await press(APPLY);
+
+    expect(lastDrawn()).toMatchObject({ width: 800, height: 800, crop: null });
+    expect($(APPLY)).toBeNull();
+    expect($('[data-editor-undo]').disabled).toBe(false);
+  });
+
+  it('undoes an applied crop', async () => {
+    await openCrop();
+    await press(ratio('1:1'));
+    await press(APPLY);
+
+    await press('[data-editor-undo]');
+
+    expect(lastDrawn()).toMatchObject({ width: 1200, height: 800 });
+  });
+
+  it('cancels: the image is as it was and there is nothing to undo', async () => {
+    await openCrop();
+    await press(ratio('1:1'));
+
+    await press(CANCEL);
+
+    expect(lastDrawn()).toMatchObject({ width: 1200, height: 800, crop: null });
+    expect($(APPLY)).toBeNull();
+    expect($('[data-editor-undo]').disabled).toBe(true);
+  });
+
+  it('saves the image as framed when it is saved with a crop pending', async () => {
+    const { data } = await openCrop();
+    await press(ratio('1:1'));
+
+    await press('[data-editor-save]');
+
+    expect(mockCanvas.toBlob).toHaveBeenCalledWith(
+      expect.objectContaining({ width: 800, height: 800 })
+    );
+    expect(data.files[0]).toBeInstanceOf(File);
+  });
+
+  it('drops the selection when another tool is chosen', async () => {
+    await openCrop();
+    await press(ratio('1:1'));
+
+    await press('[data-editor-tool="transform"]');
+
+    expect(lastDrawn().crop).toBeNull();
+    expect($(APPLY)).toBeNull();
+  });
+
+  it('closes the crop tool when an undo takes its selection away', async () => {
+    open();
+    await rotateRight();
+    await press('[data-editor-tool="crop"]');
+    expect($(APPLY)).not.toBeNull();
+
+    await press('[data-editor-undo]');
+
+    expect($(APPLY)).toBeNull();
+    expect(lastDrawn()).toMatchObject({ rotation: 0, crop: null });
+  });
+
+  it('does not ask before closing with a selection that was not applied', async () => {
+    const { abort } = await openCrop();
+    await press(ratio('1:1'));
+
+    await press('[data-editor-close]');
+
+    expect(abort).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks before closing once a crop was applied', async () => {
+    await openCrop();
+    await press(ratio('1:1'));
+    await press(APPLY);
 
     await press('[data-editor-close]');
 

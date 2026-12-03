@@ -4,6 +4,10 @@
 // and plain functions, no canvas, so that everything the editor decides can be
 // tested without drawing anything. The canvas module draws what this says.
 
+const matrix = require('./matrix');
+const crop = require('./crop');
+const size = require('./size');
+
 // Formats that are re-encoded with a quality setting. Anything else is saved
 // as a PNG, so that transparency survives the round trip.
 const LOSSY_MIME_TYPES = ['image/jpeg', 'image/webp'];
@@ -14,12 +18,15 @@ const LOSSY_QUALITY = 0.85;
 // steps to know whether anything changed.
 const HISTORY_LIMIT = 50;
 
-// The longest side an image can be given, in px: past it a file is too heavy
-// for an email
-const MAX_SIZE = 4000;
-
 const clone = (value) => JSON.parse(JSON.stringify(value));
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// States are compared to a millionth of a pixel: stretching to a third and
+// back is not exactly one in floating point, and is no change for anyone
+const key = (state) =>
+  JSON.stringify({
+    ...state,
+    matrix: state.matrix.map((value) => Math.round(value * 1e6) / 1e6),
+  });
+const same = (a, b) => key(a) === key(b);
 
 /**
  * @param {object} source what the session is opened on
@@ -29,17 +36,28 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
  * @param {string} source.label label the saved copy carries
  */
 function createSession({ width, height, mimeType, label }) {
-  // Everything an action can change, and everything undo gives back. Flips are
-  // those of the image as it is seen, after the rotation.
-  const opened = { width, height, rotation: 0, flipX: false, flipY: false };
+  // Everything an action can change, and everything undo gives back: the size
+  // of the saved image, where the source lands in it (see matrix.js), and what
+  // has been done to get there, which the screen shows. Flips are those of the
+  // image as it is seen, after the rotation.
+  const opened = {
+    width,
+    height,
+    rotation: 0,
+    flipX: false,
+    flipY: false,
+    matrix: [...matrix.IDENTITY],
+  };
   let state = clone(opened);
   const undoable = [];
   let redoable = [];
 
   // Not part of the image, so not part of the history: whether resizing keeps
-  // the ratio, and whether the last size asked for was cut to the ceiling
+  // the ratio, whether the last size asked for was cut to the ceiling, and the
+  // crop being drawn, which becomes a step only when it is applied
   let ratioLocked = true;
   let capped = false;
+  let selection = null;
 
   // Every action goes through here: it is one step of the history
   function change(next) {
@@ -47,11 +65,24 @@ function createSession({ width, height, mimeType, label }) {
     if (undoable.length > HISTORY_LIMIT) undoable.shift();
     redoable = [];
     capped = false;
+    selection = null;
     state = next(clone(state));
   }
 
+  function restore(from, to) {
+    from.push(clone(state));
+    capped = false;
+    selection = null;
+    state = to.pop();
+  }
+
+  const frame = () => ({ width: state.width, height: state.height });
+
   return {
-    state: () => clone(state),
+    state: () => ({
+      ...clone(state),
+      crop: selection ? { ...selection } : null,
+    }),
 
     /**
      * Turns the image by a number of quarter turns, to the right when positive.
@@ -61,11 +92,17 @@ function createSession({ width, height, mimeType, label }) {
       if (!Number.isInteger(degrees / 90)) {
         throw new RangeError(`cannot rotate by ${degrees} degrees`);
       }
+      if (degrees === 0) return;
       change((next) => {
-        next.rotation = (((next.rotation + degrees) % 360) + 360) % 360;
-        if (Math.abs(degrees / 90) % 2 === 1) {
+        for (let turn = 0; turn < Math.abs(degrees / 90); turn += 1) {
+          next.matrix = matrix.quarterTurn(
+            next.matrix,
+            { width: next.width, height: next.height },
+            Math.sign(degrees)
+          );
           [next.width, next.height] = [next.height, next.width];
         }
+        next.rotation = (((next.rotation + degrees) % 360) + 360) % 360;
         return next;
       });
     },
@@ -78,9 +115,14 @@ function createSession({ width, height, mimeType, label }) {
       if (axis !== 'x' && axis !== 'y') {
         throw new RangeError(`cannot mirror on the axis ${axis}`);
       }
-      const key = axis === 'x' ? 'flipX' : 'flipY';
       change((next) => {
-        next[key] = !next[key];
+        next.matrix = matrix.mirror(
+          next.matrix,
+          { width: next.width, height: next.height },
+          axis
+        );
+        const flip = axis === 'x' ? 'flipX' : 'flipY';
+        next[flip] = !next[flip];
         return next;
       });
     },
@@ -98,31 +140,19 @@ function createSession({ width, height, mimeType, label }) {
         throw new RangeError('resize needs a width or a height, as numbers');
       }
       change((next) => {
-        let nextWidth = next.width;
-        let nextHeight = next.height;
-        if (ratioLocked) {
-          const ratio = next.height / next.width;
-          if (asked !== undefined) {
-            nextWidth = asked;
-            nextHeight = asked * ratio;
-          } else {
-            nextHeight = askedHeight;
-            nextWidth = askedHeight / ratio;
-          }
-          const longest = Math.max(nextWidth, nextHeight);
-          if (longest > MAX_SIZE) {
-            nextWidth = (nextWidth * MAX_SIZE) / longest;
-            nextHeight = (nextHeight * MAX_SIZE) / longest;
-            capped = true;
-          }
-        } else {
-          if (asked !== undefined) nextWidth = asked;
-          if (askedHeight !== undefined) nextHeight = askedHeight;
-          if (nextWidth > MAX_SIZE || nextHeight > MAX_SIZE) capped = true;
-        }
-        const whole = (side) => Math.min(MAX_SIZE, Math.max(1, Math.round(side)));
-        next.width = whole(nextWidth);
-        next.height = whole(nextHeight);
+        const resized = size.resolve(
+          next,
+          { width: asked, height: askedHeight },
+          ratioLocked
+        );
+        capped = resized.capped;
+        next.matrix = matrix.scale(
+          next.matrix,
+          resized.width / next.width,
+          resized.height / next.height
+        );
+        next.width = resized.width;
+        next.height = resized.height;
         return next;
       });
     },
@@ -137,20 +167,90 @@ function createSession({ width, height, mimeType, label }) {
     /**
      * What the user should know about the size, without being stopped by it:
      * 'size-capped' when what was asked went past the ceiling, and
-     * 'enlarging-past-original' when a side is longer than the pixels the
-     * image has, which blurs it. The original is the image as it is turned.
+     * 'enlarging-past-original' when the pixels of the image are stretched,
+     * which blurs it. Judged on the stretch, not the size: a crop then a resize
+     * back to the size it had enlarges what is left.
      * @returns {string[]}
      */
     warnings() {
-      const turned = state.rotation % 180 !== 0;
-      const originalWidth = turned ? height : width;
-      const originalHeight = turned ? width : height;
+      const stretch = matrix.scaleOf(state.matrix);
       return [
         ...(capped ? ['size-capped'] : []),
-        ...(state.width > originalWidth || state.height > originalHeight
+        ...(stretch.x > 1 + 1e-6 || stretch.y > 1 + 1e-6
           ? ['enlarging-past-original']
           : []),
       ];
+    },
+
+    cropRatios: () => [...crop.RATIOS],
+
+    /**
+     * Starts drawing a crop: the largest selection of the ratio, centred. Called
+     * again, it starts over with another ratio.
+     * @param {{ratio?: string, orientation?: 'landscape'|'portrait'}} options
+     */
+    startCrop({ ratio = 'free', orientation = 'landscape' } = {}) {
+      if (!crop.RATIOS.includes(ratio)) {
+        throw new RangeError(`there is no crop ratio ${ratio}`);
+      }
+      selection = {
+        ratio,
+        orientation,
+        ...crop.largestCentred(frame(), ratio, orientation),
+      };
+    },
+
+    setCropOrientation(orientation) {
+      if (!selection) return;
+      selection = {
+        ...selection,
+        orientation,
+        ...(selection.ratio === 'free'
+          ? {}
+          : crop.largestCentred(frame(), selection.ratio, orientation)),
+      };
+    },
+
+    // The selection moved or resized, by hand: kept inside the image and in its ratio
+    setCropRect(rect) {
+      if (!selection) return;
+      selection = { ...selection, ...crop.fit(frame(), selection, rect) };
+    },
+
+    // A size typed: with a ratio one side leads and gives the other
+    setCropSize({ width: typedWidth, height: typedHeight }) {
+      if (!selection) return;
+      const typed = [typedWidth, typedHeight].filter((side) => side != null);
+      if (!typed.length || !typed.every(Number.isFinite)) {
+        throw new RangeError('a crop size needs a width or a height, as numbers');
+      }
+      let nextWidth = typedWidth == null ? selection.width : typedWidth;
+      const nextHeight = typedHeight == null ? selection.height : typedHeight;
+      if (typedWidth == null && selection.ratio !== 'free') {
+        nextWidth =
+          nextHeight * crop.ratioValue(selection.ratio, selection.orientation);
+      }
+      this.setCropRect({ ...selection, width: nextWidth, height: nextHeight });
+    },
+
+    // The selection becomes the saved image. The whole image is no crop at all.
+    applyCrop() {
+      if (!selection) return;
+      const { x, y, width: w, height: h } = selection;
+      if (x === 0 && y === 0 && w === state.width && h === state.height) {
+        selection = null;
+        return;
+      }
+      change((next) => {
+        next.matrix = matrix.translate(next.matrix, -x, -y);
+        next.width = w;
+        next.height = h;
+        return next;
+      });
+    },
+
+    cancelCrop() {
+      selection = null;
     },
 
     // Back to the image as it was opened, as one step that can be undone. Not
@@ -164,17 +264,11 @@ function createSession({ width, height, mimeType, label }) {
     canRedo: () => redoable.length > 0,
 
     undo() {
-      if (!undoable.length) return;
-      capped = false;
-      redoable.push(clone(state));
-      state = undoable.pop();
+      if (undoable.length) restore(redoable, undoable);
     },
 
     redo() {
-      if (!redoable.length) return;
-      capped = false;
-      undoable.push(clone(state));
-      state = redoable.pop();
+      if (redoable.length) restore(undoable, redoable);
     },
 
     // Whether closing the editor would lose something: the image is not as it
@@ -184,7 +278,7 @@ function createSession({ width, height, mimeType, label }) {
     /**
      * What saving writes: the size, the type, the label of the copy, and what
      * the canvas has to apply to the image to draw it.
-     * @returns {{width: number, height: number, rotation: number, flipX: boolean, flipY: boolean, mimeType: string, label: string, quality?: number}}
+     * @returns {{width: number, height: number, rotation: number, flipX: boolean, flipY: boolean, matrix: number[], mimeType: string, label: string, quality?: number}}
      */
     output() {
       const lossy = LOSSY_MIME_TYPES.includes(mimeType);
@@ -198,4 +292,9 @@ function createSession({ width, height, mimeType, label }) {
   };
 }
 
-module.exports = { createSession, LOSSY_QUALITY, HISTORY_LIMIT, MAX_SIZE };
+module.exports = {
+  createSession,
+  LOSSY_QUALITY,
+  HISTORY_LIMIT,
+  MAX_SIZE: size.MAX_SIZE,
+};

@@ -118,6 +118,11 @@ module.exports = {
   'editor-tools': 'Outils',
   'editor-tool-transform': 'Transformer',
   'editor-tool-resize': 'Redimensionner',
+  'editor-tool-crop': 'Recadrer',
+  'editor-crop-ratio': 'Format',
+  'editor-crop-portrait': 'Portrait',
+  'editor-crop-apply': 'Appliquer',
+  'editor-crop-cancel': 'Annuler',
   'editor-keep-ratio': 'Conserver les proportions',
   'editor-resize-enlarging':
     "Agrandir au-delà de la taille d'origine dégrade l'image",
