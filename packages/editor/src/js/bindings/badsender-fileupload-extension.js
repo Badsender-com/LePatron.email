@@ -3,8 +3,6 @@ import { OpenEditor } from './image-editor';
 
 const $ = require('jquery');
 
-const raf = window.requestAnimationFrame;
-const ACTIVE_CLASS = `bs-img-cropper--active`;
 
 // https://github.com/gabn88/jQuery-File-Upload/commit/8041a660fe6703c048eb24282b18fa9cb7b17400
 // https://github.com/blueimp/jQuery-File-Upload/wiki/Process-queue-API-examples
@@ -64,31 +62,6 @@ $.widget(`blueimp.fileupload`, $.blueimp.fileupload, {
         };
       }
 
-      // we just need to replace the original File
-      // • https://stackoverflow.com/a/43185450/2193440
-      // • https://developer.mozilla.org/en-US/docs/Web/API/File/File#Syntax
-      // function crop() {
-      //   imgCropper.getCroppedCanvas().toBlob((resultBlob) => {
-      //     const croppedImage = new File([resultBlob], name, { type });
-      //     data.files[index] = croppedImage;
-      //     clean();
-      //   });
-      // }
-
-      function clean(deferredCallback = next) {
-        $(document).off(`keyup.bs-cropper`);
-        const $wrapper = $(`.js-wrapper`);
-        if (!$wrapper.length) {
-          console.warn(`image cropper not existing before cleaning`);
-          return deferredCallback();
-        }
-        $wrapper.css(`pointer-events`, `none`);
-        raf(() => $wrapper.removeClass(ACTIVE_CLASS));
-        $wrapper.on(`transitionend`, () => {
-          $wrapper.remove();
-          deferredCallback();
-        });
-      }
       return dfd.promise();
     },
   },

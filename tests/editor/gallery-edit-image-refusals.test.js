@@ -244,6 +244,24 @@ describe('editImage and editGalleryImage — one opening at a time', () => {
     expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 
+  it('does not stack a second editor over one that is open', async () => {
+    // the image editor's dialog (the new editor has no element of the old one's)
+    const open = document.createElement('aside');
+    open.className = 'image-editor';
+    document.body.appendChild(open);
+    respondWith(new Blob(['x'], { type: 'image/png' }));
+
+    const opened = await viewModel.editGalleryImage(
+      FILE,
+      'mailing',
+      panel('mailing')
+    );
+
+    expect(opened).toBe(false);
+    expect(added).toHaveLength(0);
+    open.remove();
+  });
+
   it('opens again once the first opening is over, even a failed one', async () => {
     global.fetch = jest.fn().mockRejectedValue(new Error('offline'));
     await viewModel.editGalleryImage(FILE, 'mailing', panel('mailing'));

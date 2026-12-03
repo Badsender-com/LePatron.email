@@ -846,9 +846,18 @@
 }
 
 // the buttons of the top bar keep their size, the notice before them gives way
-.image-editor__actions .image-editor__save,
 .image-editor__actions .image-editor__icon-button {
   flex: 0 0 auto;
+}
+
+// The label of the save button is long: in a narrow window it is cut short, with
+// the whole of it in the tooltip, rather than cut off by the edge of the dialog
+.image-editor__actions .image-editor__save {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 // the target of an option (the base image, or the layer selected), as a list
