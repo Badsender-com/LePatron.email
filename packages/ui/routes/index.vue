@@ -17,10 +17,13 @@ export default {
   ...MailingsPage,
   middleware({ store, redirect, query }) {
     // A super admin and the bootstrap account land on the Activity page (the
-    // Platform view, ADR 0030). The bootstrap account has no module to work in
-    // and goes to the settings, which hold that page, if it cannot read it.
+    // Platform view, ADR 0030), unless the link opens a folder or a workspace
+    // (`?fid=`, `?wid=`: an old link, the editor's back arrow), which keeps
+    // going to the emails below. The bootstrap account has no module to work
+    // in and goes to the settings, which hold that page, if it cannot read it.
+    const opensFolder = Boolean(query && (query.fid || query.wid));
     const landing = activityLandingRoute(store.getters[`${USER}/${CAN}`]);
-    if (landing) return redirect(landing);
+    if (landing && !opensFolder) return redirect(landing);
     if (store.getters[`${USER}/${IS_BOOTSTRAP_ACCOUNT}`]) {
       return redirect('/groups');
     }

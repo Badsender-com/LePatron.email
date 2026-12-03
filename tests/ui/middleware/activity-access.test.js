@@ -240,3 +240,65 @@ describe('where the login sends a user once signed in', () => {
     ).toBe(CONSENT);
   });
 });
+
+// The home page sends a super admin to the Activity page, except for a link
+// that opens a folder or a workspace (`?fid=`, `?wid=`): it keeps going to the
+// emails with its query, as before the page existed.
+describe('where the home page sends a visitor', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const babel = require('@babel/core');
+  const { parseComponent } = require('vue-template-compiler');
+  const ROOT = path.join(__dirname, '../../..');
+  let middleware;
+
+  beforeAll(() => {
+    const file = path.join(ROOT, 'packages/ui/routes/index.vue');
+    const { script } = parseComponent(fs.readFileSync(file, 'utf8'));
+    const { code } = babel.transformSync(script.content, {
+      filename: path.join(path.dirname(file), 'component.js'),
+      root: ROOT,
+    });
+    const imports = {
+      '~/routes/mailings/index.vue': { default: {} },
+      '~/store/user': require('~/store/user'),
+      '../../shared/access/roles.js': require('../../../packages/shared/access/roles.js'),
+      '~/helpers/activity.js': require('~/helpers/activity.js'),
+    };
+    const module = { exports: {} };
+    // eslint-disable-next-line no-new-func
+    new Function('require', 'module', 'exports', code)(
+      (name) => imports[name],
+      module,
+      module.exports
+    );
+    ({ middleware } = module.exports.default);
+  });
+
+  function homeOf(info, query = {}) {
+    const redirect = jest.fn((...args) => args);
+    middleware({ store: storeOf(info), redirect, query });
+    return redirect.mock.calls[0];
+  }
+
+  it('sends a super admin to the Activity page', () => {
+    expect(homeOf(userOfRole(ROLES.SUPER_ADMIN))).toEqual(['/activity']);
+  });
+
+  it.each([{ fid: 'folder-1' }, { wid: 'workspace-1' }])(
+    'sends a super admin who follows a link to a folder or a workspace (%p) to the emails, with the query',
+    (query) => {
+      expect(homeOf(userOfRole(ROLES.SUPER_ADMIN), query)).toEqual([
+        '/mailings',
+        query,
+      ]);
+    }
+  );
+
+  it('sends a company admin to the emails, with the query', () => {
+    expect(homeOf(userOfRole(ROLES.GROUP_ADMIN), { fid: 'folder-1' })).toEqual([
+      '/mailings',
+      { fid: 'folder-1' },
+    ]);
+  });
+});
