@@ -154,9 +154,40 @@ export default {
       this.form.sourceLanguage = '';
       this.form.targetLanguage = '';
       this.show = true;
+      // Asked alongside the config: the email's language pre-fills the source.
+      const emailLanguage = this.fetchEmailLanguage(mailing);
       await this.fetchConfig();
       // Init tree AFTER fetchConfig completes (treeview is not rendered while loading)
       this.initDestinationTree();
+      this.prefillSourceLanguage(mailing, await emailLanguage);
+    },
+
+    // The email's language (ADR-0023), ISO 639-1, null when unknown or when it
+    // cannot be read: the source is then left for the user to choose.
+    async fetchEmailLanguage(mailing) {
+      try {
+        const context = await this.$axios.$get(
+          apiRoutes.mailingGovernanceContext(mailing.id)
+        );
+        return (context && context.language) || null;
+      } catch (error) {
+        return null;
+      }
+    },
+
+    // The source starts on the option of the email's language: the exact
+    // code, otherwise the first one of that language (`en` → `en-gb`). Never
+    // over a choice the user already made, nor once the dialog moved on.
+    prefillSourceLanguage(mailing, language) {
+      if (!language || this.mailing !== mailing || this.form.sourceLanguage) {
+        return;
+      }
+      const codes = this.sourceLanguageOptions.map((option) => option.value);
+      const base = (code) => code.split('-')[0].toLowerCase();
+      const match =
+        codes.find((code) => code.toLowerCase() === language.toLowerCase()) ||
+        codes.find((code) => base(code) === base(language));
+      if (match) this.form.sourceLanguage = match;
     },
 
     close() {
