@@ -30,6 +30,13 @@ const {
   isReturnPath,
   samlReturnPath,
 } = require('../shared/access/return-path.js');
+const { SAML_CALLBACK_PATH } = require('./account/saml-config.js');
+const {
+  samlCallbackBody,
+  refusedSamlResponse,
+  SSO_FAILURE_REDIRECT,
+} = require('./account/saml-account.js');
+const { sameOriginFraming } = require('./utils/frame-headers.js');
 const nuxtConfig = require('../../nuxt.config.js');
 const logger = require('./utils/logger.js');
 const { connectDatabase } = require('./utils/connect-database.js');
@@ -179,8 +186,9 @@ if (cluster.isMaster) {
   app.use('/oauth', ...oauthBodyParsers());
   // A skills export is 5 MB at most (ADR 0018).
   app.use('/api/ai-skills/import', aiSkillsImportBodyParser);
+  // A form-encoded body is read only by the routes a client posts one to:
+  // the SSO callback below and the editor's rename (mailing.routes.js).
   app.use(bodyParser.json({ limit: '50mb' }));
-  app.use(bodyParser.urlencoded({ limit: '50mb', extended: false }));
 
   // enable gzip compression
   // • file manager uploads are omitted by this
@@ -282,6 +290,9 @@ if (cluster.isMaster) {
 
   // ----- SESSION & I18N
 
+  // Pages and API answers, not the assets above nor /api/images.
+  app.use(sameOriginFraming);
+
   app.use(logger.logRequest());
   app.use(logger.logResponse());
 
@@ -310,7 +321,7 @@ if (cluster.isMaster) {
 
   // Where a sign-in through the identity provider that failed lands: the
   // login page, which says it failed (shared with the page's `sso` query).
-  const SSO_FAILED = '/account/login?sso=failed';
+  const SSO_FAILED = SSO_FAILURE_REDIRECT;
 
   app.get(
     '/account/SAML-login',
@@ -339,8 +350,8 @@ if (cluster.isMaster) {
   );
 
   app.post(
-    '/SAML-login/callback',
-    bodyParser.urlencoded({ extended: false }),
+    SAML_CALLBACK_PATH,
+    samlCallbackBody,
     passport.authenticate('saml', { failureRedirect: SSO_FAILED }),
     async function (req, res) {
       // Update session tracking after SAML login
@@ -352,12 +363,9 @@ if (cluster.isMaster) {
       delete req.session.returnPath;
       res.redirect(returnPath || '/');
     },
-    // A response that could not be read (signature, configuration…): the
-    // login page says so too, rather than an error page.
-    (err, req, res, _next) => {
-      console.error('SAML response refused', err);
-      return res.redirect(SSO_FAILED);
-    }
+    // A response that could not be read (signature, audience,
+    // configuration…): the login page says so too, rather than an error page.
+    refusedSamlResponse
   );
 
   // The administrator of the configuration signs in on the login page like
