@@ -292,6 +292,37 @@ describe('translated copy: the language value follows', () => {
     expect(warning).toBeNull();
   });
 
+  it('offers the values of a dimension under an email type the company has not declared everywhere, as the save does', async () => {
+    await declare({
+      name: 'language',
+      label: 'Langue',
+      role: 'language',
+      parentName: 'emailType',
+    });
+    const french = await addValue('language', {
+      label: 'Français',
+      code: 'fr',
+    });
+    const dutch = await addValue('language', {
+      label: 'Néerlandais',
+      code: 'nl',
+    });
+    // A company whose email type is not seeded: the save no longer narrows the
+    // language by it.
+    await models.TaxonomyDimensions.deleteOne({
+      _company: COMPANY_A,
+      name: 'emailType',
+    });
+
+    const { taxonomyItemIds, warning } = await copyLanguageValues({
+      mailing: email([french]),
+      targetLanguage: 'nl',
+    });
+
+    expect(idsOf(taxonomyItemIds)).toEqual([idOf(dutch)]);
+    expect(warning).toBeNull();
+  });
+
   it('never touches the source email', async () => {
     await givenLanguageUnderMarket();
     const source = email([belgium, french]);

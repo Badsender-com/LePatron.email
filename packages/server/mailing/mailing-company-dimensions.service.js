@@ -14,6 +14,10 @@ const {
   TaxonomyLimits,
 } = require('../constant/taxonomy-type.js');
 const { compareDimensions } = require('../../shared/taxonomy/sort.js');
+const {
+  isNested,
+  offeredUnder,
+} = require('../../shared/taxonomy/availability.js');
 
 /**
  * The company dimensions an email carries (ADR-0032): one list of values, at most
@@ -179,16 +183,17 @@ async function assertCombinationOffered({
 
   (ids || []).forEach((id) => {
     const item = itemById.get(String(id));
-    const parentName = item && active.get(item.type)?.parentName;
-    if (!parentName || !active.has(parentName)) return;
-    const parentValue = next[parentName];
-    if (carried.has(String(id)) && previous[parentName] === parentValue) return;
-
-    const offeredUnder = (item._parents || []).map(String);
-    if (!parentValue) throw invalid();
-    if (offeredUnder.length > 0 && !offeredUnder.includes(parentValue)) {
-      throw invalid();
+    const dimension = item && active.get(item.type);
+    if (!isNested(dimension, active)) return;
+    const parentValue = next[dimension.parentName];
+    if (
+      carried.has(String(id)) &&
+      previous[dimension.parentName] === parentValue
+    ) {
+      return;
     }
+
+    if (!offeredUnder(item, parentValue)) throw invalid();
   });
 }
 
