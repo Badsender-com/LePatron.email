@@ -38,6 +38,7 @@ const SOURCES = [
   'vue/components/image-editor/shape-options.template.js',
   'vue/components/image-editor/angle-control.template.js',
   'vue/components/image-editor/background-options.template.js',
+  'vue/components/image-editor/adjust-options.template.js',
   'vue/components/image-editor/shadow-options.js',
   'vue/components/image-editor/shadow-options.template.js',
   'vue/components/image-editor/layer-label.js',
@@ -101,6 +102,7 @@ describe('image editor translations — names built in the markup', () => {
     ...['mailing', 'template'].map((type) => `editor_gallery_${type}`),
     ...['rectangle', 'ellipse'].map((type) => `editor_shape_${type}`),
     ...['offsetX', 'offsetY', 'blur'].map((field) => `editor_shadow_${field}`),
+    ...['brightness', 'contrast'].map((name) => `editor_adjust_${name}`),
     ...['topLeft', 'topRight', 'bottomRight', 'bottomLeft'].map(
       (corner) => `editor_corner_${corner}`
     ),
@@ -114,6 +116,7 @@ describe('image editor translations — names built in the markup', () => {
       'shape',
       'corners',
       'shadow',
+      'adjust',
       'background',
     ].map((tool) => `editor_tool_${tool}`),
   ];

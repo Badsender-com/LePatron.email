@@ -9,6 +9,7 @@ const Konva = require('konva');
 const { drawLayers } = require('./canvas-layers');
 const { framePath } = require('./canvas-corners');
 const shadow = require('./shadow');
+const adjust = require('./adjust');
 
 // The shadow of what is drawn, as Konva takes it
 const shadowAttrs = (given) =>
@@ -38,14 +39,17 @@ function paintImage(context, image, { width, height, matrix, base }) {
 // The base image. It carries its own shadow, which falls outside the frame. A
 // clip cuts what is drawn through it, a shadow too, and Konva puts a shadow only
 // on what it fills or strokes: so the image is painted, clipped, on a canvas of
-// its own, and that canvas is drawn with the shadow, which nothing clips.
+// its own, and that canvas is drawn with the shadow, which nothing clips. Its
+// pixels are the ones the adjustments are made on, which is why they pass
+// through that canvas too.
 function drawImage(parent, image, state) {
   parent.add(
     new Konva.Shape({
       listening: false,
       ...shadowAttrs(state.base.shadow),
       sceneFunc(context, shape) {
-        if (!state.base.shadow) {
+        const adjusted = !adjust.isNeutral(state.adjustments);
+        if (!state.base.shadow && !adjusted) {
           paintImage(context, image, state);
           return;
         }
@@ -58,8 +62,13 @@ function drawImage(parent, image, state) {
         const ownContext = own.getContext('2d');
         ownContext.scale(own.width / state.width, own.height / state.height);
         paintImage(ownContext, image, state);
+        if (adjusted) {
+          const pixels = ownContext.getImageData(0, 0, own.width, own.height);
+          adjust.apply(pixels.data, state.adjustments);
+          ownContext.putImageData(pixels, 0, 0);
+        }
         context.save();
-        context._applyShadow(shape);
+        if (state.base.shadow) context._applyShadow(shape);
         native.drawImage(own, 0, 0, state.width, state.height);
         context.restore();
       },

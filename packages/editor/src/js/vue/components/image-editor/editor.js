@@ -3,32 +3,20 @@
 const { createSession } = require('../../../image-editor/session');
 const { createCanvas } = require('../../../image-editor/canvas');
 const template = require('./editor.template.js');
+const components = require('./components');
 const cropActions = require('./crop-actions');
 const layerActions = require('./layer-actions');
 const imageActions = require('./image-actions');
 const shapeActions = require('./shape-actions');
-const ShapeOptions = require('./shape-options');
 const resizeActions = require('./resize-actions');
 const zoomActions = require('./zoom-actions');
-const ImageOptions = require('./image-options');
-const TransformOptions = require('./transform-options');
-const CropOptions = require('./crop-options');
-const CornersOptions = require('./corners-options');
 const cornerActions = require('./corner-actions');
-const BackgroundOptions = require('./background-options');
 const backgroundActions = require('./background-actions');
-const ShadowOptions = require('./shadow-options');
+const adjustActions = require('./adjust-actions');
 const shadowActions = require('./shadow-actions');
 const selectedLayers = require('./selected-layers');
 const derivedState = require('./derived-state');
 const angleActions = require('./angle-actions');
-const AngleControl = require('./angle-control');
-const GalleryPicker = require('./gallery-picker');
-const ToolDock = require('./dock');
-const LayersPanel = require('./layers-panel');
-const TextOptions = require('./text-options');
-
-
 
 // A key typed into a field is that field's, not an undo of the image
 const TYPING_IN = 'input, textarea, select, [contenteditable]';
@@ -45,7 +33,7 @@ const TYPING_IN = 'input, textarea, select, [contenteditable]';
  */
 module.exports = {
   template,
-  components: { ToolDock, LayersPanel, TextOptions, ImageOptions, ShapeOptions, TransformOptions, CropOptions, CornersOptions, BackgroundOptions, ShadowOptions, AngleControl, GalleryPicker },
+  components,
   props: {
     // the loaded image to edit
     image: { type: HTMLImageElement, required: true },
@@ -73,6 +61,8 @@ module.exports = {
     // the layers, from the back to the front, and the one selected, if any
     layers: [],
     selectedId: null,
+    // black and white, brightness and contrast of the base image
+    adjustments: { grayscale: false, brightness: 0, contrast: 0 },
     // the shadow of the base image, or none
     baseShadow: null,
     // the colour behind the image, or none
@@ -142,6 +132,7 @@ module.exports = {
     ...cornerActions,
     ...backgroundActions,
     ...shadowActions,
+    ...adjustActions,
     ...angleActions,
     ...resizeActions,
     ...zoomActions,
@@ -161,6 +152,7 @@ module.exports = {
       this.tilt = state.tilt;
       this.background = state.background;
       this.baseShadow = state.base.shadow;
+      this.adjustments = state.adjustments;
       this.changedType = this.session.output().changedForTransparency;
       // an undo can take the layer selected away
       if (!state.layers.some((layer) => layer.id === this.selectedId)) {
