@@ -109,8 +109,8 @@ function renderGovernanceContext({ dimensions, localeLine: line = null }) {
 }
 
 const LOCALE_LINE = {
-  fr: { label: "Langue de l'email", unknown: 'inconnue' },
-  en: { label: 'Email language', unknown: 'unknown' },
+  fr: { label: "Langue de l'email", separator: ' : ', unknown: 'inconnue' },
+  en: { label: 'Email language', separator: ': ', unknown: 'unknown' },
 };
 
 // Said only to a company that declines its emails by a language: to any other,
@@ -118,9 +118,7 @@ const LOCALE_LINE = {
 function localeLine({ locale, hasRole }, lang) {
   if (!hasRole) return null;
   const words = LOCALE_LINE[pickSeedLang(lang)];
-  return `${words.label}${lang === 'fr' ? ' : ' : ': '}${
-    locale || words.unknown
-  }`;
+  return `${words.label}${words.separator}${locale || words.unknown}`;
 }
 
 // The labels and descriptions are the admin's, typed in a form: a line break

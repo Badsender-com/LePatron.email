@@ -261,6 +261,17 @@ describe('governance context: the language of an email', () => {
     expect(context.text).toContain('Email language: unknown');
   });
 
+  it('says the language is unknown to a company with a role when the email carries no value', async () => {
+    await givenLanguageAndMarket();
+
+    const context = await buildGovernanceContext({ mailing: email() });
+
+    expect(context.locale).toBeNull();
+    expect(context.text).not.toBe('');
+    // No reader's language: the words and their separator are the default's.
+    expect(context.text).toContain('Email language: unknown');
+  });
+
   it('says nothing of a language to a company with no role', async () => {
     const context = await buildGovernanceContext({
       mailing: email(),
