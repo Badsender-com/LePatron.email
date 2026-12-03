@@ -7,7 +7,6 @@
 // are listed below with the reason they are.
 
 jest.mock('sharp', () => jest.fn());
-jest.mock('puppeteer', () => ({}));
 
 const fs = require('fs');
 const path = require('path');

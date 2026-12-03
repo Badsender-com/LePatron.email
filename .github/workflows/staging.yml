@@ -9,8 +9,6 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
       - name: Check out repository code
         uses: actions/checkout@v2
@@ -28,8 +26,6 @@ jobs:
       - run: yarn build
   unit-tests:
     runs-on: ubuntu-latest
-    env:
-      PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
       - name: Check out repository code
         uses: actions/checkout@v2

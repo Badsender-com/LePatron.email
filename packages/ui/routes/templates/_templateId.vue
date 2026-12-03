@@ -6,7 +6,6 @@ import { SET_ACTIVE_MODULE } from '~/store/sidebar';
 import mixinPageTitle from '~/helpers/mixins/mixin-page-title.js';
 import * as acls from '~/helpers/pages-acls.js';
 import * as apiRoutes from '~/helpers/api-routes.js';
-import * as sseHelpers from '~/helpers/server-sent-events.js';
 import BsPageHeader from '~/components/layout/bs-page-header.vue';
 import BsTemplateForm from '~/components/template/form.vue';
 import { Trash2 } from 'lucide-vue';
@@ -57,7 +56,6 @@ export default {
       template: { name: '', description: '', group: {} },
       group: {},
       loading: false,
-      eventSource: null,
     };
   },
   head() {
@@ -93,58 +91,9 @@ export default {
         .dispatch(`${USER}/${SELECT_GROUP}`, this.group.id)
         .catch(() => {});
     }
-    if (this.template.id) {
-      this.listenTemplateEvents();
-    }
-  },
-  beforeDestroy() {
-    this.closeTemplateEvents();
   },
   methods: {
     ...mapMutations(PAGE, { showSnackbar: SHOW_SNACKBAR }),
-
-    // SSE for template processing feedback
-    listenTemplateEvents() {
-      const { $route } = this;
-      const { params } = $route;
-      const eventSource = new EventSource(
-        apiRoutes.templatesItemEvents(params),
-        { withCredentials: true }
-      );
-      eventSource.onmessage = (event) => {
-        try {
-          const parsedData = JSON.parse(event.data);
-          const sseStatus = sseHelpers.getEventStatus(parsedData);
-          const { payload } = parsedData;
-
-          if (sseStatus.isCreate || sseStatus.isUpdate) {
-            this.loading = true;
-            this.showSnackbar({ text: payload.message, color: 'info' });
-          } else if (sseStatus.isError) {
-            this.loading = false;
-            this.showSnackbar({ text: payload.message, color: 'error' });
-          } else if (sseStatus.isEnd) {
-            this.loading = false;
-            this.showSnackbar({ text: payload.message, color: 'success' });
-            if (payload.template !== null) {
-              this.template = payload.template;
-            }
-          }
-        } catch (error) {
-          console.error(error);
-        }
-      };
-      eventSource.onerror = (event) => {
-        console.dir({ eventSourceError: event });
-      };
-      this.eventSource = eventSource;
-    },
-
-    closeTemplateEvents() {
-      if (!this.eventSource) return;
-      this.eventSource.close();
-      this.eventSource = null;
-    },
 
     // Form submission
     async onSubmit(formData) {

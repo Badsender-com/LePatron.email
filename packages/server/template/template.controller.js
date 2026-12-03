@@ -16,7 +16,6 @@ const modelsUtils = require('../utils/model.js');
 const permissions = require('../account/permissions.js');
 const templateService = require('./template.service.js');
 const fileManager = require('../common/file-manage.service.js');
-const generatePreview = require('./generate-preview.controller.js');
 const templateBlocks = require('./template-blocks.controller.js');
 const _getTemplateImagePrefix = require('../utils/get-template-image-prefix.js');
 const {
@@ -36,7 +35,6 @@ module.exports = {
   destroy: asyncHandler(destroy),
   destroyImages: asyncHandler(destroyImages),
   // expose generate preview controllers
-  ...generatePreview,
   // expose block introspection controllers (used by content-feed mapping config)
   ...templateBlocks,
 };

@@ -163,8 +163,7 @@ function readDimensions(window) {
  *
  * `name` is content-addressed — `<prefix>-<md5>.<ext>` — and is what the
  * gallery and every email point at. `originalName` keys the template assets
- * map, and generate-preview.controller rebuilds that key with `slugFilename`
- * too, so the two have to be spelled the same way.
+ * map, which the templates already saved spell with `slugFilename`.
  *
  * The extension comes from the bytes, not from what the client claimed, and
  * is then lent to a name that has none. That last part is not a nicety:
