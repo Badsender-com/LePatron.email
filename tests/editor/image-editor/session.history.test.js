@@ -17,7 +17,7 @@ const photo = () => ({
   label: 'photo (2).jpg',
 });
 
-describe.skip('image editor session — history', () => {
+describe('image editor session — history', () => {
   // Turned on by #1720 (rotate and mirror, with undo and redo)
   let createSession;
   let session;
@@ -102,7 +102,7 @@ describe.skip('image editor session — history', () => {
   });
 });
 
-describe.skip('image editor session — transform', () => {
+describe('image editor session — transform', () => {
   // Turned on by #1720 (rotate and mirror, with undo and redo)
   let createSession;
   let session;

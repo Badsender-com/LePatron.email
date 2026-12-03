@@ -20,6 +20,42 @@ module.exports = `
       <header class="image-editor__bar">
         <h2 class="image-editor__title">{{ messages.editor_title }}</h2>
 
+        <div class="image-editor__history" role="group">
+          <button
+            type="button"
+            class="image-editor__icon-button"
+            data-editor-undo
+            :title="messages.editor_undo"
+            :aria-label="messages.editor_undo"
+            :disabled="!canUndo"
+            @click="undo"
+          >
+            <span class="lucide lucide-undo" aria-hidden="true"></span>
+          </button>
+          <button
+            type="button"
+            class="image-editor__icon-button"
+            data-editor-redo
+            :title="messages.editor_redo"
+            :aria-label="messages.editor_redo"
+            :disabled="!canRedo"
+            @click="redo"
+          >
+            <span class="lucide lucide-redo" aria-hidden="true"></span>
+          </button>
+          <button
+            type="button"
+            class="image-editor__icon-button"
+            data-editor-reset
+            :title="messages.reset_editor"
+            :aria-label="messages.reset_editor"
+            :disabled="!dirty"
+            @click="reset"
+          >
+            <span class="lucide lucide-history" aria-hidden="true"></span>
+          </button>
+        </div>
+
         <div class="image-editor__zoom">
           <button
             type="button"
@@ -69,6 +105,60 @@ module.exports = `
       </header>
 
       <div class="image-editor__canvas" ref="canvas" @wheel.prevent="onWheel"></div>
+
+      <div
+        v-if="tool === 'transform'"
+        class="image-editor__options"
+        data-editor-options
+        role="toolbar"
+        :aria-label="messages.editor_tool_transform"
+      >
+        <button type="button" class="image-editor__option" data-editor-rotate-left @click="rotate(-90)">
+          <span class="lucide lucide-rotate-ccw" aria-hidden="true"></span>
+          <span class="image-editor__option-label">{{ messages.rotate_left }}</span>
+        </button>
+        <button type="button" class="image-editor__option" data-editor-rotate-right @click="rotate(90)">
+          <span class="lucide lucide-rotate-cw" aria-hidden="true"></span>
+          <span class="image-editor__option-label">{{ messages.rotate_right }}</span>
+        </button>
+        <button type="button" class="image-editor__option" data-editor-mirror-horizontal @click="mirror('x')">
+          <span class="lucide lucide-flip-horizontal-2" aria-hidden="true"></span>
+          <span class="image-editor__option-label">{{ messages.horizontal_mirror }}</span>
+        </button>
+        <button type="button" class="image-editor__option" data-editor-mirror-vertical @click="mirror('y')">
+          <span class="lucide lucide-flip-vertical-2" aria-hidden="true"></span>
+          <span class="image-editor__option-label">{{ messages.vertical_mirror }}</span>
+        </button>
+      </div>
+
+      <nav class="image-editor__dock" role="toolbar" :aria-label="messages.editor_tools">
+        <button
+          type="button"
+          class="image-editor__tool"
+          data-editor-tool="transform"
+          :aria-pressed="tool === 'transform' ? 'true' : 'false'"
+          @click="chooseTool('transform')"
+        >
+          <span class="lucide lucide-refresh-cw" aria-hidden="true"></span>
+          <span class="image-editor__tool-label">{{ messages.editor_tool_transform }}</span>
+        </button>
+      </nav>
+    </div>
+
+    <div
+      v-if="confirmingDiscard"
+      class="image-editor__confirm"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="image-editor-discard-title"
+    >
+      <div class="image-editor__confirm-card">
+        <p id="image-editor-discard-title" class="image-editor__confirm-title">{{ messages.editor_discard_title }}</p>
+        <div class="image-editor__confirm-actions">
+          <button type="button" class="image-editor__secondary" data-editor-keep @click="keepEditing">{{ messages.editor_keep }}</button>
+          <button type="button" class="image-editor__danger" data-editor-discard @click="discard">{{ messages.editor_discard }}</button>
+        </div>
+      </div>
     </div>
   </aside>
 `;
