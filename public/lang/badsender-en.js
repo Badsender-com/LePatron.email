@@ -117,6 +117,8 @@ module.exports = {
   'editor-tool-crop': 'Crop',
   'editor-crop-ratio': 'Ratio',
   'editor-crop-portrait': 'Portrait',
+  'editor-crop-portrait-unavailable':
+    'Portrait or landscape: pick a 4:3, 3:2 or 16:9 format',
   'editor-crop-apply': 'Apply',
   'editor-crop-cancel': 'Cancel',
   'editor-keep-ratio': 'Keep proportions',

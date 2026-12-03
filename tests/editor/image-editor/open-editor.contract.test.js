@@ -45,6 +45,7 @@ const MESSAGES = {
   editor_crop_ratio: 'Format',
   editor_ratio_free: 'Libre',
   editor_crop_portrait: 'Portrait',
+  editor_crop_portrait_unavailable: 'Pick a format first',
   editor_crop_apply: 'Appliquer',
   editor_crop_cancel: 'Annuler',
   input_width: 'Largeur',
