@@ -42,7 +42,11 @@ module.exports = { languageValuesFor, NOT_FOUND, AMBIGUOUS };
  * @param {Object} params
  * @param {Object} params.mailing the email, untouched
  * @param {string} params.targetLanguage a translation code, `nl`, `en-gb`
- * @returns {Promise<{taxonomyItemIds: Array, warning: (string|null)}>}
+ * @returns {Promise<{taxonomyItemIds: Array, warning: (string|null), followed: (Object|undefined)}>}
+ *   `followed`, when the value of the deciding dimension changed: its
+ *   `dimensionName`, its new `value` (`{_id, canonicalType}`, null when the
+ *   copy carries none), the copy's `locale` (null when unknown) and whether the
+ *   template receives that locale under `locale` (`publishesLocale`)
  */
 async function languageValuesFor({ mailing, targetLanguage }) {
   const ids = [...(mailing._taxonomyItems || [])];
@@ -105,12 +109,24 @@ async function languageValuesFor({ mailing, targetLanguage }) {
       .map((item) => String(item._id))
   );
   const kept = ids.filter((id) => !replaced.has(String(id)));
-  if (candidates.length === 1) {
-    return { taxonomyItemIds: [...kept, candidates[0]._id], warning: null };
-  }
+  const value = candidates.length === 1 ? candidates[0] : null;
+  const taxonomyItemIds = value ? [...kept, value._id] : kept;
+  const { locale } = await resolveEmailLocale({
+    mailing: { _company: companyId, _taxonomyItems: taxonomyItemIds },
+  });
+
   return {
-    taxonomyItemIds: kept,
-    warning: candidates.length === 0 ? NOT_FOUND : AMBIGUOUS,
+    taxonomyItemIds,
+    warning: value ? null : candidates.length === 0 ? NOT_FOUND : AMBIGUOUS,
+    followed: {
+      dimensionName: dimension.name,
+      value,
+      locale,
+      // A company dimension named `locale`, declared before the name was
+      // reserved, keeps the property (ADR-0023): the email's locale is not
+      // published under it.
+      publishesLocale: !dimensions.some((active) => active.name === 'locale'),
+    },
   };
 }
 
@@ -124,7 +140,7 @@ async function offered({ companyId, dimension, code, nested, parentValue }) {
     code,
     isActive: true,
   })
-    .select({ _parents: 1 })
+    .select({ _parents: 1, canonicalType: 1 })
     .lean();
   return values.filter((value) => offeredUnder(value, parentValue, { nested }));
 }

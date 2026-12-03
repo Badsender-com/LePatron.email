@@ -401,6 +401,107 @@ describe('translated copy: the language value follows', () => {
     expect(warning).toBeNull();
   });
 
+  describe("the copy's content follows its language", () => {
+    it('rewrites the locale and the language the template reads, and only those it holds', async () => {
+      await givenLanguageUnderMarket();
+      const flemish = await addValue('language', {
+        label: 'Flamand',
+        code: 'nl',
+        canonicalType: 'flemish',
+        parentIds: [idOf(canada)],
+      });
+      const data = { locale: 'fr-CA', language: 'french', title: 'Bonjour' };
+
+      const result = await copyLanguageValues({
+        mailing: email([canada, french]),
+        targetLanguage: 'nl',
+        data,
+      });
+
+      expect(idsOf(result.taxonomyItemIds).sort()).toEqual(
+        [idOf(canada), idOf(flemish)].sort()
+      );
+      expect(result.data).toEqual({
+        locale: 'nl-CA',
+        language: 'flemish',
+        title: 'Bonjour',
+      });
+      expect(result.locale).toBe('nl-CA');
+      // The content handed in is the translated copy's, never changed.
+      expect(data.locale).toBe('fr-CA');
+    });
+
+    it('adds nothing to a content that holds neither', async () => {
+      await givenLanguageUnderMarket();
+
+      const { data } = await copyLanguageValues({
+        mailing: email([belgium, french]),
+        targetLanguage: 'nl',
+        data: { title: 'Bonjour' },
+      });
+
+      expect(data).toEqual({ title: 'Bonjour' });
+    });
+
+    it('empties them when the copy carries no language any more', async () => {
+      await givenLanguageUnderMarket();
+
+      const result = await copyLanguageValues({
+        mailing: email([canada, french]),
+        targetLanguage: 'de',
+        data: { locale: 'fr-CA', language: 'french' },
+      });
+
+      expect(result.data).toEqual({ locale: '', language: '' });
+      expect(result.locale).toBeNull();
+    });
+
+    it("leaves a company's own `locale` dimension to its value", async () => {
+      await declare({ name: 'language', label: 'Langue', role: 'language' });
+      // Declared before the name was reserved: no service declares it now.
+      await models.TaxonomyDimensions.create({
+        _company: COMPANY_A,
+        name: 'locale',
+        label: 'Locale',
+        isActive: true,
+      });
+      await addValue('language', { label: 'Français', code: 'fr' });
+      const dutchValue = await addValue('language', {
+        label: 'Néerlandais',
+        code: 'nl',
+        canonicalType: 'dutch',
+      });
+      const french = await models.TaxonomyItems.findOne({
+        _company: COMPANY_A,
+        type: 'language',
+        code: 'fr',
+      }).lean();
+
+      const { data, taxonomyItemIds } = await copyLanguageValues({
+        mailing: email([french]),
+        targetLanguage: 'nl',
+        data: { locale: 'company-own', language: 'fr' },
+      });
+
+      expect(idsOf(taxonomyItemIds)).toEqual([idOf(dutchValue)]);
+      expect(data).toEqual({ locale: 'company-own', language: 'dutch' });
+    });
+
+    it('leaves the content alone when the language value does not change', async () => {
+      await declare({ name: 'brand', label: 'Marque' });
+      const brand = await addValue('brand', { label: 'Marque A' });
+
+      const result = await copyLanguageValues({
+        mailing: email([brand]),
+        targetLanguage: 'nl',
+        data: { locale: 'fr' },
+      });
+
+      expect(result.data).toBeUndefined();
+      expect(result.locale).toBeUndefined();
+    });
+  });
+
   it('never touches the source email', async () => {
     await givenLanguageUnderMarket();
     const source = email([belgium, french]);

@@ -177,4 +177,26 @@ describe('the translated copy of a mailing — its company dimension values', ()
       'french',
     ]);
   });
+
+  it('stores the content the job rewrote for its language', async () => {
+    const languageValuesOf = jest.fn(async (_source, data) => ({
+      taxonomyItemIds: ['belgium', 'english'],
+      data: { ...data, locale: 'en-BE' },
+    }));
+
+    await mailingService.duplicateWithTranslatedData({
+      mailingId: MAILING,
+      user,
+      newName: 'Newsletter - EN',
+      translatedData: { locale: 'fr-BE', title: 'Welcome' },
+      languageValuesOf,
+    });
+
+    const [[stored]] = Mailings.create.mock.calls;
+    expect(languageValuesOf.mock.calls[0][1]).toEqual({
+      locale: 'fr-BE',
+      title: 'Welcome',
+    });
+    expect(stored.data).toEqual({ locale: 'en-BE', title: 'Welcome' });
+  });
 });

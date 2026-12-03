@@ -41,9 +41,12 @@ beforeEach(() => {
   current = SOURCE;
   mailingService.findOneForUser.mockResolvedValue(SOURCE);
   mailingService.duplicateWithTranslatedData.mockImplementation(
-    async ({ languageValuesOf }) => {
-      const { taxonomyItemIds } = await languageValuesOf(current);
-      return { _id: 'copy', name: 'Source - EN', taxonomyItemIds };
+    async ({ languageValuesOf, translatedData }) => {
+      const { taxonomyItemIds, data } = await languageValuesOf(
+        current,
+        translatedData
+      );
+      return { _id: 'copy', name: 'Source - EN', taxonomyItemIds, data };
     }
   );
   Templates.findById.mockResolvedValue({
@@ -65,6 +68,7 @@ describe('duplicate + translate: the language value of the copy', () => {
     expect(copyLanguageValues).toHaveBeenCalledWith({
       mailing: SOURCE,
       targetLanguage: 'en',
+      data: expect.any(Object),
     });
     await expect(
       mailingService.duplicateWithTranslatedData.mock.results[0].value
@@ -100,6 +104,7 @@ describe('duplicate + translate: the language value of the copy', () => {
     expect(copyLanguageValues).toHaveBeenCalledWith({
       mailing: current,
       targetLanguage: 'en',
+      data: expect.any(Object),
     });
   });
 
@@ -114,5 +119,43 @@ describe('duplicate + translate: the language value of the copy', () => {
     expect(result.warningKeys).toContain(
       'translation.warnings.languageValueFailed'
     );
+  });
+
+  describe("the copy's preview says its language", () => {
+    beforeEach(() => {
+      current = {
+        ...SOURCE,
+        previewHtml:
+          '<html lang="fr" dir="ltr"><body><p>Bienvenue</p></body></html>',
+      };
+      mailingService.findOneForUser.mockResolvedValue(current);
+    });
+
+    it('takes the locale of the copy', async () => {
+      copyLanguageValues.mockResolvedValue({
+        taxonomyItemIds: ['belgium', 'english'],
+        warning: null,
+        locale: 'en-BE',
+      });
+
+      const { preview } = await duplicateAndTranslate();
+
+      expect(preview).toMatch(/<html lang="en-BE" [^>]*>/);
+      expect(preview.match(/lang=/g)).toHaveLength(1);
+    });
+
+    it('keeps its lang when the copy has no locale', async () => {
+      copyLanguageValues.mockResolvedValue({
+        taxonomyItemIds: ['belgium'],
+        warning: 'TRANSLATION_LANGUAGE_VALUE_NOT_FOUND',
+        locale: null,
+      });
+
+      const { preview } = await duplicateAndTranslate();
+
+      // The sanitizer writes the attributes in its own order.
+      expect(preview).toMatch(/<html [^>]*lang="fr"/);
+      expect(preview.match(/lang=/g)).toHaveLength(1);
+    });
   });
 });

@@ -8,6 +8,9 @@ const {
   NOT_FOUND,
   AMBIGUOUS,
 } = require('../taxonomy/services/language-value.service.js');
+const {
+  publishedIdentifier,
+} = require('../../shared/taxonomy/published-identifier.js');
 
 /**
  * What the email's locale changes in the AI translation (ADR-0023): the source
@@ -90,15 +93,48 @@ function detectSourceLanguage(mailing) {
 }
 
 /**
- * The values a copy translated into `targetLanguage` carries: the taxonomy
- * decides which value says the target language
- * (taxonomy/services/language-value.service.js).
+ * The values a copy translated into `targetLanguage` carries, the taxonomy
+ * deciding which value says the target language
+ * (taxonomy/services/language-value.service.js), and its content once it
+ * follows that value.
  *
  * @param {Object} params
  * @param {Object} params.mailing the source, untouched
  * @param {string} params.targetLanguage a translation code, `nl`, `en-gb`
- * @returns {Promise<{taxonomyItemIds: Array, warning: (string|null)}>}
+ * @param {Object} [params.data] the copy's content, untouched
+ * @returns {Promise<{taxonomyItemIds: Array, warning: (string|null), data: (Object|undefined), locale: (string|null|undefined)}>}
+ *   `data` and `locale` only when the language value changed
  */
-function copyLanguageValues({ mailing, targetLanguage }) {
-  return languageValuesFor({ mailing, targetLanguage });
+async function copyLanguageValues({ mailing, targetLanguage, data }) {
+  const { taxonomyItemIds, warning, followed } = await languageValuesFor({
+    mailing,
+    targetLanguage,
+  });
+  if (!followed) return { taxonomyItemIds, warning };
+  return {
+    taxonomyItemIds,
+    warning,
+    data: followLanguageInData(data, followed),
+    locale: followed.locale,
+  };
+}
+
+/**
+ * The copy's content in its language: where the content holds them, the
+ * email's locale and the value of the dimension deciding it are written as
+ * the editor publishes them (editor utils/governance-values.js), emptied when
+ * the copy has none. A template that does not read them gets nothing new.
+ */
+function followLanguageInData(
+  data,
+  { dimensionName, value, locale, publishesLocale }
+) {
+  if (!data || typeof data !== 'object') return data;
+  const holds = (key) => Object.prototype.hasOwnProperty.call(data, key);
+  const followed = { ...data };
+  if (publishesLocale && holds('locale')) followed.locale = locale || '';
+  if (holds(dimensionName)) {
+    followed[dimensionName] = value ? publishedIdentifier(value) : '';
+  }
+  return followed;
 }

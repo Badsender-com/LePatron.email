@@ -139,10 +139,10 @@ async function translateSource({
  * never the job. The copy then keeps the source's values, and the user is told
  * to check them.
  */
-async function languageValuesStep({ mailing, targetLanguage }) {
+async function languageValuesStep({ mailing, targetLanguage, data }) {
   try {
     return await runTranslationStep('copyLanguageValues', () =>
-      copyLanguageValues({ mailing, targetLanguage })
+      copyLanguageValues({ mailing, targetLanguage, data })
     );
   } catch (error) {
     logger.error(
@@ -181,10 +181,11 @@ async function processTranslationAsync(params) {
       folderId: params.folderId,
       // Read from the source as it is when the copy is made: its values may
       // have changed while the job translated.
-      languageValuesOf: async (current) => {
+      languageValuesOf: async (current, data) => {
         languageValues = await languageValuesStep({
           mailing: current,
           targetLanguage,
+          data,
         });
         return languageValues;
       },
@@ -196,6 +197,8 @@ async function processTranslationAsync(params) {
       translatedData: translatedData.data,
       originalTexts: translated.originalTexts,
       translations: translated.translations,
+      // The copy's preview says its language, when it has one.
+      lang: languageValues.locale,
     });
 
     await translationJobs.setCompleted(jobId, {

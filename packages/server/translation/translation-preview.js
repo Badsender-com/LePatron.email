@@ -37,6 +37,8 @@ const markupsOf = (data) => findSyntheticBlocks(data).map(htmlOf);
  * @param {Object} params.translatedData the copy's translated `data`
  * @param {Object} params.originalTexts every extracted text, by key
  * @param {Object} params.translations every translation, by key
+ * @param {string} [params.lang] the copy's locale, written to the `lang` of
+ *   its `<html>`; left as it is without one
  * @returns {Promise<{ html: string, missedComposedBlocks: number }>} the
  *   copy's previewHtml, sanitized, and how many rebuilt composed blocks it
  *   could not place (see swapBuilderMarkup)
@@ -46,6 +48,7 @@ async function buildTranslatedPreview({
   translatedData,
   originalTexts,
   translations,
+  lang,
 }) {
   const markups = markupsOf(source.data);
   // Only the generic keys. A composed block's texts reach the preview
@@ -109,7 +112,29 @@ async function buildTranslatedPreview({
       headCssToExport({ data: translatedData, headCss: source.headCss })
     )
   );
-  return { html, missedComposedBlocks: swapped.missed };
+  return {
+    html: withHtmlLang(html, lang),
+    missedComposedBlocks: swapped.missed,
+  };
+}
+
+// A locale is a closed-list code (`fr`, `nl-BE`): nothing else is written.
+const LOCALE = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
+
+/**
+ * The document with `lang` on its `<html>` set to `lang`: replaced where it is,
+ * added where it is not. Without a locale, or without an `<html>` tag, the
+ * document is returned as it is.
+ */
+function withHtmlLang(html, lang) {
+  if (!lang || !LOCALE.test(lang)) return html;
+  return html.replace(/<html\b([^>]*)>/i, (tag, attributes) => {
+    const withoutLang = attributes.replace(
+      /\slang\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i,
+      ''
+    );
+    return `<html lang="${lang}"${withoutLang}>`;
+  });
 }
 
 /**
@@ -144,4 +169,8 @@ async function storeTranslatedPreview({ copyId, ...params }) {
   }
 }
 
-module.exports = { buildTranslatedPreview, storeTranslatedPreview };
+module.exports = {
+  buildTranslatedPreview,
+  storeTranslatedPreview,
+  withHtmlLang,
+};

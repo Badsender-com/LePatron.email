@@ -1384,9 +1384,10 @@ async function copyMailing(mailingId, destination, user) {
  * @param {Object} params.translatedData - Translated Mosaico data to use
  * @param {Function} [params.languageValuesOf] the company dimension values the
  *   copy carries in place of the source's, read from the source as loaded here
- *   rather than as the caller found it, which may predate an edit:
- *   `(source) => Promise<{taxonomyItemIds}>`, `taxonomyItemIds` left out to
- *   keep the source's
+ *   rather than as the caller found it, which may predate an edit, and the
+ *   copy's content once it follows them:
+ *   `(source, data) => Promise<{taxonomyItemIds, data}>`, either left out to
+ *   keep it as it is
  * @returns {Object} The newly created mailing
  */
 async function duplicateWithTranslatedData({
@@ -1434,13 +1435,14 @@ async function duplicateWithTranslatedData({
 
   // The language value of the target, in place of the source's (ADR-0023).
   // None left, the copy stores no empty list (mailing.schema.js).
-  const { taxonomyItemIds } = languageValuesOf
-    ? await languageValuesOf(source)
+  const { taxonomyItemIds, data } = languageValuesOf
+    ? await languageValuesOf(source, copy.data)
     : {};
   if (Array.isArray(taxonomyItemIds)) {
     copy._taxonomyItems =
       taxonomyItemIds.length > 0 ? taxonomyItemIds : undefined;
   }
+  if (data) copy.data = data;
 
   // Set user info
   if (user.id) {

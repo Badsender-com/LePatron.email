@@ -6,6 +6,9 @@ const {
   isTokenValue,
 } = require('../../../../shared/taxonomy/constants.js');
 const { composeLocale } = require('../../../../shared/locale/locale-codes.js');
+const {
+  publishedIdentifier,
+} = require('../../../../shared/taxonomy/published-identifier.js');
 
 /**
  * What the editor publishes to the template for one email (ADR-0015): the email
@@ -20,12 +23,6 @@ const { composeLocale } = require('../../../../shared/locale/locale-codes.js');
  * Pure, like the rest of the section's helpers: the editor has no component test
  * harness. Covered by tests/editor/governance-values.test.js.
  */
-
-// What an identifier may hold to be published as is (ADR-0015, Consequences).
-// A template may render a root property as HTML (in a `data-ko-editable`), and
-// the email type's identifier has no format of its own: anything else is
-// published as the value's id.
-const PUBLISHABLE_IDENTIFIER = /^[A-Za-z0-9_-]+$/;
 
 // The property the email's locale is published under (ADR-0023).
 const LOCALE = 'locale';
@@ -207,15 +204,6 @@ function rememberValued(valued, { selections, emailTypeId, trigger }) {
     (name) => chosenBy[name] && !known.includes(name)
   );
   return added.length > 0 ? known.concat(added) : known;
-}
-
-// A value with no identifier, or one a template should not receive, is
-// published under its id: stable, and never mistaken for no value at all.
-function publishedIdentifier(value) {
-  const identifier = value.canonicalType;
-  return identifier && PUBLISHABLE_IDENTIFIER.test(identifier)
-    ? identifier
-    : String(value.id);
 }
 
 // The email type in its place in the declared order, the server's.
