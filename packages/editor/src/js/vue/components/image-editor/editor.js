@@ -37,6 +37,10 @@ module.exports = {
     canUndo: false,
     canRedo: false,
     dirty: false,
+    // the size of the saved image, and what the user should know about it
+    size: { width: 0, height: 0 },
+    ratioLocked: true,
+    warnings: [],
     confirmingDiscard: false,
     saving: false,
     failed: false,
@@ -47,6 +51,15 @@ module.exports = {
     },
     canZoomOut() {
       return this.zoom > ZOOM_STEPS[0];
+    },
+    // the first warning worth showing, in the user's language
+    warningText() {
+      const texts = {
+        'size-capped': this.messages.editor_resize_capped,
+        'enlarging-past-original': this.messages.editor_resize_enlarging,
+      };
+      const code = this.warnings.find((warning) => texts[warning]);
+      return code ? texts[code] : '';
     },
   },
   created() {
@@ -77,11 +90,44 @@ module.exports = {
       this.canUndo = this.session.canUndo();
       this.canRedo = this.session.canRedo();
       this.dirty = this.session.isDirty();
-      if (this.canvas) this.canvas.render(this.session.state());
+      this.ratioLocked = this.session.isRatioLocked();
+      this.warnings = this.session.warnings();
+      const state = this.session.state();
+      this.size = { width: state.width, height: state.height };
+      if (this.canvas) this.canvas.render(state);
+      this.writeSizeFields();
+    },
+
+    // The fields are written by hand as well as bound: a value typed and then
+    // refused or cut (past the ceiling) leaves the size as it was, so nothing
+    // would change for Vue to render, and the field would keep what was typed.
+    writeSizeFields() {
+      this.$nextTick(() => {
+        const { sizeWidth, sizeHeight } = this.$refs;
+        if (sizeWidth) sizeWidth.value = this.size.width;
+        if (sizeHeight) sizeHeight.value = this.size.height;
+      });
     },
 
     chooseTool(tool) {
       this.tool = this.tool === tool ? null : tool;
+    },
+
+    // A size typed in one of the fields, committed when it is left. Something
+    // that is not a number puts the field back to the size there is.
+    resizeTo(side, event) {
+      const typed = event.target.value.trim();
+      const value = Number(typed);
+      if (typed === '' || !Number.isFinite(value)) {
+        this.writeSizeFields();
+        return;
+      }
+      this.session.resize({ [side]: value });
+      this.sync();
+    },
+    toggleRatio() {
+      this.session.setRatioLocked(!this.session.isRatioLocked());
+      this.ratioLocked = this.session.isRatioLocked();
     },
 
     rotate(degrees) {

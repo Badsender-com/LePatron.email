@@ -117,6 +117,11 @@ module.exports = {
   'editor-redo': 'Rétablir',
   'editor-tools': 'Outils',
   'editor-tool-transform': 'Transformer',
+  'editor-tool-resize': 'Redimensionner',
+  'editor-keep-ratio': 'Conserver les proportions',
+  'editor-resize-enlarging':
+    "Agrandir au-delà de la taille d'origine dégrade l'image",
+  'editor-resize-capped': 'Taille limitée à 4 000 px sur le plus grand côté',
   'editor-discard-title': 'Abandonner les modifications ?',
   'editor-discard': 'Abandonner',
   'editor-keep': 'Continuer à modifier',

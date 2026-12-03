@@ -107,6 +107,57 @@ module.exports = `
       <div class="image-editor__canvas" ref="canvas" @wheel.prevent="onWheel"></div>
 
       <div
+        v-if="tool === 'resize'"
+        class="image-editor__options"
+        data-editor-options
+        role="group"
+        :aria-label="messages.editor_tool_resize"
+      >
+        <label class="image-editor__field">
+          <span class="image-editor__field-label">{{ messages.input_width }}</span>
+          <input
+            ref="sizeWidth"
+            type="number"
+            min="1"
+            max="4000"
+            step="1"
+            inputmode="numeric"
+            class="image-editor__input"
+            data-editor-resize-width
+            :value="size.width"
+            @change="resizeTo('width', $event)"
+          />
+        </label>
+        <button
+          type="button"
+          class="image-editor__icon-button"
+          data-editor-ratio-lock
+          :aria-pressed="ratioLocked ? 'true' : 'false'"
+          :title="messages.editor_keep_ratio"
+          :aria-label="messages.editor_keep_ratio"
+          @click="toggleRatio"
+        >
+          <span class="lucide" :class="ratioLocked ? 'lucide-link' : 'lucide-link-2-off'" aria-hidden="true"></span>
+        </button>
+        <label class="image-editor__field">
+          <span class="image-editor__field-label">{{ messages.input_height }}</span>
+          <input
+            ref="sizeHeight"
+            type="number"
+            min="1"
+            max="4000"
+            step="1"
+            inputmode="numeric"
+            class="image-editor__input"
+            data-editor-resize-height
+            :value="size.height"
+            @change="resizeTo('height', $event)"
+          />
+        </label>
+        <p v-if="warningText" class="image-editor__warning" data-editor-resize-warning role="status">{{ warningText }}</p>
+      </div>
+
+      <div
         v-if="tool === 'transform'"
         class="image-editor__options"
         data-editor-options
@@ -132,6 +183,16 @@ module.exports = `
       </div>
 
       <nav class="image-editor__dock" role="toolbar" :aria-label="messages.editor_tools">
+        <button
+          type="button"
+          class="image-editor__tool"
+          data-editor-tool="resize"
+          :aria-pressed="tool === 'resize' ? 'true' : 'false'"
+          @click="chooseTool('resize')"
+        >
+          <span class="lucide lucide-scaling" aria-hidden="true"></span>
+          <span class="image-editor__tool-label">{{ messages.editor_tool_resize }}</span>
+        </button>
         <button
           type="button"
           class="image-editor__tool"

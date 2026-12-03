@@ -349,3 +349,46 @@
     filter: brightness(0.92);
   }
 }
+
+// --------------------------------------------------------------------------
+// Resize: the size fields, the ratio lock and what the user should know
+// --------------------------------------------------------------------------
+
+.image-editor__field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: @gallery-text-muted;
+}
+
+.image-editor__input {
+  width: 88px;
+  height: 36px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: @gallery-text;
+  background-color: @gallery-surface-alt;
+  border: 1px solid @gallery-border-strong;
+  border-radius: 6px;
+
+  &:focus {
+    outline: 2px solid @gallery-accent;
+    outline-offset: 1px;
+  }
+}
+
+// The lock, closed or open
+.image-editor__icon-button[aria-pressed='true'] {
+  color: @gallery-primary;
+  background-color: @gallery-accent-soft;
+}
+
+.image-editor__warning {
+  align-self: center;
+  margin: 0 0 0 8px;
+  font-size: 13px;
+  color: @gallery-text-muted;
+}
