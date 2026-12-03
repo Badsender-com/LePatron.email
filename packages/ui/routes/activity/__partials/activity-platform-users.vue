@@ -122,6 +122,14 @@ export default {
   // On the line of the title, before the export: no room kept under it for a
   // hint (more specific than the select's own margin), as wide as a company
   // name needs.
+  // The select starts level with the hint, under the title, as the select of
+  // the comparison does with its label.
+  @media (min-width: 600px) {
+    ::v-deep .activity-list__actions {
+      margin-top: calc(1.125rem * 1.4);
+    }
+  }
+
   & &__company {
     width: 280px;
     max-width: 100%;

@@ -78,11 +78,14 @@ export default {
 </template>
 
 <style lang="scss" scoped>
-// Discreet: the small grey text of a caption, on the line of the title.
+// Discreet: the small grey text of a caption, on the line of the title and
+// sitting on its baseline (the header centres its items).
 .activity-freshness {
   display: inline-flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-self: flex-end;
+  align-items: baseline;
+  margin-bottom: 1px;
   gap: 2px;
   font-size: 0.8125rem;
   color: var(--gray-700);
