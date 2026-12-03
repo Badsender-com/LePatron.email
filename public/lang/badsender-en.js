@@ -102,6 +102,11 @@ module.exports = {
   'editor-tools': 'Tools',
   'editor-tool-transform': 'Transform',
   'editor-tool-text': 'Text',
+  'editor-text-fit': 'Fit the box to the text',
+  'editor-text-valign': 'Vertical alignment',
+  'editor-text-valign-top': 'Top',
+  'editor-text-valign-middle': 'Middle',
+  'editor-text-valign-bottom': 'Bottom',
   'editor-canvas': 'Image being edited',
   'editor-keys-hint':
     'Arrow keys: move the layer or the crop selection, Shift for 10 px, Alt to resize. Delete: remove the layer. Ctrl+Z: undo.',
