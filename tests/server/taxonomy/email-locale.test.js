@@ -2,9 +2,10 @@
 
 // Acceptance tests of the locale of an email (epic #1501, ADR-0023).
 //
-// Computed at read time from the values the email carries: a dimension with the
-// `locale` role decides alone; otherwise the `language` and `country` values
-// compose (`fr` + `BE` → `fr-BE`). Nothing is guessed: a missing part is null.
+// Computed at read time from the values the email carries: a value of the
+// `locale` dimension with a code decides alone; without one the `language` and
+// `country` values compose (`fr` + `BE` → `fr-BE`). Nothing is guessed: a
+// missing part is null.
 
 jest.mock('../../../packages/server/common/models.common.js', () =>
   require('../../helpers/taxonomy-world.js').fakeTaxonomyModels()
@@ -119,6 +120,27 @@ describe('email locale', () => {
         mailing: email([belgium, french, swissGerman]),
       })
     ).toEqual({ language: 'de', country: 'CH', locale: 'de-CH' });
+  });
+
+  it('composes the language and the country when the email has no value of the locale dimension', async () => {
+    await givenLanguageAndMarket();
+    await declare({
+      name: 'marketLanguage',
+      label: 'Marché-langue',
+      role: 'locale',
+    });
+    const undecided = await addValue('marketLanguage', {
+      label: 'À définir',
+    });
+
+    expect(
+      await resolveEmailLocale({ mailing: email([belgium, french]) })
+    ).toEqual({ language: 'fr', country: 'BE', locale: 'fr-BE' });
+    expect(
+      await resolveEmailLocale({
+        mailing: email([belgium, french, undecided]),
+      })
+    ).toEqual({ language: 'fr', country: 'BE', locale: 'fr-BE' });
   });
 
   it('guesses nothing for a value with no code', async () => {

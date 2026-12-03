@@ -66,6 +66,27 @@ describe('publishing the locale to the template', () => {
     ).toBe('de-CH');
   });
 
+  it('composes the language and the country when the locale dimension has no value with a code', () => {
+    const undecided = {
+      ...MARKET_LANGUAGE,
+      values: [...MARKET_LANGUAGE.values, { id: 'tbd', canonicalType: 'tbd' }],
+    };
+
+    expect(
+      localeOf([MARKET, LANGUAGE, undecided], {
+        market: 'be',
+        language: 'fr',
+      })
+    ).toBe('fr-BE');
+    expect(
+      localeOf([MARKET, LANGUAGE, undecided], {
+        market: 'be',
+        language: 'fr',
+        marketLanguage: 'tbd',
+      })
+    ).toBe('fr-BE');
+  });
+
   it('publishes an empty locale when the language is unknown', () => {
     expect(
       localeOf([MARKET, LANGUAGE], { market: 'be', language: 'multi' })
