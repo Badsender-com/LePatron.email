@@ -20,8 +20,10 @@
  *   one, `defaults` fills fields on insert like a schema's `default:`, and
  *   nothing is cast or validated. `seed` never validates: it writes fixtures as
  *   a direct insert in MongoDB would.
- * - **Unique indexes**: `unique` lists compound unique indexes; a duplicate
- *   answers the MongoDB error code 11000.
+ * - **Unique indexes**: `unique` lists compound unique indexes, each the list
+ *   of its keys, or `{ keys, when }` for a partial one holding only the
+ *   records `when` accepts; a duplicate answers the MongoDB error code 11000,
+ *   with the index's `keyPattern`.
  * - **Answers**: as Mongoose 5.13 gives them. `exists` is a boolean;
  *   `updateOne` and `updateMany` answer `{ n, nModified, ok }`, nModified
  *   counting the documents that actually changed (with the schema's
@@ -58,8 +60,8 @@ function assertOptions(method, options, supported) {
  *   gives its defaults, timestamps and aliases
  * @param {Object} [options.defaults] without a schema, fields set on insert
  *   when absent
- * @param {string[][]} [options.unique] compound unique indexes, eg.
- *   `[['_company', 'name']]`
+ * @param {Array<string[]|{keys: string[], when: Function}>} [options.unique]
+ *   compound unique indexes, eg. `[['_company', 'name']]`
  * @returns {Object} the model surface, plus `seed`, `all` and `reset` for tests
  */
 function fakeCollection({ schema, defaults = {}, unique = [] } = {}) {
@@ -72,15 +74,21 @@ function fakeCollection({ schema, defaults = {}, unique = [] } = {}) {
     records.filter((record) => matches(record, filter));
 
   function assertUnique(candidate) {
-    unique.forEach((keys) => {
+    unique.forEach((index) => {
+      const { keys, when = () => true } = Array.isArray(index)
+        ? { keys: index }
+        : index;
+      if (!when(candidate)) return;
       const clash = records.some(
         (record) =>
           !equals(record._id, candidate._id) &&
+          when(record) &&
           keys.every((key) => equals(record[key], candidate[key]))
       );
       if (clash) {
         const error = new Error(`E11000 duplicate key: ${keys.join(', ')}`);
         error.code = 11000;
+        error.keyPattern = Object.fromEntries(keys.map((key) => [key, 1]));
         throw error;
       }
     });

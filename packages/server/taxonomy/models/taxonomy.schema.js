@@ -29,6 +29,8 @@ const {
  * @apiSuccess {String} label the label shown to users, freely editable
  * @apiSuccess {String} description the company's own definition of this item
  * @apiSuccess {String} canonicalType optional mapping onto the AI skills vocabulary
+ * @apiSuccess {String} [code] the normalised code, from the list of its
+ *   dimension's role (ADR-0023); absent without one
  * @apiSuccess {Boolean} isActive
  * @apiSuccess {Number} order
  * @apiSuccess {String[]} parentIds the availability: the values of the parent
@@ -95,6 +97,12 @@ const TaxonomyItemSchema = Schema(
     _parents: {
       type: [{ type: ObjectId, ref: TaxonomyItemModel }],
       alias: 'parentIds',
+    },
+    // The normalised code of a value whose dimension has a role (ADR-0023):
+    // `fr`, `BE`, `fr-BE`. Beside the identifier, which stays the company's.
+    code: {
+      type: String,
+      maxlength: 5,
     },
     // Design tokens a template reads under their name (`_root_.mainColorVar`):
     // a brand's colour as a role, not as `#ffd845`. The service checks the

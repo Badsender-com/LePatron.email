@@ -26,6 +26,7 @@ const {
   assertNoChildDimension,
   assertNoAvailabilityToMove,
 } = require('./availability.js');
+const { assertRoleIsFree, isRoleTaken } = require('./dimension-role.js');
 const logger = require('../../utils/logger.js');
 
 module.exports = {
@@ -103,17 +104,21 @@ async function createDimension({ user, groupId, payload = {} }) {
     await assertParentName({ companyId, name, parentName: fields.parentName });
   }
   await assertNoTokenNamed({ companyId, name });
+  await assertRoleIsFree({ companyId, role: fields.role });
 
   try {
     return await TaxonomyDimensions.create({
       order: nextOrder(existing),
-      ...withParentName(fields),
+      ...withClearedFields(fields),
       name,
       _company: companyId,
       standard: false,
     });
   } catch (error) {
-    // The unique index holds the name, deactivated dimensions included.
+    if (isRoleTaken(error)) {
+      throw new Conflict(ERROR_CODES.DIMENSION_ROLE_TAKEN);
+    }
+    // The other unique index holds the name, deactivated dimensions included.
     if (error?.code === 11000) {
       throw new Conflict(ERROR_CODES.DIMENSION_NAME_ALREADY_EXISTS);
     }
@@ -220,8 +225,27 @@ async function updateDimension({ user, dimensionId, payload = {} }) {
     await assertNoAvailabilityToMove(dimension, fields.parentName);
   }
 
-  Object.assign(dimension, withParentName(fields));
-  await dimension.save();
+  if (fields.role !== undefined) {
+    // The doctrine's dimensions mean what the doctrine says, nothing more.
+    if (dimension.standard && fields.role !== null) {
+      throw new BadRequest(ERROR_CODES.INVALID_DIMENSION);
+    }
+    await assertRoleIsFree({
+      companyId: dimension._company,
+      role: fields.role,
+      exceptName: dimension.name,
+    });
+  }
+
+  Object.assign(dimension, withClearedFields(fields));
+  try {
+    await dimension.save();
+  } catch (error) {
+    if (isRoleTaken(error)) {
+      throw new Conflict(ERROR_CODES.DIMENSION_ROLE_TAKEN);
+    }
+    throw error;
+  }
   return dimension;
 }
 
@@ -324,10 +348,16 @@ async function assertValueType({ companyId, type, toWrite = false }) {
   return type;
 }
 
-// A dimension taken back to the first level loses the field rather than storing
-// null: absent reads the same everywhere.
-const withParentName = (fields) =>
-  fields.parentName === null ? { ...fields, parentName: undefined } : fields;
+// A field the request clears with null, the parent (taken back to the first
+// level) or the role (taken back), is removed rather than stored as null:
+// absent reads the same everywhere.
+const withClearedFields = (fields) => {
+  const cleared = { ...fields };
+  ['parentName', 'role'].forEach((key) => {
+    if (cleared[key] === null) cleared[key] = undefined;
+  });
+  return cleared;
+};
 
 async function findScopedDimension({ user, dimensionId }) {
   if (!dimensionId || !isObjectId(dimensionId)) {

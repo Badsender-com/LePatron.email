@@ -161,6 +161,13 @@ describe('taxonomy screen: company dimensions', () => {
     }
   );
 
+  // The application publishes the email's language under it (ADR-0023).
+  it('flags locale as reserved, a name the application publishes', () => {
+    const { isReservedDimensionName } = require(HELPERS);
+    expect(isValidDimensionName('locale')).toBe(true);
+    expect(isReservedDimensionName('locale')).toBe(true);
+  });
+
   it.each(['country', 'bodyWidth', 'audience'])(
     'leaves %p free, a template option included',
     (name) => {

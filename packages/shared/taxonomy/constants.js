@@ -74,17 +74,18 @@ const OBJECT_PROTOTYPE_NAMES = [
 // stays allowed: a dimension may fill one in.
 const EDITOR_CONTENT_NAMES = ['type', 'theme', 'mainBlocks', 'customStyle'];
 
+// The names the application publishes to every template itself: `locale`, the
+// email's language (ADR-0023). A dimension or a token of that name would
+// shadow it.
+const APPLICATION_NAMES = ['locale'];
+
 const RESERVED_DIMENSION_NAMES = Object.freeze(
-  OBJECT_PROTOTYPE_NAMES.concat(EDITOR_CONTENT_NAMES)
+  OBJECT_PROTOTYPE_NAMES.concat(EDITOR_CONTENT_NAMES, APPLICATION_NAMES)
 );
 
 // A design token is published to the root property of its own name, like a
-// dimension, so it takes none of the names above. Nor `locale`, reserved for
-// the email's language, which the template receives under that name
-// (ADR-0023): a token would shadow it (ADR-0015).
-const RESERVED_TOKEN_NAMES = Object.freeze(
-  RESERVED_DIMENSION_NAMES.concat(['locale'])
-);
+// dimension, so it takes none of the names above (ADR-0015).
+const RESERVED_TOKEN_NAMES = RESERVED_DIMENSION_NAMES;
 
 // Bounds of the editable fields, read by the Mongoose schemas, the services and
 // the forms.

@@ -30,6 +30,7 @@ export default {
     return {
       // Unknown until the values are read: no delete offered before then.
       valueCount: null,
+      missingCodes: 0,
     };
   },
   computed: {
@@ -54,6 +55,9 @@ export default {
       <code class="taxonomy-dimension__name">{{ dimension.name }}</code>
       <v-chip v-if="parent" x-small outlined>
         {{ $t('taxonomy.dimensions.under', { parent: parent.label }) }}
+      </v-chip>
+      <v-chip v-if="dimension.role" x-small outlined>
+        {{ $t(`taxonomy.dimensions.roles.${dimension.role}`) }}
       </v-chip>
       <v-chip v-if="!dimension.isActive" x-small outlined>
         {{ $t('taxonomy.dimensions.inactive') }}
@@ -113,13 +117,24 @@ export default {
     <p v-if="!dimension.isActive" class="taxonomy-dimension__hint">
       {{ $t('taxonomy.dimensions.inactiveHint') }}
     </p>
+    <v-alert
+      v-if="dimension.role && missingCodes > 0"
+      type="warning"
+      dense
+      outlined
+      class="taxonomy-dimension__alert"
+    >
+      {{ $tc('taxonomy.dimensions.missingCodes', missingCodes) }}
+    </v-alert>
     <bs-group-taxonomy-tab
       ref="values"
       :dimension-name="dimension.name"
       :can-create="dimension.isActive"
       :parent-name="parent ? parent.name : null"
       :parent-label="parent ? parent.label : ''"
+      :role="dimension.role || null"
       @count="valueCount = $event"
+      @missing-codes="missingCodes = $event"
     />
   </section>
 </template>
@@ -143,6 +158,11 @@ export default {
 
   &__name {
     font-size: 0.75rem;
+  }
+
+  &__alert {
+    font-size: 0.875rem;
+    margin-bottom: 0.75rem;
   }
 
   &__description,

@@ -1767,6 +1767,13 @@ export default {
         'It is no longer offered on emails and takes no new value. Emails already carrying one of its values keep it.',
       resolution:
         'Token resolution: {order}. The last one wins when two values carry the same token.',
+      roles: {
+        language: 'Email language',
+        country: 'Email country',
+        locale: 'Email language and country',
+      },
+      missingCodes:
+        'One value has no normalised code: for the emails carrying it, the application cannot tell what it stands for. | {n} values have no normalised code: for the emails carrying them, the application cannot tell what they stand for.',
       under: 'Under {parent}',
       deactivate: 'Deactivate',
       reactivate: 'Reactivate',
@@ -1809,6 +1816,10 @@ export default {
         parentDeactivated: '{label} (deactivated)',
         parentHint:
           'Its values will be offered according to the value chosen for the parent dimension: the Language according to the Market.',
+        role: 'Role',
+        roleNone: 'None',
+        roleHint:
+          'What the dimension stands for, for the application: the email’s language, its country, or both. Each value then gets a normalised code. A role another dimension holds, even a deactivated one, is not offered. When one dimension has the “language and country” role and others the language or the country, the first one decides.',
         precedence: 'Precedence',
         precedenceHint:
           'When two values chosen on an email carry the same token, the one of the dimension with the highest precedence wins.',
@@ -1844,6 +1855,15 @@ export default {
         availability: 'Offered under',
         availabilityHint:
           'The values of “{parent}” this one is offered under. Empty: offered under all of them.',
+        code: {
+          language: 'Language code',
+          country: 'Country code',
+          locale: 'Normalised code',
+        },
+        codeLanguage: 'Language',
+        codeCountry: 'Country (optional)',
+        codeHint:
+          'The standard code the AI and the translation read, whatever the label. Optional.',
         tokens: 'Design tokens',
         tokensHint:
           'Named values templates read under their name, like a brand’s main colour: mainColorVar = #ffd845.',
@@ -1877,6 +1897,8 @@ export default {
       label: 'Label',
       description: 'Definition',
       canonicalType: 'AI mapping',
+      code: 'Code',
+      noCode: 'No code',
       order: 'Order',
       isActive: 'Status',
     },
@@ -1940,7 +1962,7 @@ export default {
       dimensionNameIsToken:
         '“{name}” is already the name of a design token of a value: the dimension would turn it off. Choose another name, or rename the token first.',
       dimensionNameReserved:
-        'This name is reserved by JavaScript (like constructor or toString) or by the editor (like theme or type): a value chosen under it would be lost, misread or would damage the email.',
+        'This name is reserved by JavaScript (like constructor or toString), by the editor (like theme or type) or for the email’s language, which the template receives under the name locale: a value chosen under it would be lost, misread or would damage the email.',
       dimensionNameTooLong: 'The name cannot exceed {limit} characters.',
       invalidDimension:
         'This dimension could not be saved: check its name and its label.',
@@ -1951,6 +1973,7 @@ export default {
         'A dimension already has this name, perhaps a deactivated one.',
       isParent:
         '{count} value is offered under this one: take it out of its availability, or deactivate this one. | {count} values are offered under this one: take it out of their availability, or deactivate this one.',
+      roleTaken: 'The dimension “{holder}” already has this role.',
       dimensionHasChildren:
         'Another dimension sits under this one: move it first.',
       dimensionHasAvailability:

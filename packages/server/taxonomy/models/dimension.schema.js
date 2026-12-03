@@ -26,6 +26,7 @@ const trimOptionalString = (value) =>
  * @apiSuccess {Number} order display position, then createdAt
  * @apiSuccess {Number} precedence who wins a design token two dimensions carry
  * @apiSuccess {Date} createdAt breaks a tie of order: the first declared first
+ * @apiSuccess {String} role `language`, `country` or `locale`, null without
  * @apiSuccess {String} parentName the dimension this one hangs under, null at
  *   the first level
  */
@@ -89,6 +90,13 @@ const TaxonomyDimensionSchema = Schema(
       type: String,
       match: [DIMENSION_NAME_PATTERN, 'parentName must be a dimension name'],
     },
+    // What the dimension stands for, so the application can read it: the
+    // language, the country or the locale of an email (ADR-0023). Unique per
+    // company, by the index below.
+    role: {
+      type: String,
+      enum: ['language', 'country', 'locale'],
+    },
     // Highest wins a token two dimensions carry. Not `order`: a company may list
     // a dimension first and want it resolved last.
     precedence: {
@@ -101,5 +109,12 @@ const TaxonomyDimensionSchema = Schema(
 
 // The name is the contract: one company may not declare it twice.
 TaxonomyDimensionSchema.index({ _company: 1, name: 1 }, { unique: true });
+// At most one dimension per role in a company (ADR-0023). The service checks
+// first, to name the dimension holding it; the index settles two requests
+// racing past that check. Partial: the dimensions without a role are many.
+TaxonomyDimensionSchema.index(
+  { _company: 1, role: 1 },
+  { unique: true, partialFilterExpression: { role: { $type: 'string' } } }
+);
 
 module.exports = TaxonomyDimensionSchema;
