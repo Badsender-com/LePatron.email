@@ -5,12 +5,17 @@ const { createCanvas } = require('../../../image-editor/canvas');
 const template = require('./editor.template.js');
 const cropActions = require('./crop-actions');
 const layerActions = require('./layer-actions');
+const imageActions = require('./image-actions');
+const resizeActions = require('./resize-actions');
+const zoomActions = require('./zoom-actions');
+const ImageOptions = require('./image-options');
+const TransformOptions = require('./transform-options');
+const GalleryPicker = require('./gallery-picker');
 const ToolDock = require('./dock');
 const LayersPanel = require('./layers-panel');
 const TextOptions = require('./text-options');
 
-// The zoom steps, in percent. 100 is the whole image in the room there is.
-const ZOOM_STEPS = [25, 50, 75, 100, 125, 150, 200, 300, 400];
+const ZOOM_STEPS = require('./zoom-steps');
 
 // A key typed into a field is that field's, not an undo of the image
 const TYPING_IN = 'input, textarea, select, [contenteditable]';
@@ -27,7 +32,7 @@ const TYPING_IN = 'input, textarea, select, [contenteditable]';
  */
 module.exports = {
   template,
-  components: { ToolDock, LayersPanel, TextOptions },
+  components: { ToolDock, LayersPanel, TextOptions, ImageOptions, TransformOptions, GalleryPicker },
   props: {
     // the loaded image to edit
     image: { type: HTMLImageElement, required: true },
@@ -35,6 +40,9 @@ module.exports = {
     file: { type: Object, required: true },
     // the translated strings, as the upload widget carries them
     messages: { type: Object, required: true },
+    // where other pictures can be taken from besides the computer, or none
+    // (ext/editor-image-sources.js)
+    imageSources: { type: Object, default: null },
   },
   data: () => ({
     zoom: 100,
@@ -52,6 +60,12 @@ module.exports = {
     // the layers, from the back to the front, and the one selected, if any
     layers: [],
     selectedId: null,
+    // the image tool: whether the gallery can be picked from, whether the
+    // gallery is open, a picture being read, and what went wrong with the last
+    canPick: false,
+    pickingFromGallery: false,
+    readingImage: false,
+    imageError: '',
     confirmingDiscard: false,
     saving: false,
     failed: false,
@@ -65,6 +79,11 @@ module.exports = {
     },
     selectedLayer() {
       return this.layers.find((layer) => layer.id === this.selectedId) || null;
+    },
+    // the selected layer, when it is a text
+    selectedText() {
+      const layer = this.selectedLayer;
+      return layer && layer.type === 'text' ? layer : null;
     },
     // the first warning worth showing, in the user's language
     warningText() {
@@ -85,6 +104,8 @@ module.exports = {
       label: this.file.name,
     });
     this.canvas = null;
+    // numbers the pictures taken from the computer
+    this.fileCount = 0;
   },
   mounted() {
     this.canvas = createCanvas({
@@ -111,6 +132,9 @@ module.exports = {
   methods: {
     ...cropActions,
     ...layerActions,
+    ...imageActions,
+    ...resizeActions,
+    ...zoomActions,
 
     // Reads the session again, and has the canvas draw what it says
     sync() {
@@ -167,38 +191,12 @@ module.exports = {
       const next = this.tool === tool ? null : tool;
       if (this.tool === 'crop' && next !== 'crop') this.session.cancelCrop();
       this.tool = next;
-      if (next === 'crop') this.session.startCrop({ ratio: 'free' });
-      this.sync();
-    },
-
-    // A size typed in one of the fields, committed when it is left. Something
-    // that is not a number puts the field back to the size there is.
-    resizeTo(side, event) {
-      const typed = event.target.value.trim();
-      const value = Number(typed);
-      if (typed === '' || !Number.isFinite(value)) {
-        this.writeSizeFields();
-        return;
+      if (next === 'image') {
+        this.imageError = '';
+        // read when the tool opens: the user can arrive after the editor does
+        this.canPick = Boolean(this.imageSources && this.imageSources.canPick());
       }
-      this.session.resize({ [side]: value });
-      this.sync();
-    },
-    toggleRatio() {
-      this.session.setRatioLocked(!this.session.isRatioLocked());
-      this.ratioLocked = this.session.isRatioLocked();
-      this.syncResizeMode();
-    },
-    // A handle being dragged: the fields follow, and nothing is done to the
-    // image, or to the history, until it is let go
-    onResizeDrag(size) {
-      this.size = {
-        width: Math.round(size.width),
-        height: Math.round(size.height),
-      };
-      this.writeSizeFields();
-    },
-    onResizeEnd(size) {
-      this.session.resize({ width: size.width, height: size.height });
+      if (next === 'crop') this.session.startCrop({ ratio: 'free' });
       this.sync();
     },
 
@@ -242,25 +240,6 @@ module.exports = {
         event.preventDefault();
         this.redo();
       }
-    },
-
-    setZoom(percent) {
-      this.zoom = percent;
-      this.canvas.setZoom(percent / 100);
-    },
-    zoomIn() {
-      const next = ZOOM_STEPS.find((step) => step > this.zoom);
-      if (next) this.setZoom(next);
-    },
-    zoomOut() {
-      const previous = [...ZOOM_STEPS]
-        .reverse()
-        .find((step) => step < this.zoom);
-      if (previous) this.setZoom(previous);
-    },
-    onWheel(event) {
-      if (event.deltaY < 0) this.zoomIn();
-      else if (event.deltaY > 0) this.zoomOut();
     },
 
     save() {

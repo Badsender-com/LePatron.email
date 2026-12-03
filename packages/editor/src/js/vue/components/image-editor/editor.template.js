@@ -228,42 +228,42 @@ module.exports = `
         <p v-if="warningText" class="image-editor__warning" data-editor-resize-warning role="status">{{ warningText }}</p>
       </div>
 
-      <div
+      <transform-options
         v-if="tool === 'transform'"
-        class="image-editor__options"
-        data-editor-options
-        role="toolbar"
-        :aria-label="messages.editor_tool_transform"
-      >
-        <button type="button" class="image-editor__option" data-editor-rotate-left @click="rotate(-90)">
-          <span class="lucide lucide-rotate-ccw" aria-hidden="true"></span>
-          <span class="image-editor__option-label">{{ messages.rotate_left }}</span>
-        </button>
-        <button type="button" class="image-editor__option" data-editor-rotate-right @click="rotate(90)">
-          <span class="lucide lucide-rotate-cw" aria-hidden="true"></span>
-          <span class="image-editor__option-label">{{ messages.rotate_right }}</span>
-        </button>
-        <button type="button" class="image-editor__option" data-editor-mirror-horizontal @click="mirror('x')">
-          <span class="lucide lucide-flip-horizontal-2" aria-hidden="true"></span>
-          <span class="image-editor__option-label">{{ messages.horizontal_mirror }}</span>
-        </button>
-        <button type="button" class="image-editor__option" data-editor-mirror-vertical @click="mirror('y')">
-          <span class="lucide lucide-flip-vertical-2" aria-hidden="true"></span>
-          <span class="image-editor__option-label">{{ messages.vertical_mirror }}</span>
-        </button>
-      </div>
+        :messages="messages"
+        @rotate="rotate"
+        @mirror="mirror"
+      />
 
       <text-options
         v-if="tool === 'text'"
-        :layer="selectedLayer"
+        :layer="selectedText"
         :messages="messages"
         @add="addText"
         @text="setLayerText"
         @style="setTextStyle"
       />
 
+      <image-options
+        v-if="tool === 'image'"
+        :can-pick="canPick"
+        :busy="readingImage"
+        :error="imageError"
+        :messages="messages"
+        @file="addImageFromFile"
+        @gallery="openGallery"
+      />
+
       <tool-dock :tool="tool" :messages="messages" @choose="chooseTool" />
     </div>
+
+    <gallery-picker
+      v-if="pickingFromGallery"
+      :sources="imageSources"
+      :messages="messages"
+      @pick="addImageFromGallery"
+      @close="closeGallery"
+    />
 
     <div
       v-if="confirmingDiscard"

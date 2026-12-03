@@ -57,7 +57,7 @@ $.widget(`blueimp.fileupload`, $.blueimp.fileupload, {
         image.src = fileResult;
         image.onload = () => {
           try {
-            OpenEditor(next, abort, data, { index: index, name: name, type: type }, messages, dropZone, image);
+            OpenEditor(next, abort, data, { index: index, name: name, type: type }, messages, dropZone, image, data.imageSources);
           } catch (error) {
             console.log({error});
           }
