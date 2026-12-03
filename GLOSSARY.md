@@ -106,7 +106,7 @@ _UI_: Activité
 _Avoid_: Dashboard, statistics page, analytics
 
 **Company view**:
-The Activity page of one company, which a company admin or a tech admin opens locked to their own company, and a super admin opens by narrowing to a company. It charts the emails created, by month, or by day when the period is a single month.
+The Activity page of one company, which a company admin or a tech admin opens locked to their own company, and a super admin opens by clicking a company in the Platform view. It charts the emails created, by month, or by day when the period is a single month.
 _UI_: Vue entreprise
 
 **Platform view**:
