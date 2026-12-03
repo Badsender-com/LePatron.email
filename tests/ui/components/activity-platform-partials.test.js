@@ -472,3 +472,83 @@ describe('the Platform view', () => {
     expect(vm.$el.querySelector('v-alert[role="alert"]')).not.toBeNull();
   });
 });
+
+describe('the pages of a list, by cursor', () => {
+  // 30 rows, 25 a page: the server hands the cursor of the second page.
+  const ROWS = Array.from({ length: 30 }, (_, index) => ({ id: `r${index}` }));
+  const pageOf = (_url, { params }) =>
+    Promise.resolve(
+      params.cursor === 'c25'
+        ? { items: ROWS.slice(25), nextCursor: null }
+        : { items: ROWS.slice(0, 25), nextCursor: 'c25' }
+    );
+
+  function mountList() {
+    const get = jest.fn(pageOf);
+    const vm = mountSfc(`${PARTIALS}/activity-cursor-list.vue`, {
+      props: {
+        url: '/activity/company/emails',
+        params: { month: '2026-11' },
+        headers: [{ text: 'Name', value: 'name' }],
+        emptyMessage: 'none',
+        title: 'Emails',
+      },
+      mocks: { ...mocks, $axios: { $get: get } },
+      imports: {
+        '~/components/data-table/bs-data-table.vue': {},
+        '~/components/activity/activity-metric-icon.vue': {},
+        '~/components/activity/activity-export-link.vue': {},
+        '~/helpers/activity.js': activity,
+      },
+    });
+    return { vm, get };
+  }
+
+  it('reads 25 rows, then the next 25 by the cursor handed over, then back to the first page', async () => {
+    const { vm, get } = mountList();
+    await settle(vm);
+    expect(get).toHaveBeenLastCalledWith('/activity/company/emails', {
+      params: { month: '2026-11', limit: 25 },
+    });
+    expect(vm.items).toHaveLength(25);
+    expect(vm.$el.textContent).toContain('activity.pageNumber');
+    await vm.next();
+    expect(get).toHaveBeenLastCalledWith('/activity/company/emails', {
+      params: { month: '2026-11', limit: 25, cursor: 'c25' },
+    });
+    expect(vm.items.map(({ id }) => id)).toEqual([
+      'r25',
+      'r26',
+      'r27',
+      'r28',
+      'r29',
+    ]);
+    expect(vm.nextCursor).toBeNull();
+    await vm.previous();
+    expect(get).toHaveBeenLastCalledWith('/activity/company/emails', {
+      params: { month: '2026-11', limit: 25 },
+    });
+    expect(vm.pageNumber).toBe(1);
+  });
+
+  it('has no pager for a list of one page', async () => {
+    const get = jest.fn().mockResolvedValue({ items: ROWS.slice(0, 3) });
+    const vm = mountSfc(`${PARTIALS}/activity-cursor-list.vue`, {
+      props: {
+        url: '/x',
+        headers: [],
+        emptyMessage: 'none',
+        title: 'Emails',
+      },
+      mocks: { ...mocks, $axios: { $get: get } },
+      imports: {
+        '~/components/data-table/bs-data-table.vue': {},
+        '~/components/activity/activity-metric-icon.vue': {},
+        '~/components/activity/activity-export-link.vue': {},
+        '~/helpers/activity.js': activity,
+      },
+    });
+    await settle(vm);
+    expect(vm.$el.querySelector('nav')).toBeNull();
+  });
+});
