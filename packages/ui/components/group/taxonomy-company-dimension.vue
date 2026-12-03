@@ -117,12 +117,15 @@ export default {
     <p v-if="!dimension.isActive" class="taxonomy-dimension__hint">
       {{ $t('taxonomy.dimensions.inactiveHint') }}
     </p>
-    <p
+    <v-alert
       v-if="dimension.role && missingCodes > 0"
-      class="taxonomy-dimension__hint"
+      type="warning"
+      dense
+      outlined
+      class="taxonomy-dimension__alert"
     >
       {{ $tc('taxonomy.dimensions.missingCodes', missingCodes) }}
-    </p>
+    </v-alert>
     <bs-group-taxonomy-tab
       ref="values"
       :dimension-name="dimension.name"
@@ -155,6 +158,11 @@ export default {
 
   &__name {
     font-size: 0.75rem;
+  }
+
+  &__alert {
+    font-size: 0.875rem;
+    margin-bottom: 0.75rem;
   }
 
   &__description,
