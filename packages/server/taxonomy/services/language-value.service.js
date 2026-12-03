@@ -23,9 +23,11 @@ module.exports = { languageValuesFor, NOT_FOUND, AMBIGUOUS };
 
 /**
  * The values an email's copy in `targetLanguage` carries: those of the email,
- * with the value of the dimension holding the language role, or the locale
- * role, replaced by the one matching the target. Never the market: a
- * translation does not move an email.
+ * with the value of the dimension that decides its locale replaced by the one
+ * matching the target. That dimension is the one holding the locale role when
+ * the email carries a value of it, otherwise the one holding the language role;
+ * the other is left as it is, and so is the market: a translation does not move
+ * an email.
  *
  * - language role: the active value coded with the target's language (`en`
  *   for `en-gb`), offered under the email's parent value when the dimension is
@@ -34,7 +36,8 @@ module.exports = { languageValuesFor, NOT_FOUND, AMBIGUOUS };
  *   email's current country.
  *
  * With no such value, or several, the copy carries none of that dimension: a
- * guess would classify it wrongly without a word, so the caller says it.
+ * guess would classify it wrongly without a word, so the caller says it. An
+ * email that carried no value of it loses nothing, and nothing is said.
  *
  * @param {Object} params
  * @param {Object} params.mailing the email, untouched
@@ -43,8 +46,9 @@ module.exports = { languageValuesFor, NOT_FOUND, AMBIGUOUS };
  */
 async function languageValuesFor({ mailing, targetLanguage }) {
   const ids = [...(mailing._taxonomyItems || [])];
+  const unchanged = { taxonomyItemIds: ids, warning: null };
   const companyId = mailing._company?._id || mailing._company;
-  if (!companyId) return { taxonomyItemIds: ids, warning: null };
+  if (!companyId) return unchanged;
 
   const dimensions = await TaxonomyDimensions.find({
     _company: companyId,
@@ -52,55 +56,62 @@ async function languageValuesFor({ mailing, targetLanguage }) {
   })
     .select({ name: 1, role: 1, parentName: 1 })
     .lean();
-  const targets = dimensions.filter(
-    (dimension) => dimension.role === 'language' || dimension.role === 'locale'
-  );
-  if (targets.length === 0) return { taxonomyItemIds: ids, warning: null };
+  const withRole = (role) =>
+    dimensions.find((dimension) => dimension.role === role);
+  const localeDimension = withRole('locale');
+  const languageDimension = withRole('language');
+  if (!localeDimension && !languageDimension) return unchanged;
 
-  const language = String(targetLanguage).split('-')[0].toLowerCase();
-  const { country } = await resolveEmailLocale({ mailing });
-  const carried = await TaxonomyItems.find({
-    _id: { $in: ids },
-    _company: companyId,
-  })
-    .select({ type: 1 })
-    .lean();
+  const carried = ids.length
+    ? await TaxonomyItems.find({ _id: { $in: ids }, _company: companyId })
+        .select({ type: 1 })
+        .lean()
+    : [];
   const carriedOf = (name) =>
     name === StandardDimensions.EMAIL_TYPE
       ? mailing._emailType
       : carried.find((item) => item.type === name)?._id;
-  const activeNames = new Set(dimensions.map((dimension) => dimension.name));
 
-  let taxonomyItemIds = ids;
-  let warning = null;
-  for (const dimension of targets) {
-    const code =
-      dimension.role === 'locale'
-        ? joinLocale({ language, country })
-        : language;
-    const nested = isNested(dimension, activeNames);
-    const candidates = await offered({
-      companyId,
-      dimension,
-      code,
-      nested,
-      parentValue: nested ? carriedOf(dimension.parentName) : null,
-    });
+  const dimension =
+    localeDimension && carriedOf(localeDimension.name)
+      ? localeDimension
+      : languageDimension;
+  if (!dimension) return unchanged;
 
-    const replaced = new Set(
-      carried
-        .filter((item) => item.type === dimension.name)
-        .map((item) => String(item._id))
-    );
-    taxonomyItemIds = taxonomyItemIds.filter((id) => !replaced.has(String(id)));
-    if (candidates.length === 1) {
-      taxonomyItemIds = [...taxonomyItemIds, candidates[0]._id];
-    } else {
-      warning = warning || (candidates.length === 0 ? NOT_FOUND : AMBIGUOUS);
-    }
+  const language = String(targetLanguage).split('-')[0].toLowerCase();
+  const code =
+    dimension.role === 'locale'
+      ? joinLocale({
+          language,
+          country: (await resolveEmailLocale({ mailing })).country,
+        })
+      : language;
+  const activeNames = new Set(dimensions.map((active) => active.name));
+  const nested = isNested(dimension, activeNames);
+  const candidates = await offered({
+    companyId,
+    dimension,
+    code,
+    nested,
+    parentValue: nested ? carriedOf(dimension.parentName) : null,
+  });
+
+  const hadValue = Boolean(carriedOf(dimension.name));
+  if (candidates.length !== 1 && !hadValue) return unchanged;
+
+  const replaced = new Set(
+    carried
+      .filter((item) => item.type === dimension.name)
+      .map((item) => String(item._id))
+  );
+  const kept = ids.filter((id) => !replaced.has(String(id)));
+  if (candidates.length === 1) {
+    return { taxonomyItemIds: [...kept, candidates[0]._id], warning: null };
   }
-
-  return { taxonomyItemIds, warning };
+  return {
+    taxonomyItemIds: kept,
+    warning: candidates.length === 0 ? NOT_FOUND : AMBIGUOUS,
+  };
 }
 
 // The active values of `dimension` coded `code` and offered under the email's

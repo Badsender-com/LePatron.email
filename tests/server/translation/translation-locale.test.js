@@ -323,6 +323,84 @@ describe('translated copy: the language value follows', () => {
     expect(warning).toBeNull();
   });
 
+  describe('a company with both a locale and a language dimension', () => {
+    let belgianFrench;
+    let belgianDutch;
+    let frenchLanguage;
+    let dutchLanguage;
+
+    beforeEach(async () => {
+      await declare({
+        name: 'marketLanguage',
+        label: 'Marché-langue',
+        role: 'locale',
+      });
+      await declare({ name: 'language', label: 'Langue', role: 'language' });
+      belgianFrench = await addValue('marketLanguage', {
+        label: 'Belgique — français',
+        code: 'fr-BE',
+      });
+      belgianDutch = await addValue('marketLanguage', {
+        label: 'Belgique — néerlandais',
+        code: 'nl-BE',
+      });
+      frenchLanguage = await addValue('language', {
+        label: 'Français',
+        code: 'fr',
+      });
+      dutchLanguage = await addValue('language', {
+        label: 'Néerlandais',
+        code: 'nl',
+      });
+    });
+
+    it('replaces the locale of an email carrying one, and leaves its language', async () => {
+      const { taxonomyItemIds, warning } = await copyLanguageValues({
+        mailing: email([belgianFrench, frenchLanguage]),
+        targetLanguage: 'nl',
+      });
+
+      expect(idsOf(taxonomyItemIds).sort()).toEqual(
+        [idOf(frenchLanguage), idOf(belgianDutch)].sort()
+      );
+      expect(warning).toBeNull();
+    });
+
+    it('replaces the language of an email carrying no locale', async () => {
+      const { taxonomyItemIds, warning } = await copyLanguageValues({
+        mailing: email([frenchLanguage]),
+        targetLanguage: 'nl',
+      });
+
+      expect(idsOf(taxonomyItemIds)).toEqual([idOf(dutchLanguage)]);
+      expect(warning).toBeNull();
+    });
+
+    it('says nothing of the language the email carries when its locale has no match', async () => {
+      const { taxonomyItemIds, warning } = await copyLanguageValues({
+        mailing: email([belgianFrench, frenchLanguage]),
+        targetLanguage: 'de',
+      });
+
+      expect(idsOf(taxonomyItemIds)).toEqual([idOf(frenchLanguage)]);
+      expect(warning).toBe('TRANSLATION_LANGUAGE_VALUE_NOT_FOUND');
+    });
+  });
+
+  it('says nothing for an email carrying no language value', async () => {
+    await givenLanguageUnderMarket();
+
+    const { taxonomyItemIds, warning } = await copyLanguageValues({
+      mailing: email([canada, brandA]),
+      targetLanguage: 'nl',
+    });
+
+    expect(idsOf(taxonomyItemIds).sort()).toEqual(
+      [idOf(canada), idOf(brandA)].sort()
+    );
+    expect(warning).toBeNull();
+  });
+
   it('never touches the source email', async () => {
     await givenLanguageUnderMarket();
     const source = email([belgium, french]);
