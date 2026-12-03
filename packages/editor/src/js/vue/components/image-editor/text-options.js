@@ -1,6 +1,7 @@
 'use strict';
 
 const ColorField = require('./color-field');
+const { GROUPS, familiesOf } = require('../../../image-editor/fonts');
 const template = require('./text-options.template.js');
 
 // A colour dragged through the picker is one colour chosen, not a hundred: the
@@ -20,7 +21,11 @@ module.exports = {
     layer: { type: Object, default: null },
     messages: { type: Object, required: true },
   },
-  data: () => ({ aligns: ['left', 'center', 'right'] }),
+  data: () => ({
+    aligns: ['left', 'center', 'right'],
+    // the fonts, by style
+    groups: GROUPS.map((id) => ({ id, families: familiesOf(id) })),
+  }),
   beforeDestroy() {
     this.settleColor();
   },
