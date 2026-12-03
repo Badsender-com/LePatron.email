@@ -6,6 +6,8 @@ const template = require('./editor.template.js');
 const cropActions = require('./crop-actions');
 const layerActions = require('./layer-actions');
 const imageActions = require('./image-actions');
+const shapeActions = require('./shape-actions');
+const ShapeOptions = require('./shape-options');
 const resizeActions = require('./resize-actions');
 const zoomActions = require('./zoom-actions');
 const ImageOptions = require('./image-options');
@@ -16,6 +18,8 @@ const LayersPanel = require('./layers-panel');
 const TextOptions = require('./text-options');
 
 const ZOOM_STEPS = require('./zoom-steps');
+
+const SHAPES = ['rectangle', 'ellipse'];
 
 // A key typed into a field is that field's, not an undo of the image
 const TYPING_IN = 'input, textarea, select, [contenteditable]';
@@ -32,7 +36,7 @@ const TYPING_IN = 'input, textarea, select, [contenteditable]';
  */
 module.exports = {
   template,
-  components: { ToolDock, LayersPanel, TextOptions, ImageOptions, TransformOptions, GalleryPicker },
+  components: { ToolDock, LayersPanel, TextOptions, ImageOptions, ShapeOptions, TransformOptions, GalleryPicker },
   props: {
     // the loaded image to edit
     image: { type: HTMLImageElement, required: true },
@@ -79,6 +83,11 @@ module.exports = {
     },
     selectedLayer() {
       return this.layers.find((layer) => layer.id === this.selectedId) || null;
+    },
+    // the selected layer, when it is a shape
+    selectedShape() {
+      const layer = this.selectedLayer;
+      return layer && SHAPES.includes(layer.type) ? layer : null;
     },
     // the selected layer, when it is a text
     selectedText() {
@@ -133,6 +142,7 @@ module.exports = {
     ...cropActions,
     ...layerActions,
     ...imageActions,
+    ...shapeActions,
     ...resizeActions,
     ...zoomActions,
 

@@ -23,7 +23,7 @@ module.exports = `
           :aria-pressed="layer.id === selectedId ? 'true' : 'false'"
           @click="$emit('select', layer.id)"
         >
-          <span class="lucide" :class="layer.type === 'image' ? 'lucide-image' : 'lucide-type'" aria-hidden="true"></span>
+          <span class="lucide" :class="icons[layer.type]" aria-hidden="true"></span>
           <span class="image-editor__layer-label">{{ label(layer) }}</span>
         </button>
         <button

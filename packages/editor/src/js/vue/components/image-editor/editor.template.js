@@ -244,6 +244,14 @@ module.exports = `
         @style="setTextStyle"
       />
 
+      <shape-options
+        v-if="tool === 'shape'"
+        :layer="selectedShape"
+        :messages="messages"
+        @add="addShape"
+        @style="setShapeStyle"
+      />
+
       <image-options
         v-if="tool === 'image'"
         :can-pick="canPick"

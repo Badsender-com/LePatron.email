@@ -15,6 +15,15 @@ module.exports = {
     selectedId: { type: String, default: null },
     messages: { type: Object, required: true },
   },
+  data: () => ({
+    // the icon of each kind of layer
+    icons: {
+      text: 'lucide-type',
+      image: 'lucide-image',
+      rectangle: 'lucide-square',
+      ellipse: 'lucide-circle',
+    },
+  }),
   computed: {
     inFront() {
       return [...this.layers].reverse();
@@ -25,6 +34,9 @@ module.exports = {
     label(layer) {
       if (layer.type === 'image') {
         return layer.label || this.messages.editor_image_layer;
+      }
+      if (layer.type === 'rectangle' || layer.type === 'ellipse') {
+        return this.messages[`editor_shape_${layer.type}`];
       }
       return layer.text.trim() || this.messages.editor_text_empty;
     },
