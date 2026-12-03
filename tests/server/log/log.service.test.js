@@ -113,7 +113,7 @@ describeOnMongo('the user of a log of a failed ESP call', () => {
 
       const page = await listLogs({ companyId: companyA });
       expect(page.items).toHaveLength(1);
-      expect(page.items[0].status).toBe(502);
+      expect(page.items[0].responseStatus).toBe(502);
       expect((await listLogs({ companyId: companyB })).items).toHaveLength(0);
     });
 
@@ -124,7 +124,8 @@ describeOnMongo('the user of a log of a failed ESP call', () => {
       ).rejects.toBeDefined();
 
       expect((await listLogs({ companyId: companyA })).items).toHaveLength(0);
-      expect((await listLogs({ withoutUser: true })).items).toHaveLength(1);
+      // Written all the same, with no user: in no company's list.
+      expect(await Logs.countDocuments({ _user: null })).toBe(1);
     });
   });
 });

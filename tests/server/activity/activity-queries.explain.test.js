@@ -321,14 +321,6 @@ describeOnMongo('the query plans of the Activity module', () => {
       'the next page of logs of 100 users (#1650)',
       () => queries.logsPage(manyUsers.slice(0, 100), cursor, 25),
     ],
-    [
-      'a page of logs without a user (#1650)',
-      () => queries.logsWithoutUserPage(null, 25),
-    ],
-    [
-      'the next page of logs without a user (#1650)',
-      () => queries.logsWithoutUserPage(cursor, 25),
-    ],
   ])('%s uses an index and never scans the collection', plan);
 
   it('keeps a chunk of users under the 200 scans MongoDB merges in order (#1650)', () => {
