@@ -114,6 +114,7 @@ module.exports = {
   'editor-tools': 'Tools',
   'editor-tool-transform': 'Transform',
   'editor-tool-text': 'Text',
+  'editor-saved-as-png': 'Saved as PNG to keep the transparency',
   'editor-angle-base': 'Rotation of the image',
   'editor-angle-layer': 'Rotation of the layer',
   'editor-angle-reset': 'Reset to 0°',

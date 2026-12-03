@@ -197,6 +197,7 @@ var start = function (
         editor_tools: vm.t('editor-tools'),
         editor_tool_transform: vm.t('editor-tool-transform'),
         editor_tool_text: vm.t('editor-tool-text'),
+        editor_saved_as_png: vm.t('editor-saved-as-png'),
         editor_angle_base: vm.t('editor-angle-base'),
         editor_angle_layer: vm.t('editor-angle-layer'),
         editor_angle_reset: vm.t('editor-angle-reset'),

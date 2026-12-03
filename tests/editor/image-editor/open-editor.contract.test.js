@@ -53,6 +53,7 @@ const MESSAGES = {
   editor_tools: 'Outils',
   editor_tool_transform: 'Transformer',
   editor_tool_text: 'Text',
+  editor_saved_as_png: 'Saved as PNG to keep the transparency',
   editor_angle_base: 'Rotation of the image',
   editor_angle_layer: 'Rotation of the layer',
   editor_angle_reset: 'Reset to 0°',
@@ -1307,6 +1308,75 @@ describe('image editor contract — turning by hand', () => {
     expect(mockCanvas.toBlob).toHaveBeenCalledWith(
       expect.objectContaining({ tilt: 30, width: 1439, height: 1293 })
     );
+  });
+});
+
+describe('image editor contract — the type of the saved copy', () => {
+  // Turned on by #1729 (transparency makes the saved copy a PNG)
+  const NOTICE = '[data-editor-png-notice]';
+
+  it('says nothing, and keeps the JPEG, when the image needs no transparency', async () => {
+    const { data } = open();
+    await press('[data-editor-tool="transform"]');
+    await press('[data-editor-rotate-right]');
+    expect($(NOTICE)).toBeNull();
+
+    click('[data-editor-save]');
+    await flush();
+
+    expect(data.files[0].type).toBe('image/jpeg');
+    expect(data.files[0].name).toBe('photo (2).jpg');
+  });
+
+  it('tells why the copy will be a PNG as soon as the corners are rounded', async () => {
+    open();
+    await press('[data-editor-tool="corners"]');
+
+    await typeInto('[data-editor-corners-all]', '20');
+
+    expect($(NOTICE).textContent).toContain('PNG');
+    expect($(NOTICE).textContent).toContain('transparency');
+  });
+
+  it('saves the copy as a PNG, with the label of one', async () => {
+    const { data } = open();
+    await press('[data-editor-tool="corners"]');
+    await typeInto('[data-editor-corners-all]', '20');
+
+    click('[data-editor-save]');
+    await flush();
+
+    expect(data.files[0].type).toBe('image/png');
+    expect(data.files[0].name).toBe('photo (2).png');
+    expect(mockCanvas.toBlob).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mimeType: 'image/png',
+        changedForTransparency: true,
+      })
+    );
+  });
+
+  it('takes the notice back when the corners are square again, or the step is undone', async () => {
+    open();
+    await press('[data-editor-tool="corners"]');
+    await typeInto('[data-editor-corners-all]', '20');
+
+    await press('[data-editor-undo]');
+    expect($(NOTICE)).toBeNull();
+
+    await press('[data-editor-redo]');
+    expect($(NOTICE)).not.toBeNull();
+    await typeInto('[data-editor-corners-all]', '0');
+    expect($(NOTICE)).toBeNull();
+  });
+
+  it('tells it for an image turned by an angle that leaves empty corners', async () => {
+    open();
+    await press('[data-editor-tool="transform"]');
+
+    await typeInto('[data-editor-options] [data-editor-angle-value]', '12');
+
+    expect($(NOTICE)).not.toBeNull();
   });
 });
 
