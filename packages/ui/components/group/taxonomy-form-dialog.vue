@@ -64,6 +64,9 @@ export default {
       // Counts the openings: the token rows are mounted afresh at each one,
       // the dialog staying mounted while closed.
       openings: 0,
+      // Sent only when changed, like the role of a dimension: an edit of the
+      // wording must not rewrite a code the value already has.
+      initialCode: null,
     };
   },
   validations: {
@@ -140,6 +143,7 @@ export default {
       this.serverTokensError = null;
       this.identifierTouched = false;
       this.openings += 1;
+      this.initialCode = (item && item.code) || null;
       this.form = item
         ? {
             label: item.label || '',
@@ -212,7 +216,9 @@ export default {
       const payload = buildTaxonomyPayload(this.form);
       if (this.parentValues) payload.parentIds = this.form.parentIds;
       payload.tokens = this.form.tokens;
-      if (this.role) payload.code = this.form.code;
+      if (this.role && (this.form.code || null) !== this.initialCode) {
+        payload.code = this.form.code || null;
+      }
       this.$emit('save', { id: this.editingId, payload });
     },
   },
