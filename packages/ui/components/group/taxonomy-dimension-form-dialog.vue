@@ -308,6 +308,7 @@ export default {
       v-model="form.role"
       :label="$t('taxonomy.dimensions.form.role')"
       :items="roleItems"
+      :placeholder="$t('taxonomy.dimensions.form.roleNone')"
       :hint="$t('taxonomy.dimensions.form.roleHint')"
       :disabled="loading"
       persistent-hint

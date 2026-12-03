@@ -1411,7 +1411,7 @@ export default {
         role: 'Rôle',
         roleNone: 'Aucun',
         roleHint:
-          "Ce que la dimension représente pour l'application : la langue de l'email, son pays, ou les deux. Chaque valeur reçoit alors un code normalisé.",
+          "Ce que la dimension représente pour l'application : la langue de l'email, son pays, ou les deux. Chaque valeur reçoit alors un code normalisé. Un rôle déjà pris par une autre dimension, même désactivée, n'est pas proposé. Quand une dimension a le rôle « langue et pays » et d'autres la langue ou le pays, c'est la première qui décide.",
         precedence: 'Priorité',
         precedenceHint:
           'Quand deux valeurs choisies sur un email portent le même token, celle de la dimension à la plus haute priorité l\'emporte.',

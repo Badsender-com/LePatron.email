@@ -1819,7 +1819,7 @@ export default {
         role: 'Role',
         roleNone: 'None',
         roleHint:
-          'What the dimension stands for, for the application: the email’s language, its country, or both. Each value then gets a normalised code.',
+          'What the dimension stands for, for the application: the email’s language, its country, or both. Each value then gets a normalised code. A role another dimension holds, even a deactivated one, is not offered. When one dimension has the “language and country” role and others the language or the country, the first one decides.',
         precedence: 'Precedence',
         precedenceHint:
           'When two values chosen on an email carry the same token, the one of the dimension with the highest precedence wins.',
