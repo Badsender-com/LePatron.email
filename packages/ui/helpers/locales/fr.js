@@ -1488,6 +1488,8 @@ export default {
       label: 'Libellé',
       description: 'Définition',
       canonicalType: 'Correspondance IA',
+      code: 'Code',
+      noCode: 'Sans code',
       order: 'Ordre',
       isActive: 'Statut',
     },

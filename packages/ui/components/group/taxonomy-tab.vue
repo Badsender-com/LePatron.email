@@ -234,6 +234,7 @@ export default {
       :load-error="loadError"
       :is-email-type="isEmailType"
       :can-create="canCreate"
+      :role="role"
       @retry="fetchItems"
       @create="openCreateForm"
       @restore-defaults="openRestoreDefaults"

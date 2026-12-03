@@ -23,6 +23,9 @@ export default {
     isEmailType: { type: Boolean, default: true },
     // False on a deactivated dimension: the server refuses it a new value.
     canCreate: { type: Boolean, default: true },
+    // The role of the dimension (ADR-0023), if any: its values then carry a
+    // normalised code, shown so the admin sees which ones lack it.
+    role: { type: String, default: null },
   },
   computed: {
     wording() {
@@ -55,6 +58,9 @@ export default {
             : this.$t('taxonomy.values.form.identifier'),
           value: 'canonicalType',
         },
+        ...(this.role
+          ? [{ text: this.$t('taxonomy.table.code'), value: 'code' }]
+          : []),
         { text: this.$t('taxonomy.table.order'), value: 'order' },
         { text: this.$t('taxonomy.table.isActive'), value: 'isActive' },
         {
@@ -110,6 +116,15 @@ export default {
         {{ canonicalTypeLabel(item) }}
       </v-chip>
       <span v-else class="taxonomy-table__empty-cell">—</span>
+    </template>
+
+    <template #item.code="{ item }">
+      <span v-if="item.code" class="text-uppercase text--secondary">
+        {{ item.code }}
+      </span>
+      <v-chip v-else x-small outlined>
+        {{ $t('taxonomy.table.noCode') }}
+      </v-chip>
     </template>
 
     <template #item.isActive="{ item }">

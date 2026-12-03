@@ -1896,6 +1896,8 @@ export default {
       label: 'Label',
       description: 'Definition',
       canonicalType: 'AI mapping',
+      code: 'Code',
+      noCode: 'No code',
       order: 'Order',
       isActive: 'Status',
     },
