@@ -1,7 +1,8 @@
 'use strict';
 
-// The options of the transform tool: turning and mirroring the image. Bare Vue
-// with an inline template, like the editor (see editor.template.js).
+// The options of the transform tool: the angle of the image, turning it a
+// quarter and mirroring it. Bare Vue with an inline template, like the editor
+// (see editor.template.js).
 module.exports = `
   <div
     class="image-editor__options"
@@ -9,6 +10,13 @@ module.exports = `
     role="toolbar"
     :aria-label="messages.editor_tool_transform"
   >
+    <angle-control
+      :value="tilt"
+      :label="messages.editor_angle_base"
+      :show-label="false"
+      :messages="messages"
+      @commit="$emit('tilt', $event)"
+    />
     <button type="button" class="image-editor__option" data-editor-rotate-left @click="$emit('rotate', -90)">
       <span class="lucide lucide-rotate-ccw" aria-hidden="true"></span>
       <span class="image-editor__option-label">{{ messages.rotate_left }}</span>

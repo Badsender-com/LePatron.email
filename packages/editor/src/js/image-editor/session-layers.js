@@ -205,10 +205,18 @@ function layerActions({ transient, state, change }) {
       update(id, patch);
     },
 
+    // Turns a layer by any angle, about its middle: its place does not change
+    setLayerRotation(id, degrees) {
+      update(id, { rotation: layers.normalizeRotation(degrees) });
+    },
+
     // Moves or resizes a layer, by hand. Giving a text a width is what makes
     // it wrap in a box of that width; a picture has both sides.
-    setLayerBox(id, { x, y, width, height }) {
+    setLayerBox(id, { x, y, width, height, rotation }) {
       const patch = {};
+      if (rotation !== undefined) {
+        patch.rotation = layers.normalizeRotation(rotation);
+      }
       if (Number.isFinite(x)) patch.x = Math.round(x);
       if (Number.isFinite(y)) patch.y = Math.round(y);
       if (Number.isFinite(width)) {

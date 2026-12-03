@@ -16,6 +16,8 @@ const CropOptions = require('./crop-options');
 const CornersOptions = require('./corners-options');
 const cornerActions = require('./corner-actions');
 const selectedLayers = require('./selected-layers');
+const angleActions = require('./angle-actions');
+const AngleControl = require('./angle-control');
 const GalleryPicker = require('./gallery-picker');
 const ToolDock = require('./dock');
 const LayersPanel = require('./layers-panel');
@@ -39,7 +41,7 @@ const TYPING_IN = 'input, textarea, select, [contenteditable]';
  */
 module.exports = {
   template,
-  components: { ToolDock, LayersPanel, TextOptions, ImageOptions, ShapeOptions, TransformOptions, CropOptions, CornersOptions, GalleryPicker },
+  components: { ToolDock, LayersPanel, TextOptions, ImageOptions, ShapeOptions, TransformOptions, CropOptions, CornersOptions, AngleControl, GalleryPicker },
   props: {
     // the loaded image to edit
     image: { type: HTMLImageElement, required: true },
@@ -67,6 +69,8 @@ module.exports = {
     // the layers, from the back to the front, and the one selected, if any
     layers: [],
     selectedId: null,
+    // the angle the base image is turned by
+    tilt: 0,
     // the corners of the base image
     baseCorners: { topLeft: 0, topRight: 0, bottomRight: 0, bottomLeft: 0 },
     // the image tool: whether the gallery can be picked from, whether the
@@ -121,6 +125,9 @@ module.exports = {
       // a layer was picked, or let go of, moved or given a width, on the canvas
       onSelect: (id) => (id ? this.selectLayer(id) : this.unselectLayer()),
       onLayerBox: this.onLayerBox,
+      // the handle that turns the image was dragged, and let go
+      onTilt: this.tiltLive,
+      onTiltEnd: this.tiltTo,
       // a font has come: the texts are drawn again, in their own size
       onFontsLoaded: () => this.session.setMeasured(this.canvas.measured()),
     });
@@ -137,6 +144,7 @@ module.exports = {
     ...imageActions,
     ...shapeActions,
     ...cornerActions,
+    ...angleActions,
     ...resizeActions,
     ...zoomActions,
 
@@ -152,6 +160,7 @@ module.exports = {
       this.crop = state.crop;
       this.layers = state.layers;
       this.baseCorners = state.base.corners;
+      this.tilt = state.tilt;
       // an undo can take the layer selected away
       if (!state.layers.some((layer) => layer.id === this.selectedId)) {
         this.selectedId = null;
@@ -171,6 +180,8 @@ module.exports = {
     // which ones depends on whether the ratio is kept
     syncResizeMode() {
       if (!this.canvas) return;
+      // and the one that turns it, with the transform tool
+      this.canvas.setTiltMode(this.tool === 'transform');
       this.canvas.setResizeMode({
         active: this.tool === 'resize',
         locked: this.ratioLocked,
