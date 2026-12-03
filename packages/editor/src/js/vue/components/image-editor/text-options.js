@@ -7,8 +7,8 @@ const template = require('./text-options.template.js');
 
 /**
  * The options of the text tool (ADR 0033). It shows the text it is given and
- * tells what the user asked for: `add`, `text` (the words), and `style` (a
- * part of the style, as the session takes it).
+ * tells what the user asked for: `add`, `text` (the words), `style` (a part of
+ * the style, as the session takes it) and `box` (take the room the words need).
  */
 module.exports = {
   template,
@@ -21,10 +21,27 @@ module.exports = {
   },
   data: () => ({
     aligns: ['left', 'center', 'right'],
+    verticals: ['top', 'middle', 'bottom'],
     // the fonts, by style
     groups: GROUPS.map((id) => ({ id, families: familiesOf(id) })),
   }),
+  computed: {
+    // what the button says it does: where the text is now, and that it changes
+    valignTitle() {
+      const { messages, layer } = this;
+      return `${messages.editor_text_valign} : ${
+        messages[`editor_text_valign_${layer.verticalAlign}`]
+      }`;
+    },
+  },
   methods: {
+    // One button for the three places: each click is the next one, top, middle,
+    // bottom, then top again
+    nextVerticalAlign() {
+      const at = this.verticals.indexOf(this.layer.verticalAlign);
+      const next = this.verticals[(at + 1) % this.verticals.length];
+      this.$emit('style', { verticalAlign: next });
+    },
     sizeTo(event) {
       const value = Number(event.target.value);
       if (!Number.isFinite(value) || value < 1) {

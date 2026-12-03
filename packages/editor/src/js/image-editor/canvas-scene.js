@@ -9,19 +9,8 @@ const Konva = require('konva');
 const { drawLayers } = require('./canvas-layers');
 const { framePath } = require('./canvas-corners');
 const shadow = require('./shadow');
+const { shadowAttrs } = require('./canvas-shadow');
 const adjust = require('./adjust');
-
-// The shadow of what is drawn, as Konva takes it
-const shadowAttrs = (given) =>
-  given
-    ? {
-        shadowColor: given.color,
-        shadowBlur: given.blur,
-        shadowOffsetX: given.offsetX,
-        shadowOffsetY: given.offsetY,
-        shadowOpacity: 1,
-      }
-    : {};
 
 // The base image painted on a 2D context: the source taken to the saved image by
 // the matrix of the session (see matrix.js), which is everything that was done
