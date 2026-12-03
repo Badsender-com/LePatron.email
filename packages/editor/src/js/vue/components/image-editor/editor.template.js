@@ -83,6 +83,7 @@ module.exports = `
         </div>
 
         <div class="image-editor__actions">
+          <p v-if="changedType" class="image-editor__notice" role="status" data-editor-png-notice :title="messages.editor_saved_as_png">{{ messages.editor_saved_as_png }}</p>
           <p v-if="failed" class="image-editor__error" role="alert">{{ messages.generic }}</p>
           <button
             type="button"
