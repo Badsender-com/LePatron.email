@@ -15,8 +15,6 @@ import {
 import { CAN, USER } from '~/store/user.js';
 import { CAPABILITIES } from '../../../../shared/access/roles.js';
 import {
-  ALL_COMPANIES,
-  DEFAULT_PLATFORM_STATUSES,
   PRESETS,
   companyIdsOf,
   formatCount,
@@ -27,6 +25,13 @@ import {
   selectCompanies,
   totalsAsMonths,
 } from '~/helpers/activity.js';
+import {
+  PLATFORM_KEYS,
+  platformFiltersFromQuery,
+  platformFiltersToQuery,
+  sameQuery,
+  withFilters,
+} from '~/helpers/activity-query.js';
 import ActivityKpis from './activity-kpis.vue';
 import ActivityPlatformComparison from './activity-platform-comparison.vue';
 import ActivityPlatformFilters from './activity-platform-filters.vue';
@@ -54,31 +59,31 @@ export default {
     // back keeps it.
     period: { type: Object, required: true },
   },
-  data: () => ({
-    // The active companies alone, until the status filter adds others; every
-    // company, until the company filter names some.
-    filters: {
-      statuses: [...DEFAULT_PLATFORM_STATUSES],
-      companies: [ALL_COMPANIES],
-    },
-    companies: [],
-    companyOptions: [],
-    totals: null,
-    computedAt: null,
-    // The first month the rollups hold, and whether they reach the period.
-    historyFrom: null,
-    // The oldest month with a rollup, whatever the period.
-    firstMonth: null,
-    historyComplete: true,
-    // The id of the company whose users are listed, '' for none.
-    usersOf: '',
-    loading: true,
-    failed: false,
-    refreshing: false,
-    refreshFailed: false,
-    // Answers of a request that is no longer the latest are dropped.
-    requestCount: 0,
-  }),
+  data() {
+    return {
+      // The active companies alone, until the status filter adds others; every
+      // company, until the company filter names some. Read from the address and
+      // written back to it, so that coming back from a company finds them.
+      filters: platformFiltersFromQuery(this.$route.query),
+      companies: [],
+      companyOptions: [],
+      totals: null,
+      computedAt: null,
+      // The first month the rollups hold, and whether they reach the period.
+      historyFrom: null,
+      // The oldest month with a rollup, whatever the period.
+      firstMonth: null,
+      historyComplete: true,
+      // The id of the company whose users are listed, '' for none.
+      usersOf: '',
+      loading: true,
+      failed: false,
+      refreshing: false,
+      refreshFailed: false,
+      // Answers of a request that is no longer the latest are dropped.
+      requestCount: 0,
+    };
+  },
   computed: {
     // The polite announcement of a change of figures, for a screen reader.
     statusMessage() {
@@ -167,7 +172,26 @@ export default {
   },
   watch: {
     period: 'load',
-    filters: { handler: 'load', deep: true },
+    filters: {
+      handler(filters) {
+        this.writeFilters(filters);
+        this.load();
+      },
+      deep: true,
+    },
+    // The address changed under the view (the back button, the menu's plain
+    // `/activity`): the filters follow it.
+    '$route.query'(query) {
+      const filters = platformFiltersFromQuery(query);
+      if (
+        !sameQuery(
+          platformFiltersToQuery(filters),
+          platformFiltersToQuery(this.filters)
+        )
+      ) {
+        this.filters = filters;
+      }
+    },
     freshness: {
       handler(freshness) {
         this.$emit('freshness', freshness);
@@ -188,8 +212,23 @@ export default {
       const key = groupStatusLabelKey(status);
       return key ? this.$t(key) : status;
     },
+    // The Company view keeps the filters in its address, for the way back.
     companyViewRoute(company) {
-      return { path: '/activity', query: { companyId: company.id } };
+      return {
+        path: '/activity',
+        query: { ...this.$route.query, companyId: company.id },
+      };
+    },
+    // Replaced rather than pushed: the back button goes to the previous page,
+    // not through every filter tried.
+    writeFilters(filters) {
+      const query = withFilters(
+        this.$route.query,
+        PLATFORM_KEYS,
+        platformFiltersToQuery(filters)
+      );
+      if (sameQuery(query, this.$route.query)) return;
+      this.$router.replace({ query }).catch(() => {});
     },
     // A click anywhere on a row opens the Company view, as the name does.
     openCompany(company) {

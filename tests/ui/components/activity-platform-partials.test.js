@@ -365,8 +365,9 @@ describe('the Platform view', () => {
   const Users = stub('users', ['companies', 'companyId']);
   const Comparison = stub('comparison', ['companies', 'selectedId']);
 
-  function mountView() {
+  function mountView(query = {}) {
     const push = jest.fn();
+    const replace = jest.fn().mockResolvedValue();
     const post = jest.fn().mockResolvedValue({});
     const get = jest.fn().mockResolvedValue(SUMMARY);
     const vm = mountSfc(`${PARTIALS}/activity-platform-view.vue`, {
@@ -376,7 +377,8 @@ describe('the Platform view', () => {
       mocks: {
         ...mocks,
         $axios: { $get: get, $post: post },
-        $router: { push },
+        $router: { push, replace },
+        $route: { query },
       },
       imports: {
         vuex: {
@@ -394,13 +396,14 @@ describe('the Platform view', () => {
         '~/store/user.js': { CAN: 'CAN', USER: 'user' },
         '../../../../shared/access/roles.js': require('../../../packages/shared/access/roles.js'),
         '~/helpers/activity.js': activity,
+        '~/helpers/activity-query.js': require('~/helpers/activity-query.js'),
         './activity-kpis.vue': stub('kpis', []),
         './activity-platform-comparison.vue': Comparison,
         './activity-platform-filters.vue': stub('filters', []),
         './activity-platform-users.vue': Users,
       },
     });
-    return { vm, push, post, get };
+    return { vm, push, replace, post, get };
   }
 
   const child = (vm, name) =>
@@ -414,6 +417,33 @@ describe('the Platform view', () => {
     expect(push).toHaveBeenCalledWith({
       path: '/activity',
       query: { companyId: 'b' },
+    });
+  });
+
+  it('opens the Company view with the filters in its address, for the way back', async () => {
+    const { vm, push } = mountView({ status: 'active,demo', period: 'year' });
+    await settle(vm);
+    vm.openCompany(SUMMARY.companies[0]);
+    expect(push).toHaveBeenCalledWith({
+      path: '/activity',
+      query: { status: 'active,demo', period: 'year', companyId: 'a' },
+    });
+  });
+
+  it('starts from the filters of its address', async () => {
+    const { vm, get } = mountView({ status: 'active,demo,nope' });
+    await settle(vm);
+    expect(vm.filters.statuses).toEqual(['active', 'demo']);
+    expect(get.mock.calls[0][1].params.status).toBe('active,demo');
+  });
+
+  it('writes a change of filter into its address, replacing the entry', async () => {
+    const { vm, replace } = mountView({ period: 'year' });
+    await settle(vm);
+    vm.filters = { ...vm.filters, statuses: ['active', 'inactive'] };
+    await vm.$nextTick();
+    expect(replace).toHaveBeenCalledWith({
+      query: { period: 'year', status: 'active,inactive' },
     });
   });
 

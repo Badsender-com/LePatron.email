@@ -7,7 +7,6 @@ import { CAN, USER } from '~/store/user.js';
 import { CAPABILITIES } from '../../../shared/access/roles.js';
 import {
   PRESETS,
-  defaultPeriod,
   formatMonth,
   isSingleMonth,
   periodOfPreset,
@@ -18,6 +17,13 @@ import {
   historyNote,
   toggleMonth,
 } from '~/helpers/activity.js';
+import {
+  PERIOD_KEYS,
+  periodFromQuery,
+  periodToQuery,
+  sameQuery,
+  withFilters,
+} from '~/helpers/activity-query.js';
 import BsPageHeader from '~/components/layout/bs-page-header.vue';
 import BsSelect from '~/components/form/bs-select.vue';
 import ActivityInfoTip from '~/components/activity/activity-info-tip.vue';
@@ -56,33 +62,36 @@ export default {
   layout: 'default',
   // Under the settings navigation: keeps that section active on a fresh load.
   meta: { acl: acls.ACL_ACTIVITY_READ, sidebarModule: 'settings' },
-  data: () => ({
-    // The shortcut and the months it stands for. Kept here, above both views,
-    // so that going from the Platform view to a company keeps it.
-    period: defaultPeriod(),
-    // The rows the server sent: the months of the period.
-    months: [],
-    // For a period of one month: its emails by day, else null.
-    days: null,
-    // Why a custom range was not taken, under the filters.
-    periodProblem: '',
-    // The first month that holds an email, a block or a comment, or none.
-    firstMonth: null,
-    // The sign-in history starts on this day (a date string), or never.
-    historyStartsOn: null,
-    templatesAvailable: 0,
-    templateOptions: [],
-    // The template the custom blocks are narrowed to, '' for all.
-    templateId: '',
-    // The month whose emails are listed, 'YYYY-MM', or none.
-    selectedMonth: '',
-    loading: true,
-    failed: false,
-    // Answers of a request that is no longer the latest are dropped.
-    requestCount: 0,
-    // How fresh the Platform view's figures are, shown in the header.
-    freshness: null,
-  }),
+  data() {
+    return {
+      // The shortcut and the months it stands for. Kept here, above both views,
+      // and in the address, so that going to a company and back, or a reload,
+      // keeps it.
+      period: periodFromQuery(this.$route.query),
+      // The rows the server sent: the months of the period.
+      months: [],
+      // For a period of one month: its emails by day, else null.
+      days: null,
+      // Why a custom range was not taken, under the filters.
+      periodProblem: '',
+      // The first month that holds an email, a block or a comment, or none.
+      firstMonth: null,
+      // The sign-in history starts on this day (a date string), or never.
+      historyStartsOn: null,
+      templatesAvailable: 0,
+      templateOptions: [],
+      // The template the custom blocks are narrowed to, '' for all.
+      templateId: '',
+      // The month whose emails are listed, 'YYYY-MM', or none.
+      selectedMonth: '',
+      loading: true,
+      failed: false,
+      // Answers of a request that is no longer the latest are dropped.
+      requestCount: 0,
+      // How fresh the Platform view's figures are, shown in the header.
+      freshness: null,
+    };
+  },
   head() {
     return { title: this.title };
   },
@@ -98,6 +107,12 @@ export default {
     },
     // The company a super admin narrowed the page to, by the link of a row of
     // the Platform view. Anyone else is scoped by the server to their own.
+    // Back to the Platform view with the filters it had.
+    platformRoute() {
+      const query = { ...this.$route.query };
+      delete query.companyId;
+      return { path: '/activity', query };
+    },
     queryCompanyId() {
       const { companyId } = this.$route.query;
       return typeof companyId === 'string' ? companyId : '';
@@ -170,7 +185,18 @@ export default {
     },
   },
   watch: {
-    period: 'load',
+    period(period) {
+      this.writePeriod(period);
+      this.load();
+    },
+    // The address changed under the page (the back button, the menu's plain
+    // `/activity`): the period follows it.
+    '$route.query'(query) {
+      const period = periodFromQuery(query);
+      if (!sameQuery(periodToQuery(period), periodToQuery(this.period))) {
+        this.period = period;
+      }
+    },
     templateId: 'load',
     // Another company has other templates: start again from all of them.
     companyId() {
@@ -187,6 +213,17 @@ export default {
     this.load();
   },
   methods: {
+    // The period in the address, replaced rather than pushed: the back button
+    // goes to the previous page, not through every period tried.
+    writePeriod(period) {
+      const query = withFilters(
+        this.$route.query,
+        PERIOD_KEYS,
+        periodToQuery(period)
+      );
+      if (sameQuery(query, this.$route.query)) return;
+      this.$router.replace({ query }).catch(() => {});
+    },
     // The refresh of the header recomputes the Platform view's figures.
     refreshPlatform() {
       if (this.$refs.platform) this.$refs.platform.refresh();
@@ -292,7 +329,7 @@ export default {
           {{ statusMessage }}
         </p>
         <p v-if="companyId" class="activity-intro">
-          <v-btn text small class="activity-back" to="/activity">
+          <v-btn text small class="activity-back" :to="platformRoute">
             <v-icon small left v-text="'mdi-arrow-left'" />
             {{ $t('activity.backToPlatform') }}
           </v-btn>

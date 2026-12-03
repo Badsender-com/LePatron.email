@@ -1157,7 +1157,14 @@ describe('the Platform view', () => {
 
   it('hides the inactive companies until the status filter asks for them', () => {
     const source = read(SECTIONS.platform);
-    expect(source).toMatch(/statuses:\s*\[\.\.\.DEFAULT_PLATFORM_STATUSES\]/);
+    expect(source).toMatch(
+      /filters: platformFiltersFromQuery\(this\.\$route\.query\)/
+    );
+    expect(
+      require('../../../packages/ui/helpers/activity-query.js').platformFiltersFromQuery(
+        {}
+      ).statuses
+    ).toEqual(['active']);
     expect(
       require('../../../packages/ui/helpers/activity.js')
         .DEFAULT_PLATFORM_STATUSES
