@@ -39,6 +39,13 @@ const MESSAGES = {
   editor_redo: 'Rétablir',
   editor_tools: 'Outils',
   editor_tool_transform: 'Transformer',
+  editor_tool_resize: 'Redimensionner',
+  input_width: 'Largeur',
+  input_height: 'Hauteur',
+  editor_keep_ratio: 'Conserver les proportions',
+  editor_resize_enlarging:
+    'Agrandir au-delà de la taille d’origine dégrade l’image',
+  editor_resize_capped: 'Taille limitée à 4 000 px sur le plus grand côté',
   rotate_left: 'Pivoter à gauche',
   rotate_right: 'Pivoter à droite',
   horizontal_mirror: 'Miroir horizontal',
@@ -56,6 +63,14 @@ const click = (selector) => $(selector).click();
 // Vue renders on the next tick: what a click reveals is read after it
 const press = async (selector) => {
   click(selector);
+  await flush();
+};
+// what the canvas was last told to draw
+const lastDrawn = () => mockCanvas.render.mock.calls.slice(-1)[0][0];
+// a value typed in a field, and committed as the browser does on blur or Enter
+const typeInto = async (selector, value) => {
+  $(selector).value = value;
+  $(selector).dispatchEvent(new Event('change', { bubbles: true }));
   await flush();
 };
 const rotateRight = async () => {
@@ -219,8 +234,6 @@ describe('image editor contract — close with changes', () => {
 
 describe('image editor contract — rotate, mirror and history', () => {
   // Turned on by #1720 (rotate and mirror, with undo and redo)
-  const lastDrawn = () => mockCanvas.render.mock.calls.slice(-1)[0][0];
-
   it('draws the image as it was opened at first', () => {
     open();
 
@@ -355,6 +368,140 @@ describe('image editor contract — rotate, mirror and history', () => {
     await flush();
 
     expect(mockCanvas.render).not.toHaveBeenCalled();
+  });
+});
+
+describe('image editor contract — resize', () => {
+  // Turned on by #1721 (resize, with the ratio locked by default)
+  const WIDTH = '[data-editor-resize-width]';
+  const HEIGHT = '[data-editor-resize-height]';
+  const LOCK = '[data-editor-ratio-lock]';
+  const WARNING = '[data-editor-resize-warning]';
+  const openResize = async () => {
+    const opened = open();
+    await press('[data-editor-tool="resize"]');
+    return opened;
+  };
+
+  it('shows the size the image has, with the ratio locked', async () => {
+    await openResize();
+
+    expect($(WIDTH).value).toBe('1200');
+    expect($(HEIGHT).value).toBe('800');
+    expect($(LOCK).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('follows a typed width on the canvas, and deduces the height', async () => {
+    await openResize();
+
+    await typeInto(WIDTH, '600');
+
+    expect(lastDrawn()).toMatchObject({ width: 600, height: 400 });
+    expect($(HEIGHT).value).toBe('400');
+  });
+
+  it('follows a typed height, and deduces the width', async () => {
+    await openResize();
+
+    await typeInto(HEIGHT, '200');
+
+    expect(lastDrawn()).toMatchObject({ width: 300, height: 200 });
+    expect($(WIDTH).value).toBe('300');
+  });
+
+  it('changes one side only once the ratio is unlocked', async () => {
+    await openResize();
+
+    await press(LOCK);
+    expect($(LOCK).getAttribute('aria-pressed')).toBe('false');
+    await typeInto(WIDTH, '600');
+
+    expect(lastDrawn()).toMatchObject({ width: 600, height: 800 });
+  });
+
+  it('warns when enlarging past the original, and enlarges all the same', async () => {
+    await openResize();
+
+    await typeInto(WIDTH, '1800');
+
+    expect($(WARNING).textContent).toContain(
+      'Agrandir au-delà de la taille d’origine'
+    );
+    expect(lastDrawn()).toMatchObject({ width: 1800, height: 1200 });
+  });
+
+  it('says the size was cut to the ceiling', async () => {
+    await openResize();
+
+    await typeInto(WIDTH, '6000');
+
+    expect($(WARNING).textContent).toContain('4 000 px');
+    expect(lastDrawn()).toMatchObject({ width: 4000, height: 2667 });
+    expect($(WIDTH).value).toBe('4000');
+  });
+
+  it('shows no warning at a size that needs none', async () => {
+    await openResize();
+
+    await typeInto(WIDTH, '600');
+
+    expect($(WARNING)).toBeNull();
+  });
+
+  it('ignores a field left empty or typed with something else than a number', async () => {
+    await openResize();
+
+    await typeInto(WIDTH, '');
+    await typeInto(HEIGHT, 'abc');
+
+    expect(lastDrawn()).toMatchObject({ width: 1200, height: 800 });
+    expect($('[data-editor-undo]').disabled).toBe(true);
+    expect($(WIDTH).value).toBe('1200');
+    expect($(HEIGHT).value).toBe('800');
+  });
+
+  it('undoes a resize, and the fields show the size back', async () => {
+    await openResize();
+    await typeInto(WIDTH, '600');
+
+    await press('[data-editor-undo]');
+
+    expect(lastDrawn()).toMatchObject({ width: 1200, height: 800 });
+    expect($(WIDTH).value).toBe('1200');
+    expect($(HEIGHT).value).toBe('800');
+  });
+
+  it('leaves Ctrl+Z to the field being typed in', async () => {
+    await openResize();
+    await typeInto(WIDTH, '600');
+
+    $(WIDTH).dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true })
+    );
+    await flush();
+
+    expect(lastDrawn()).toMatchObject({ width: 600, height: 400 });
+  });
+
+  it('saves the image at the size that was set', async () => {
+    const { data } = await openResize();
+    await typeInto(WIDTH, '600');
+
+    await press('[data-editor-save]');
+
+    expect(mockCanvas.toBlob).toHaveBeenCalledWith(
+      expect.objectContaining({ width: 600, height: 400 })
+    );
+    expect(data.files[0]).toBeInstanceOf(File);
+  });
+
+  it('asks before closing once the image was resized', async () => {
+    await openResize();
+    await typeInto(WIDTH, '600');
+
+    await press('[data-editor-close]');
+
+    expect($('[data-editor-discard]')).not.toBeNull();
   });
 });
 

@@ -13,7 +13,7 @@ const photo = () => ({
   label: 'photo (2).jpg',
 });
 
-describe.skip('image editor session — resize', () => {
+describe('image editor session — resize', () => {
   // Turned on by #1721 (resize, with the ratio locked by default)
   let createSession;
   let session;
@@ -65,6 +65,86 @@ describe.skip('image editor session — resize', () => {
 
     session.resize({ width: 600 });
     expect(session.warnings()).toEqual([]);
+  });
+
+  it('can be undone', () => {
+    session.resize({ width: 600 });
+
+    session.undo();
+
+    expect(session.state()).toMatchObject({ width: 1200, height: 800 });
+  });
+
+  it('caps each side at 4,000 px once the ratio is unlocked too', () => {
+    session.setRatioLocked(false);
+    session.resize({ width: 6000 });
+
+    expect(session.state()).toMatchObject({ width: 4000, height: 800 });
+    expect(session.warnings()).toContain('size-capped');
+  });
+
+  it('lets the width lead when both sides are given with the ratio locked', () => {
+    session.resize({ width: 600, height: 700 });
+
+    expect(session.state()).toMatchObject({ width: 600, height: 400 });
+  });
+
+  it('rounds to whole pixels and keeps at least one', () => {
+    session.setRatioLocked(false);
+
+    session.resize({ width: 600.6, height: 0 });
+
+    expect(session.state()).toMatchObject({ width: 601, height: 1 });
+  });
+
+  it('refuses a size that is not a number, and leaves no step behind', () => {
+    expect(() => session.resize({ width: NaN })).toThrow(RangeError);
+    expect(() => session.resize({})).toThrow(RangeError);
+    expect(session.canUndo()).toBe(false);
+  });
+
+  it('forgets the cap warning with the next action', () => {
+    session.resize({ width: 6000 });
+
+    session.rotate(90);
+
+    expect(session.warnings()).not.toContain('size-capped');
+  });
+
+  it('judges an enlargement against the image as it is turned', () => {
+    // 1200 x 800 turned a quarter is 800 x 1200: that width is the original's
+    // height, so 1200 is not an enlargement
+    session.rotate(90);
+    session.resize({ width: 800 });
+    expect(session.warnings()).toEqual([]);
+
+    session.resize({ width: 1000 });
+    expect(session.warnings()).toContain('enlarging-past-original');
+  });
+
+  it('keeps the ratio it has now, not the original one', () => {
+    session.setRatioLocked(false);
+    session.resize({ width: 600 });
+    session.setRatioLocked(true);
+
+    session.resize({ height: 400 });
+
+    expect(session.state()).toMatchObject({ width: 300, height: 400 });
+  });
+});
+
+describe.skip('image editor session — resize, with layers', () => {
+  // Turned on by #1727 (a rectangle or an ellipse), the first layer that has
+  // a size to follow. Resizing has to carry every layer along.
+  let createSession;
+  let session;
+
+  beforeAll(() => {
+    ({ createSession } = require(MODULE));
+  });
+
+  beforeEach(() => {
+    session = createSession(photo());
   });
 
   it('carries the layers along, in proportion', () => {

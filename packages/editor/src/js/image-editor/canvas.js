@@ -12,16 +12,21 @@ const Konva = require('konva');
 const PADDING = 32;
 
 // The image, drawn as the session says: its source centred on the middle of a
-// scene of `state.width` by `state.height`, turned, then mirrored on the axes
-// as they are seen. The mirror is a group's, so it comes after the rotation of
-// the image inside it; a mirror on the image itself would follow its turn.
+// scene of `state.width` by `state.height`, turned, stretched to that size,
+// then mirrored on the axes as they are seen. The stretch and the mirror are a
+// group's, so they come after the rotation of the image inside it, and apply to
+// the axes of the scene: a mirror on the image itself would follow its turn.
 function drawImage(layer, image, state) {
   const { naturalWidth, naturalHeight } = image;
+  // the source as it is turned: a quarter turn swaps its sides
+  const turned = state.rotation % 180 !== 0;
+  const turnedWidth = turned ? naturalHeight : naturalWidth;
+  const turnedHeight = turned ? naturalWidth : naturalHeight;
   const group = new Konva.Group({
     x: state.width / 2,
     y: state.height / 2,
-    scaleX: state.flipX ? -1 : 1,
-    scaleY: state.flipY ? -1 : 1,
+    scaleX: (state.width / turnedWidth) * (state.flipX ? -1 : 1),
+    scaleY: (state.height / turnedHeight) * (state.flipY ? -1 : 1),
   });
   group.add(
     new Konva.Image({

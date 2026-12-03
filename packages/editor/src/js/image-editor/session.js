@@ -14,6 +14,10 @@ const LOSSY_QUALITY = 0.85;
 // steps to know whether anything changed.
 const HISTORY_LIMIT = 50;
 
+// The longest side an image can be given, in px: past it a file is too heavy
+// for an email
+const MAX_SIZE = 4000;
+
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -32,11 +36,17 @@ function createSession({ width, height, mimeType, label }) {
   const undoable = [];
   let redoable = [];
 
+  // Not part of the image, so not part of the history: whether resizing keeps
+  // the ratio, and whether the last size asked for was cut to the ceiling
+  let ratioLocked = true;
+  let capped = false;
+
   // Every action goes through here: it is one step of the history
   function change(next) {
     undoable.push(clone(state));
     if (undoable.length > HISTORY_LIMIT) undoable.shift();
     redoable = [];
+    capped = false;
     state = next(clone(state));
   }
 
@@ -75,6 +85,74 @@ function createSession({ width, height, mimeType, label }) {
       });
     },
 
+    /**
+     * Gives the image a new size, in px. With the ratio locked (the default) one
+     * side is enough and gives the other, the width leading if both are given;
+     * unlocked, each side is its own. No side goes past the ceiling, and none
+     * under one pixel.
+     * @param {{width?: number, height?: number}} size
+     */
+    resize({ width: asked, height: askedHeight } = {}) {
+      const given = [asked, askedHeight].filter((side) => side !== undefined);
+      if (!given.length || !given.every(Number.isFinite)) {
+        throw new RangeError('resize needs a width or a height, as numbers');
+      }
+      change((next) => {
+        let nextWidth = next.width;
+        let nextHeight = next.height;
+        if (ratioLocked) {
+          const ratio = next.height / next.width;
+          if (asked !== undefined) {
+            nextWidth = asked;
+            nextHeight = asked * ratio;
+          } else {
+            nextHeight = askedHeight;
+            nextWidth = askedHeight / ratio;
+          }
+          const longest = Math.max(nextWidth, nextHeight);
+          if (longest > MAX_SIZE) {
+            nextWidth = (nextWidth * MAX_SIZE) / longest;
+            nextHeight = (nextHeight * MAX_SIZE) / longest;
+            capped = true;
+          }
+        } else {
+          if (asked !== undefined) nextWidth = asked;
+          if (askedHeight !== undefined) nextHeight = askedHeight;
+          if (nextWidth > MAX_SIZE || nextHeight > MAX_SIZE) capped = true;
+        }
+        const whole = (side) => Math.min(MAX_SIZE, Math.max(1, Math.round(side)));
+        next.width = whole(nextWidth);
+        next.height = whole(nextHeight);
+        return next;
+      });
+    },
+
+    // Whether resizing keeps the ratio. Closed at first: a picture stretched by
+    // a slip of the hand is worse than one that will not stretch.
+    setRatioLocked(locked) {
+      ratioLocked = Boolean(locked);
+    },
+    isRatioLocked: () => ratioLocked,
+
+    /**
+     * What the user should know about the size, without being stopped by it:
+     * 'size-capped' when what was asked went past the ceiling, and
+     * 'enlarging-past-original' when a side is longer than the pixels the
+     * image has, which blurs it. The original is the image as it is turned.
+     * @returns {string[]}
+     */
+    warnings() {
+      const turned = state.rotation % 180 !== 0;
+      const originalWidth = turned ? height : width;
+      const originalHeight = turned ? width : height;
+      return [
+        ...(capped ? ['size-capped'] : []),
+        ...(state.width > originalWidth || state.height > originalHeight
+          ? ['enlarging-past-original']
+          : []),
+      ];
+    },
+
     // Back to the image as it was opened, as one step that can be undone. Not
     // a step at all when there is nothing to go back from.
     reset() {
@@ -87,12 +165,14 @@ function createSession({ width, height, mimeType, label }) {
 
     undo() {
       if (!undoable.length) return;
+      capped = false;
       redoable.push(clone(state));
       state = undoable.pop();
     },
 
     redo() {
       if (!redoable.length) return;
+      capped = false;
       undoable.push(clone(state));
       state = redoable.pop();
     },
@@ -118,4 +198,4 @@ function createSession({ width, height, mimeType, label }) {
   };
 }
 
-module.exports = { createSession, LOSSY_QUALITY, HISTORY_LIMIT };
+module.exports = { createSession, LOSSY_QUALITY, HISTORY_LIMIT, MAX_SIZE };
