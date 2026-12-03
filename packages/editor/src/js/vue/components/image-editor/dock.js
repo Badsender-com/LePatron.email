@@ -13,8 +13,8 @@ const TOOLS = [
   { id: 'shape', icon: 'square', group: 2 },
   { id: 'corners', icon: 'corner-radius', group: 3 },
   { id: 'shadow', icon: 'shadow', group: 3 },
-  { id: 'adjust', icon: 'sliders-horizontal', group: 3 },
   { id: 'background', icon: 'paintbrush', group: 3 },
+  { id: 'adjust', icon: 'sliders-horizontal', group: 3 },
 ];
 
 /**
