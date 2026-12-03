@@ -108,6 +108,7 @@ module.exports = {
   'editor-size': 'Size',
   'editor-zoomin': 'Zoom in',
   'editor-zoomout': 'Zoom out',
+  'editor-close': 'Close',
   'editor-background-color': 'Background color',
   'editor-background-cancel': 'Cancel',
   'editor-background-save': 'Apply',
