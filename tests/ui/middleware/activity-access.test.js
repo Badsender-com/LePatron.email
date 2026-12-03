@@ -167,3 +167,76 @@ describe('where the Activity entry appears in the navigation', () => {
     );
   });
 });
+
+// The login sends the user back to the consent page it was asked on first
+// (ADR 0012), before the Activity page (ADR 0030): a super admin connecting an
+// assistant must reach the consent, or the connection fails silently.
+describe('where the login sends a user once signed in', () => {
+  const { componentOf } = require('../../helpers/mount-sfc.js');
+  const CONSENT = '/oauth/consent/abc-123';
+  let login;
+
+  beforeAll(() => {
+    const stub = {};
+    login = componentOf('packages/ui/routes/account/login/index.vue', {
+      'vuelidate/lib/validators': { required: () => true },
+      '~/helpers/api-routes.js': stub,
+      vuex: { mapMutations: () => ({}) },
+      'lucide-vue': stub,
+      '~/store/page.js': stub,
+      '~/helpers/pages-acls.js': require('~/helpers/pages-acls.js'),
+      '~/store/user': require('~/store/user'),
+      '~/helpers/activity.js': require('~/helpers/activity.js'),
+      '~/helpers/two-factor.js': stub,
+      '~/helpers/logout-reason.js': stub,
+      '../../../../shared/access/return-path.js': require('../../../packages/shared/access/return-path.js'),
+      '~/components/account/auth-card.vue': stub,
+      '~/components/form/bs-text-field.vue': stub,
+      '~/components/account/login-password.vue': stub,
+      '~/components/account/two-factor-code.vue': stub,
+      '~/components/account/two-factor-setup.vue': stub,
+      '~/components/account/recovery-codes.vue': stub,
+    });
+  });
+
+  async function landingOf(info, query = {}) {
+    const push = jest.fn();
+    const $route = { query };
+    const self = {
+      $router: { push },
+      $store: { ...storeOf(info), dispatch: jest.fn() },
+      returnPath: login.computed.returnPath.call({ $route }),
+    };
+    await login.methods.signIn.call(self, info);
+    return push.mock.calls[0][0];
+  }
+
+  it('sends a super admin who signs in from a consent page back to it, not to /activity', async () => {
+    expect(
+      await landingOf(userOfRole(ROLES.SUPER_ADMIN), { next: CONSENT })
+    ).toBe(CONSENT);
+  });
+
+  it('sends a super admin to /activity otherwise', async () => {
+    expect(await landingOf(userOfRole(ROLES.SUPER_ADMIN))).toBe('/activity');
+  });
+
+  it('ignores a next that is not a consent page', async () => {
+    expect(
+      await landingOf(userOfRole(ROLES.SUPER_ADMIN), { next: '/elsewhere' })
+    ).toBe('/activity');
+  });
+
+  it.each([
+    ['the bootstrap account', '/activity', bootstrapAccount()],
+    ['a company admin', '/', userOfRole(ROLES.GROUP_ADMIN)],
+  ])('sends %s to %s', async (_, landing, info) => {
+    expect(await landingOf(info)).toBe(landing);
+  });
+
+  it('sends anyone back to the consent page first', async () => {
+    expect(
+      await landingOf(userOfRole(ROLES.REGULAR_USER), { next: CONSENT })
+    ).toBe(CONSENT);
+  });
+});
