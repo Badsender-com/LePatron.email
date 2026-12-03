@@ -74,15 +74,16 @@ async function takesAsSource(sourceLanguages, language) {
 }
 
 /**
- * Guess the source language from the `lang` of the email's preview.
+ * Guess the source language from the `lang` of the email's preview, by its
+ * base language: `fr-BE` reads `fr`, `pt-BR` reads `pt`.
  *
  * @param {Object} mailing
- * @returns {string} a two-letter code, or `auto`
+ * @returns {string} a two- or three-letter code, or `auto`
  */
 function detectSourceLanguage(mailing) {
   if (mailing.previewHtml) {
     const langMatch = mailing.previewHtml.match(
-      /<html[^>]*\slang=["']([a-z]{2})["']/i
+      /<html[^>]*\slang=["']([a-z]{2,3})(?:-[a-z0-9]+)*["']/i
     );
     if (langMatch) {
       return langMatch[1].toLowerCase();

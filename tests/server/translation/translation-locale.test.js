@@ -155,6 +155,34 @@ describe('translation source language from the email', () => {
   });
 });
 
+describe('translation source language guessed from the markup', () => {
+  let detectSourceLanguage;
+
+  beforeAll(() => {
+    ({ detectSourceLanguage } = require(TRANSLATION_LOCALE));
+  });
+
+  it.each([
+    ['fr-BE', 'fr'],
+    ['fr', 'fr'],
+    ['pt-BR', 'pt'],
+    ['zh-Hant-TW', 'zh'],
+    ['fil', 'fil'],
+  ])('reads lang="%s" as %s', (lang, expected) => {
+    expect(
+      detectSourceLanguage({
+        previewHtml: `<html lang="${lang}"><body></body></html>`,
+      })
+    ).toBe(expected);
+  });
+
+  it('guesses nothing without a lang', () => {
+    expect(
+      detectSourceLanguage({ previewHtml: '<html><body></body></html>' })
+    ).toBe('auto');
+  });
+});
+
 // Turned on by #1507 (the translated copy carries the target language value)
 describe('translated copy: the language value follows', () => {
   let copyLanguageValues;
