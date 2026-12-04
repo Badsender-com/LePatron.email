@@ -36,6 +36,8 @@ const NOT_FOUND =
 const NOT_BEFORE =
   'from must be an earlier version than to: compare 1.1 to 2.1, not 2.1 to 1.1 nor a version to itself.';
 const HEADING = /^##\s+(.*)$/;
+// A text's title, which repeats the item's: no difference worth telling.
+const TITLE = /^#\s/;
 
 // Whether a version number comes before another: 1.10 after 1.9.
 function isBefore(from, to) {
@@ -55,7 +57,10 @@ function textOf(kind, version) {
   return [version.systemPrompt, version.skillBody].filter(Boolean).join('\n\n');
 }
 
-/** The sections of a Markdown text, by their `##` heading, in order. */
+/**
+ * The sections of a Markdown text, by their `##` heading, in order. The
+ * text's `#` title is left out: it repeats the item's.
+ */
 function sectionsOf(text) {
   const sections = new Map([['', []]]);
   let current = '';
@@ -68,7 +73,9 @@ function sectionsOf(text) {
         if (!sections.has(current)) sections.set(current, []);
         return;
       }
-      if (line.trim()) sections.get(current).push(line.trim());
+      if (line.trim() && !TITLE.test(line)) {
+        sections.get(current).push(line.trim());
+      }
     });
   if (!sections.get('').length) sections.delete('');
   return sections;
@@ -163,7 +170,9 @@ const OUTPUT = z.object({
     z.object({
       title: z
         .string()
-        .describe('The heading of the section; empty before the first one.'),
+        .describe(
+          'The heading of the section; empty for what comes before the first one.'
+        ),
       change: z.enum(['added', 'removed', 'changed']),
       gained: z.array(z.string()),
       lost: z.array(z.string()),

@@ -16,6 +16,9 @@ const h = require('../../helpers/mcp-version-history-seed');
 const {
   MaxSkillIdLength,
 } = require('../../../packages/server/ai-skill/constant/skill-constants');
+const {
+  sectionDifference,
+} = require('../../../packages/server/mcp/mcp-compare-versions.js');
 
 const call = async (client, name, args) =>
   harness.answerOf(await client.callTool({ name, arguments: args }));
@@ -259,6 +262,15 @@ describe('previous versions', () => {
 
       expect(tool.description).toMatch(/per section and by lines/);
       expect(tool.inputSchema.properties.id.maxLength).toBe(MaxSkillIdLength);
+    });
+
+    it('leaves out the title a text gained, which repeats the item’s', () => {
+      expect(
+        sectionDifference(
+          '## [length] Length\n\nShort.',
+          '# Subject lines\n\n## [length] Length\n\nShort.'
+        )
+      ).toEqual([]);
     });
 
     it('compares through a connection to a client company too', async () => {
