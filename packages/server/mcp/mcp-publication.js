@@ -7,9 +7,7 @@
 // person, to an hour, and to the changelog and release notes asked for. The
 // second publishes on that key, through the back office's own publication.
 
-const crypto = require('crypto');
 const createError = require('http-errors');
-const ERROR_CODES = require('../constant/error-codes.js');
 const expertiseService = require('../ai-skill/services/expertise.service.js');
 const skillService = require('../ai-skill/services/skill.service.js');
 const publication = require('../ai-skill/services/skills-publication.service.js');
@@ -25,7 +23,6 @@ const {
   isRefusal,
   failure,
   refused,
-  success,
 } = require('./mcp-identity.js');
 const {
   ANSWER,
@@ -33,6 +30,10 @@ const {
   PUBLISH_INPUT,
 } = require('./mcp-publication.schemas.js');
 const { OVERWRITING, READ_ONLY } = require('./mcp-tool-grammar.js');
+const { toldOfTexts, textsOf, termsOf } = require('./mcp-publication-texts.js');
+const confirm = require('./mcp-user-confirmation.js');
+const { answerOrForm } = confirm;
+const { publicationForm } = require('./mcp-confirmation-forms.js');
 
 const getters = {
   skill: (id) => skillService.getSkill(id),
@@ -47,37 +48,6 @@ const TEXTS_CHANGED =
   'The changelog, release notes or pitch differ from the ones checked: give the same ones, or call publish_draft without a confirmation to check again.';
 const CHECK_NOT_FOUND =
   'No check of yours has this guardId any more: call publish_draft without a confirmation to start one.';
-
-// What the publication refuses of its texts, as sentences: the back office
-// translates the codes, an assistant reads the refusal as it is.
-const TEXTS_REFUSED = new Map([
-  [
-    ERROR_CODES.RELEASE_NOTE_REQUIRED,
-    () =>
-      'A release note (releaseNotes) is required to publish a version: what changes for whoever uses it.',
-  ],
-  [
-    ERROR_CODES.CHANGELOG_REQUIRED,
-    () =>
-      'A changelog is required to publish a version: how and why it was written.',
-  ],
-  [
-    ERROR_CODES.SKILL_PITCH_TOO_LONG,
-    ({ max }) =>
-      `The pitch is limited to ${max} characters: give a shorter one.`,
-  ],
-  [
-    ERROR_CODES.RELEASE_NOTE_TOO_LONG,
-    ({ max }) =>
-      `The release note (releaseNotes) is limited to ${max} characters: give a shorter one.`,
-  ],
-]);
-
-function toldOfTexts(err) {
-  if (!TEXTS_REFUSED.has(err.message)) return err;
-  const sentence = TEXTS_REFUSED.get(err.message)(err);
-  return createError(err.status, sentence, err.max ? { max: err.max } : {});
-}
 
 /**
  * The draft to publish: the version asked for, or the item's only draft. With
@@ -116,30 +86,6 @@ async function draftFor({ kind, id, version }) {
     },
   };
 }
-
-// The changelog and release notes the publication takes: the assistant's, or
-// the draft's. Every version needs both, as in the back office (ADR 0031).
-// The pitch rides along when the assistant gives one (ADR 0031).
-function textsOf(args, draft) {
-  return {
-    changelog: args.changelog || draft.changelog || undefined,
-    releaseNotes: args.releaseNotes || draft.releaseNotes || undefined,
-    ...(args.pitch !== undefined && { pitch: args.pitch }),
-  };
-}
-
-// What the key binds of them, so the second call publishes what was checked.
-const termsOf = ({ changelog, releaseNotes, pitch }) =>
-  crypto
-    .createHash('sha256')
-    .update(
-      JSON.stringify([
-        changelog || '',
-        releaseNotes || '',
-        ...(pitch === undefined ? [] : [pitch]),
-      ])
-    )
-    .digest('base64url');
 
 // A check as the assistant reads it: running, to read again, or done, with
 // its cases and the key. A batch of the back office is not one.
@@ -205,26 +151,54 @@ async function readCheck({ guardId }, user) {
   }
 }
 
-async function publishChecked(args, user, application) {
-  const { draft, target } = await draftFor(args);
+// The key checked: given by the assistant, or sent back by the client as
+// the state of the person's form (ADR 0035).
+function checkedKey(key, { draft, target }, user, texts) {
   let ran;
   try {
-    ran = readGuardKey(args.confirmation, target, user);
+    ran = readGuardKey(key, target, user);
   } catch (err) {
     throw createError(400, KEY_REFUSED);
   }
   if (ran.updatedAt !== isoOf(draft.updatedAt)) {
     throw createError(409, DRAFT_CHANGED);
   }
-  const texts = textsOf(args, draft);
   if (ran.terms !== termsOf(texts)) throw createError(409, TEXTS_CHANGED);
+  return ran;
+}
+
+async function publishChecked(args, user, application, ctx) {
+  const { doc, draft, target } = await draftFor(args);
+  const texts = textsOf(args, draft);
+  // For a client that can show a form, the person's yes publishes, the key
+  // its state; for any other, the key does (ADR 0035).
+  const asking = confirm.canAsk(ctx);
+  const answer = asking ? confirm.answerOf(ctx) : true;
+  const key =
+    asking && answer !== null ? confirm.stateOf(ctx) : args.confirmation;
+  const ran = checkedKey(key, { draft, target }, user, texts);
+  if (answer === null) {
+    const warnings = await publication.consumedWarningsOf(target, doc);
+    const form = publicationForm(confirm.languageOf(user), {
+      ...target,
+      version: label(draft),
+      guard: ran.guard,
+      warnings,
+      releaseNotes: texts.releaseNotes,
+    });
+    return confirm.ask(form, key);
+  }
+  if (!answer) {
+    const told = { published: false, confirmed: false, guard: ran.guard };
+    return { id: target.id, version: label(draft), ...told };
+  }
   // On a copy, what is published there stays there, as the back office's
   // publication offers by default (ADR 0019).
   const keptOnCopy = source.isConfigured();
-  const { doc, warnings } = await publication.publishVersion(
+  const { doc: published, warnings } = await publication.publishVersion(
     {
       ...target,
-      guardKey: args.confirmation,
+      guardKey: key,
       application,
       payload: {
         ...texts,
@@ -245,7 +219,7 @@ async function publishChecked(args, user, application) {
     // What a publication warns of, as on the item's page (ADR 0013).
     warnings: [
       ...warnings,
-      ...(await publication.consumedWarningsOf(target, doc)),
+      ...(await publication.consumedWarningsOf(target, published)),
     ],
   };
 }
@@ -260,7 +234,7 @@ function asPublisher(step) {
     const authInfo = ctx?.http?.authInfo;
     if (!mayWrite(user, group, authInfo)) return failure(REFUSED);
     try {
-      return success(await step(args, user, authInfo?.clientId));
+      return answerOrForm(await step(args, user, authInfo?.clientId, ctx));
     } catch (err) {
       if (isRefusal(err)) return refused(toldOfTexts(err));
       throw err;
@@ -279,9 +253,9 @@ function registerPublicationTools(server) {
       outputSchema: ANSWER,
       annotations: OVERWRITING,
     },
-    asPublisher((args, user, application) =>
+    asPublisher((args, user, application, ctx) =>
       args.confirmation
-        ? publishChecked(args, user, application)
+        ? publishChecked(args, user, application, ctx)
         : startCheck(args, user)
     )
   );
