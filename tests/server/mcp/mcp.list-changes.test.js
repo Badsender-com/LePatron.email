@@ -298,6 +298,40 @@ describe('list_changes', () => {
       );
     });
 
+    // An assistant told of a feature skill it cannot open says so, rather
+    // than looking for it through fetch or compare_versions.
+    it('gives the platform company a feature skill without a resource, and says what that means', async () => {
+      harness.seed({
+        ...s.SEED,
+        skills: [
+          ...s.SKILLS,
+          s.skill(
+            'redaction.feature-only',
+            'Feature only',
+            [
+              s.version('1.0', 'ACTIVE', {
+                activatedAt: new Date('2026-11-18T09:00:00Z'),
+                nature: 'feature',
+                releaseNotes: 'Only for the editor.',
+              }),
+            ],
+            { servedToAssistants: false }
+          ),
+        ],
+      });
+      const client = await asConsultant();
+
+      const { changes } = await call(client, WEEK);
+      const { tools } = await client.listTools();
+
+      expect(
+        changes.find((c) => c.id === 'redaction.feature-only').uri
+      ).toBeUndefined();
+      expect(tools.find((t) => t.name === LIST).description).toMatch(
+        /without uri cannot be read/
+      );
+    });
+
     it('refuses a period that ends before it starts, or a date it cannot read', async () => {
       const client = await asClient();
 
