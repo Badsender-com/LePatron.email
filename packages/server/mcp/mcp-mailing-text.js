@@ -4,6 +4,7 @@ const cheerio = require('cheerio');
 const {
   VARIABLE_NAME_PATTERNS,
 } = require('../translation/variable-placeholder.utils.js');
+const { templateTagsOf } = require('./mcp-template-tags.js');
 
 // What an assistant reads of a mailing (#1304): its words in reading order,
 // headings and links kept as Markdown, never a tag nor a style. Read from the
@@ -177,7 +178,8 @@ const CONTROL = /^[#/^!>]|^else\b/;
  * order they appear: in its subject and its HTML, text and attributes alike,
  * whatever format is read. Their syntaxes are the ones a translation keeps
  * intact: `{{firstname}}` or `{{{firstname}}}`, `%%FirstName%%`,
- * `[[firstname]]`.
+ * `[[firstname]]`; then the expressions Adobe Campaign prints,
+ * `<%= recipient.firstName %>`.
  *
  * @param {{ subject?: string|null }} mailing
  * @param {string|null} html its sanitised preview
@@ -190,7 +192,12 @@ function variablesOf(mailing, html) {
   ])
     .sort((a, b) => a.index - b.index)
     .map((match) => match[1].trim());
-  return [...new Set(found.filter((name) => name && !CONTROL.test(name)))];
+  return [
+    ...new Set([
+      ...found.filter((name) => name && !CONTROL.test(name)),
+      ...templateTagsOf(content).expressions,
+    ]),
+  ];
 }
 
 module.exports = { mailingText, variablesOf };
