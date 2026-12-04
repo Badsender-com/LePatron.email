@@ -121,7 +121,12 @@ const CHANGE = z.object({
     .optional()
     .describe('For a super admin: the retex this version addressed.'),
   audience: z.enum(AudienceValues).optional(),
-  uri: z.string().optional().describe('Its resource, when it may be read.'),
+  uri: z
+    .string()
+    .optional()
+    .describe(
+      'Its resource, when it may be read. None for an item archived, and, told to the platform company only, for a feature skill: LePatron features read it, assistants never do.'
+    ),
 });
 const OUTPUT = z.object({
   since: z.string(),
@@ -244,7 +249,7 @@ function registerListChanges(server) {
     'list_changes',
     {
       title: 'List the catalog changes',
-      description: `Lists what changed in the skills and expertises this company may use, in a period: created, updated by a new version, opened to every company (to the platform company; any other company sees what is opened to it as created), withdrawn from them, the oldest first. When more than ${MAX_CHANGES} changes are found, only the ${MAX_CHANGES} most recent are listed, still the oldest first, and truncated says so. Each change, an opening included, gives the release note of its version (releaseNotes), what changes for whoever uses it, written in French. Use it to answer "what is new?": never guess a date or a reason. Only what was published is listed, never a draft.`,
+      description: `Lists what changed in the skills and expertises this company may use, in a period: created, updated by a new version, opened to every company (to the platform company; any other company sees what is opened to it as created), withdrawn from them, the oldest first. When more than ${MAX_CHANGES} changes are found, only the ${MAX_CHANGES} most recent are listed, still the oldest first, and truncated says so. Each change, an opening included, gives the release note of its version (releaseNotes), what changes for whoever uses it, written in French. Use it to answer "what is new?": never guess a date or a reason. Only what was published is listed, never a draft. A change without uri cannot be read through this server: say so rather than looking for it.`,
       inputSchema: INPUT,
       outputSchema: OUTPUT,
       annotations: READ_ONLY,
