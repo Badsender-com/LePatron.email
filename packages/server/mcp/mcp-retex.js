@@ -12,6 +12,7 @@ const {
   SkillCategoryValues,
 } = require('../ai-skill/constant/skill-constants.js');
 const { withIdentity, isConsultant, failure } = require('./mcp-identity.js');
+const { REFUSAL_CODES } = require('./mcp-refusal-codes.js');
 const { ADDITIVE } = require('./mcp-tool-grammar.js');
 const { pageOf } = require('./mcp-retex-read.js');
 const {
@@ -93,7 +94,10 @@ async function reportRetex(identity, args, ctx) {
   try {
     about = await checkedAbout(retex, identity);
   } catch (err) {
-    return failure(err.message);
+    const code = /^Not found/.test(err.message)
+      ? REFUSAL_CODES.NOT_FOUND
+      : REFUSAL_CODES.INVALID_ARGUMENTS;
+    return failure(code, err.message);
   }
 
   const approval = approvalOf(identity, retex, approvedByUser, ctx);

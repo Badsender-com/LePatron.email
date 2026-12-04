@@ -324,10 +324,10 @@ describe('call log', () => {
   });
 });
 
-// Turned on by #1787 (every refusal has a code the call log keeps). A
+// Every refusal has a code the call log keeps (#1787). A
 // refusal carries a stable code, which the log keeps beside the outcome and
 // a usage report names (ADR 0036); the refusal ends with it, as a label.
-describe.skip('the code of a refusal', () => {
+describe('the code of a refusal', () => {
   beforeEach(() => harness.seed(f.SEED));
   afterEach(() => harness.disconnect());
 

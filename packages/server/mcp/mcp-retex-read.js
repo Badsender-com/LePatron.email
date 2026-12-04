@@ -16,6 +16,7 @@ const {
   SkillCategoryValues,
 } = require('../ai-skill/constant/skill-constants.js');
 const { withIdentity, isConsultant, failure } = require('./mcp-identity.js');
+const { REFUSAL_CODES } = require('./mcp-refusal-codes.js');
 const { READ_ONLY, SETTING } = require('./mcp-tool-grammar.js');
 const { isObjectIdString } = require('../utils/model.js');
 const { closeRetex } = require('./mcp-retex-status.js');
@@ -94,12 +95,19 @@ async function listRetex(filters) {
   let query = queryOf(filters);
   if (filters.convergingWith != null) {
     const candidates = await convergingWith(filters.convergingWith);
-    if (!candidates) return failure(`No retex ${filters.convergingWith}.`);
+    if (!candidates)
+      return failure(
+        REFUSAL_CODES.NOT_FOUND,
+        `No retex ${filters.convergingWith}.`
+      );
     query = { ...query, ...candidates };
   }
   const page = await pageOf(query, filters);
   if (!page.total && filters.about && !(await exists(filters.about))) {
-    return failure(`No ${filters.about.kind} ${filters.about.id}.`);
+    return failure(
+      REFUSAL_CODES.NOT_FOUND,
+      `No ${filters.about.kind} ${filters.about.id}.`
+    );
   }
   return answerOf(page);
 }
@@ -118,7 +126,8 @@ async function exists({ kind, id }) {
 // Runs a handler for whoever may read the retex, checked again on every call.
 function forCurator(handler) {
   return withIdentity(async ({ user }, args) => {
-    if (!isConsultant(user)) return failure(NOT_ALLOWED);
+    if (!isConsultant(user))
+      return failure(REFUSAL_CODES.NOT_ALLOWED, NOT_ALLOWED);
     return handler(args, user);
   });
 }
@@ -198,7 +207,10 @@ const LIST_OUTPUT = z.object({
 // counts towards a convergence.
 async function dismissRetex({ retexId, reason }, user) {
   if (!String(reason || '').trim()) {
-    return failure('A dismissal needs its reason.');
+    return failure(
+      REFUSAL_CODES.REASON_REQUIRED,
+      'A dismissal needs its reason.'
+    );
   }
   const closed = await closeRetex([String(retexId)], {
     status: 'dismissed',
@@ -206,6 +218,7 @@ async function dismissRetex({ retexId, reason }, user) {
   });
   if (!closed.length) {
     return failure(
+      REFUSAL_CODES.NOT_FOUND,
       `No open retex ${retexId}: it does not exist, or is closed.`
     );
   }

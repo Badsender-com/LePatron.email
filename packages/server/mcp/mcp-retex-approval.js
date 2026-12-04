@@ -9,6 +9,7 @@
 
 const crypto = require('crypto');
 const { isConsultant, failure } = require('./mcp-identity.js');
+const { REFUSAL_CODES } = require('./mcp-refusal-codes.js');
 const { keyOf, claimsOf, isExpired } = require('./mcp-confirmation.js');
 const confirm = require('./mcp-user-confirmation.js');
 const { retexForm } = require('./mcp-confirmation-forms.js');
@@ -73,7 +74,9 @@ function approvalOf(identity, retex, approvedByUser, ctx) {
     return { result: confirm.ask(form, state) };
   }
   if (!isStateOf(confirm.stateOf(ctx), retex, user)) {
-    return { result: failure(STATE_REFUSED) };
+    return {
+      result: failure(REFUSAL_CODES.INVALID_CONFIRMATION, STATE_REFUSED),
+    };
   }
   return answer ? null : { reason: 'approval' };
 }
