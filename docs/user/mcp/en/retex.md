@@ -24,6 +24,8 @@ Two agreements are needed:
 1. **your company** allows retex, in the MCP access section of the AI features page (its tech admin decides);
 2. **you** approve each retex, when your assistant offers it.
 
+If your assistant can show the forms of an MCP server, LePatron asks for your agreement itself, in a form written in the language of your LePatron account (French or English). It shows what the retex says and the passage it is about, and asks one question, yes or no. On a no, or if you close the form, nothing is sent. The form is never shown if your company does not allow retex. Otherwise, the assistant asks for your agreement in the conversation.
+
 Without either, nothing is sent, and the assistant tells you why. If the company later stops the retex, its users' retex are erased, open or closed. What you send is read by the platform company's team, who see your company, never your name.
 
 ## For the platform company's team

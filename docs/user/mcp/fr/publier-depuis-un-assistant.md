@@ -99,6 +99,20 @@ L'outil suit les mêmes règles que le back-office :
 - **Ouvrir une skill de tâche :** la réponse liste les expertises qu'elle consomme qui restent réservées à l'entreprise plateforme (`platformOnlyExpertises`) : les assistants des autres entreprises suivent la skill sans elles. Pour en ouvrir aussi, demandez à l'assistant de vérifier de nouveau avec elles (`openExpertiseIds`), puis de confirmer. Ouvrir une expertise l'applique aussi, tout de suite, aux fonctionnalités de l'éditeur de toutes les entreprises : choisissez-les une par une.
 - **Réserver de nouveau une expertise à l'entreprise plateforme :** la réponse liste les skills de tâche ouvertes à toutes les entreprises qui la consomment (`openTaskSkills`) : elles ne la reçoivent plus chez les clients.
 
+## Confirmer dans un formulaire de votre assistant
+
+Quand votre assistant sait afficher les formulaires d'un serveur MCP (l'élicitation, dans la version 2026 du protocole), c'est LePatron qui vous demande votre accord, et non plus l'assistant :
+
+- **pour publier :** au second appel de `publish_draft`, un formulaire donne la version, les cas de test rejoués et combien sont en échec, ce dont la publication avertit, et la note de version ;
+- **pour ouvrir ou fermer :** au second appel de `set_audience`, un formulaire donne la version que les entreprises liront et ce que le changement laisse derrière lui.
+
+Le formulaire est écrit dans la langue de votre compte LePatron, en français ou en anglais, quelle que soit la langue de votre conversation. La note de version reste en français, comme les skills. Il pose une seule question, oui ou non :
+
+- **oui :** LePatron publie, ou change l'audience ;
+- **non, ou formulaire fermé :** rien n'est publié ni changé, et l'outil ne vous redemande rien.
+
+Avec un tel assistant, la clé de confirmation ne suffit plus : c'est votre réponse qui publie ou ouvre, pas l'assistant. L'assistant continue de vous montrer chaque cas de test avant et après dans la conversation. Un assistant qui ne sait pas afficher ces formulaires confirme avec la clé, comme décrit plus haut.
+
 ## Pourquoi l'assistant vous demande confirmation
 
 `publish_draft` et `set_audience` sont déclarés comme des outils qui modifient LePatron. Les assistants demandent donc votre accord avant de les lancer. Lisez ce qu'ils s'apprêtent à faire avant d'accepter : la décision vous revient, l'assistant ne fait que la porter.

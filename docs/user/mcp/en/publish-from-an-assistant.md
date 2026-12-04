@@ -99,6 +99,20 @@ The tool follows the same rules as the back office:
 - **Opening a task skill:** the answer lists the expertises it consumes that stay kept to the platform company (`platformOnlyExpertises`): the other companies' assistants follow the skill without them. To open some of them too, ask the assistant to check again with them (`openExpertiseIds`), then to confirm. Opening an expertise also applies it, at once, to the editor features of every company: choose them one by one.
 - **Keeping an expertise to the platform company again:** the answer lists the task skills open to every company that consume it (`openTaskSkills`): they no longer receive it at the clients.
 
+## Confirming in a form of your assistant
+
+When your assistant can show the forms of an MCP server (elicitation, in the 2026 version of the protocol), LePatron asks for your agreement itself, not the assistant:
+
+- **to publish:** at the second call of `publish_draft`, a form gives the version, the test cases replayed and how many fail, what the publication warns of, and the release note;
+- **to open or close:** at the second call of `set_audience`, a form gives the version companies will read and what the change leaves behind.
+
+The form is written in the language of your LePatron account, French or English, whatever the language of your conversation. The release note stays in French, as the skills are. It asks one question, yes or no:
+
+- **yes:** LePatron publishes, or changes the audience;
+- **no, or the form closed:** nothing is published or changed, and the tool asks you nothing more.
+
+With such an assistant, the confirmation key is no longer enough: your answer publishes or opens, not the assistant. The assistant still shows you each test case before and after in the conversation. An assistant that cannot show these forms confirms with the key, as described above.
+
 ## Why the assistant asks you to confirm
 
 `publish_draft` and `set_audience` are declared as tools that change LePatron, so assistants ask for your agreement before running them. Read what they are about to do before you accept: the decision is yours, the assistant only carries it.

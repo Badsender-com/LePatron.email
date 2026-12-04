@@ -248,7 +248,7 @@ function registerPublicationTools(server) {
     {
       title: 'Publish a draft',
       description:
-        'Publishes a draft of a skill or an expertise, in two steps. Without a confirmation, it starts the publication guard on the server and publishes nothing: the check replays the test cases of the features that use it, which takes a minute or more, so read it again with read_publication_check until it is done. Then show the user each test case before and after, and what the publication warns of, and call again with the confirmation key only once they agree. A difference warns, it never blocks. Publishing changes what LePatron features read at once; it does not open the version to every company.',
+        'Publishes a draft of a skill or an expertise, in two steps. Without a confirmation, it starts the publication guard on the server and publishes nothing: the check replays the test cases of the features that use it, which takes a minute or more, so read it again with read_publication_check until it is done. Then show the user each test case before and after, and what the publication warns of, and call again with the confirmation key only once they agree; a client that can show a form then asks the user there, and publishes on their yes only. A difference warns, it never blocks. Publishing changes what LePatron features read at once; it does not open the version to every company.',
       inputSchema: PUBLISH_INPUT,
       outputSchema: ANSWER,
       annotations: OVERWRITING,
