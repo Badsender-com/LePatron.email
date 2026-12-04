@@ -93,6 +93,8 @@ module.exports = {
       '<rootDir>/node_modules/@modelcontextprotocol/core/dist/internal.cjs',
     '^@modelcontextprotocol/core/ext/skills$':
       '<rootDir>/node_modules/@modelcontextprotocol/core/dist/ext/skills/index.cjs',
+    '^@modelcontextprotocol/(client|server)/ext/skills$':
+      '<rootDir>/node_modules/@modelcontextprotocol/$1/dist/ext/skills/index.cjs',
     '^@modelcontextprotocol/(client|server)/_shims$':
       '<rootDir>/node_modules/@modelcontextprotocol/$1/dist/shimsNode.cjs',
     // A dependency of the MCP client with no `main`, only `exports`.
