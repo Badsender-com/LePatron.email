@@ -19,7 +19,6 @@ const {
   isRefusal,
   failure,
   refused,
-  success,
 } = require('./mcp-identity.js');
 const { draftDiff, differs } = require('./mcp-draft-diff.js');
 const {
@@ -34,6 +33,7 @@ const {
 const { ADDITIVE, OVERWRITING, SWITCHING } = require('./mcp-tool-grammar.js');
 const { assertCitable, citeIn } = require('./mcp-authoring-retex.js');
 const { setAudience } = require('./mcp-audience.js');
+const { answerOrForm } = require('./mcp-user-confirmation.js');
 
 // What an assistant writes of each, and the fields its difference shows.
 const ENTITIES = {
@@ -202,7 +202,7 @@ function asAuthor(write, refusal = DRAFTING_REFUSED, present = drafted) {
   return withIdentity(async ({ user, group }, args, ctx) => {
     if (!mayWrite(user, group, ctx?.http?.authInfo)) return failure(refusal);
     try {
-      return present(await write(args, user));
+      return present(await write(args, user, ctx));
     } catch (err) {
       // What the services refuse is the assistant's to fix; anything else
       // is not for it, and `withIdentity` logs it and answers a plain message.
@@ -300,7 +300,7 @@ function registerAuthoringTools(server) {
     asAuthor(
       setAudience,
       'Not allowed: opening or closing skills and expertises needs the skills:write scope, the right to manage the platform, and a connection to the platform company.',
-      success
+      answerOrForm
     )
   );
 }
