@@ -950,3 +950,55 @@ describe('the usage skill', () => {
     expect(changes.changes.map((c) => c.id)).not.toContain('using-lepatron');
   });
 });
+
+// Turned on by #1793 (the usage skill, the server instructions and the docs).
+// The assistant reports its own use of LePatron at named moments, never by
+// reflex, and tells the person in one line (ADR 0036).
+describe.skip('the usage skill on usage reports', () => {
+  afterEach(() => harness.disconnect());
+
+  const usageSkillOf = async (client) =>
+    new SkillsClient(client).read(
+      entryOf(await listOf(client), 'using-lepatron')
+    );
+
+  it('names the moments to report, and the line that tells the person', async () => {
+    seed();
+
+    const { body } = await usageSkillOf(await asFrank());
+
+    expect(body).toMatch(/`report_usage`/);
+    expect(body).toMatch(/after a refusal that made you change your approach/i);
+    expect(body).toMatch(/no tool does what/i);
+    expect(body).toMatch(/left you with nothing to do next/i);
+    expect(body).toMatch(/never to say all went well/i);
+    expect(body).toMatch(/in one line/i);
+  });
+
+  it('is pointed to by the server instructions for usage reports', async () => {
+    seed();
+
+    const client = await asFrank();
+
+    expect(client.getInstructions()).toMatch(/report_usage/);
+  });
+
+  // A report asked in every error message would cost tokens at every call.
+  it('is asked for by no refusal', async () => {
+    seed();
+    const client = await asFrank();
+
+    const refusal = harness.answerOf(
+      await client.callTool({
+        name: 'submit_feedback',
+        arguments: {
+          rating: 'up',
+          references: [{ kind: 'mailing', id: f.M_PROMO }],
+        },
+      })
+    );
+
+    expect(refusal.error).toBeDefined();
+    expect(refusal.error).not.toMatch(/report_usage/);
+  });
+});
