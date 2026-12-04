@@ -17,6 +17,7 @@ const {
 } = require('../constant/skill-constants.js');
 const { newItemAudience } = require('../services/audience.js');
 const { followFields } = require('./follow-fields.js');
+const { versionSourcesField } = require('./version-source.schema.js');
 const { audienceHistoryFields } = require('./audience-change.schema.js');
 
 const SectionSchema = new Schema(
@@ -42,6 +43,7 @@ const ExpertiseVersionSchema = new Schema(
     body: { type: String, default: '' },
     examplesGood: { type: [String], default: [] },
     examplesBad: { type: [String], default: [] },
+    ...versionSourcesField,
     sections: { type: [SectionSchema], default: [] },
     changelog: { type: String, default: '' },
     releaseNotes: { type: String, default: '' },

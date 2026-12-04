@@ -35,6 +35,7 @@ const VERSION_FIELDS = [
   'updatedAt',
   'releaseNotes',
   'changelog',
+  'sources',
   'body',
   'examplesGood',
   'examplesBad',

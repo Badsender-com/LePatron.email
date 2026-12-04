@@ -12,6 +12,7 @@ const { versionLabel } = require('../ai-skill/services/version-helpers.js');
 const { withIdentity } = require('./mcp-identity.js');
 const { audienceFilter } = require('../ai-skill/services/audience.js');
 const { draftNotice } = require('./mcp-drafts.js');
+const { sourcesSection } = require('./mcp-sources.js');
 
 const {
   lastModifiedOf,
@@ -43,7 +44,7 @@ const LISTED = {
 };
 const READ = {
   doc: ['expertiseId', 'title', ...DATING_FIELDS],
-  version: ['updatedAt', 'body', 'examplesGood', 'examplesBad'],
+  version: ['updatedAt', 'body', 'examplesGood', 'examplesBad', 'sources'],
 };
 const NAMED = { doc: ['expertiseId'], version: [] };
 // What `search` reads of each: what describes it, its sections' headings in
@@ -110,6 +111,7 @@ function asMarkdown(found) {
     '',
     ...bulleted('Good examples', version.examplesGood),
     ...bulleted('Bad examples', version.examplesBad),
+    ...sourcesSection(version),
   ]
     .join('\n')
     .trim();

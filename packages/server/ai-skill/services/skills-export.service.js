@@ -22,6 +22,12 @@ const skillService = require('./skill.service.js');
 const expertiseService = require('./expertise.service.js');
 const { FORMAT, readSkillsExport } = require('./skills-export.format.js');
 
+// What travels of a version between instances. The sources (ADR 0031) stay
+// behind until the follow and the file change their format to carry the
+// published versions (#1747, #1748).
+const STAYING_FIELDS = ['sources'];
+const travels = ({ name }) => !STAYING_FIELDS.includes(name);
+
 const ENTITIES = {
   expertise: {
     model: () => Expertises,
@@ -72,7 +78,7 @@ function withoutNulls(value) {
 // out compares as this instance stores it.
 function contentOf(version, contentFields) {
   const out = {};
-  contentFields.forEach(({ name, default: empty }) => {
+  contentFields.filter(travels).forEach(({ name, default: empty }) => {
     const value = version[name];
     out[name] =
       value === undefined || value === null
@@ -231,6 +237,7 @@ module.exports = {
   contentOf,
   identityOf,
   versionOfKind,
+  STAYING_FIELDS,
   everyItem,
   byId,
   readSkillsExport,

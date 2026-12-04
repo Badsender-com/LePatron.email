@@ -63,6 +63,45 @@ const expertiseIds = CONSUMED.optional().describe(
   `The expertiseIds the procedure reads, in the order it reads them, ${MaxConsumedExpertises} at most.`
 );
 
+// The sources a version relies on (ADR 0031): a web link each, with what
+// names it. Left out, a new draft keeps those of the version it starts from.
+const MAX_SOURCES = 50;
+const MAX_SOURCE_TEXT = 300;
+const WEB_LINK = /^https?:\/\/\S+$/i;
+const SOURCE = z.object({
+  url: z
+    .string()
+    .max(2000)
+    .regex(WEB_LINK)
+    .describe('Its web address, http or https.'),
+  title: z.string().max(MAX_SOURCE_TEXT).optional().describe('Its title.'),
+  author: z
+    .string()
+    .max(MAX_SOURCE_TEXT)
+    .optional()
+    .describe('Who wrote or published it.'),
+  date: z
+    .string()
+    .max(30)
+    .optional()
+    .describe(
+      'When it was published, as it gives it: a day, a month or a year.'
+    ),
+  isReference: z
+    .boolean()
+    .optional()
+    .describe(
+      'true for a reference the version relies on, false for an example or a tool.'
+    ),
+});
+const sources = z
+  .array(SOURCE)
+  .max(MAX_SOURCES)
+  .optional()
+  .describe(
+    'The whole list of the sources the version relies on, never written in its text. Left out: unchanged.'
+  );
+
 const PROPOSE_EXPERTISE_INPUT = z.object({
   expertiseId: ID.describe(
     'The expertise to change, as find_applicable_expertises gives it.'
@@ -76,6 +115,7 @@ const PROPOSE_EXPERTISE_INPUT = z.object({
   examplesBad: EXAMPLES.optional().describe(
     'The whole new list of bad examples. Left out: unchanged.'
   ),
+  sources,
   changelog,
   addressesRetex,
   major,
@@ -93,6 +133,7 @@ const PROPOSE_SKILL_INPUT = z.object({
   inputTemplate: TEXT.optional().describe(
     'A feature skill: the whole new input template.'
   ),
+  sources,
   changelog,
   addressesRetex,
   major,

@@ -262,6 +262,8 @@ const VERSION_CONTENT_FIELDS = [
   { name: 'testCases', default: () => [], deep: true },
   { name: 'procedure', default: () => '' },
   { name: 'consumedExpertiseIds', default: () => [], deep: true },
+  // What the version relies on (ADR 0031): a new version starts from them.
+  { name: 'sources', default: () => [], deep: true },
 ];
 
 /**

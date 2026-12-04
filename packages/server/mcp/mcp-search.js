@@ -21,6 +21,7 @@ const {
 const { readableSkill, skillTextOf } = require('./mcp-skill-resources.js');
 const { versionByNumber, versionTexts } = require('./mcp-previous-versions.js');
 const { publishedAtOf } = require('./mcp-catalog-dates.js');
+const { sourcesOf } = require('./mcp-sources.js');
 const { MAILING_KIND } = require('./mcp-mailings.js');
 const { READ_ONLY } = require('./mcp-tool-grammar.js');
 
@@ -51,6 +52,7 @@ const { EXPERTISE_KIND } = expertises;
 const catalogMetadata = ({ version, draft }) => ({
   version: versionLabel(version),
   publishedAt: publishedAtOf(version, draft),
+  sources: sourcesOf(version),
   ...(draft && { draft: true }),
 });
 

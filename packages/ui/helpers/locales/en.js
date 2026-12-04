@@ -2452,6 +2452,8 @@ export default {
       changelogPlaceholder:
         'What changes vs the previous version — e.g. "Added the urgency rule, reworded the length criterion"',
       releaseNotes: 'Release note',
+      sources: 'Sources',
+      sourceReference: 'Reference',
       releaseNotesHint:
         'What changes for whoever uses this item, in {max} characters at most: every company that reads it will see it.',
       releaseNotesTooLong: 'No more than {max} characters.',

@@ -4,6 +4,7 @@
 import BsTextarea from '~/components/form/bs-textarea.vue';
 import BsSelect from '~/components/form/bs-select.vue';
 import BsTimestamp from '~/components/bs-timestamp.vue';
+import BsAiVersionSources from '~/components/ai-skill/bs-ai-version-sources.vue';
 import { skillWarningMessage } from '~/helpers/ai-skill-errors.js';
 import { missingSchemaIds } from '~/helpers/ai-skill-schemas.js';
 import mixinVersionDrafts from '~/helpers/mixins/mixin-version-drafts.js';
@@ -39,6 +40,7 @@ export default {
     BsTextarea,
     BsSelect,
     BsTimestamp,
+    BsAiVersionSources,
     BsAiSkillFeatureVersionFields,
     BsAiSkillTaskVersionFields,
     BsAiSkillTestCases,
@@ -256,6 +258,7 @@ export default {
                 @update:testCases="draftFor(v).testCases = $event"
               />
             </template>
+            <bs-ai-version-sources :sources="v.sources || []" />
             <bs-textarea
               v-if="v.status === 'DRAFT'"
               v-model="draftFor(v).changelog"

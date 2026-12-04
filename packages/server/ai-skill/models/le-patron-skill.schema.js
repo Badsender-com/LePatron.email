@@ -19,6 +19,7 @@ const {
 } = require('../constant/skill-constants.js');
 const { newItemAudience } = require('../services/audience.js');
 const { followFields } = require('./follow-fields.js');
+const { versionSourcesField } = require('./version-source.schema.js');
 const { audienceHistoryFields } = require('./audience-change.schema.js');
 
 const INPUT_PLACEHOLDER_REGEX = /\{\{\s*input\b[^}]*\}\}/;
@@ -76,6 +77,7 @@ const SkillVersionSchema = new Schema(
     modelHints: { type: ModelHintsSchema, default: () => ({}) },
     changelog: { type: String, default: '' },
     releaseNotes: { type: String, default: '' },
+    ...versionSourcesField,
     createdAt: { type: Date, default: Date.now },
     createdBy: { type: ObjectId, ref: UserModel },
     updatedAt: { type: Date, default: Date.now },

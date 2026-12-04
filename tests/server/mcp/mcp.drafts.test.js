@@ -250,6 +250,7 @@ describe('drafts mode', () => {
         version: '3.0',
         publishedAt: null,
         draft: true,
+        sources: [],
       });
     });
 

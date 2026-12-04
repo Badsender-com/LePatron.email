@@ -422,7 +422,17 @@ describe('the skills export', () => {
       const {
         VERSION_FIELDS,
       } = require('../../../packages/server/ai-skill/services/skills-export.format');
-      const namesOf = (fields) => fields.map(({ name }) => name).sort();
+      const {
+        STAYING_FIELDS,
+      } = require('../../../packages/server/ai-skill/services/skills-export.service');
+      // The sources stay behind until the format carries the published
+      // versions (#1747, #1748); no other field may.
+      expect(STAYING_FIELDS).toEqual(['sources']);
+      const namesOf = (fields) =>
+        fields
+          .map(({ name }) => name)
+          .filter((name) => !STAYING_FIELDS.includes(name))
+          .sort();
 
       expect([...VERSION_FIELDS.skill].sort()).toEqual(
         namesOf(skillService.VERSION_CONTENT_FIELDS)
