@@ -209,3 +209,61 @@ describe('a member of a company who is not a super admin', () => {
     await expectNothingOpened();
   });
 });
+
+// Turned on by #1745 (an item carries a pitch): opening an item to every
+// company from the back office needs its pitch (ADR 0031), as from an
+// assistant; publishing a new version of an item already open does not.
+describe.skip('opening an item without a pitch', () => {
+  const PITCH = 'Review an email before it is sent.';
+
+  it.each([
+    ['a skill', 'ai-skills', 'qc.closed'],
+    ['an expertise', 'ai-expertise', 'qc.other'],
+  ])('is refused for %s, and writes nothing', async (_case, kind, id) => {
+    const res = await request(aiSkillApp())
+      .patch(`/api/${kind}/${id}`)
+      .send({ audience: 'all' });
+
+    expect(res.status).toBe(409);
+    expect(res.body.message).toBe('SKILL_OPEN_WITHOUT_PITCH');
+    expect(await audienceOf(kind, id)).toBe('platform');
+  });
+
+  it('goes through with the pitch given in the same request', async () => {
+    const res = await request(aiSkillApp())
+      .patch('/api/ai-skills/qc.closed')
+      .send({ audience: 'all', pitch: PITCH });
+
+    expect(res.status).toBe(200);
+    expect(await read('/api/ai-skills/qc.closed')).toMatchObject({
+      audience: 'all',
+      pitch: PITCH,
+    });
+  });
+
+  it('refuses a pitch over 280 characters', async () => {
+    const res = await request(aiSkillApp())
+      .patch('/api/ai-skills/qc.closed')
+      .send({ pitch: 'x'.repeat(281) });
+
+    expect(res.status).toBe(400);
+    expect((await read('/api/ai-skills/qc.closed')).pitch).toBeFalsy();
+  });
+
+  it('refuses to publish a skill open to every company without a pitch', async () => {
+    const res = await publish({ openToAll: true });
+
+    expect(res.status).toBe(409);
+    expect(res.body.message).toBe('SKILL_OPEN_WITHOUT_PITCH');
+    await expectNothingOpened();
+  });
+
+  it('publishes a new version of an item already open that has no pitch', async () => {
+    const res = await request(aiSkillApp())
+      .patch('/api/ai-skills/qc.open')
+      .send({ title: 'Renamed' });
+
+    expect(res.status).toBe(200);
+    expect(await audienceOf('ai-skills', 'qc.open')).toBe('all');
+  });
+});
