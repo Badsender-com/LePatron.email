@@ -273,7 +273,7 @@
   "license": "GPL-3.0",
   "licenseurl": "https://www.gnu.org/licenses/gpl-3.0.en.html",
   "scripts": {
-    "postinstall": "husky install",
+    "postinstall": "husky install || true",
     "build": "run-p editor:build ui:build docs:api:build",
     "maintenance:build": "gulp maintenance",
     "editor:build": "gulp build",
