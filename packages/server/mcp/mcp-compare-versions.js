@@ -30,6 +30,18 @@ const { READ_ONLY } = require('./mcp-tool-grammar.js');
 const NOT_FOUND =
   'Not found: no such skill, expertise or version, or this user may not read it.';
 const HEADING = /^##\s+(.*)$/;
+// A text's title, which repeats the item's: no difference worth telling.
+const TITLE = /^#\s/;
+const NOT_FORWARD =
+  'from comes after to: compare_versions reads a change forward, from the older version to the newer. Swap them.';
+
+// The order of two version numbers, as numbers: 1.10 comes after 1.9.
+const numbersOf = (label) => label.split('.').map(Number);
+function isAfter(from, to) {
+  const [fromMajor, fromMinor] = numbersOf(from);
+  const [toMajor, toMinor] = numbersOf(to);
+  return fromMajor > toMajor || (fromMajor === toMajor && fromMinor > toMinor);
+}
 
 // The text a version is written in: an expertise's body, a task skill's
 // procedure, a feature skill's instructions.
@@ -39,7 +51,10 @@ function textOf(kind, version) {
   return [version.systemPrompt, version.skillBody].filter(Boolean).join('\n\n');
 }
 
-/** The sections of a Markdown text, by their `##` heading, in order. */
+/**
+ * The sections of a Markdown text, by their `##` heading, in order. The
+ * text's `#` title is left out: it repeats the item's.
+ */
 function sectionsOf(text) {
   const sections = new Map([['', []]]);
   let current = '';
@@ -52,7 +67,9 @@ function sectionsOf(text) {
         if (!sections.has(current)) sections.set(current, []);
         return;
       }
-      if (line.trim()) sections.get(current).push(line.trim());
+      if (line.trim() && !TITLE.test(line)) {
+        sections.get(current).push(line.trim());
+      }
     });
   if (!sections.get('').length) sections.delete('');
   return sections;
@@ -102,6 +119,7 @@ async function compareVersions(identity, { kind, id, from, to }) {
     versionByNumber(kind, id, to, identity),
   ]);
   if (!older || !newer) return failure(NOT_FOUND);
+  if (isAfter(from, to)) return failure(NOT_FORWARD);
   const between = await versionsBetween(kind, id, older.version, newer.version);
   return success({
     kind,
@@ -131,7 +149,9 @@ const INPUT = z.object({
     .string()
     .max(200)
     .describe('The expertiseId or the skillId, without its kind.'),
-  from: VERSION.describe('The version to compare from, such as 1.1.'),
+  from: VERSION.describe(
+    'The version to compare from, such as 1.1: not later than to.'
+  ),
   to: VERSION.describe('The version to compare to, such as 2.1.'),
 });
 const DATED = z.object({
@@ -147,7 +167,9 @@ const OUTPUT = z.object({
     z.object({
       title: z
         .string()
-        .describe('The heading of the section; empty before the first one.'),
+        .describe(
+          'The heading of the section; empty for what comes before the first one.'
+        ),
       change: z.enum(['added', 'removed', 'changed']),
       gained: z.array(z.string()),
       lost: z.array(z.string()),
