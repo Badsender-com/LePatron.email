@@ -495,7 +495,7 @@ describe('the expertises a skill consumes, as references', () => {
 });
 
 // Turned on by #1761 (tell the clients when the catalog changes)
-describe.skip('clients told when the catalog changes', () => {
+describe('clients told when the catalog changes', () => {
   let skillService;
   let changes;
 

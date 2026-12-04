@@ -23,6 +23,7 @@ const { KINDS, readProductionAnswer } = require('./skills-follow.format.js');
 const { followedItem, withdrawnItem } = require('./skills-follow-apply.js');
 const { createCopyItem } = require('./skills-copy.service.js');
 const { takeLock, record } = require('./skills-follow-lock.js');
+const { catalogChanged } = require('./catalog-events.js');
 
 const modelOf = (kind) => ENTITIES[kind].model();
 
@@ -296,6 +297,8 @@ async function followProduction({ fetchExport, actor, trigger = 'manual' }) {
     // Unforeseen, past any one item: the follow ends, recorded with what it
     // did, and its lock is released.
     logger.error('[skills-follow] the follow stopped', err);
+    // What it applied before it stopped is served already.
+    catalogChanged();
     return record(lock, {
       ...into,
       status: 'failed',
@@ -305,6 +308,8 @@ async function followProduction({ fetchExport, actor, trigger = 'manual' }) {
     });
   }
   into.status = into.failed.length ? 'partial' : 'succeeded';
+  // What production changed, this copy serves now (ADR 0034).
+  catalogChanged();
   return record(lock, into);
 }
 

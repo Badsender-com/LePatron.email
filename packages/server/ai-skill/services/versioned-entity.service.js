@@ -45,6 +45,7 @@ const { assertReleaseTexts } = require('./release-texts.js');
 const { setAudience, setArchived } = require('./audience-history.js');
 const { checkedPitch, assertPitchToOpen } = require('./item-pitch.js');
 const { createImportWriter } = require('./versioned-import.js');
+const { catalogChanged } = require('./catalog-events.js');
 
 /**
  * @param {Object} options
@@ -363,6 +364,8 @@ function createVersionedEntityService({
       doc._keptOnCopyBy = userId;
     }
     await saveIfUnchanged(doc, version, readAt);
+    // A new version for whoever reads it (ADR 0034).
+    catalogChanged();
     return doc;
   }
 
@@ -375,6 +378,7 @@ function createVersionedEntityService({
     // (ADR 0031); archived again, it stays dated by its first archiving.
     setArchived(doc, true, userId);
     await doc.save();
+    catalogChanged();
     return doc;
   }
 
