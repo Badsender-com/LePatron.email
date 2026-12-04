@@ -24,6 +24,8 @@ Deux accords sont nécessaires :
 1. **votre entreprise** autorise les retours d'expérience, dans la section Accès MCP de la page Fonctionnalités IA (son admin technique en décide) ;
 2. **vous** approuvez chaque retour d'expérience, quand votre assistant vous le propose.
 
+Si votre assistant sait afficher les formulaires d'un serveur MCP, c'est LePatron qui vous demande votre accord, dans un formulaire écrit dans la langue de votre compte LePatron (français ou anglais). Il montre ce que dit le retour d'expérience et le passage concerné, et pose une seule question, oui ou non. Sur un non, ou si vous fermez le formulaire, rien n'est envoyé. Le formulaire ne vous est jamais présenté si votre entreprise n'autorise pas les retours d'expérience. Sinon, c'est l'assistant qui vous demande votre accord dans la conversation.
+
 Sans l'un des deux, rien n'est envoyé, et l'assistant vous dit pourquoi. Si l'entreprise coupe ensuite les retours d'expérience, ceux de ses utilisateurs sont effacés, ouverts ou clos. Ce que vous envoyez est lu par l'équipe de l'entreprise plateforme, qui voit votre entreprise, jamais votre nom.
 
 ## Pour l'équipe de l'entreprise plateforme

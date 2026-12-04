@@ -221,7 +221,7 @@ function registerReportRetex(server) {
     {
       title: 'Report what the work taught',
       description:
-        'Records a retex: a divergence (the user decided otherwise than a passage of a skill or an expertise recommended: what, instead, why) or a complement (what was missing, what the user brought, where it comes from). Never a summary of the session: no divergence and nothing brought, no retex. Write nothing that identifies the client. Ask a user who is not a super admin to approve each retex first (approvedByUser).',
+        'Records a retex: a divergence (the user decided otherwise than a passage of a skill or an expertise recommended: what, instead, why) or a complement (what was missing, what the user brought, where it comes from). Never a summary of the session: no divergence and nothing brought, no retex. Write nothing that identifies the client. Ask a user who is not a super admin to approve each retex first (approvedByUser); a client that can show a form asks them there instead.',
       inputSchema: RETEX_INPUT,
       outputSchema: RETEX_OUTPUT,
       annotations: ADDITIVE,

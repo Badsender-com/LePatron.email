@@ -660,6 +660,19 @@ describe('the usage skill', () => {
     tools.forEach(({ name }) => expect(file.body).toContain(`\`${name}\``));
   });
 
+  // ADR 0035: the assistant knows the person may decide in a form.
+  it("tells of the user's confirmation in a form, and of the key that remains", async () => {
+    seed();
+    const client = await asAlice();
+
+    const file = await new SkillsClient(client).read(
+      entryOf(await listOf(client), 'using-lepatron')
+    );
+
+    expect(file.body).toMatch(/form/);
+    expect(file.body).toMatch(/cannot show a form confirms with the key/);
+  });
+
   it('is no skill of the catalog', async () => {
     seed();
     const client = await asAlice();

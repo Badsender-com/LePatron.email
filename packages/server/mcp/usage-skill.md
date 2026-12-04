@@ -34,7 +34,7 @@ The skills and expertises are written in French, whatever language the user spea
 
 ## Feedback and retex
 
-- When the user decides otherwise than a skill or an expertise recommends, or brings what one lacks, report it with `report_retex`: a divergence on its passage, or a complement, never a summary of the session. A user who is not a super admin approves each retex first.
+- When the user decides otherwise than a skill or an expertise recommends, or brings what one lacks, report it with `report_retex`: a divergence on its passage, or a complement, never a summary of the session. A user who is not a super admin approves each retex first: in a form their client shows them, when it can, or else by telling you, and you say so with `approvedByUser`.
 - What the user says of LePatron itself goes to `submit_feedback`.
 
 ## Managing the platform
@@ -46,6 +46,7 @@ These tools are offered to whoever may manage the platform, through a token that
 - Trying a draft: `use_drafts` serves every skill and expertise at its draft, for this connection, for a few hours.
 - Publishing, in two steps: `publish_draft` starts the publication check, `read_publication_check` reads it until it is done; show the user each test case before and after, then call `publish_draft` again with the confirmation key once they agree.
 - Opening to every company, in two steps: `set_audience` answers what the change leaves behind and a confirmation key; call it again with the key once the user agrees.
+- The user's confirmation: a client that can show a form shows the user one LePatron wrote, at the second call of `publish_draft` and `set_audience`, and at the first of `report_retex`. The user decides there, and the key alone no longer publishes or opens anything: do not answer in their place, and never call again to get round a no. A client that cannot show a form confirms with the key, as above.
 
 ## The installed skills
 
