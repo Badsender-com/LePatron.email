@@ -7,7 +7,11 @@
 // user, never who.
 
 const { z } = require('zod');
-const { McpRetexes } = require('../common/models.common.js');
+const {
+  McpRetexes,
+  LePatronSkills,
+  Expertises,
+} = require('../common/models.common.js');
 const {
   SkillCategoryValues,
 } = require('../ai-skill/constant/skill-constants.js');
@@ -93,7 +97,22 @@ async function listRetex(filters) {
     if (!candidates) return failure(`No retex ${filters.convergingWith}.`);
     query = { ...query, ...candidates };
   }
-  return answerOf(await pageOf(query, filters));
+  const page = await pageOf(query, filters);
+  if (!page.total && filters.about && !(await exists(filters.about))) {
+    return failure(`No ${filters.about.kind} ${filters.about.id}.`);
+  }
+  return answerOf(page);
+}
+
+// Whether the item a filter names exists, whatever its status: a typo finds
+// no retex, and is told so rather than answered as an empty list.
+const ITEMS = {
+  skill: [LePatronSkills, 'skillId'],
+  expertise: [Expertises, 'expertiseId'],
+};
+async function exists({ kind, id }) {
+  const [Model, idField] = ITEMS[kind];
+  return Boolean(await Model.exists({ [idField]: asText(id) }));
 }
 
 // Runs a handler for whoever may read the retex, checked again on every call.

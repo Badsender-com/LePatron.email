@@ -469,6 +469,20 @@ describe('the retex loop', () => {
       expect(answer.error).toMatch(/no retex/i);
     });
 
+    it('refuses to read the retex of an item that does not exist, and lists none for one that has none', async () => {
+      const client = await asConsultant();
+
+      const unknown = await call(client, LIST, {
+        about: { kind: 'expertise', id: 'nexiste.pas' },
+      });
+      const none = await call(client, LIST, {
+        about: { kind: 'expertise', id: SUBJECT_LINES },
+      });
+
+      expect(unknown.error).toMatch(/No expertise nexiste\.pas/);
+      expect(none).toMatchObject({ items: [], total: 0 });
+    });
+
     it('counts the open retex of the searches in the database, without reading them', async () => {
       seedWith(stored(3, {}));
       const find = jest.spyOn(models().McpRetexes, 'find');
