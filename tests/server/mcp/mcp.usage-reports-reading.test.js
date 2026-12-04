@@ -106,8 +106,8 @@ describe('list_usage_reports', () => {
   );
 });
 
-// Turned on by #1792 (a super admin addresses or dismisses reports)
-describe.skip('resolve_usage_report', () => {
+// A super admin addresses or dismisses reports (#1792)
+describe('resolve_usage_report', () => {
   beforeEach(() => harness.seed(f.SEED));
   afterEach(() => harness.disconnect());
 
@@ -183,11 +183,11 @@ describe.skip('resolve_usage_report', () => {
     const closed = harness
       .stored('usageReports')
       .find((r) => String(r._id) === reportId);
-    expect(closed).toMatchObject({
-      status: 'addressed',
-      _resolvedBy: f.ALICE,
-      resolvedAt: expect.any(Date),
-    });
+    expect(closed).toMatchObject({ status: 'addressed', _resolvedBy: f.ALICE });
+    // A date of the server's realm, which expect.any(Date) does not know.
+    expect(Date.now() - new Date(closed.resolvedAt).getTime()).toBeLessThan(
+      60 * 1000
+    );
   });
 
   it('leaves the closed reports out of the default listing, which reads the open ones', async () => {
