@@ -66,14 +66,35 @@ const isPublished = (version) =>
   version.status === SkillStatuses.ACTIVE ||
   (version.status === SkillStatuses.ARCHIVED && Boolean(version.activatedAt));
 
-async function storedVersion({ Model, idField }, id, label) {
+async function publishedVersions({ Model, idField }, id) {
   const projection = Object.fromEntries(
     VERSION_FIELDS.map((field) => [`versions.${field}`, 1])
   );
   const doc = await Model.findOne({ [idField]: String(id) }, projection).lean();
-  return (doc?.versions || []).find(
-    (version) => versionLabel(version) === label && isPublished(version)
+  return (doc?.versions || []).filter(isPublished);
+}
+
+async function storedVersion(read, id, label) {
+  return (await publishedVersions(read, id)).find(
+    (version) => versionLabel(version) === label
   );
+}
+
+const byNumber = (a, b) =>
+  a.versionMajor - b.versionMajor || a.versionMinor - b.versionMinor;
+
+/**
+ * The published versions of an item after one up to another, in order, for
+ * whoever manages the platform: what a comparison explains with their
+ * release notes. The item must be one the connected company reads.
+ *
+ * @returns {Promise<Array<Object>>} the stored versions, the oldest first
+ */
+async function versionsBetween(kind, id, from, to) {
+  const [older, newer] = [from, to].sort(byNumber);
+  return (await publishedVersions(KINDS[kind], id))
+    .filter((v) => byNumber(v, older) > 0 && byNumber(v, newer) <= 0)
+    .sort(byNumber);
 }
 
 /**
@@ -110,4 +131,9 @@ function versionTexts({ version }, user) {
   };
 }
 
-module.exports = { versionByNumber, versionTexts, VERSION_PATTERN };
+module.exports = {
+  versionByNumber,
+  versionsBetween,
+  versionTexts,
+  VERSION_PATTERN,
+};

@@ -3,6 +3,7 @@
 const { McpServer } = require('@modelcontextprotocol/server');
 const { registerExpertiseResources } = require('./mcp-expertises.js');
 const { registerVersionResources } = require('./mcp-version-resources.js');
+const { registerCompareVersions } = require('./mcp-compare-versions.js');
 const {
   registerFindApplicableExpertises,
 } = require('./mcp-find-expertises.js');
@@ -146,6 +147,9 @@ function createMcpServer({ authInfo } = {}) {
   // consultant of the platform company, whatever company they connected to
   // (ADR 0021). Each call checks again.
   if (consultant) registerRetexReading(server);
+  // Comparing two versions: for whoever has the skills and expertises in
+  // charge, through any connection (ADR 0031). Each call checks again.
+  if (consultant) registerCompareVersions(server);
   return server;
 }
 

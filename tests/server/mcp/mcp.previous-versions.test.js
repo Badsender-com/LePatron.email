@@ -141,7 +141,7 @@ describe('previous versions', () => {
   });
 
   // Turned on by #1743 (compare_versions)
-  describe.skip('compare_versions', () => {
+  describe('compare_versions', () => {
     const compare = async (client, from, to) =>
       call(client, 'compare_versions', {
         kind: 'expertise',
