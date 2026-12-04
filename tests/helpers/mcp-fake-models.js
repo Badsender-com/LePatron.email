@@ -80,6 +80,8 @@ const MODELS = {
   // The retex loop (ADR 0021).
   retex: 'McpRetexes',
   callLogs: 'McpCallLogs',
+  // What an assistant reports of its own use (ADR 0036).
+  usageReports: 'McpUsageReports',
   clients: 'McpClients',
   connections: 'McpConnections',
   securityEvents: 'SecurityEvents',

@@ -11,6 +11,7 @@ jest.mock('../../../packages/server/common/models.common.js', () => ({
   AISkillInvocations: { find: jest.fn(), bulkWrite: jest.fn() },
   McpCallLogs: { find: jest.fn(), bulkWrite: jest.fn() },
   McpFeedbacks: { find: jest.fn(), bulkWrite: jest.fn() },
+  McpUsageReports: { find: jest.fn(), bulkWrite: jest.fn() },
   McpRetexes: { find: jest.fn(), bulkWrite: jest.fn() },
   Groups: { findById: jest.fn() },
 }));
@@ -72,6 +73,7 @@ beforeEach(() => {
   stores(30);
   holds(models.AISkillInvocations, []);
   holds(models.McpCallLogs, []);
+  holds(models.McpUsageReports, []);
   holds(models.McpFeedbacks, []);
   holds(models.McpRetexes, []);
 });
@@ -157,10 +159,11 @@ describe('restamp', () => {
 });
 
 describe('restampLogs', () => {
-  it('reaches the skill invocations, the MCP call logs, the feedbacks and the retex', async () => {
+  it('reaches the skill invocations, the MCP call logs, the feedbacks, the usage reports and the retex', async () => {
     holds(models.AISkillInvocations, [{ _id: 1, startedAt: FROM }]);
     holds(models.McpCallLogs, [{ _id: 2, createdAt: FROM }]);
     holds(models.McpFeedbacks, [{ _id: 3, createdAt: FROM }]);
+    holds(models.McpUsageReports, [{ _id: 4, createdAt: FROM }]);
 
     const counts = await restampLogs(GROUP_ID);
 
@@ -168,12 +171,14 @@ describe('restampLogs', () => {
       invocations: 1,
       callLogs: 1,
       feedbacks: 1,
+      usageReports: 1,
       retex: 0,
     });
     expect(LOGS.map(({ model }) => model)).toEqual([
       models.AISkillInvocations,
       models.McpCallLogs,
       models.McpFeedbacks,
+      models.McpUsageReports,
       models.McpRetexes,
     ]);
   });

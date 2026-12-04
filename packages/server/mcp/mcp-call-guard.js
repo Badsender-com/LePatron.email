@@ -123,6 +123,19 @@ function guarded(method, handler, declared) {
   };
 }
 
+// The tools of each server guarded, as registered.
+const registered = new WeakMap();
+
+/**
+ * The names of the tools a server guarded registers, so far.
+ *
+ * @param {import('@modelcontextprotocol/server').McpServer} server
+ * @returns {string[]}
+ */
+function registeredToolNames(server) {
+  return [...(registered.get(server)?.keys() || [])];
+}
+
 /**
  * Guards every handler the server registers from now on. The SDK pinned in
  * package.json wraps each registered handler with `_wrapHandler`, its hook for
@@ -134,6 +147,7 @@ function guarded(method, handler, declared) {
 function guardCalls(server) {
   // The ids each tool declares, as it is registered: the log keeps those.
   const declared = new Map();
+  registered.set(server, declared);
   const register = server.registerTool.bind(server);
   // eslint-disable-next-line no-param-reassign
   server.registerTool = (name, config, callback) => {
@@ -152,4 +166,4 @@ function guardCalls(server) {
     );
 }
 
-module.exports = { guardCalls };
+module.exports = { guardCalls, registeredToolNames };

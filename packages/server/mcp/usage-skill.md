@@ -36,6 +36,7 @@ The skills and expertises are written in French, whatever language the user spea
 
 - When the user decides otherwise than a skill or an expertise recommends, or brings what one lacks, report it with `report_retex`: a divergence on its passage, or a complement, never a summary of the session. A user who is not a super admin approves each retex first: in a form their client shows them, when it can, or else by telling you, and you say so with `approvedByUser`.
 - What the user says of LePatron itself goes to `submit_feedback`.
+- What you found hard about LePatron's tools yourself goes to `report_usage`, and you tell the person in one line.
 
 ## Managing the platform
 
