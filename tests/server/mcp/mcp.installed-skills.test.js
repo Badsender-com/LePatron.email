@@ -409,7 +409,7 @@ describe('skills served as installable skills', () => {
 });
 
 // Turned on by #1760 (the expertises a skill consumes, as references)
-describe.skip('the expertises a skill consumes, as references', () => {
+describe('the expertises a skill consumes, as references', () => {
   afterEach(() => harness.disconnect());
 
   const reference = (id) =>

@@ -5,8 +5,10 @@
  * the skills `find_skills` serves to the connected company, each a directory
  * holding its `SKILL.md`. Built on every request, for who calls then: a skill
  * the company may no longer read is not found, even by a client that
- * installed it. Private to the connection, kept an hour, and not at all in
- * the drafts mode, where a draft changes by the minute.
+ * installed it. Beside its `SKILL.md`, a skill holds one file under
+ * `references/` per expertise its version consumes, among those the company
+ * may read. Private to the connection, kept an hour, and not at all in the
+ * drafts mode, where a draft changes by the minute.
  */
 
 const {
@@ -16,7 +18,12 @@ const {
 const logger = require('../utils/logger.js');
 const { withIdentity } = require('./mcp-identity.js');
 const { servedSkills, servedSkill } = require('./mcp-skill-catalog.js');
-const { skillTextOf, readerOf } = require('./mcp-skill-resources.js');
+const {
+  asMarkdown,
+  readableConsumed,
+  readerOf,
+} = require('./mcp-skill-text.js');
+const expertises = require('./mcp-expertises.js');
 
 const BASE_URI = 'skill://lepatron/';
 const HOUR = 3600 * 1000;
@@ -88,18 +95,35 @@ async function namedSkills({ group, drafts }) {
   return byName;
 }
 
+// Where a skill finds an expertise it consumes: in its own directory.
+const referenceOf = (expertiseId) => `references/${expertiseId}.md`;
+
 /**
  * The files of a skill, by their path in its directory, or null when it is
- * no longer served to who calls.
+ * no longer served to who calls: its `SKILL.md`, and each expertise it
+ * consumes that the company may read, as its resource serves it.
  */
 async function filesOf(name, skillId, identity) {
   const { group, drafts } = identity;
   const found = await servedSkill(skillId, group, drafts);
   if (!found) return null;
-  const body = await skillTextOf(found, group, drafts, {
-    reader: readerOf(identity),
+  const consumed = await readableConsumed(found, group, drafts, {
+    content: true,
   });
-  return { 'SKILL.md': skillMarkdown(name, found.doc, body) };
+  const body = asMarkdown(
+    found,
+    consumed.map(({ doc }) => doc.expertiseId),
+    { reader: readerOf(identity), linkOf: referenceOf }
+  );
+  return {
+    'SKILL.md': skillMarkdown(name, found.doc, body),
+    ...Object.fromEntries(
+      consumed.map((expertise) => [
+        referenceOf(expertise.doc.expertiseId),
+        expertises.asMarkdown(expertise),
+      ])
+    ),
+  };
 }
 
 // A skill's entry, its files hashed by the SDK; null when it cannot be one.
