@@ -7,84 +7,34 @@ const {
 } = require('@modelcontextprotocol/server');
 const { withOpenRetex } = require('./mcp-retex-counts.js');
 const { withIdentity } = require('./mcp-identity.js');
+const {
+  skillTextOf,
+  readableConsumed,
+  readerOf,
+} = require('./mcp-skill-text.js');
 const { versionLabel } = require('../ai-skill/services/version-helpers.js');
 const {
   uriOf,
   natureOf,
-  isTask,
   servedSkills,
   servedSkill,
-  usesExpertise,
-  EXPERTISE_NOTICE,
 } = require('./mcp-skill-catalog.js');
-const expertises = require('./mcp-expertises.js');
 const {
   SkillNatureValues,
 } = require('../ai-skill/constant/skill-constants.js');
-const { draftNotice } = require('./mcp-drafts.js');
 const { publicationsOf } = require('./mcp-publication-state.js');
-const { sourcesSection } = require('./mcp-sources.js');
 const { READ_ONLY } = require('./mcp-tool-grammar.js');
-const {
-  publishedAtOf,
-  versionLine,
-  lastModifiedOf,
-} = require('./mcp-catalog-dates.js');
-
-// What an assistant reads of a skill: a task skill's procedure and the
-// expertises it consumes, a feature skill's instructions. An MCP prompt is only
-// chosen by the user; a resource lets the assistant pick a skill itself. It
-// lists only the consumed expertises the company may read, as the prompt does.
-function asMarkdown(found, readableIds = []) {
-  const { doc, version } = found;
-  const notice = draftNotice(found);
-  const body = isTask(version)
-    ? version.procedure
-    : [
-        version.systemPrompt,
-        version.skillBody,
-        usesExpertise(version) && EXPERTISE_NOTICE,
-      ]
-        .filter(Boolean)
-        .join('\n\n');
-  const consumed = readableIds.map((id) => `- ${expertises.uriOf(id)}`);
-  return [
-    `# ${doc.title}`,
-    '',
-    versionLine(version, found.draft),
-    '',
-    ...(notice ? [notice, ''] : []),
-    body,
-    ...(consumed.length
-      ? ['', '## Expertises to read first, in this order', '', ...consumed]
-      : []),
-    ...sourcesSection(version),
-  ].join('\n');
-}
+const { publishedAtOf, lastModifiedOf } = require('./mcp-catalog-dates.js');
 
 /**
  * A skill the company is served, as Markdown, with the expertises to read
  * first among those it may read; null when it is not served to it. Read
  * through its resource, and through `fetch` (mcp-search.js).
  */
-async function readableSkill(skillId, group, drafts = false) {
+async function readableSkill(skillId, group, drafts = false, reader = {}) {
   const found = await servedSkill(skillId, group, drafts);
   if (!found) return null;
-  return { found, text: await skillTextOf(found, group, drafts) };
-}
-
-/**
- * A skill at the version found, as Markdown, with the expertises to read
- * first among those the company may read.
- */
-async function skillTextOf(found, group, drafts = false) {
-  const readable = await expertises.consumedExpertises(
-    found.version.consumedExpertiseIds,
-    group,
-    { drafts }
-  );
-  const readableIds = readable.map(({ doc }) => doc.expertiseId);
-  return asMarkdown(found, readableIds);
+  return { found, text: await skillTextOf(found, group, drafts, { reader }) };
 }
 
 function asResource({ doc, version, draft }) {
@@ -113,8 +63,14 @@ function registerSkillResources(server) {
         'Procedures written for an assistant, to run on what the user provides.',
       mimeType: 'text/markdown',
     },
-    withIdentity(async ({ group, drafts }, uri, { skillId }) => {
-      const read = await readableSkill(skillId, group, drafts);
+    withIdentity(async (identity, uri, { skillId }) => {
+      const { group, drafts } = identity;
+      const read = await readableSkill(
+        skillId,
+        group,
+        drafts,
+        readerOf(identity)
+      );
       if (!read) throw new ResourceNotFoundError(uri.href);
       return {
         contents: [
@@ -250,5 +206,7 @@ module.exports = {
   registerSkillResources,
   registerFindSkills,
   readableSkill,
+  readableConsumed,
   skillTextOf,
+  readerOf,
 };

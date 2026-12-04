@@ -13,8 +13,8 @@ const {
 } = require('./mcp-call-ids.js');
 
 // What is counted and logged: what a connected application asks of LePatron,
-// not the handshake.
-const GUARDED_METHODS = /^(tools|resources|prompts|completion)\//;
+// not the handshake. The skills a client installs too (ADR 0034).
+const GUARDED_METHODS = /^(tools|resources|prompts|completion|skills)\//;
 
 // How a call ended: a tool reports its failure in its result, any other
 // handler throws it. A call whose caller was refused ended in that refusal.

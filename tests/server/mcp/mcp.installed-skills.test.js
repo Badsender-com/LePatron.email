@@ -171,8 +171,16 @@ async function skillMd(client, name) {
 const call = async (client, name, args) =>
   harness.answerOf(await client.callTool({ name, arguments: args }));
 
+// The first connection loads the whole server: done once, out of any test's
+// time.
+beforeAll(async () => {
+  seed();
+  await listOf(await asFrank());
+  await harness.disconnect();
+}, 30000);
+
 // Turned on by #1759 (serve the catalog as installable skills)
-describe.skip('skills served as installable skills', () => {
+describe('skills served as installable skills', () => {
   afterEach(() => harness.disconnect());
 
   describe('the catalog', () => {

@@ -119,7 +119,7 @@ function whatWasAsked(method, params = {}, declared) {
     };
   }
   if (method === 'prompts/get') return { name, objectIds: [] };
-  if (method === 'resources/read') {
+  if (method === 'resources/read' || method === 'skills/get') {
     const uri = cut(params.uri, MAX_NAME_LENGTH);
     return { objectIds: uri ? [uri] : [] };
   }

@@ -1,0 +1,177 @@
+'use strict';
+
+/**
+ * The skills a client installs (ADR 0034), through the MCP Skills extension:
+ * the skills `find_skills` serves to the connected company, each a directory
+ * holding its `SKILL.md`. Built on every request, for who calls then: a skill
+ * the company may no longer read is not found, even by a client that
+ * installed it. Private to the connection, kept an hour, and not at all in
+ * the drafts mode, where a draft changes by the minute.
+ */
+
+const {
+  SkillsExtension,
+  skillEntry,
+} = require('@modelcontextprotocol/server/ext/skills');
+const logger = require('../utils/logger.js');
+const { withIdentity } = require('./mcp-identity.js');
+const { servedSkills, servedSkill } = require('./mcp-skill-catalog.js');
+const { skillTextOf, readerOf } = require('./mcp-skill-resources.js');
+
+const BASE_URI = 'skill://lepatron/';
+const HOUR = 3600 * 1000;
+const MARKDOWN = 'text/markdown';
+// What the Skills extension takes as a name, and as a description.
+const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const MAX_NAME_LENGTH = 64;
+const MAX_DESCRIPTION_LENGTH = 1024;
+
+/**
+ * A skill's name as a client lists it: its skillId with its dots turned into
+ * hyphens; null when that is no name the extension takes.
+ *
+ * @param {string} skillId
+ * @returns {string|null}
+ */
+function skillNameOf(skillId) {
+  const name = String(skillId).replace(/\./g, '-');
+  return name.length <= MAX_NAME_LENGTH && NAME.test(name) ? name : null;
+}
+
+// For the model: when to use the skill. The pitch, for a person, stands in
+// for a description not written yet (ADR 0031).
+function descriptionOf(doc) {
+  const description = doc.description || doc.pitch || doc.title;
+  return Array.from(description).slice(0, MAX_DESCRIPTION_LENGTH).join('');
+}
+
+// A JSON string is a YAML double-quoted scalar: any description reads back
+// as written.
+function skillMarkdown(name, doc, body) {
+  return [
+    '---',
+    `name: ${name}`,
+    `description: ${JSON.stringify(descriptionOf(doc))}`,
+    '---',
+    '',
+    body,
+    '',
+  ].join('\n');
+}
+
+/**
+ * The skills served to who calls, by name. Of two skillIds giving the same
+ * name, the first one stays and the other is logged; a skillId that gives no
+ * name is logged too.
+ */
+async function namedSkills({ group, drafts }) {
+  const byName = new Map();
+  (await servedSkills(group, drafts)).forEach(({ doc }) => {
+    const name = skillNameOf(doc.skillId);
+    if (!name) {
+      logger.warn(
+        `[mcp] the skill "${doc.skillId}" gives no skill name a client takes: it is not served as an installed skill.`
+      );
+    } else if (byName.has(name)) {
+      logger.warn(
+        `[mcp] the skills "${byName.get(name)}" and "${
+          doc.skillId
+        }" both give the skill name "${name}": only "${byName.get(
+          name
+        )}" is served as an installed skill.`
+      );
+    } else {
+      byName.set(name, doc.skillId);
+    }
+  });
+  return byName;
+}
+
+/**
+ * The files of a skill, by their path in its directory, or null when it is
+ * no longer served to who calls.
+ */
+async function filesOf(name, skillId, identity) {
+  const { group, drafts } = identity;
+  const found = await servedSkill(skillId, group, drafts);
+  if (!found) return null;
+  const body = await skillTextOf(found, group, drafts, {
+    reader: readerOf(identity),
+  });
+  return { 'SKILL.md': skillMarkdown(name, found.doc, body) };
+}
+
+// A skill's entry, its files hashed by the SDK; null when it cannot be one.
+async function entryOf(name, files) {
+  try {
+    return await skillEntry(name, files, { baseUri: BASE_URI });
+  } catch (error) {
+    logger.warn(
+      `[mcp] the skill "${name}" cannot be served as an installed skill: ${error.message}`
+    );
+    return null;
+  }
+}
+
+// The name and the path of a file the client asks for, or null when it is
+// no file of this catalog.
+function pathOf(uri) {
+  if (!String(uri).startsWith(BASE_URI)) return null;
+  const [name, ...rest] = uri.slice(BASE_URI.length).split('/');
+  return rest.length ? { name, path: rest.join('/') } : null;
+}
+
+async function skillNamed(name, identity) {
+  const skillId = (await namedSkills(identity)).get(name);
+  if (!skillId) return null;
+  const files = await filesOf(name, skillId, identity);
+  return files && { files, entry: await entryOf(name, files) };
+}
+
+const source = {
+  list: withIdentity(async (identity) => {
+    const entries = await Promise.all(
+      [...(await namedSkills(identity))].map(async ([name, skillId]) => {
+        const files = await filesOf(name, skillId, identity);
+        return files && entryOf(name, files);
+      })
+    );
+    return { skills: entries.filter(Boolean) };
+  }),
+  get: withIdentity(async (identity, uri) => {
+    const asked = pathOf(uri);
+    if (!asked || asked.path !== 'SKILL.md') return undefined;
+    const skill = await skillNamed(asked.name, identity);
+    return (skill && skill.entry) || undefined;
+  }),
+  read: withIdentity(async (identity, uri) => {
+    const asked = pathOf(uri);
+    const skill = asked && (await skillNamed(asked.name, identity));
+    const text = skill && skill.files[asked.path];
+    return text === undefined || !skill
+      ? undefined
+      : { text, mimeType: MARKDOWN };
+  }),
+};
+
+/**
+ * Serves the installed skills on a server built for one request.
+ *
+ * @param {import('@modelcontextprotocol/server').McpServer} server
+ * @param {{ drafts?: boolean }} [identity] who the request comes from, as
+ *   the endpoint resolved it: in the drafts mode, nothing is kept
+ */
+function registerInstalledSkills(server, identity) {
+  new SkillsExtension({
+    source,
+    baseUri: BASE_URI,
+    cacheHint: {
+      ttlMs: identity && identity.drafts ? 0 : HOUR,
+      cacheScope: 'private',
+    },
+    onWarning: ({ path, message }) =>
+      logger.warn(`[mcp] installed skills: ${path}: ${message}`),
+  }).attach(server);
+}
+
+module.exports = { registerInstalledSkills, skillNameOf, BASE_URI };

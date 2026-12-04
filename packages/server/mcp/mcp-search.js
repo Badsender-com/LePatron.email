@@ -18,7 +18,7 @@ const {
   uriOf: skillUriOf,
   SKILL_KIND,
 } = require('./mcp-skill-catalog.js');
-const { readableSkill } = require('./mcp-skill-resources.js');
+const { readableSkill, readerOf } = require('./mcp-skill-resources.js');
 const { versionTextOf } = require('./mcp-version-resources.js');
 const { versionByNumber, versionTexts } = require('./mcp-previous-versions.js');
 const { publishedAtOf } = require('./mcp-catalog-dates.js');
@@ -145,7 +145,7 @@ async function versionDocumentOf(id, kind, key, version, identity) {
     id,
     catalogKind,
     found,
-    await versionTextOf(catalogKind, found, identity.group),
+    await versionTextOf(catalogKind, found, identity.group, readerOf(identity)),
     identity.group,
     { previous: true }
   );
@@ -198,7 +198,12 @@ async function documentOf(id, identity, version) {
     );
   }
   if (kind === SKILL_KIND && key) {
-    const read = await readableSkill(key, identity.group, identity.drafts);
+    const read = await readableSkill(
+      key,
+      identity.group,
+      identity.drafts,
+      readerOf(identity)
+    );
     return (
       read &&
       catalogDocumentOf(id, 'skill', read.found, read.text, identity.group)
