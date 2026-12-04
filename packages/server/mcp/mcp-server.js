@@ -17,6 +17,7 @@ const { registerPublicationTools } = require('./mcp-publication.js');
 const { registerUseDrafts } = require('./mcp-drafts.js');
 const { registerSubmitFeedback } = require('./mcp-feedback.js');
 const { registerReportUsage } = require('./mcp-report-usage.js');
+const { registerUsageReportReading } = require('./mcp-usage-report-read.js');
 const { registerReportRetex } = require('./mcp-retex.js');
 const { registerRetexReading } = require('./mcp-retex-read.js');
 const {
@@ -165,6 +166,9 @@ function createMcpServer({ authInfo } = {}) {
   // Comparing two versions: for whoever has the skills and expertises in
   // charge, through any connection (ADR 0031). Each call checks again.
   if (consultant) registerCompareVersions(server);
+  // What client assistants reported of their own use (ADR 0036), for whoever
+  // manages the platform. Each call checks again.
+  if (consultant) registerUsageReportReading(server);
   return server;
 }
 

@@ -105,7 +105,7 @@ describe.skip('list_usage_reports, what the call log shows', () => {
 
   it('counts over the period asked', async () => {
     const { refusals } = await listed({
-      from: new Date(Date.now() - 60 * MS_PER_DAY).toISOString(),
+      since: new Date(Date.now() - 60 * MS_PER_DAY).toISOString(),
     });
 
     expect(refusals).toContainEqual({
