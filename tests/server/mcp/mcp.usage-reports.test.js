@@ -133,8 +133,8 @@ describe('report_usage', () => {
   });
 });
 
-// Turned on by #1789 (five an hour per connection, same-day duplicates)
-describe.skip('report_usage limits', () => {
+// Five an hour per connection, same-day duplicates (#1789)
+describe('report_usage limits', () => {
   beforeEach(() => harness.seed(f.SEED));
   afterEach(() => harness.disconnect());
 
