@@ -16,6 +16,7 @@ const { registerAuthoringTools } = require('./mcp-authoring.js');
 const { registerPublicationTools } = require('./mcp-publication.js');
 const { registerUseDrafts } = require('./mcp-drafts.js');
 const { registerSubmitFeedback } = require('./mcp-feedback.js');
+const { registerReportUsage } = require('./mcp-report-usage.js');
 const { registerReportRetex } = require('./mcp-retex.js');
 const { registerRetexReading } = require('./mcp-retex-read.js');
 const {
@@ -136,6 +137,8 @@ function createMcpServer({ authInfo } = {}) {
   // The same skills, for a client to install (ADR 0034).
   registerInstalledSkills(server, authInfo?.identity);
   registerSubmitFeedback(server);
+  // What the assistant found hard about LePatron's tools (ADR 0036).
+  registerReportUsage(server);
   // What the work taught (ADR 0021): anyone reports a retex.
   registerReportRetex(server);
   registerListMailings(server);

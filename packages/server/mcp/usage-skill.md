@@ -36,6 +36,7 @@ LePatron is an email production platform. Through this server you read its exper
 
 - `report_retex`: {{retex}} {{retexApproval}}
 - What the user says of LePatron itself goes to `submit_feedback`.
+- What you found hard about LePatron's tools yourself goes to `report_usage`, and you tell the person in one line.
 
 ## Managing the platform
 

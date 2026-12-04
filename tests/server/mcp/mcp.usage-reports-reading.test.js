@@ -40,9 +40,9 @@ describe.skip('list_usage_reports', () => {
     expect(reports).toEqual([
       expect.objectContaining({
         reportId: expect.any(String),
-        tool: 'compare_versions',
+        tool: 'list_mailings',
         kind: 'unclear_refusal',
-        code: 'NOT_FOUND',
+        code: 'PERIOD_BACKWARDS',
         intent: UNCLEAR_REFUSAL.intent,
         happened: UNCLEAR_REFUSAL.happened,
         suggestion: UNCLEAR_REFUSAL.suggestion,
@@ -72,7 +72,7 @@ describe.skip('list_usage_reports', () => {
     const byKind = await listed({ kind: 'unclear_refusal' });
 
     expect(byTool.reports.map((r) => r.kind)).toEqual(['missing_tool']);
-    expect(byKind.reports.map((r) => r.tool)).toEqual(['compare_versions']);
+    expect(byKind.reports.map((r) => r.tool)).toEqual(['list_mailings']);
   });
 
   it('reads the last thirty days by default, and another period when asked', async () => {
