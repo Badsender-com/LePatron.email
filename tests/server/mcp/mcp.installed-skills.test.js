@@ -673,6 +673,23 @@ describe('the usage skill', () => {
     expect(file.body).toMatch(/cannot show a form confirms with the key/);
   });
 
+  // What an author learnt only from a refusal: where the release note goes,
+  // how a section is named, what the server never does.
+  it('tells an author where the release note goes, how a section is named, and that archiving is done elsewhere', async () => {
+    seed();
+    const client = await asAlice();
+
+    const file = await new SkillsClient(client).read(
+      entryOf(await listOf(client), 'using-lepatron')
+    );
+
+    expect(file.body).toMatch(/give it to `publish_draft`/);
+    expect(file.body).toMatch(/## \[section-id\] Title/);
+    expect(file.body).toMatch(
+      /Archiving or deleting an item is done in the back office/
+    );
+  });
+
   it('is no skill of the catalog', async () => {
     seed();
     const client = await asAlice();
