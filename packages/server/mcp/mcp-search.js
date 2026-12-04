@@ -18,7 +18,8 @@ const {
   uriOf: skillUriOf,
   SKILL_KIND,
 } = require('./mcp-skill-catalog.js');
-const { readableSkill } = require('./mcp-skill-resources.js');
+const { readableSkill, skillTextOf } = require('./mcp-skill-resources.js');
+const { versionByNumber, versionTexts } = require('./mcp-previous-versions.js');
 const { publishedAtOf } = require('./mcp-catalog-dates.js');
 const { MAILING_KIND } = require('./mcp-mailings.js');
 const { READ_ONLY } = require('./mcp-tool-grammar.js');
@@ -34,6 +35,7 @@ const { READ_ONLY } = require('./mcp-tool-grammar.js');
 const MAX_MAILINGS = 20;
 // What an assistant may send: bounded, like every input of this server.
 const MAX_ID_LENGTH = 200;
+const MAX_VERSION_LENGTH = 9;
 
 // A few words, as a person types them; the search tries each one in every
 // field it covers.
@@ -113,9 +115,33 @@ async function search({ user, group, drafts }, { query }) {
   return success({ results });
 }
 
+// An expertise or a skill read back by its version number (ADR 0031), or
+// null when the user may not read that version.
+async function versionDocumentOf(id, kind, key, version, identity) {
+  const catalogKind = kind === EXPERTISE_KIND ? 'expertise' : 'skill';
+  const found = await versionByNumber(catalogKind, key, version, identity);
+  if (!found) return null;
+  const isExpertise = catalogKind === 'expertise';
+  const text = isExpertise
+    ? expertises.asMarkdown(found)
+    : await skillTextOf(found, identity.group);
+  return {
+    id,
+    title: found.doc.title,
+    text,
+    url: isExpertise
+      ? expertises.uriOf(found.doc.expertiseId)
+      : skillUriOf(found.doc.skillId),
+    metadata: {
+      ...catalogMetadata(found),
+      ...versionTexts(found, identity.user),
+    },
+  };
+}
+
 // A search result read back as a document, or null when the user may not
 // read it.
-async function documentOf(id, identity) {
+async function documentOf(id, identity, version) {
   const [kind, key] = String(id).split(/:(.*)/s);
   if (kind === MAILING_KIND && key) {
     const mailing = await mailingOf(key, identity);
@@ -134,6 +160,9 @@ async function documentOf(id, identity) {
         },
       }
     );
+  }
+  if ((kind === EXPERTISE_KIND || kind === SKILL_KIND) && key && version) {
+    return versionDocumentOf(id, kind, key, version, identity);
   }
   if (kind === EXPERTISE_KIND && key) {
     const found = await expertises.readableExpertise(
@@ -166,8 +195,8 @@ async function documentOf(id, identity) {
   return null;
 }
 
-async function fetchDocument(identity, { id }) {
-  const document = await documentOf(id, identity);
+async function fetchDocument(identity, { id, version }) {
+  const document = await documentOf(id, identity, version);
   if (!document) {
     return failure(
       'Not found: no such document, or this user may not read it.'
@@ -193,6 +222,13 @@ const FETCH_INPUT = z.object({
     .describe(
       'The id of a search result, as search gave it (mailing:…, expertise:… or skill:…).'
     ),
+  version: z
+    .string()
+    .max(MAX_VERSION_LENGTH)
+    .optional()
+    .describe(
+      'For an expertise or a skill, the number of the version to read, such as 2.1. Previous versions are read only by whoever manages the platform; anyone else reads the active version alone. Without it, the active version.'
+    ),
 });
 const FETCH_OUTPUT = RESULT.extend({
   text: z.string(),
@@ -216,7 +252,7 @@ function registerSearchAndFetch(server) {
     {
       title: 'Read a search result',
       description:
-        'Reads a result of search by its id: a mailing as text (its facts, then its content), an expertise or a skill as Markdown, with its version and publication date.',
+        'Reads a result of search by its id: a mailing as text (its facts, then its content), an expertise or a skill as Markdown, with its version and publication date. Given a version number, an expertise or a skill at that version, with its release note.',
       inputSchema: FETCH_INPUT,
       outputSchema: FETCH_OUTPUT,
       annotations: READ_ONLY,

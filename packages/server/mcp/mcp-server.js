@@ -2,6 +2,7 @@
 
 const { McpServer } = require('@modelcontextprotocol/server');
 const { registerExpertiseResources } = require('./mcp-expertises.js');
+const { registerVersionResources } = require('./mcp-version-resources.js');
 const {
   registerFindApplicableExpertises,
 } = require('./mcp-find-expertises.js');
@@ -119,6 +120,7 @@ function createMcpServer({ authInfo } = {}) {
   registerFindApplicableExpertises(server);
   registerSkillPrompts(server);
   registerSkillResources(server);
+  registerVersionResources(server);
   registerFindSkills(server);
   registerSubmitFeedback(server);
   // What the work taught (ADR 0021): anyone reports a retex.
