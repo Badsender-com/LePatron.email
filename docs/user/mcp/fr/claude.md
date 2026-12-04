@@ -29,7 +29,7 @@ Les intitulés ci-dessous sont ceux de l'interface anglaise de Claude.
 Dans une conversation, activez LePatron avec le bouton **+**, puis **Connectors**. Claude peut alors :
 
 - lire les expertises de l'entreprise plateforme et retrouver celles qui s'appliquent à votre demande ;
-- utiliser les skills de l'entreprise plateforme, que vous retrouvez aussi parmi les commandes proposées ;
+- utiliser les skills de l'entreprise plateforme, installées dans Claude ([Les skills dans votre assistant](./skills-installes.md)) et proposées aussi parmi les commandes ;
 - dire ce qui a changé dans les skills et les expertises sur une période ([Suivre les nouveautés](./nouveautes.md)) ;
 - envoyer un avis à l'entreprise plateforme quand vous le lui demandez ;
 - signaler un retour d'expérience sur une skill ou une expertise, avec votre accord ([Retours d'expérience](./retours-d-experience.md)).

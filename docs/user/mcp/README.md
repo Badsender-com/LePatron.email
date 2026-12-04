@@ -12,5 +12,6 @@ User documentation, to be copied into the help site (docs.lepatron.email). One p
 | Platform company's team: write, publish, open skills  | [Publier depuis un assistant](./fr/publier-depuis-un-assistant.md) | [Publish from an assistant](./en/publish-from-an-assistant.md) |
 | What changed in the catalog: `list_changes`, `search` | [Suivre les nouveautés](./fr/nouveautes.md)                        | [Following what is new](./en/catalog-changes.md)               |
 | Retex: divergences and complements on skills          | [Retours d'expérience](./fr/retours-d-experience.md)               | [Retex](./en/retex.md)                                         |
+| Skills installed in the assistant, usage skill        | [Les skills dans votre assistant](./fr/skills-installes.md)        | [Skills in your assistant](./en/installed-skills.md)           |
 
 The examples use `https://app.lepatron.email`: replace it with the instance's address. The assistants' own menus change often: each page links to their official documentation, and the release checklist ([docs/recettes/mcp-clients.md](../../recettes/mcp-clients.md)) replays every flow on staging.

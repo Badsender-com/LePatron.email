@@ -27,7 +27,7 @@ A connector added on claude.ai is also available in Claude Desktop, with the sam
 In a conversation, turn LePatron on with the **+** button, then **Connectors**. Claude can then:
 
 - read the platform company's expertises and find the ones that apply to your request;
-- use the platform company's skills, which also show among the suggested commands;
+- use the platform company's skills, installed in Claude ([Skills in your assistant](./installed-skills.md)) and also offered among the commands;
 - tell what changed in the skills and expertises over a period ([Following what is new](./catalog-changes.md));
 - send feedback to the platform company when you ask it to;
 - report a retex on a skill or an expertise, with your approval ([Retex](./retex.md)).
