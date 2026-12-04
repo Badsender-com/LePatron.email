@@ -164,3 +164,34 @@ describe('the tools of a block, by the keyboard', () => {
     expect(event.defaultPrevented).toBe(false);
   });
 });
+
+// The header and the footer are blocks of the email but not items of its
+// list: they are rendered with `with`, where `$index` does not exist. They
+// have no tools, and rendering them must not stop the editor.
+describe('the tools of a block outside the list of blocks', () => {
+  function renderOutsideTheList(role) {
+    const vm = { currentUser: userOfRole(role) };
+    const root = {
+      headerBlock: { id: 'header', _nextVariant: () => {} },
+      t: (key) => key,
+      userCan: (capability) => userCan(vm, capability),
+      metadata: { hasTranslationFeature: false },
+      commentBlock: () => {},
+      isFeedMappableBlock: () => true,
+      pressToolByKey: pressByKey,
+    };
+    const host = document.createElement('div');
+    host.innerHTML = `<div data-bind="with: headerBlock">${TOOLS}</div>`;
+    document.body.appendChild(host);
+    ko.applyBindings(root, host);
+    return host.querySelector('.tools');
+  }
+
+  it.each(Object.keys(TOOLS_BY_ROLE))(
+    'renders, with no tool, for a %s',
+    (role) => {
+      const tools = renderOutsideTheList(role);
+      expect(tools.querySelectorAll('.tool')).toHaveLength(0);
+    }
+  );
+});
