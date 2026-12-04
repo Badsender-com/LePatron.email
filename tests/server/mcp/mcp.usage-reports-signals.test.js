@@ -15,8 +15,8 @@ const {
   listed,
 } = require('../../helpers/mcp-usage-report-fixtures');
 
-// Turned on by #1791 (refusals and retries counted from the call log)
-describe.skip('list_usage_reports, what the call log shows', () => {
+// Refusals and retries counted from the call log (#1791)
+describe('list_usage_reports, what the call log shows', () => {
   afterEach(() => harness.disconnect());
 
   const T0 = Date.now() - 2 * MS_PER_DAY;

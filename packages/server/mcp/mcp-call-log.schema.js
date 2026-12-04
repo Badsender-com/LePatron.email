@@ -36,6 +36,8 @@ const McpCallLogSchema = new Schema(
 );
 
 McpCallLogSchema.index({ _company: 1, createdAt: -1 });
+// The tool calls of every company over a period: the usage signals (ADR 0036).
+McpCallLogSchema.index({ method: 1, createdAt: -1 });
 // The group's log retention, as for the skill invocations: no scheduler.
 McpCallLogSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
