@@ -218,57 +218,125 @@
       &:focus { outline: none; }
     }
 
+    // The legend of the proposals (RadioCard of the design system): micro,
+    // uppercase, grey. A paragraph, not a <legend>: the panel moves the focus
+    // to it when new proposals come.
+    &__legend {
+      margin: 4px 0 0;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--gray-600);
+
+      &:focus { outline: none; }
+    }
+
     &__proposals {
       display: flex;
       flex-direction: column;
       gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
     }
 
+    // RadioCard: a 1px border, the accent and its tint once picked, the
+    // focus ring around the whole card.
     &__proposal {
       display: flex;
-      flex-direction: column;
-      gap: 4px;
-      padding: 10px 12px;
-      border: 1px solid var(--gray-200);
+      align-items: flex-start;
+      gap: 10px;
+      margin: 0;
+      padding: 14px 16px;
+      border: 1px solid var(--gray-300);
       border-radius: @qc-radius-card;
+      background: var(--white);
+      transition: border-color 0.15s, background-color 0.15s;
 
       &--picked {
         border-color: var(--accent);
-        box-shadow: 0 0 0 1px var(--accent);
+        background: color-mix(in srgb, var(--accent) 6%, var(--white));
       }
-    }
 
-    &__choice {
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-      cursor: pointer;
+      &:focus-within {
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+      }
 
       // Materialize hides native radios behind its own pseudo-elements; the
       // panel uses the native control, visible and keyboard-reachable.
       input[type='radio'] {
         position: static;
+        flex: none;
+        width: 18px;
+        height: 18px;
+        margin: 1px 0 0;
         opacity: 1;
         pointer-events: auto;
         accent-color: var(--accent);
+        cursor: pointer;
+
+        // The card carries the focus ring.
+        &:focus { outline: none; }
       }
+    }
+
+    // A card the user picks, not the copy fallback.
+    &__proposal--choice {
+      cursor: pointer;
+
+      &:hover:not(.ai-panel__proposal--picked) { border-color: var(--gray-400); }
+    }
+
+    &__card {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    &__head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 4px 8px;
     }
 
     // Selectable: the copy fallback asks the user to select it by hand, and
     // the editor otherwise switches selection off everywhere.
     &__text {
-      font-weight: 600;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.4;
       color: var(--gray-900);
       user-select: text;
       -webkit-user-select: text;
     }
 
-    &__facts li {
+    &__angle {
+      padding: 1px 8px;
+      border-radius: @qc-radius-pill;
+      background: color-mix(in srgb, var(--accent) 12%, transparent);
+      color: var(--v-accent-darken1, var(--accent));
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.6;
+      white-space: nowrap;
+    }
+
+    // The facts on one caption line, apart by a middle dot.
+    &__facts {
+      color: var(--gray-600);
       line-height: 1.5;
+    }
+
+    &__fact + .ai-panel__fact::before {
+      content: ' · ';
     }
 
     &__copy {
       align-self: flex-start;
+      margin-top: 4px;
     }
 
     &__buttons {

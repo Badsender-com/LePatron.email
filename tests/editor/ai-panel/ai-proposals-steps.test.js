@@ -265,7 +265,7 @@ describe('ai panel: the steps of a proposals action, rendered', () => {
       mount();
       await steps.generate();
       await Vue.nextTick();
-      expect(steps.$el.querySelectorAll('.ai-panel__facts li')).toHaveLength(1);
+      expect(steps.$el.querySelectorAll('.ai-panel__fact')).toHaveLength(1);
     });
   });
 
