@@ -292,3 +292,20 @@ describe('the grammar of every tool', () => {
     expect(undescribed).toEqual([]);
   });
 });
+
+// Turned on by #1788 (an assistant sends a usage report). A reader is
+// offered a second tool that writes, which adds a usage report and destroys
+// nothing (ADR 0036): that ticket adds it to WRITING_TOOLS above.
+describe.skip('report_usage in the grammar', () => {
+  beforeEach(() => harness.seed(f.SEED));
+  afterEach(() => harness.disconnect());
+
+  it('is offered to a reader, as a tool that adds and destroys nothing', async () => {
+    const client = await harness.connectAs(f.FRANK);
+    const { tools } = await client.listTools();
+
+    const tool = tools.find((t) => t.name === 'report_usage');
+
+    expect(tool.annotations).toEqual(grammar.ADDITIVE);
+  });
+});
