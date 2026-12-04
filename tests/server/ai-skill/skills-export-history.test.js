@@ -1,0 +1,194 @@
+/**
+ * @jest-environment ./tests/helpers/node-globals-environment.js
+ */
+'use strict';
+
+// The skills export carries every published version (ADR 0031, epic #1662,
+// amending ADR 0018): its number, content, release note, sources and pitch,
+// the author as a name, never the retex. On import, the past versions the
+// target lacks arrive archived and the active one as a draft, as before; a
+// past version the target already holds is left as it is. One store stands
+// for both instances, as in the export's own tests.
+
+const { createMcpStore } = require('../../helpers/mcp-fake-models');
+
+const store = createMcpStore();
+jest.doMock(
+  '../../../packages/server/common/models.common.js',
+  () => store.models
+);
+jest.doMock('../../../packages/server/utils/logger.js', () => ({
+  log: jest.fn(),
+  info: jest.fn(),
+  warn: jest.fn(),
+  error: jest.fn(),
+  debug: jest.fn(),
+}));
+
+const f = require('../../helpers/mcp-fixtures');
+const h = require('../../helpers/mcp-version-history-seed');
+const FORMAT_1_FILE = require('../../helpers/fixtures/skills-export-format-1-prospect.json');
+
+const ALICE = { id: f.ALICE, name: 'Alice', role: 'super_admin' };
+const ORIGIN = 'https://source.lepatron.example';
+const SOURCE = {
+  url: 'https://example.test/mobile-subject-lines',
+  title: 'Subject lines on mobile',
+  isReference: true,
+};
+const PITCH = 'Write prospecting emails that get an answer.';
+
+// The source instance: the history seed, its versions written by Alice, 2.0
+// addressing a retex, 2.1 sourced, the item pitched.
+const SOURCE_INSTANCE = {
+  ...h.SEED,
+  expertises: [
+    {
+      ...h.PROSPECT_EXPERTISE,
+      pitch: PITCH,
+      versions: h.PROSPECT_EXPERTISE.versions.map((v) => ({
+        ...v,
+        createdBy: f.ALICE,
+        ...(v.versionMajor === 2 &&
+          v.versionMinor === 0 && { retexIds: ['507f1f77bcf86cd799439e01'] }),
+        ...(v.status === 'ACTIVE' && { sources: [SOURCE] }),
+      })),
+    },
+  ],
+  skills: [],
+};
+const EMPTY_TARGET = { ...f.SEED, expertises: [], skills: [] };
+
+const prospect = () =>
+  store.stored('expertises').find((e) => e.expertiseId === h.PROSPECT);
+const labels = (doc) =>
+  doc.versions.map((v) => `${v.versionMajor}.${v.versionMinor} ${v.status}`);
+const versionOf = (doc, label) =>
+  doc.versions.find((v) => `${v.versionMajor}.${v.versionMinor}` === label);
+const clone = (value) => JSON.parse(JSON.stringify(value));
+
+// Turned on by #1748 (the skills export carries every published version)
+describe.skip('the skills export carries the published versions', () => {
+  let exportSkills;
+  let readSkillsExport;
+  let previewImport;
+  let importSkills;
+  let file;
+
+  beforeAll(() => {
+    ({
+      exportSkills,
+      readSkillsExport,
+    } = require('../../../packages/server/ai-skill/services/skills-export.service'));
+    ({
+      previewImport,
+      importSkills,
+    } = require('../../../packages/server/ai-skill/services/skills-import.service'));
+  });
+
+  beforeEach(async () => {
+    store.seed(SOURCE_INSTANCE);
+    file = clone(
+      await exportSkills(
+        { expertiseIds: [h.PROSPECT] },
+        { user: ALICE, origin: ORIGIN }
+      )
+    );
+  });
+
+  const importInto = async (target, chosen = file) => {
+    store.seed(target);
+    return importSkills(
+      readSkillsExport(clone(chosen)),
+      { expertiseIds: [h.PROSPECT] },
+      { user: ALICE }
+    );
+  };
+
+  it('carries every published version of the item, never its draft', async () => {
+    const text = JSON.stringify(file);
+
+    [h.BODY_1_0, h.BODY_1_1, h.BODY_2_0, h.BODY_2_1].forEach((body) =>
+      expect(text).toContain(JSON.stringify(body).slice(1, -1))
+    );
+    expect(text).not.toContain('A draft.');
+  });
+
+  it('carries the sources and the pitch, the author as a name, never the retex', async () => {
+    const text = JSON.stringify(file);
+
+    expect(text).toContain(SOURCE.url);
+    expect(text).toContain(PITCH);
+    expect(text).toContain('"Alice"');
+    expect(text).not.toContain(f.ALICE);
+    expect(text).not.toContain('507f1f77bcf86cd799439e01');
+  });
+
+  it('changes its format number, which an older instance refuses', async () => {
+    expect(file.format).toBeGreaterThan(FORMAT_1_FILE.format);
+  });
+
+  it('adds the past versions the target lacks as archived, and the active one as a draft', async () => {
+    await importInto(EMPTY_TARGET);
+
+    expect(labels(prospect())).toEqual([
+      '1.0 ARCHIVED',
+      '1.1 ARCHIVED',
+      '2.0 ARCHIVED',
+      '2.1 DRAFT',
+    ]);
+    expect(versionOf(prospect(), '1.1')).toMatchObject({
+      body: h.BODY_1_1,
+      releaseNotes: 'Shorter, no capitals.',
+      authorName: 'Alice',
+    });
+    expect(versionOf(prospect(), '2.1').sources).toEqual([SOURCE]);
+  });
+
+  it('leaves a past version the target already holds as it is, and the preview says so', async () => {
+    const held = {
+      ...h.PROSPECT_EXPERTISE,
+      audience: 'platform',
+      audienceHistory: [],
+      activeVersion: { major: 1, minor: 1 },
+      versions: [
+        { ...h.PROSPECT_EXPERTISE.versions[0], releaseNotes: 'Ours.' },
+        { ...h.PROSPECT_EXPERTISE.versions[1], status: 'ACTIVE' },
+      ],
+    };
+    store.seed({ ...EMPTY_TARGET, expertises: [held] });
+
+    const preview = await previewImport(readSkillsExport(clone(file)));
+    await importInto({ ...EMPTY_TARGET, expertises: [held] });
+
+    expect(preview.items[0]).toMatchObject({
+      id: h.PROSPECT,
+      state: 'update',
+      pastVersions: { added: ['2.0'], kept: ['1.0', '1.1'] },
+    });
+    expect(versionOf(prospect(), '1.0').releaseNotes).toBe('Ours.');
+    expect(labels(prospect())).toEqual([
+      '1.0 ARCHIVED',
+      '1.1 ACTIVE',
+      '2.0 ARCHIVED',
+      '2.1 DRAFT',
+    ]);
+  });
+
+  it('dates the versions it adds by the import', async () => {
+    const before = Date.now();
+    await importInto(EMPTY_TARGET);
+
+    const archived = prospect().versions.filter((v) => v.status === 'ARCHIVED');
+    archived.forEach((v) =>
+      expect(new Date(v.activatedAt).getTime()).toBeGreaterThanOrEqual(before)
+    );
+  });
+
+  // A real file of format 1, before the history: the active version only.
+  it('still imports a file of the previous format as before', async () => {
+    await importInto(EMPTY_TARGET, FORMAT_1_FILE);
+
+    expect(labels(prospect())).toEqual(['2.1 DRAFT']);
+  });
+});
