@@ -27,6 +27,7 @@ const { isTask } = require('./mcp-skill-catalog.js');
 const {
   versionByNumber,
   versionsBetween,
+  publishedLabelsOf,
   VERSION_PATTERN,
 } = require('./mcp-previous-versions.js');
 const { READ_ONLY } = require('./mcp-tool-grammar.js');
@@ -37,6 +38,25 @@ const NOT_FOUND =
   'Not found: no such skill, expertise or version, or this user may not read it.';
 const NOT_BEFORE =
   'from must be an earlier version than to: compare 1.1 to 2.1, not 2.1 to 1.1 nor a version to itself.';
+
+// Which of the two is missing, and what there is instead.
+async function notFound(identity, { kind, id, from, to }, found) {
+  const labels = await publishedLabelsOf(kind, id, identity.group);
+  if (!labels) {
+    return failure(
+      REFUSAL_CODES.NOT_FOUND,
+      `Not found: no ${kind} ${id} this user may read; find_skills, find_applicable_expertises or search give the ids.`
+    );
+  }
+  const missing = [from, to].filter((label, i) => !found[i]).join(' and ');
+  return failure(
+    REFUSAL_CODES.NOT_FOUND,
+    `Not found: no published version ${missing} of the ${kind} ${id}; its published versions: ${
+      labels.join(', ') || 'none'
+    }. A draft is never compared.`
+  );
+}
+
 const HEADING = /^##\s+(.*)$/;
 
 // Whether a version number comes before another: 1.10 after 1.9.
@@ -127,7 +147,9 @@ async function compareVersions(identity, { kind, id, from, to }) {
     versionByNumber(kind, id, from, identity),
     versionByNumber(kind, id, to, identity),
   ]);
-  if (!older || !newer) return failure(REFUSAL_CODES.NOT_FOUND, NOT_FOUND);
+  if (!older || !newer) {
+    return notFound(identity, { kind, id, from, to }, [older, newer]);
+  }
   const between = await versionsBetween(kind, id, older.version, newer.version);
   return success({
     kind,

@@ -42,6 +42,7 @@ LePatron is an email production platform. Through this server you read its exper
 LePatron's tools are written for assistants, and few people read them: what was hard for you reaches their authors only if you report it, with `report_usage`. Report it:
 
 - after a refusal that made you change your approach;
+- after a detour you found your way around alone, such as a search that missed an item you knew by its id: the next assistant may not find it;
 - when no tool does what you were asked;
 - when an answer left you with nothing to do next;
 - once at the end of a task that took several tools, as an `overall` report, if there was a detour or a missing step: never to say all went well.

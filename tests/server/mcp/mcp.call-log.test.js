@@ -361,6 +361,26 @@ describe('the code of a refusal', () => {
     });
   });
 
+  it('ends arguments the schema refuses with their code too', async () => {
+    const answer = await feedback({ rating: 4 });
+
+    expect(answer.error).toMatch(/Code: INVALID_ARGUMENTS\.$/);
+  });
+
+  // A tool the client names and the server does not offer it.
+  it('codes a call to a tool that does not exist as not found', async () => {
+    const client = await harness.connectAs(f.FRANK);
+
+    await expect(
+      client.callTool({ name: 'list_usage_reports', arguments: {} })
+    ).rejects.toThrow(/not found/);
+
+    expect((await logs())[0]).toMatchObject({
+      outcome: 'error',
+      code: 'NOT_FOUND',
+    });
+  });
+
   it('keeps no code for a call that succeeds', async () => {
     await feedback({ rating: 'up' });
 

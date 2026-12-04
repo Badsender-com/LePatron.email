@@ -4,7 +4,12 @@ const {
   ProtocolError,
   ProtocolErrorCode,
 } = require('@modelcontextprotocol/server');
-const { REFUSAL_CODES, codeOfResult } = require('./mcp-refusal-codes.js');
+const {
+  REFUSAL_CODES,
+  codeOfResult,
+  codeOfThrown,
+  labelled,
+} = require('./mcp-refusal-codes.js');
 const { isObjectIdString } = require('../utils/model.js');
 const { admitCaller, admitCompany, refusalOf } = require('./mcp-rate-limit.js');
 const { identify } = require('./mcp-identity.js');
@@ -36,10 +41,7 @@ function codeOf(outcome, result, thrown) {
   if (outcome === 'ok') return null;
   if (outcome === 'refused') return REFUSAL_CODES.ACCESS_REFUSED;
   if (result) return codeOfResult(result);
-  return thrown instanceof ProtocolError &&
-    thrown.code === ProtocolErrorCode.InvalidParams
-    ? REFUSAL_CODES.INVALID_ARGUMENTS
-    : REFUSAL_CODES.UNCODED;
+  return codeOfThrown(thrown, ProtocolErrorCode);
 }
 
 /**
@@ -89,7 +91,7 @@ function guardedCall(method, handler, declared) {
     let result;
     let thrown;
     try {
-      result = await handler(request, ctx);
+      result = labelled(await handler(request, ctx));
       failed = Boolean(result?.isError);
       return result;
     } catch (err) {

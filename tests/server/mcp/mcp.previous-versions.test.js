@@ -329,5 +329,29 @@ describe('previous versions', () => {
       expect((await compare(client, '2.1', '3.0')).error).toMatch(/not found/i);
       expect((await compare(client, '0.9', '2.1')).error).toMatch(/not found/i);
     });
+
+    // What an assistant met in a functional check: a refusal that said
+    // neither what was missing nor what exists.
+    it('names the version that is missing, and the published versions there are', async () => {
+      const answer = await compare(await asConsultant(), '2.1', '3.0');
+
+      expect(answer.error).toMatch(/3\.0/);
+      expect(answer.error).toMatch(
+        /published versions: 1\.0, 1\.1, 2\.0, 2\.1/
+      );
+      expect(answer.error).toMatch(/Code: NOT_FOUND\.$/);
+    });
+
+    it('says when the item itself is not found', async () => {
+      const answer = await call(await asConsultant(), 'compare_versions', {
+        kind: 'expertise',
+        id: 'redaction.nothing',
+        from: '1.0',
+        to: '1.1',
+      });
+
+      expect(answer.error).toMatch(/no expertise redaction\.nothing/);
+      expect(answer.error).not.toMatch(/published versions/);
+    });
   });
 });
