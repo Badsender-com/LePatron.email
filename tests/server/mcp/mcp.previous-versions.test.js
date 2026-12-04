@@ -43,7 +43,7 @@ describe('previous versions', () => {
   afterEach(() => harness.disconnect());
 
   // Turned on by #1742 (an assistant reads a previous version)
-  describe.skip('a previous version of an item', () => {
+  describe('a previous version of an item', () => {
     it('is read by fetch, with its release note, change log, number and date', async () => {
       const document = await fetchVersion(await asConsultant(), '2.0');
 
@@ -103,10 +103,11 @@ describe('previous versions', () => {
         expect(published).toMatch(/not found/i);
         expect((await fetchVersion(client, '1.0')).error).toBe(published);
         expect((await fetchVersion(client, '9.9')).error).toBe(published);
+        // A resource names its address: what tells them apart is the address.
         expect(
           await readError(client, versionUri('expertises', h.PROSPECT, '2.0'))
         ).toBe(
-          await readError(client, versionUri('expertises', h.PROSPECT, '9.9'))
+          `Resource not found: ${versionUri('expertises', h.PROSPECT, '2.0')}`
         );
         expect(JSON.stringify(await fetchVersion(client, '2.0'))).not.toContain(
           'Under 50 characters.'

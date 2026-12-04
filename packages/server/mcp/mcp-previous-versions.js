@@ -1,0 +1,113 @@
+'use strict';
+
+/**
+ * A version of a skill or an expertise read by its number (ADR 0031, epic
+ * #1662). Previous versions are for whoever manages the platform, who has
+ * the skills and expertises in charge: through any connection, a client
+ * company's included, among the items that company reads. Any other user
+ * reads the active version alone, by its number as without one. A draft is
+ * never read this way, and what may not be read is answered as one that does
+ * not exist.
+ */
+
+const { Expertises, LePatronSkills } = require('../common/models.common.js');
+const { SkillStatuses } = require('../ai-skill/constant/skill-constants.js');
+const { versionLabel } = require('../ai-skill/services/version-helpers.js');
+const {
+  releaseNoteOf,
+  changeLogOf,
+} = require('../ai-skill/services/release-texts.js');
+const { isConsultant } = require('./mcp-identity.js');
+const { seenBy } = require('./mcp-catalog-dates.js');
+const { readableExpertise } = require('./mcp-expertises.js');
+const { servedSkill } = require('./mcp-skill-catalog.js');
+
+/** A version number as an assistant writes it: `2.1`. */
+const VERSION_PATTERN = /^\d{1,4}\.\d{1,4}$/;
+
+// What a version read by its number keeps: what an assistant reads of it,
+// never a skill's test cases.
+const VERSION_FIELDS = [
+  'versionMajor',
+  'versionMinor',
+  'status',
+  'activatedAt',
+  'updatedAt',
+  'releaseNotes',
+  'changelog',
+  'body',
+  'examplesGood',
+  'examplesBad',
+  'nature',
+  'procedure',
+  'systemPrompt',
+  'skillBody',
+  'consumedExpertiseIds',
+  'inputSchemaId',
+  'outputSchemaId',
+];
+
+const KINDS = {
+  expertise: {
+    Model: Expertises,
+    idField: 'expertiseId',
+    current: (id, group) => readableExpertise(id, group),
+  },
+  skill: {
+    Model: LePatronSkills,
+    idField: 'skillId',
+    current: (id, group) => servedSkill(id, group),
+  },
+};
+
+// Published, then replaced or still in use: never a draft, nor a version
+// archived without ever being published.
+const isPublished = (version) =>
+  version.status === SkillStatuses.ACTIVE ||
+  (version.status === SkillStatuses.ARCHIVED && Boolean(version.activatedAt));
+
+async function storedVersion({ Model, idField }, id, label) {
+  const projection = Object.fromEntries(
+    VERSION_FIELDS.map((field) => [`versions.${field}`, 1])
+  );
+  const doc = await Model.findOne({ [idField]: String(id) }, projection).lean();
+  return (doc?.versions || []).find(
+    (version) => versionLabel(version) === label && isPublished(version)
+  );
+}
+
+/**
+ * A version of an item by its number, as the user may read it, or null.
+ *
+ * @param {'skill'|'expertise'} kind
+ * @param {string} id the item's id
+ * @param {string} label the version's number, `2.1`
+ * @param {{ user: Object, group: Object }} identity
+ * @returns {Promise<{ doc, version, draft: false }|null>} the version dated
+ *   as the connected company sees it
+ */
+async function versionByNumber(kind, id, label, { user, group }) {
+  if (!VERSION_PATTERN.test(String(label))) return null;
+  const read = KINDS[kind];
+  // The item must be one the connected company reads, in its active version.
+  const current = await read.current(id, group);
+  if (!current) return null;
+  const active = versionLabel(current.version) === label;
+  if (!active && !isConsultant(user)) return null;
+  const version = await storedVersion(read, id, label);
+  if (!version) return null;
+  return seenBy(group)({ doc: current.doc, version, draft: false });
+}
+
+/**
+ * What `fetch` adds of a version read by its number: its release note, and
+ * its change log for whoever manages the platform.
+ */
+function versionTexts({ version }, user) {
+  return {
+    releaseNotes: releaseNoteOf(version),
+    ...(isConsultant(user) && { changelog: changeLogOf(version) }),
+  };
+}
+
+module.exports = { versionByNumber, versionTexts, VERSION_PATTERN };

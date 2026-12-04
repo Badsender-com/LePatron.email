@@ -67,13 +67,21 @@ function asMarkdown(found, readableIds = []) {
 async function readableSkill(skillId, group, drafts = false) {
   const found = await servedSkill(skillId, group, drafts);
   if (!found) return null;
+  return { found, text: await skillTextOf(found, group, drafts) };
+}
+
+/**
+ * A skill at the version found, as Markdown, with the expertises to read
+ * first among those the company may read.
+ */
+async function skillTextOf(found, group, drafts = false) {
   const readable = await expertises.consumedExpertises(
     found.version.consumedExpertiseIds,
     group,
     { drafts }
   );
   const readableIds = readable.map(({ doc }) => doc.expertiseId);
-  return { found, text: asMarkdown(found, readableIds) };
+  return asMarkdown(found, readableIds);
 }
 
 function asResource({ doc, version, draft }) {
@@ -214,4 +222,9 @@ function registerFindSkills(server) {
   );
 }
 
-module.exports = { registerSkillResources, registerFindSkills, readableSkill };
+module.exports = {
+  registerSkillResources,
+  registerFindSkills,
+  readableSkill,
+  skillTextOf,
+};
