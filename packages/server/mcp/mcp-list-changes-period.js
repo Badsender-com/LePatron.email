@@ -70,17 +70,19 @@ const notADate = (text) =>
 
 /**
  * @param {{ since?: string, until?: string }} args
+ * @param {{ defaultDays?: number }} [options] how far back a period without
+ *   a start goes
  * @returns {{ since: number, until: number } | { refused: string, code: string }} in
  *   milliseconds, both included
  */
-function periodOf({ since, until }) {
+function periodOf({ since, until }, { defaultDays = DEFAULT_DAYS } = {}) {
   const end = until ? dateOf(until, { endOfDay: true }) : Date.now();
   if (end === null) {
     return { refused: notADate(until), code: INVALID_ARGUMENTS };
   }
   const start = since
     ? dateOf(since, { endOfDay: false })
-    : end - DEFAULT_DAYS * DAY_MS;
+    : end - defaultDays * DAY_MS;
   if (start === null) {
     return { refused: notADate(since), code: INVALID_ARGUMENTS };
   }

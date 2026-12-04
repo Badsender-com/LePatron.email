@@ -27,8 +27,8 @@ const {
   listed,
 } = require('../../helpers/mcp-usage-report-fixtures');
 
-// Turned on by #1790 (a super admin lists the reports)
-describe.skip('list_usage_reports', () => {
+// A super admin lists the reports (#1790)
+describe('list_usage_reports', () => {
   beforeEach(() => harness.seed(f.SEED));
   afterEach(() => harness.disconnect());
 
@@ -85,7 +85,7 @@ describe.skip('list_usage_reports', () => {
     expect(
       (
         await listed({
-          from: new Date(Date.now() - 60 * MS_PER_DAY).toISOString(),
+          since: new Date(Date.now() - 60 * MS_PER_DAY).toISOString(),
         })
       ).reports
     ).toHaveLength(1);
