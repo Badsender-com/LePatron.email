@@ -1,0 +1,649 @@
+/**
+ * @jest-environment ./tests/helpers/node-globals-environment.js
+ */
+'use strict';
+
+// Skills over MCP (ADR 0034, epic #1757): the skills `find_skills` serves,
+// served as installable skills through the MCP Skills extension, each with
+// the expertises it consumes as references; private to the connection, kept
+// an hour, not at all in the drafts mode; the clients told when the catalog
+// changes; and a usage skill, written with the code, on how to use LePatron.
+// Read as a client of today reads them: in the 2026 protocol, through the
+// MCP endpoint's handler, with the SDK's skills client, which checks every
+// file against its digest.
+
+const harness = require('../../helpers/mcp-harness');
+const f = require('../../helpers/mcp-fixtures');
+const { SkillsClient } = require('@modelcontextprotocol/client/ext/skills');
+const logger = require('../../../packages/server/utils/logger.js');
+const { SCOPES } = require('../../../packages/server/mcp/mcp-identity.js');
+
+const HOUR = 3600 * 1000;
+const WRITE = ['mcp:read', 'skills:write'];
+const GRANT = 'grant-of-alice';
+
+const REPORT = 'qc.read-sending-report';
+const REPORT_NAME = 'qc-read-sending-report';
+const REPORT_URI = `skill://lepatron/${REPORT_NAME}/SKILL.md`;
+const REPORT_PITCH = 'Read a sending report and tell what stands out.';
+const PUBLISHED_PROCEDURE = '1. Describe the report before reading it.';
+const DRAFT_PROCEDURE = '1. A draft procedure nobody validated.';
+const PLATFORM_ONLY = 'qc.platform-only';
+const PLATFORM_NOTES = 'crm.platform-notes';
+const USAGE_URI = 'skill://lepatron/using-lepatron/SKILL.md';
+
+// An expertise only the platform company reads.
+const platformNotes = {
+  ...f.EXPERTISES.find((e) => e.expertiseId === 'deliverability.spam-words'),
+  _id: '507f1f77bcf86cd799439811',
+  expertiseId: PLATFORM_NOTES,
+  title: 'Platform notes',
+  audience: 'platform',
+  versions: [
+    {
+      versionMajor: 1,
+      versionMinor: 0,
+      status: 'ACTIVE',
+      body: '## Notes\n\nFor the platform only.',
+    },
+  ],
+};
+
+const taskVersion = (minor, status, procedure) => ({
+  versionMajor: 1,
+  versionMinor: minor,
+  status,
+  nature: 'task',
+  procedure: `## Steps\n\n${procedure}`,
+  consumedExpertiseIds: [
+    'deliverability.spam-words',
+    'redaction.subject-line',
+    PLATFORM_NOTES,
+  ],
+  activatedAt: status === 'ACTIVE' ? f.daysFrom(-10) : undefined,
+});
+
+const taskSkill = (fields) => ({
+  category: 'qc',
+  status: 'ACTIVE',
+  audience: 'all',
+  activeVersion: { major: 1, minor: 0 },
+  versions: [taskVersion(0, 'ACTIVE', PUBLISHED_PROCEDURE)],
+  ...fields,
+});
+
+const REPORT_SKILL = taskSkill({
+  _id: '507f1f77bcf86cd799439921',
+  skillId: REPORT,
+  title: 'Read a sending report',
+  description: 'Reads a report the user provides and lists what stands out.',
+  pitch: REPORT_PITCH,
+  versions: [
+    taskVersion(0, 'ACTIVE', PUBLISHED_PROCEDURE),
+    taskVersion(1, 'DRAFT', DRAFT_PROCEDURE),
+  ],
+});
+const PLATFORM_ONLY_SKILL = taskSkill({
+  _id: '507f1f77bcf86cd799439922',
+  skillId: PLATFORM_ONLY,
+  title: 'Kept for the platform',
+  description: 'A procedure the platform company tries first.',
+  pitch: 'Tried by the platform company first.',
+  audience: 'platform',
+});
+const PITCH_ONLY_SKILL = taskSkill({
+  _id: '507f1f77bcf86cd799439923',
+  skillId: 'qc.pitch-only',
+  title: 'Only a pitch',
+  description: '',
+  pitch: 'Says what it is for in one sentence.',
+});
+const UNMARKED_FEATURE = {
+  ...f.SKILLS[0],
+  _id: '507f1f77bcf86cd799439924',
+  skillId: 'redaction.correction',
+  title: 'Correct the spelling',
+  servedToAssistants: false,
+};
+// Two skillIds that give the same name.
+const ALPHA_DOTTED = taskSkill({
+  _id: '507f1f77bcf86cd799439925',
+  skillId: 'qc.alpha',
+  title: 'Alpha, dotted',
+  description: 'The first alpha.',
+});
+const ALPHA_HYPHENATED = taskSkill({
+  _id: '507f1f77bcf86cd799439926',
+  skillId: 'qc-alpha',
+  title: 'Alpha, hyphenated',
+  description: 'The second alpha.',
+});
+
+const connection = (draftsUntil) => ({
+  _id: '507f1f77bcf86cd799439f01',
+  grantId: GRANT,
+  clientId: 'test-client',
+  clientName: 'An assistant',
+  _user: f.ALICE,
+  _company: f.PLATFORM_GROUP,
+  connectedAt: new Date(),
+  lastUsedAt: null,
+  draftsUntil,
+  expiresAt: new Date(Date.now() + 24 * HOUR),
+});
+
+function seed({ skills = [], draftsUntil = null } = {}) {
+  harness.seed({
+    ...f.SEED,
+    expertises: [...f.EXPERTISES, platformNotes],
+    skills: [
+      ...f.SKILLS,
+      REPORT_SKILL,
+      PLATFORM_ONLY_SKILL,
+      PITCH_ONLY_SKILL,
+      UNMARKED_FEATURE,
+      ...skills,
+    ],
+    connections: [connection(draftsUntil)],
+  });
+}
+
+const asFrank = () => harness.connectModernAs(f.FRANK);
+const asAlice = (options = {}) =>
+  harness.connectModernAs(f.ALICE, {
+    group: f.PLATFORM_GROUP,
+    scopes: WRITE,
+    grantId: GRANT,
+    ...options,
+  });
+
+const listOf = (client) => new SkillsClient(client).list();
+const namesOf = ({ skills }) => skills.map((s) => s.frontmatter.name);
+const entryOf = (listing, name) =>
+  listing.skills.find((s) => s.frontmatter.name === name);
+const fileUris = (entry) => entry.resources.map((r) => r.uri);
+const digestOf = (entry, uri) =>
+  entry.resources.find((r) => r.uri === uri).digest;
+async function skillMd(client, name) {
+  const listing = await listOf(client);
+  return new SkillsClient(client).read(entryOf(listing, name));
+}
+const call = async (client, name, args) =>
+  harness.answerOf(await client.callTool({ name, arguments: args }));
+
+// Turned on by #1759 (serve the catalog as installable skills)
+describe.skip('skills served as installable skills', () => {
+  afterEach(() => harness.disconnect());
+
+  describe('the catalog', () => {
+    it('serves a client company what find_skills serves it', async () => {
+      seed();
+      const client = await asFrank();
+
+      const listing = await listOf(client);
+      const found = await call(client, 'find_skills', {});
+
+      expect(namesOf(listing)).toEqual(
+        expect.arrayContaining([
+          REPORT_NAME,
+          'qc-pitch-only',
+          'redaction-subject-ideas',
+        ])
+      );
+      expect(namesOf(listing)).not.toContain('qc-platform-only');
+      expect(namesOf(listing)).not.toContain('redaction-correction');
+      expect(namesOf(listing)).not.toContain('qc-unreleased');
+      // The usage skill aside, one installed skill per skill found.
+      expect(
+        namesOf(listing).filter((name) => name !== 'using-lepatron')
+      ).toHaveLength(found.skills.length);
+    });
+
+    it('serves the platform company its own skills too', async () => {
+      seed();
+
+      const listing = await listOf(await asAlice());
+
+      expect(namesOf(listing)).toContain('qc-platform-only');
+    });
+
+    it('serves one of two skillIds that give the same name, and logs the other', async () => {
+      seed({ skills: [ALPHA_DOTTED, ALPHA_HYPHENATED] });
+      logger.warn.mockClear();
+
+      const listing = await listOf(await asFrank());
+
+      expect(namesOf(listing).filter((n) => n === 'qc-alpha')).toHaveLength(1);
+      expect(logger.warn).toHaveBeenCalledWith(
+        expect.stringMatching(
+          /qc\.alpha[\s\S]*qc-alpha|qc-alpha[\s\S]*qc\.alpha/
+        )
+      );
+    });
+
+    it('is private to the connection, and kept an hour', async () => {
+      seed();
+
+      const listing = await listOf(await asFrank());
+
+      expect(listing.cacheScope).toBe('private');
+      expect(listing.ttlMs).toBe(HOUR);
+    });
+  });
+
+  describe('a SKILL.md', () => {
+    it('is named by its skillId, hyphenated, and described by its description', async () => {
+      seed();
+
+      const listing = await listOf(await asFrank());
+      const entry = entryOf(listing, REPORT_NAME);
+
+      expect(entry.uri).toBe(REPORT_URI);
+      expect(entry.frontmatter).toEqual({
+        name: REPORT_NAME,
+        description: REPORT_SKILL.description,
+      });
+    });
+
+    it('is described by its pitch when it has no description', async () => {
+      seed();
+
+      const listing = await listOf(await asFrank());
+
+      expect(entryOf(listing, 'qc-pitch-only').frontmatter.description).toBe(
+        PITCH_ONLY_SKILL.pitch
+      );
+    });
+
+    it('opens with the pitch, then frames the skill for the assistant', async () => {
+      seed();
+
+      const file = await skillMd(await asFrank(), REPORT_NAME);
+
+      expect(file.verified).toBe(true);
+      expect(file.body.trim().split('\n')[0]).toBe(REPORT_PITCH);
+      expect(file.body).toMatch(/written in French/);
+      expect(file.body).toMatch(/user's language/);
+      expect(file.body).toContain(`\`${REPORT}\``);
+      expect(file.body).toContain('Version 1.0');
+      expect(file.body).toContain('list_changes');
+      expect(file.body).toContain(PUBLISHED_PROCEDURE);
+      expect(file.body).toContain('report_retex');
+    });
+
+    it('points to compare_versions only for whoever may read previous versions', async () => {
+      seed();
+
+      const frank = await skillMd(await asFrank(), REPORT_NAME);
+      const alice = await skillMd(await asAlice(), REPORT_NAME);
+
+      expect(frank.body).not.toContain('compare_versions');
+      expect(alice.body).toContain('compare_versions');
+    });
+
+    it('says the same as the skill resource', async () => {
+      seed();
+      const client = await asFrank();
+
+      const file = await skillMd(client, REPORT_NAME);
+      const resource = (
+        await client.readResource({ uri: `lepatron://skills/${REPORT}` })
+      ).contents[0].text;
+
+      expect(resource.trim().split('\n')[0]).toBe(REPORT_PITCH);
+      expect(resource).toMatch(/written in French/);
+      expect(resource).toContain(PUBLISHED_PROCEDURE);
+      expect(resource).toContain('report_retex');
+      expect(file.body).toContain(PUBLISHED_PROCEDURE);
+    });
+
+    it('changes its digest when a new version is published', async () => {
+      seed();
+      const client = await asFrank();
+      const before = digestOf(
+        entryOf(await listOf(client), REPORT_NAME),
+        REPORT_URI
+      );
+
+      harness.update('skills', REPORT_SKILL._id, {
+        activeVersion: { major: 1, minor: 1 },
+        versions: [
+          { ...taskVersion(0, 'ARCHIVED', PUBLISHED_PROCEDURE) },
+          { ...taskVersion(1, 'ACTIVE', DRAFT_PROCEDURE) },
+        ],
+      });
+      const after = entryOf(await listOf(client), REPORT_NAME);
+
+      expect(digestOf(after, REPORT_URI)).not.toBe(before);
+      expect((await new SkillsClient(client).read(after)).body).toContain(
+        DRAFT_PROCEDURE
+      );
+    });
+  });
+
+  describe('rights, asked on every request', () => {
+    it('answers a skill the company may not read as not found', async () => {
+      seed();
+      const client = await asFrank();
+
+      await expect(
+        new SkillsClient(client).get(
+          'skill://lepatron/qc-platform-only/SKILL.md'
+        )
+      ).rejects.toThrow();
+    });
+
+    it('stops serving a skill once it is withdrawn from the company, even installed', async () => {
+      seed();
+      const client = await asFrank();
+      const entry = entryOf(await listOf(client), REPORT_NAME);
+
+      harness.update('skills', REPORT_SKILL._id, { audience: 'platform' });
+
+      await expect(new SkillsClient(client).read(entry)).rejects.toThrow();
+      expect(namesOf(await listOf(client))).not.toContain(REPORT_NAME);
+    });
+  });
+
+  describe('in the drafts mode', () => {
+    it('serves the drafts, never cached', async () => {
+      seed({ draftsUntil: new Date(Date.now() + HOUR) });
+      const client = await asAlice();
+
+      const listing = await listOf(client);
+      const file = await new SkillsClient(client).read(
+        entryOf(listing, REPORT_NAME)
+      );
+
+      expect(listing.ttlMs).toBe(0);
+      expect(file.body).toContain(DRAFT_PROCEDURE);
+    });
+
+    it('serves the published versions to whoever is not in the mode', async () => {
+      seed({ draftsUntil: new Date(Date.now() + HOUR) });
+
+      const file = await skillMd(await asFrank(), REPORT_NAME);
+
+      expect(file.body).toContain(PUBLISHED_PROCEDURE);
+    });
+  });
+
+  describe('beside the prompts and resources', () => {
+    it('leaves the prompts and resources as they were', async () => {
+      seed();
+      const client = await asFrank();
+
+      const { prompts } = await client.listPrompts();
+      const { contents } = await client.readResource({
+        uri: `lepatron://skills/${REPORT}`,
+      });
+
+      expect(prompts.map((p) => p.name)).toContain(REPORT);
+      expect(contents[0].text).toContain(PUBLISHED_PROCEDURE);
+    });
+  });
+});
+
+// Turned on by #1760 (the expertises a skill consumes, as references)
+describe.skip('the expertises a skill consumes, as references', () => {
+  afterEach(() => harness.disconnect());
+
+  const reference = (id) =>
+    `skill://lepatron/${REPORT_NAME}/references/${id}.md`;
+
+  it('serves each consumed expertise the company may read as a file of the skill', async () => {
+    seed();
+
+    const entry = entryOf(await listOf(await asFrank()), REPORT_NAME);
+
+    expect(fileUris(entry)).toEqual(
+      expect.arrayContaining([
+        REPORT_URI,
+        reference('deliverability.spam-words'),
+        reference('redaction.subject-line'),
+      ])
+    );
+    expect(fileUris(entry)).not.toContain(reference(PLATFORM_NOTES));
+  });
+
+  it('serves the platform company the expertises only it reads', async () => {
+    seed();
+
+    const entry = entryOf(await listOf(await asAlice()), REPORT_NAME);
+
+    expect(fileUris(entry)).toContain(reference(PLATFORM_NOTES));
+  });
+
+  it('serves the expertise as its resource does, checked against its digest', async () => {
+    seed();
+    const client = await asFrank();
+    const entry = entryOf(await listOf(client), REPORT_NAME);
+
+    const file = await new SkillsClient(client).read(
+      entry,
+      'references/redaction.subject-line.md'
+    );
+
+    expect(file.verified).toBe(true);
+    expect(file.text).toContain('Keep the subject under 50 characters.');
+  });
+
+  it('points to its references from the SKILL.md, and to none it does not serve', async () => {
+    seed();
+
+    const file = await skillMd(await asFrank(), REPORT_NAME);
+
+    expect(file.body).toContain('references/redaction.subject-line.md');
+    expect(file.body).toContain('references/deliverability.spam-words.md');
+    expect(file.body).not.toContain(PLATFORM_NOTES);
+  });
+
+  it('serves the draft of an expertise in the drafts mode', async () => {
+    seed({ draftsUntil: new Date(Date.now() + HOUR) });
+    const client = await asAlice();
+    const entry = entryOf(await listOf(client), REPORT_NAME);
+
+    const file = await new SkillsClient(client).read(
+      entry,
+      'references/redaction.subject-line.md'
+    );
+
+    expect(file.text).toContain('A draft nobody validated.');
+  });
+
+  it('stops serving an expertise withdrawn from the company', async () => {
+    seed();
+    const client = await asFrank();
+    const entry = entryOf(await listOf(client), REPORT_NAME);
+    const subjectLines = f.EXPERTISES.find(
+      (e) => e.expertiseId === 'redaction.subject-line'
+    );
+
+    harness.update('expertises', subjectLines._id, { audience: 'platform' });
+
+    await expect(
+      new SkillsClient(client).read(
+        entry,
+        'references/redaction.subject-line.md'
+      )
+    ).rejects.toThrow();
+  });
+});
+
+// Turned on by #1761 (tell the clients when the catalog changes)
+describe.skip('clients told when the catalog changes', () => {
+  let skillService;
+  let changes;
+
+  // A client listening for changes of the list, as Claude does.
+  async function listening() {
+    const client = await asFrank();
+    changes = 0;
+    client.setNotificationHandler(
+      'notifications/resources/list_changed',
+      () => {
+        changes += 1;
+      }
+    );
+    await client.listen({ resourcesListChanged: true });
+    return client;
+  }
+  // The change reaches the client on its own stream: wait for it, a second
+  // at most.
+  const told = async () => {
+    const deadline = Date.now() + 1000;
+    while (Date.now() < deadline) {
+      if (changes) return changes;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    return changes;
+  };
+  const silence = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    return changes;
+  };
+
+  beforeEach(() => {
+    seed();
+    skillService = require('../../../packages/server/ai-skill/services/skill.service.js');
+  });
+  afterEach(() => harness.disconnect());
+
+  it('tells them of a publication from the back office', async () => {
+    await listening();
+
+    await skillService.activateVersion(
+      REPORT,
+      { major: 1, minor: 1 },
+      { changelog: 'A clearer procedure', releaseNotes: 'Clearer steps.' },
+      f.ALICE
+    );
+
+    expect(await told()).toBeGreaterThan(0);
+  });
+
+  it('tells them of a publication from an assistant', async () => {
+    await listening();
+    const author = await asAlice();
+    const args = {
+      kind: 'skill',
+      id: REPORT,
+      changelog: 'A clearer procedure',
+      releaseNotes: 'Clearer steps.',
+    };
+
+    const check = await call(author, 'publish_draft', args);
+    await call(author, 'publish_draft', {
+      ...args,
+      confirmation: check.confirmation,
+    });
+
+    expect(await told()).toBeGreaterThan(0);
+  });
+
+  it('tells them of an opening to every company', async () => {
+    await listening();
+
+    await skillService.updateSkill(
+      PLATFORM_ONLY,
+      { audience: 'all' },
+      { userId: f.ALICE }
+    );
+
+    expect(await told()).toBeGreaterThan(0);
+  });
+
+  it('tells them of a withdrawal', async () => {
+    await listening();
+
+    await skillService.updateSkill(
+      REPORT,
+      { audience: 'platform' },
+      { userId: f.ALICE }
+    );
+
+    expect(await told()).toBeGreaterThan(0);
+  });
+
+  it('tells them of an archiving', async () => {
+    await listening();
+
+    await skillService.archiveSkill(REPORT, { userId: f.ALICE });
+
+    expect(await told()).toBeGreaterThan(0);
+  });
+
+  it('tells them nothing of a draft saved', async () => {
+    await listening();
+
+    await skillService.updateVersion(
+      REPORT,
+      { major: 1, minor: 1 },
+      { procedure: '## Steps\n\n1. Another draft.' },
+      f.ALICE
+    );
+
+    expect(await silence()).toBe(0);
+  });
+});
+
+// Turned on by #1762 (the usage skill)
+describe.skip('the usage skill', () => {
+  afterEach(() => harness.disconnect());
+
+  it('is served to every company, as a skill', async () => {
+    seed();
+
+    const frank = await listOf(await asFrank());
+    const alice = await listOf(await asAlice());
+
+    expect(namesOf(frank)).toContain('using-lepatron');
+    expect(namesOf(alice)).toContain('using-lepatron');
+    expect(entryOf(frank, 'using-lepatron').uri).toBe(USAGE_URI);
+  });
+
+  it('is listed as a resource, for the clients without the Skills extension', async () => {
+    seed();
+
+    const { resources } = await (await asFrank()).listResources();
+
+    expect(resources.map((r) => r.uri)).toContain(USAGE_URI);
+  });
+
+  it('is what the server instructions point to', async () => {
+    seed();
+
+    const client = await asFrank();
+
+    expect(client.getInstructions()).toContain(USAGE_URI);
+  });
+
+  // A tool added to the server and not to the usage skill fails here.
+  it('names every tool the server registers', async () => {
+    seed();
+    const client = await harness.connectModernAs(f.ALICE, {
+      group: f.PLATFORM_GROUP,
+      scopes: SCOPES,
+      grantId: GRANT,
+    });
+
+    const { tools } = await client.listTools();
+    const file = await new SkillsClient(client).read(
+      entryOf(await listOf(client), 'using-lepatron')
+    );
+
+    expect(tools.length).toBeGreaterThan(10);
+    tools.forEach(({ name }) => expect(file.body).toContain(`\`${name}\``));
+  });
+
+  it('is no skill of the catalog', async () => {
+    seed();
+    const client = await asAlice();
+
+    const found = await call(client, 'find_skills', {});
+    const changes = await call(client, 'list_changes', {});
+
+    expect(found.skills.map((s) => s.skillId)).not.toContain('using-lepatron');
+    expect(changes.changes.map((c) => c.id)).not.toContain('using-lepatron');
+  });
+});

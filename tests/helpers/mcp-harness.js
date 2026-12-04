@@ -12,6 +12,10 @@
  *   otherwise, as for a super admin), the consented `scopes` and the
  *   `clientId` of the connected application, and the `grantId` of its
  *   connection. Resolves with the SDK client.
+ * - `connectModernAs(userId, options)` connects the same way, through the MCP
+ *   endpoint's handler in the 2026 protocol, as a client of today does over
+ *   HTTP: a server per request, the cache hints of what it answers, and the
+ *   changes it publishes (`client.listen`). Resolves with the SDK client.
  * - `update(collection, id, changes)` changes a stored record between two
  *   calls, the way the app would (a role changed, an account deactivated, MCP
  *   access turned off).
@@ -45,9 +49,14 @@ jest.doMock('../../packages/server/utils/logger.js', () => ({
   debug: jest.fn(),
 }));
 
-const { Client, InMemoryTransport } = require('@modelcontextprotocol/client');
+const {
+  Client,
+  InMemoryTransport,
+  StreamableHTTPClientTransport,
+} = require('@modelcontextprotocol/client');
 
 let clients = [];
+let handlers = [];
 
 // Required where used, as everything of the server the tests reach.
 const rateLimit = () => require('../../packages/server/mcp/mcp-rate-limit.js');
@@ -83,9 +92,11 @@ async function boundGroupOf(userId, options) {
   return user ? String(user._company) : null;
 }
 
-async function connectAs(userId, options = {}) {
+// The validated access token a request carries, as the MCP endpoint hands it
+// to the server once checked.
+async function authInfoOf(userId, options) {
   const { scopes = ['mcp:read'], clientId = 'test-client' } = options;
-  const authInfo = {
+  return {
     token: `token-of-${userId}`,
     clientId,
     scopes,
@@ -96,6 +107,10 @@ async function connectAs(userId, options = {}) {
       ...(options.grantId && { grantId: options.grantId }),
     },
   };
+}
+
+async function connectAs(userId, options = {}) {
+  const authInfo = await authInfoOf(userId, options);
 
   // Required here: the server reads the models, which must be the stand-ins.
   const {
@@ -126,6 +141,41 @@ async function connectAs(userId, options = {}) {
   return client;
 }
 
+/**
+ * A client of the MCP endpoint in the 2026 protocol, its requests handed to
+ * the endpoint's handler with the token, as the HTTP endpoint does once the
+ * token is checked: every request builds its own server, for the identity
+ * resolved then (mcp-http.js).
+ */
+async function connectModernAs(userId, options = {}) {
+  const authInfo = await authInfoOf(userId, options);
+  const {
+    createLePatronMcpHandler,
+  } = require('../../packages/server/mcp/mcp-handler.js');
+  const {
+    resolveIdentity,
+  } = require('../../packages/server/mcp/mcp-identity.js');
+  const handler = createLePatronMcpHandler();
+  handlers.push(handler);
+  const fetch = async (url, init) => {
+    const identity = await resolveIdentity(authInfo).catch(() => undefined);
+    return handler.fetch(new Request(url, init), {
+      authInfo: { ...authInfo, identity },
+    });
+  };
+  const client = new Client(
+    { name: 'mcp-acceptance-tests', version: '1.0.0' },
+    { versionNegotiation: { mode: { pin: '2026-07-28' } } }
+  );
+  await client.connect(
+    new StreamableHTTPClientTransport(new URL('http://lepatron.test/mcp'), {
+      fetch,
+    })
+  );
+  clients.push(client);
+  return client;
+}
+
 function advanceClock(ms) {
   const { clock } = rateLimit();
   const previous = clock.now;
@@ -135,8 +185,11 @@ function advanceClock(ms) {
 // Each test leaves no call log still being written for the next one to find.
 async function disconnect() {
   const open = clients;
+  const served = handlers;
   clients = [];
+  handlers = [];
   await Promise.all(open.map((client) => client.close()));
+  await Promise.all(served.map((handler) => handler.close()));
   await callLog().callLogsWritten();
 }
 
@@ -153,6 +206,7 @@ function answerOf(result) {
 module.exports = {
   seed,
   connectAs,
+  connectModernAs,
   update,
   stored,
   callLogs,
