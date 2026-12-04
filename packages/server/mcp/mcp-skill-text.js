@@ -42,6 +42,14 @@ const readerOf = ({ user }) => ({ consultant: isConsultant(user) });
 // resource lets the assistant pick a skill itself; an installed skill is
 // listed to its model. It lists only the consumed expertises the company may
 // read, as the prompt does, each where the reader finds it (`linkOf`).
+// A text that opens on the item's own title, which the frame already gives:
+// told once.
+function withoutTitle(text, title) {
+  const [first, ...rest] = String(text || '').split('\n');
+  if (first.trim() !== `# ${title}`.trim()) return text;
+  return rest.join('\n').replace(/^\s*\n/, '');
+}
+
 function asMarkdown(found, readableIds = [], options = {}) {
   const { reader = {}, linkOf = expertises.uriOf } = options;
   const { doc, version } = found;
@@ -68,7 +76,7 @@ function asMarkdown(found, readableIds = [], options = {}) {
     )} ${changesLine(reader)}`,
     '',
     ...(notice ? [notice, ''] : []),
-    body,
+    withoutTitle(body, doc.title),
     ...(consumed.length
       ? ['', '## Expertises to read first, in this order', '', ...consumed]
       : []),
