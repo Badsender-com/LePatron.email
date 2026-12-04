@@ -1,41 +1,34 @@
 <div class="editable block" data-drop-content="Drop here" data-bind="attr: { 'data-drop-content': $root.t('Drop here'), 'data-block-id': $data.id }, click: function(obj, evt) { $root.selectBlock(obj); $root.revealBlockSettings(obj, evt); return true }, clickBubble: false, event: { dblclick: $root.openBlockFromCanvas }, dblclickBubble: false, css: { selected: $root.selectedBlock() === $data }, scrollIntoView: $root.selectedBlock() === $data">
   <div class="mo-blockselectionhelper"></div>
-  <div class="tools" data-bind="tooltips: {}">
+  <div class="tools" data-bind="tooltips: { quiet: true }">
     <!-- ko if: typeof $index != 'undefined' -->
     <!-- ko if: $root.userCan('mailing.edit-structure') -->
     <!-- Drag handle -->
     <div title="Drag this handle to move the block" data-bind="attr: { title: $root.t('Drag this handle to move the block') }" class="tool handle"><span class="lucide lucide-fw lucide-grip-vertical"></span></div>
     <!-- Move up/down -->
     <!-- ko if: $index() > 0 -->
-    <div title="Move this block upside" data-bind="attr: { title: $root.t('Move this block upside') }" class="tool moveup"><span class="lucide lucide-fw lucide-chevron-up" data-bind='click: $root.moveBlock.bind($element, $index, $parent, true)'></span></div>
+    <div title="Move this block upside" class="tool moveup" role="button" tabindex="0" data-bind="attr: { title: $root.t('Move this block upside'), 'aria-label': $root.t('Move this block upside') }, click: $root.moveBlock.bind($element, $index, $parent, true), event: { keydown: $root.pressToolByKey }"><span class="lucide lucide-fw lucide-chevron-up" aria-hidden="true"></span></div>
     <!-- /ko -->
     <!-- ko if: $index() < $parent.blocks().length -1 -->
-    <div title="Move this block downside" data-bind="attr: { title: $root.t('Move this block downside') }" class="tool movedown"><span class="lucide lucide-fw lucide-chevron-down" data-bind='click: $root.moveBlock.bind($element, $index, $parent, false)'></span></div>
+    <div title="Move this block downside" class="tool movedown" role="button" tabindex="0" data-bind="attr: { title: $root.t('Move this block downside'), 'aria-label': $root.t('Move this block downside') }, click: $root.moveBlock.bind($element, $index, $parent, false), event: { keydown: $root.pressToolByKey }"><span class="lucide lucide-fw lucide-chevron-down" aria-hidden="true"></span></div>
     <!-- /ko -->
     <!-- Duplicate block -->
-    <div title="Duplicate block" class="tool clone" data-bind="attr: { title: $root.t('Duplicate block') }, click: $root.duplicateBlock.bind($element, $index, $parent)"><span class="lucide lucide-fw lucide-copy"></span></div>
+    <div title="Duplicate block" class="tool clone" role="button" tabindex="0" data-bind="attr: { title: $root.t('Duplicate block'), 'aria-label': $root.t('Duplicate block') }, click: $root.duplicateBlock.bind($element, $index, $parent), event: { keydown: $root.pressToolByKey }"><span class="lucide lucide-fw lucide-copy" aria-hidden="true"></span></div>
     <!-- /ko -->
     <!-- Save block to library: its own capability, the one the server asks for, outside the structure tools -->
     <!-- ko if: $root.userCan('block-library.add') -->
-    <div title="Save block to library" class="tool save" data-bind="attr: { title: $root.t('Save block to library') }, click: $root.saveBlock.bind($element, $rawData, $parent)"><span class="lucide lucide-fw lucide-bookmark-plus"></span></div>
+    <div title="Save block to library" class="tool save" role="button" tabindex="0" data-bind="attr: { title: $root.t('Save block to library'), 'aria-label': $root.t('Save block to library') }, click: $root.saveBlock.bind($element, $rawData, $parent), event: { keydown: $root.pressToolByKey }"><span class="lucide lucide-fw lucide-bookmark-plus" aria-hidden="true"></span></div>
     <!-- /ko -->
     <!-- ko if: $root.userCan('mailing.edit-structure') -->
     <!-- Compose block — the composed block's builder, one click away instead of
          in the Content tab. Hidden when the template no longer enables the
          builder, as the panel's own button is. -->
-    <!-- ko if: $root.canComposeBlock && $root.canComposeBlock($data) --><div title="Compose block" class="tool compose" data-bind="attr: { title: $root.t('block-builder-tool-compose') }, click: $root.composeBlock.bind($element, $data)"><span class="lucide lucide-fw lucide-layout-template"></span></div><!-- /ko -->
+    <!-- ko if: $root.canComposeBlock && $root.canComposeBlock($data) --><div title="Compose block" class="tool compose" role="button" tabindex="0" data-bind="attr: { title: $root.t('block-builder-tool-compose'), 'aria-label': $root.t('block-builder-tool-compose') }, click: $root.composeBlock.bind($element, $data), event: { keydown: $root.pressToolByKey }"><span class="lucide lucide-fw lucide-layout-template" aria-hidden="true"></span></div><!-- /ko -->
     <!-- /ko -->
-    <!-- Comment block (always available, including reviewer/writer) -->
-    <div title="Comment block" class="tool comment" data-bind="attr: { title: $root.t('Comment block') }, click: $root.commentBlock.bind($element, $rawData, $parent, $index)">
-      <span class="lucide lucide-message-circle"></span>
-      <!-- ko if: $root.getBlockCommentCount && $root.getBlockCommentCount($data.id) > 0 -->
-      <span class="comment-count-badge" data-bind="text: $root.getBlockCommentCount($data.id)"></span>
-      <!-- /ko -->
-    </div>
     <!-- ko if: $root.userCan('mailing.edit-structure') -->
-    <!-- ko if: typeof $data._nextVariant != 'undefined' --><div title="Switch block variant" class="tool variant" data-bind="attr: { title: $root.t('Switch block variant') }, click: $data._nextVariant"><span class="lucide lucide-fw lucide-wand-2"></span></div><!-- /ko -->
+    <!-- ko if: typeof $data._nextVariant != 'undefined' --><div title="Switch block variant" class="tool variant" role="button" tabindex="0" data-bind="attr: { title: $root.t('Switch block variant'), 'aria-label': $root.t('Switch block variant') }, click: $data._nextVariant, event: { keydown: $root.pressToolByKey }"><span class="lucide lucide-fw lucide-wand-2" aria-hidden="true"></span></div><!-- /ko -->
     <!-- Delete block (destructive action - last of the structure tools) -->
-    <div title="Delete block" class="tool delete" data-bind="attr: { title: $root.t('Delete block') }, click: $root.removeBlock.bind($element, $rawData, $parent)"><span class="lucide lucide-fw lucide-trash-2"></span></div>
+    <div title="Delete block" class="tool delete" role="button" tabindex="0" data-bind="attr: { title: $root.t('Delete block'), 'aria-label': $root.t('Delete block') }, click: $root.removeBlock.bind($element, $rawData, $parent), event: { keydown: $root.pressToolByKey }"><span class="lucide lucide-fw lucide-trash-2" aria-hidden="true"></span></div>
     <!-- /ko -->
     <!-- Translate / content feed: content-level actions, available to whoever edits the content even though structure tools above are hidden -->
     <!-- ko if: $root.userCan('mailing.edit-content') -->
@@ -43,11 +36,23 @@
          would rewrite the HTML code block's pasted markup, and the per-block
          route cannot rebuild a composed block's markup (it is translated with
          the whole mailing instead). See offersBlockTranslation. -->
-    <!-- ko if: $root.metadata.hasTranslationFeature && $root.offersBlockTranslation && $root.offersBlockTranslation($rawData) --><div title="Translate block" class="tool translate" data-bind="attr: { title: $root.t('Translate block') }, click: $root.translateBlock.bind($element, $rawData, $parent, $index)"><span class="lucide lucide-fw lucide-languages"></span></div><!-- /ko -->
+    <!-- ko if: $root.metadata.hasTranslationFeature && $root.offersBlockTranslation && $root.offersBlockTranslation($rawData) --><div title="Translate block" class="tool translate" role="button" tabindex="0" data-bind="attr: { title: $root.t('Translate block'), 'aria-label': $root.t('Translate block') }, click: $root.translateBlock.bind($element, $rawData, $parent, $index), event: { keydown: $root.pressToolByKey }"><span class="lucide lucide-fw lucide-languages" aria-hidden="true"></span></div><!-- /ko -->
+    <!-- AI actions of the block (ADR 0010): opens the « Actions IA » panel on
+         them, the action itself when the block has only one, after selecting
+         the block. Named after what it opens. -->
+    <!-- ko if: $root.offersAiOnBlock && $root.offersAiOnBlock($data) --><div title="AI actions" class="tool ai-actions" role="button" tabindex="0" data-bind="attr: $root.aiBlockToolAttributes($data), click: $root.openAiOnBlock.bind($element, $data), clickBubble: false, event: { keydown: $root.openAiOnBlockByKey }"><span class="lucide lucide-fw lucide-bot" aria-hidden="true"></span></div><!-- /ko -->
     <!-- Import from content feed (only for blocks with an active feed mapping) -->
-    <!-- ko if: $root.isFeedMappableBlock($rawData) --><div title="Import from feed" class="tool content-feed" data-bind="attr: { title: $root.t('Import from feed') }, click: $root.openContentFeedModal.bind($element, $rawData, $parent, $index)"><span class="lucide lucide-fw lucide-rss"></span></div><!-- /ko -->
+    <!-- ko if: $root.isFeedMappableBlock($rawData) --><div title="Import from feed" class="tool content-feed" role="button" tabindex="0" data-bind="attr: { title: $root.t('Import from feed'), 'aria-label': $root.t('Import from feed') }, click: $root.openContentFeedModal.bind($element, $rawData, $parent, $index), event: { keydown: $root.pressToolByKey }"><span class="lucide lucide-fw lucide-rss" aria-hidden="true"></span></div><!-- /ko -->
     <!-- /ko -->
     <!-- /ko -->
+    <!-- Comment block (always available, including reviewer/writer): last, as shown -->
+    <div title="Comment block" class="tool comment" role="button" tabindex="0" data-bind="attr: { title: $root.t('Comment block') }, click: $root.commentBlock.bind($element, $rawData, $parent, $index), event: { keydown: $root.pressToolByKey }">
+      <span class="lucide lucide-message-square" aria-hidden="true"></span>
+      <span class="tool__label" data-bind="text: $root.t('block-tool-comment')">Comment</span>
+      <!-- ko if: $root.getBlockCommentCount && $root.getBlockCommentCount($data.id) > 0 -->
+      <span class="comment-count-badge" data-bind="text: $root.getBlockCommentCount($data.id)"></span>
+      <!-- /ko -->
+    </div>
   </div>
   <!-- `inert` takes the block's content out of the focus order and out of reach of
        the keyboard and the pointer: the overlay below only stops the mouse, a Tab

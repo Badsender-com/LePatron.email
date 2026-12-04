@@ -35,6 +35,7 @@ const {
 const {
   addCanvasEntryToViewModel,
 } = require('./ext/synthetic-blocks/canvas-entry.js');
+const { pressByKey } = require('./ext/press-by-key.js');
 
 var toastr = require('toastr');
 toastr.options = {
@@ -89,7 +90,6 @@ function initializeEditor(content, blockDefs, thumbPathConverter, galleryUrl) {
     debug: ko.observable(false),
     contentListeners: ko.observable(0),
     loadedTemplate: ko.observable(false),
-    openTestModal: ko.observable(false),
     logoPath: 'rs/img/mosaico32.png',
     logoUrl: '.',
     logoAlt: 'mosaico',
@@ -187,10 +187,12 @@ function initializeEditor(content, blockDefs, thumbPathConverter, galleryUrl) {
     if (typeof paramObj !== 'undefined')
       for (var prop in paramObj)
         if (paramObj.hasOwnProperty(prop)) {
-          key = key.replace(
-            new RegExp('__' + prop + '__', 'g'),
-            paramObj[prop]
-          );
+          // A replacer function, not the value itself: a value can be the
+          // email's own content (a link label), and `$&` or `$'` in it would
+          // be read as replacement patterns.
+          key = key.replace(new RegExp('__' + prop + '__', 'g'), function () {
+            return paramObj[prop];
+          });
         }
     return key;
   };
@@ -409,6 +411,9 @@ function initializeEditor(content, blockDefs, thumbPathConverter, galleryUrl) {
   // toggleContentFeedModal will be set by the Vue component
   viewModel.toggleContentFeedModal = ko.observable(null);
 
+  // block-wysiwyg.tmpl.html: the block's tools are reached by the keyboard too
+  viewModel.pressToolByKey = pressByKey;
+
   // block-wysiwyg.tmpl.html
   viewModel.moveBlock = function (index, parent, up) {
     var idx = ko.utils.unwrapObservable(index);
@@ -619,8 +624,9 @@ function initializeEditor(content, blockDefs, thumbPathConverter, galleryUrl) {
     if (!doNotUnselectItem) viewModel.selectItem(null);
     if (val != item) {
       valueAccessor(item);
-      // hide gallery on block selection
-      viewModel.showGallery(false);
+      // Selecting a block leaves the gallery; a click on the canvas's
+      // background (no block) keeps the « Images » tab open.
+      if (item !== null) viewModel.showGallery(false);
       if (item !== null && !doNotSelect && viewModel.selectedTool() === 0)
         viewModel.selectedTool(1);
     }

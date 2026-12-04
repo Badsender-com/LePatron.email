@@ -13,6 +13,9 @@ const ko = require('knockout');
 const { userCan } = require('../../../packages/editor/src/js/ext/user-can.js');
 const { ROLES } = require('../../../packages/shared/access/roles.js');
 const { userOfRole } = require('../helpers/current-user.js');
+const {
+  pressByKey,
+} = require('../../../packages/editor/src/js/ext/press-by-key.js');
 
 const TEMPLATE = fs.readFileSync(
   path.join(
@@ -38,7 +41,7 @@ const TOOLS_BY_ROLE = {
   [ROLES.REVIEWER]: ['comment'],
 };
 
-function toolsOf(role) {
+function renderTools(role, overrides = {}) {
   const vm = { currentUser: userOfRole(role) };
   const root = {
     blocks: ko.observableArray([
@@ -56,12 +59,18 @@ function toolsOf(role) {
     translateBlock: () => {},
     openContentFeedModal: () => {},
     isFeedMappableBlock: () => true,
+    pressToolByKey: pressByKey,
+    ...overrides,
   };
   const host = document.createElement('div');
   host.innerHTML = `<div data-bind="foreach: blocks">${TOOLS}</div>`;
   document.body.appendChild(host);
   ko.applyBindings(root, host);
-  const firstBlock = host.querySelector('.tools');
+  return host.querySelector('.tools');
+}
+
+function toolsOf(role) {
+  const firstBlock = renderTools(role);
   return Array.from(firstBlock.querySelectorAll('.tool')).map(
     (tool) => tool.className.replace('tool ', '').split(' ')[0]
   );
@@ -80,5 +89,78 @@ describe('the tools of a block', () => {
 
   it.each(Object.entries(TOOLS_BY_ROLE))('for a %s', (role, expected) => {
     expect(toolsOf(role).sort()).toEqual(expected.slice().sort());
+  });
+});
+
+describe('the tools of a block, by the keyboard', () => {
+  // The handle only drags: moving up and down is its keyboard way.
+  const actionsOf = (tools) =>
+    Array.from(tools.querySelectorAll('.tool:not(.handle)'));
+
+  it('makes every tool but the handle a named button in the tab order', () => {
+    const tools = renderTools(ROLES.SUPER_ADMIN);
+    const actions = actionsOf(tools);
+    expect(actions.length).toBeGreaterThan(0);
+    actions.forEach((tool) => {
+      expect(tool.getAttribute('role')).toBe('button');
+      expect(tool.getAttribute('tabindex')).toBe('0');
+      const name = tool.getAttribute('aria-label') || tool.textContent.trim();
+      expect(name).not.toBe('');
+    });
+  });
+
+  // Each tool is named by what its tooltip shows: the tooltip leaves nothing
+  // in the live region of the tooltip widget.
+  it('keeps the tooltips of the tools quiet', () => {
+    expect(TOOLS).toMatch(
+      /<div class="tools" data-bind="tooltips: \{ quiet: true \}">/
+    );
+  });
+
+  // Tab follows what the eye reads: « Commenter » is shown last, so it comes
+  // last in the markup, with no CSS `order` to move it.
+  it('reaches « Commenter » last, where it is shown', () => {
+    const actions = actionsOf(renderTools(ROLES.SUPER_ADMIN));
+    expect(actions[actions.length - 1].classList.contains('comment')).toBe(
+      true
+    );
+  });
+
+  it('names « Commenter » by its visible label', () => {
+    const tools = renderTools(ROLES.REVIEWER);
+    const comment = tools.querySelector('.tool.comment');
+    expect(comment.textContent.trim()).toBe('block-tool-comment');
+  });
+
+  it.each([
+    ['Enter', 'Enter', 'clone', 'duplicateBlock'],
+    ['Space', ' ', 'delete', 'removeBlock'],
+    ['Enter', 'Enter', 'comment', 'commentBlock'],
+    ['Space', ' ', 'movedown', 'moveBlock'],
+    ['Enter', 'Enter', 'save', 'saveBlock'],
+  ])('%s on %s runs it', (_name, key, tool, action) => {
+    const run = jest.fn();
+    const tools = renderTools(ROLES.SUPER_ADMIN, { [action]: run });
+    const event = new KeyboardEvent('keydown', {
+      key,
+      bubbles: true,
+      cancelable: true,
+    });
+    tools.querySelector(`.tool.${tool}`).dispatchEvent(event);
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it('lets the other keys go on', () => {
+    const run = jest.fn();
+    const tools = renderTools(ROLES.SUPER_ADMIN, { removeBlock: run });
+    const event = new KeyboardEvent('keydown', {
+      key: 'Tab',
+      bubbles: true,
+      cancelable: true,
+    });
+    tools.querySelector('.tool.delete').dispatchEvent(event);
+    expect(run).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(false);
   });
 });
