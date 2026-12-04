@@ -2486,6 +2486,8 @@ export default {
       changelogPlaceholder:
         'Ce qui change par rapport à la version précédente — ex. « Ajout de la règle d\'urgence, reformulation du critère de longueur »',
       releaseNotes: 'Note de version',
+      sources: 'Sources',
+      sourceReference: 'Référence',
       releaseNotesHint:
         'Ce qui change pour qui utilise cet élément, en {max} caractères au plus : chaque entreprise qui le lit la verra.',
       releaseNotesTooLong: 'Pas plus de {max} caractères.',

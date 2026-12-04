@@ -53,6 +53,7 @@ const READ = {
     'skillBody',
     'procedure',
     'consumedExpertiseIds',
+    'sources',
   ],
 };
 

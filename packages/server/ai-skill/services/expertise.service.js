@@ -220,6 +220,8 @@ const VERSION_CONTENT_FIELDS = [
   { name: 'body', default: () => '' },
   { name: 'examplesGood', default: () => [], deep: true },
   { name: 'examplesBad', default: () => [], deep: true },
+  // What the version relies on (ADR 0031): a new version starts from them.
+  { name: 'sources', default: () => [], deep: true },
 ];
 
 // The versioning state machine lives in versioned-entity.service.js, shared

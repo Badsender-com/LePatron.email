@@ -22,6 +22,7 @@ const {
   SkillNatureValues,
 } = require('../ai-skill/constant/skill-constants.js');
 const { draftNotice } = require('./mcp-drafts.js');
+const { sourcesSection } = require('./mcp-sources.js');
 const { READ_ONLY } = require('./mcp-tool-grammar.js');
 const {
   publishedAtOf,
@@ -56,6 +57,7 @@ function asMarkdown(found, readableIds = []) {
     ...(consumed.length
       ? ['', '## Expertises to read first, in this order', '', ...consumed]
       : []),
+    ...sourcesSection(version),
   ].join('\n');
 }
 

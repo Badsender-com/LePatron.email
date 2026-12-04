@@ -77,7 +77,7 @@ const draftOf = (id) =>
     .versions.find((v) => v.status === 'DRAFT');
 
 // Turned on by #1744 (a version carries its sources)
-describe.skip('the sources of a version', () => {
+describe('the sources of a version', () => {
   afterEach(() => harness.disconnect());
 
   describe('as an assistant reads them', () => {
