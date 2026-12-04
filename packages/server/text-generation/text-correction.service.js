@@ -222,6 +222,8 @@ async function correctText({ user, body }) {
           ...field,
           text: toSkillText(field.text),
         })),
+        // The reasons the panel shows, in the language of the interface.
+        ...(user.lang ? { userLanguage: user.lang } : {}),
         expertise: expertise.map(toSkillExpertise),
       },
       expertiseConsumed: expertise.map(toConsumed),

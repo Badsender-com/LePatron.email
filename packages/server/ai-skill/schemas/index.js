@@ -31,6 +31,12 @@ const expertiseArraySchema = z.array(
   })
 );
 
+// The language of the user's interface ('en', 'fr'): what a skill writes for
+// the user to read, an angle or a reason, is in this language; what it writes
+// into the email stays in the email's. Optional: a skill version may already
+// read it before the code sends it, and the other way round.
+const userLanguageSchema = z.string().min(2).max(35);
+
 // --- Generic demonstration schemas (used by the seed skill `generic.text`) ---
 
 const genericTextInput = z
@@ -95,6 +101,7 @@ const subjectGenInput = z
     brief: z.string().optional(),
     // The proposals the user already saw: the skill moves away from them.
     avoid: z.array(z.string()).optional(),
+    userLanguage: userLanguageSchema.optional(),
     expertise: expertiseArraySchema.optional(),
   })
   .strict();
@@ -111,6 +118,7 @@ const preheaderGenInput = z
     currentPreheader: z.string().optional(),
     brief: z.string().optional(),
     avoid: z.array(z.string()).optional(),
+    userLanguage: userLanguageSchema.optional(),
     expertise: expertiseArraySchema.optional(),
   })
   .strict();
@@ -136,6 +144,7 @@ const correctionInput = z
           .strict()
       )
       .min(1),
+    userLanguage: userLanguageSchema.optional(),
     expertise: expertiseArraySchema.optional(),
   })
   .strict();
