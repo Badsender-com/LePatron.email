@@ -20,6 +20,7 @@ const {
   failure,
   refused,
 } = require('./mcp-identity.js');
+const { REFUSAL_CODES } = require('./mcp-refusal-codes.js');
 const { draftDiff, differs } = require('./mcp-draft-diff.js');
 const {
   ANSWER,
@@ -200,7 +201,8 @@ const DRAFTING_REFUSED =
 // else as it is.
 function asAuthor(write, refusal = DRAFTING_REFUSED, present = drafted) {
   return withIdentity(async ({ user, group }, args, ctx) => {
-    if (!mayWrite(user, group, ctx?.http?.authInfo)) return failure(refusal);
+    if (!mayWrite(user, group, ctx?.http?.authInfo))
+      return failure(REFUSAL_CODES.NOT_ALLOWED, refusal);
     try {
       return present(await write(args, user, ctx));
     } catch (err) {

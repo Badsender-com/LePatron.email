@@ -16,6 +16,7 @@ const {
 } = require('../mailing/mailing.service.js');
 const { Mailings } = require('../common/models.common.js');
 const { withIdentity, failure } = require('./mcp-identity.js');
+const { REFUSAL_CODES } = require('./mcp-refusal-codes.js');
 const { approvedMailingIds } = require('./mcp-mailing-status.js');
 const {
   mailingText,
@@ -207,7 +208,7 @@ function registerGetMailing(server) {
         identity,
         format
       );
-      if (!read) return failure(MAILING_NOT_FOUND);
+      if (!read) return failure(REFUSAL_CODES.NOT_FOUND, MAILING_NOT_FOUND);
       // The preview travels for the app only: the assistant reads the answer.
       return withPreview(
         {

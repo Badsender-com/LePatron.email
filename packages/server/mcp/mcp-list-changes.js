@@ -196,7 +196,7 @@ const order = (a, b) =>
 
 async function listChanges({ user, group }, args) {
   const period = periodOf(args);
-  if (period.refused) return failure(period.refused);
+  if (period.refused) return failure(period.code, period.refused);
   const everyAudience = readsEveryAudience(group);
   const consultant = isConsultant(user);
   // The catalog is the connected company's; the change log and the retex

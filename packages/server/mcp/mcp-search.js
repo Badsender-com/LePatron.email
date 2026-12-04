@@ -11,6 +11,7 @@ const {
   failure,
   tooLongSearch,
 } = require('./mcp-identity.js');
+const { REFUSAL_CODES } = require('./mcp-refusal-codes.js');
 const { mailingOf, asPlainText } = require('./mcp-mailing-read.js');
 const expertises = require('./mcp-expertises.js');
 const {
@@ -217,6 +218,7 @@ async function fetchDocument(identity, { id, version }) {
   const document = await documentOf(id, identity, version);
   if (!document) {
     return failure(
+      REFUSAL_CODES.NOT_FOUND,
       'Not found: no such document, or this user may not read it.'
     );
   }

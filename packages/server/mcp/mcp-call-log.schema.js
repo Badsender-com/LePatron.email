@@ -21,6 +21,8 @@ const McpCallLogSchema = new Schema(
     // What a write sets, when it is a setting rather than content: which way
     // an audience went (ADR 0019). Never the content of a skill or a mailing.
     change: { type: String, default: null },
+    // The code of a refusal (ADR 0036), none for a call that succeeded.
+    code: { type: String, default: null },
     durationMs: { type: Number, default: 0 },
     outcome: {
       type: String,

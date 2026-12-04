@@ -19,6 +19,7 @@ const {
   failure,
   refused,
 } = require('./mcp-identity.js');
+const { REFUSAL_CODES } = require('./mcp-refusal-codes.js');
 const {
   ANSWER,
   CHECK_INPUT,
@@ -103,7 +104,8 @@ const REFUSED =
 function asPublisher(step) {
   return withIdentity(async ({ user, group }, args, ctx) => {
     const authInfo = ctx?.http?.authInfo;
-    if (!mayWrite(user, group, authInfo)) return failure(REFUSED);
+    if (!mayWrite(user, group, authInfo))
+      return failure(REFUSAL_CODES.NOT_ALLOWED, REFUSED);
     try {
       return answerOrForm(await step(args, user, authInfo?.clientId, ctx));
     } catch (err) {

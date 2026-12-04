@@ -21,6 +21,7 @@ const {
   failure,
   isConsultant,
 } = require('./mcp-identity.js');
+const { REFUSAL_CODES } = require('./mcp-refusal-codes.js');
 const { publishedAtOf } = require('./mcp-catalog-dates.js');
 const { isTask } = require('./mcp-skill-catalog.js');
 const {
@@ -118,13 +119,15 @@ const dated = ({ version }) => ({
 });
 
 async function compareVersions(identity, { kind, id, from, to }) {
-  if (!isConsultant(identity.user)) return failure(NOT_FOUND);
-  if (!isBefore(from, to)) return failure(NOT_BEFORE);
+  if (!isConsultant(identity.user))
+    return failure(REFUSAL_CODES.NOT_FOUND, NOT_FOUND);
+  if (!isBefore(from, to))
+    return failure(REFUSAL_CODES.NOT_FORWARD, NOT_BEFORE);
   const [older, newer] = await Promise.all([
     versionByNumber(kind, id, from, identity),
     versionByNumber(kind, id, to, identity),
   ]);
-  if (!older || !newer) return failure(NOT_FOUND);
+  if (!older || !newer) return failure(REFUSAL_CODES.NOT_FOUND, NOT_FOUND);
   const between = await versionsBetween(kind, id, older.version, newer.version);
   return success({
     kind,
