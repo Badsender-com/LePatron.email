@@ -228,6 +228,7 @@ describe('the grammar of every tool', () => {
     });
     expect(idempotent(true)).toEqual([
       'dismiss_retex',
+      'resolve_usage_report',
       'set_audience',
       'use_drafts',
     ]);

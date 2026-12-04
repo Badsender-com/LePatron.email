@@ -167,4 +167,4 @@ function registerUsageReportReading(server) {
   );
 }
 
-module.exports = { registerUsageReportReading };
+module.exports = { registerUsageReportReading, forConsultant };
