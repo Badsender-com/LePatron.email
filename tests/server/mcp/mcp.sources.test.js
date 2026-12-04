@@ -131,7 +131,7 @@ describe('the sources of a version', () => {
 
       const answer = await call(await asAuthor(), 'propose_expertise_change', {
         expertiseId: SUBJECT_LINES,
-        body: '## Length\n\nKeep the subject under 45 characters.',
+        body: '## [length] Length\n\nKeep the subject under 45 characters.',
         changelog: 'Mobile previews',
         sources: [MOBILE_STUDY, PREVIEW_TOOL],
       });
@@ -148,7 +148,7 @@ describe('the sources of a version', () => {
 
       await call(await asAuthor(), 'propose_expertise_change', {
         expertiseId: SUBJECT_LINES,
-        body: '## Length\n\nKeep the subject under 45 characters.',
+        body: '## [length] Length\n\nKeep the subject under 45 characters.',
         changelog: 'Mobile previews',
       });
 
@@ -160,7 +160,8 @@ describe('the sources of a version', () => {
 
       const answer = await call(await asAuthor(), 'propose_skill_change', {
         skillId: h.PROSPECT_MAIL,
-        procedure: '## Steps\n\n1. Read the brief.\n2. Write five subjects.',
+        procedure:
+          '## [steps] Steps\n\n1. Read the brief.\n2. Write five subjects.',
         changelog: 'Five subjects',
         sources: [PREVIEW_TOOL],
       });
@@ -176,7 +177,7 @@ describe('the sources of a version', () => {
 
       const answer = await call(await asAuthor(), 'propose_expertise_change', {
         expertiseId: SUBJECT_LINES,
-        body: '## Length\n\nShorter.',
+        body: '## [length] Length\n\nShorter.',
         changelog: 'Shorter',
         sources: [source],
       });

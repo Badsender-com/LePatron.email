@@ -37,7 +37,7 @@ function version(versionMajor, versionMinor, status, body, extra = {}) {
 }
 
 const SUBJECT_BODY_V2 =
-  '## Length\n\nKeep the subject under 50 characters.\n\n## Tone\n\nOne promise, no shouting.';
+  '## [length] Length\n\nKeep the subject under 50 characters.\n\n## [tone] Tone\n\nOne promise, no shouting.';
 
 const EXPERTISES = [
   expertise({
