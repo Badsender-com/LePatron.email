@@ -223,6 +223,15 @@ What a person writes when publishing a version, for the platform company alone: 
 _UI_: Journal des modifications
 _Avoid_: Release note, history
 
+**Pitch**:
+One sentence of at most 280 characters saying what a skill or an expertise is for, written for a person, which an announcement of what is new shows. Required to open the item to every company. It is not the description, which tells an assistant when to use the item.
+_UI_: Accroche
+_Avoid_: Summary, tagline, description
+
+**Source**:
+A link a version of a skill or an expertise relies on, with its title, author, date and whether it is a reference. Every company that reads the version reads its sources.
+_Avoid_: Reference (a source may or may not be one), link
+
 **Catalog change**:
 A dated event in the life of a skill or an expertise, as a company sees it: created, updated by a new version, opened to every company, or withdrawn from them. An archived item is withdrawn, and one published again is opened again. A company other than the platform company sees no opening: to it, an opening or a reopening is a creation. A company is never told of an item it never saw.
 _UI_: Nouveauté
