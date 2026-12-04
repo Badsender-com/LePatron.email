@@ -22,6 +22,7 @@ const {
   SkillNatureValues,
 } = require('../ai-skill/constant/skill-constants.js');
 const { draftNotice } = require('./mcp-drafts.js');
+const { publicationsOf } = require('./mcp-publication-state.js');
 const { sourcesSection } = require('./mcp-sources.js');
 const { READ_ONLY } = require('./mcp-tool-grammar.js');
 const {
@@ -142,6 +143,16 @@ const FIND_INPUT = z.object({
       )
   ),
 });
+// Where a skill's publication stands, whatever version is listed (ADR 0031).
+const PUBLICATION = z
+  .object({
+    status: z.enum(['active', 'draft']),
+    version: z.string().nullable(),
+    publishedAt: z.string().nullable(),
+  })
+  .describe(
+    'Where its publication stands: active, with its active version and when it was published, in UTC; draft when no version was ever published.'
+  );
 const FIND_OUTPUT = z.object({
   skills: z.array(
     z.object({
@@ -165,6 +176,7 @@ const FIND_OUTPUT = z.object({
           'When this version was published, in UTC; null for a draft, or when it was never recorded.'
         ),
       draft: z.boolean().optional(),
+      publication: PUBLICATION,
       uri: z.string(),
       openRetex: z
         .number()
@@ -206,21 +218,22 @@ function registerFindSkills(server) {
       // list of the skills' prompts and resources).
       const found = query ? served.filter(matching(query)) : [];
       const matched = found.length > 0;
+      const listed = matched ? found.slice(0, MAX_FOUND_SKILLS) : served;
+      const publications = await publicationsOf('skill', listed, group);
       const skills = await withOpenRetex(
         'skill',
-        (matched ? found.slice(0, MAX_FOUND_SKILLS) : served).map(
-          ({ doc, version, draft }) => ({
-            skillId: doc.skillId,
-            title: doc.title,
-            description: doc.description || '',
-            pitch: doc.pitch || null,
-            nature: natureOf(version),
-            version: versionLabel(version),
-            publishedAt: publishedAtOf(version, draft),
-            ...(draft && { draft: true }),
-            uri: uriOf(doc.skillId),
-          })
-        ),
+        listed.map(({ doc, version, draft }) => ({
+          skillId: doc.skillId,
+          title: doc.title,
+          description: doc.description || '',
+          pitch: doc.pitch || null,
+          nature: natureOf(version),
+          version: versionLabel(version),
+          publishedAt: publishedAtOf(version, draft),
+          ...(draft && { draft: true }),
+          publication: publications.get(doc.skillId),
+          uri: uriOf(doc.skillId),
+        })),
         'skillId',
         { user }
       );
