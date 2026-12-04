@@ -2,7 +2,7 @@
 
 - Status: proposed
 - Date: 2026-12-04
-- Epic: (to come)
+- Epic: #1770
 - Amends: ADR 0019 (publishing and opening from an assistant, in two steps), ADR 0021 (the user's approval of a retex)
 
 Publishing a draft, opening an item to every company and reporting a retex from an assistant all wait for the person's agreement. Today the server cannot tell whether that agreement was given. `publish_draft` and `set_audience` answer a confirmation key at their first call and take it back at the second; `report_retex` takes `approvedByUser: true`. In both cases the model sends the proof, and a model that skips the question, or misreads the answer, publishes, opens or reports all the same. A retex may carry a client's words: the agreement to send it must be the person's.
