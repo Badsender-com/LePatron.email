@@ -118,6 +118,8 @@ async function getFacets() {
  * @param {Object} [options.initialVersion] replaces the v1.0 draft: an
  *   imported version, at its own number, written with the document in one
  *   go (ADR 0018)
+ * @param {Object[]} [options.pastVersions] the versions published before it
+ *   where it comes from, archived here (ADR 0031)
  * @returns {Promise<Object>} the expertise
  * @throws {HttpError} 409 when the expertiseId exists, 400 when the version
  *   is refused
@@ -126,13 +128,15 @@ async function createExpertise(
   data,
   userId,
   firstVersion = {},
-  { initialVersion } = {}
+  { initialVersion, pastVersions = [] } = {}
 ) {
   const now = new Date();
   const payload = {
     expertiseId: data.expertiseId,
     title: data.title,
     description: data.description || '',
+    // What it is for, for a person (ADR 0031).
+    pitch: data.pitch ? checkedPitch(data.pitch) : '',
     category: data.category,
     // Normalised so `CTA` typed in the UI matches `cta` written in a
     // findApplicable call — the match is a strict string equality (R2).
@@ -150,6 +154,8 @@ async function createExpertise(
     // Seed a v1.0 DRAFT (empty content — expertise has no schemas) so the
     // author lands straight in the version editor, parity with skills (§4).
     versions: [
+      // The versions an export published before it, archived (ADR 0031).
+      ...pastVersions.map((past) => versioned.importedPast(past, now)),
       initialVersion
         ? versioned.importedDraft(initialVersion, userId)
         : {

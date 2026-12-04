@@ -2,7 +2,8 @@
 
 /**
  * The import of a skills export (ADR 0018): what a file would do here, item
- * by item, and the chosen items written as drafts. The file is the one
+ * by item, and the chosen items written as drafts, with the versions
+ * published before them that this instance lacks, archived (ADR 0031). The file is the one
  * skills-export.service.js writes, read by skills-export.format.js.
  */
 
@@ -37,6 +38,27 @@ const labelOf = ({ major, minor }) =>
 // -1, 0 or 1 as the file's version stands to a version of this instance.
 const compare = ({ major, minor }, version) =>
   compareVersions({ versionMajor: major, versionMinor: minor }, version);
+
+// A version of the file as this instance stores its number.
+const stored = ({ major, minor, ...content }) => ({
+  versionMajor: major,
+  versionMinor: minor,
+  ...content,
+});
+
+/**
+ * The versions the file's item published before its active one (ADR 0031),
+ * as this instance would take them: those it lacks are added, archived;
+ * those it holds are kept as they are. Format 1 files carry none.
+ */
+function pastVersionsOf(item, doc) {
+  const past = item.history || [];
+  const held = (v) => !!doc && !!findVersion(doc, v.major, v.minor);
+  return {
+    added: past.filter((v) => !held(v)),
+    kept: past.filter(held),
+  };
+}
 
 // A version stored before natures were versioned has none: a feature one.
 const natureOf = (version) => version.nature || SkillNatures.FEATURE;
@@ -143,6 +165,16 @@ async function previewOf(file) {
         });
       }
       if (warnings.length) preview.warnings = warnings;
+      const past = pastVersionsOf(item, doc);
+      if (
+        ['new', 'update'].includes(preview.state) &&
+        past.added.length + past.kept.length
+      ) {
+        preview.pastVersions = {
+          added: past.added.map(labelOf),
+          kept: past.kept.map(labelOf),
+        };
+      }
       return preview;
     });
   });
@@ -173,10 +205,10 @@ const SERVICES = { expertise: expertiseService, skill: skillService };
 // version leaves nothing behind. Nothing opened to the outside, owned by the
 // person importing.
 function create(kind, item, userId) {
-  const { version, ...data } = item;
-  const { major, minor, ...content } = version;
+  const { version, history = [], ...data } = item;
   const options = {
-    initialVersion: { versionMajor: major, versionMinor: minor, ...content },
+    initialVersion: stored(version),
+    pastVersions: history.map(stored),
   };
   const owned = { ...data, audience: Audiences.PLATFORM };
   return kind === 'skill'
@@ -266,7 +298,8 @@ async function importSkills(
             id,
             item.version,
             item.version,
-            user.id
+            user.id,
+            { pastVersions: (item.history || []).map(stored) }
           );
           report.updated.push(done);
         }

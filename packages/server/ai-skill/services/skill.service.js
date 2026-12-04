@@ -132,6 +132,8 @@ const DEFAULT_OUTPUT_SCHEMA_ID = 'genericTextOutput';
  * @param {Object} [options.initialVersion] replaces the v1.0 draft: an
  *   imported version, at its own number, written with the document in one
  *   go (ADR 0018)
+ * @param {Object[]} [options.pastVersions] the versions published before it
+ *   where it comes from, archived here (ADR 0031)
  * @returns {Promise<Object>} the skill
  * @throws {HttpError} 409 when the skillId exists, 400 when the version is
  *   refused
@@ -140,7 +142,7 @@ async function createSkill(
   data,
   userId,
   firstVersion = {},
-  { initialVersion } = {}
+  { initialVersion, pastVersions = [] } = {}
 ) {
   if (firstVersion.consumedExpertiseIds !== undefined) {
     await assertConsumedExpertises(firstVersion.consumedExpertiseIds);
@@ -150,6 +152,8 @@ async function createSkill(
     skillId: data.skillId,
     title: data.title,
     description: data.description || '',
+    // What it is for, for a person (ADR 0031).
+    pitch: data.pitch ? checkedPitch(data.pitch) : '',
     category: data.category,
     // Explicit rather than left to the schema, and never taken from the
     // request: a new skill reaches the platform company only, until it is
@@ -162,6 +166,8 @@ async function createSkill(
     activeVersion: { major: null, minor: 0 },
     // Seed a v1.0 DRAFT with the generic schemas pre-filled (§B1).
     versions: [
+      // The versions an export published before it, archived (ADR 0031).
+      ...pastVersions.map((past) => versioned.importedPast(past, now)),
       initialVersion
         ? versioned.importedDraft(initialVersion, userId)
         : {

@@ -6,8 +6,9 @@
  *
  * The file carries what a skill or an expertise is, never what belongs to the
  * instance holding it: no audience, no serving to assistants, no owner, no
- * history. Only active versions travel; an archived item or one never
- * published is not exported.
+ * retex. Its pitch and its published versions travel, the active one and
+ * those before it, each with its sources and its author by name (ADR 0031);
+ * never a draft. An archived item or one never published is not exported.
  */
 
 const createError = require('http-errors');
@@ -21,12 +22,11 @@ const { findActiveVersion } = require('./version-helpers.js');
 const skillService = require('./skill.service.js');
 const expertiseService = require('./expertise.service.js');
 const { FORMAT, readSkillsExport } = require('./skills-export.format.js');
-
-// What travels of a version in the file. The sources (ADR 0031) stay behind
-// until the file changes its format to carry the published versions
-// (#1748); the follow of a copy carries them (`all`).
-const STAYING_FIELDS = ['sources'];
-const travels = ({ name }) => !STAYING_FIELDS.includes(name);
+const {
+  pastVersionsOf,
+  authorNames,
+  authorOf,
+} = require('./published-history.js');
 
 const ENTITIES = {
   expertise: {
@@ -76,25 +76,23 @@ function withoutNulls(value) {
 // content field, at its empty value when missing, so a file reads the same
 // whatever the age of the version it comes from, and a field a file leaves
 // out compares as this instance stores it.
-function contentOf(version, contentFields, { all = false } = {}) {
+function contentOf(version, contentFields) {
   const out = {};
-  contentFields
-    .filter((field) => all || travels(field))
-    .forEach(({ name, default: empty }) => {
-      const value = version[name];
-      out[name] =
-        value === undefined || value === null
-          ? empty()
-          : withoutNulls(copy(value));
-    });
+  contentFields.forEach(({ name, default: empty }) => {
+    const value = version[name];
+    out[name] =
+      value === undefined || value === null
+        ? empty()
+        : withoutNulls(copy(value));
+  });
   return out;
 }
 
-function versionOf(version, contentFields, options) {
+function versionOf(version, contentFields) {
   return {
     major: version.versionMajor,
     minor: version.versionMinor,
-    ...contentOf(version, contentFields, options),
+    ...contentOf(version, contentFields),
     changelog: version.changelog || '',
     releaseNotes: version.releaseNotes || '',
   };
@@ -112,15 +110,23 @@ function identityOf(kind, doc) {
   return item;
 }
 
-// A version as a file carries it, for an item of this kind; with `all`, as
-// the follow of a copy carries it, its sources too.
-const versionOfKind = (kind, version, options) =>
-  versionOf(version, ENTITIES[kind].contentFields, options);
+// A version as a file carries it, for an item of this kind.
+const versionOfKind = (kind, version) =>
+  versionOf(version, ENTITIES[kind].contentFields);
 
-function itemOf(kind, doc) {
+// An item as the file carries it (ADR 0031): its pitch, its active version
+// and the versions published before it, each with its author by name.
+function itemOf(kind, doc, names) {
+  const active = findActiveVersion(doc);
+  const versionFor = (version) => ({
+    ...versionOfKind(kind, version),
+    ...authorOf(version, names),
+  });
   return {
     ...identityOf(kind, doc),
-    version: versionOfKind(kind, findActiveVersion(doc)),
+    ...(doc.pitch && { pitch: doc.pitch }),
+    version: versionFor(active),
+    history: pastVersionsOf(doc, active).map(versionFor),
   };
 }
 
@@ -141,7 +147,9 @@ function exportedFields(kind) {
   fields.forEach((field) => {
     projection[field] = 1;
   });
-  projection.versions = { $elemMatch: { status: SkillStatuses.ACTIVE } };
+  projection.pitch = 1;
+  // Every version: the published ones travel (ADR 0031).
+  projection.versions = 1;
   return projection;
 }
 
@@ -220,6 +228,7 @@ async function exportSkills(
     expertises = [...expertises, ...added];
   }
 
+  const names = await authorNames([...expertises, ...skills]);
   return {
     format: FORMAT,
     origin,
@@ -227,9 +236,11 @@ async function exportSkills(
     // A name is not required on an account; an email is.
     exportedBy: user.name || user.email || '',
     expertises: expertises
-      .map((doc) => itemOf('expertise', doc))
+      .map((doc) => itemOf('expertise', doc, names))
       .sort(byId('expertiseId')),
-    skills: skills.map((doc) => itemOf('skill', doc)).sort(byId('skillId')),
+    skills: skills
+      .map((doc) => itemOf('skill', doc, names))
+      .sort(byId('skillId')),
   };
 }
 
@@ -240,7 +251,6 @@ module.exports = {
   contentOf,
   identityOf,
   versionOfKind,
-  STAYING_FIELDS,
   everyItem,
   byId,
   readSkillsExport,

@@ -128,14 +128,16 @@ describe('the skills export', () => {
       const file = await exportOf({ expertiseIds: [SUBJECT_LINES] });
 
       expect(file).toMatchObject({
-        format: 1,
+        format: 2,
         origin: ORIGIN,
         exportedBy: 'Alice',
       });
       expect(new Date(file.exportedAt).getTime()).not.toBeNaN();
     });
 
-    it('carries the active version only, never a draft nor the history', async () => {
+    // The versions published before it travel too (ADR 0031): the
+    // history's own tests are skills-export-history.test.js.
+    it('carries the active version, never a draft', async () => {
       const file = await exportOf({ expertiseIds: [SUBJECT_LINES] });
 
       expect(file.expertises).toHaveLength(1);
@@ -287,29 +289,12 @@ describe('the skills export', () => {
       ).toEqual({ maxTokens: 300 });
     });
 
-    // The history of an item can be long: an export reads its active
-    // version only.
-    it('reads the active version of each item, not its history', async () => {
-      const find = jest.spyOn(store.models.Expertises, 'find');
-
-      await exportOf({ all: true });
-      await exportOf({ expertiseIds: [SUBJECT_LINES] });
-
-      expect(find).toHaveBeenCalled();
-      find.mock.calls.forEach(([, projection]) => {
-        expect(projection).toMatchObject({
-          versions: { $elemMatch: { status: 'ACTIVE' } },
-        });
-      });
-      find.mockRestore();
-    });
-
     it('refuses a file of an unknown format, or that fails validation', () => {
-      expect(refusalOf(() => readSkillsExport({ format: 2 }))).toMatchObject({
+      expect(refusalOf(() => readSkillsExport({ format: 3 }))).toMatchObject({
         status: 400,
         message: 'SKILLS_EXPORT_FORMAT_UNKNOWN',
-        format: '2',
-        expected: 1,
+        format: '3',
+        expected: 2,
       });
       expect(
         refusalOf(() =>
@@ -422,17 +407,7 @@ describe('the skills export', () => {
       const {
         VERSION_FIELDS,
       } = require('../../../packages/server/ai-skill/services/skills-export.format');
-      const {
-        STAYING_FIELDS,
-      } = require('../../../packages/server/ai-skill/services/skills-export.service');
-      // The sources stay behind until the format carries the published
-      // versions (#1747, #1748); no other field may.
-      expect(STAYING_FIELDS).toEqual(['sources']);
-      const namesOf = (fields) =>
-        fields
-          .map(({ name }) => name)
-          .filter((name) => !STAYING_FIELDS.includes(name))
-          .sort();
+      const namesOf = (fields) => fields.map(({ name }) => name).sort();
 
       expect([...VERSION_FIELDS.skill].sort()).toEqual(
         namesOf(skillService.VERSION_CONTENT_FIELDS)

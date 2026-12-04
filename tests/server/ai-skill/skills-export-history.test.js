@@ -68,7 +68,7 @@ const versionOf = (doc, label) =>
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
 // Turned on by #1748 (the skills export carries every published version)
-describe.skip('the skills export carries the published versions', () => {
+describe('the skills export carries the published versions', () => {
   let exportSkills;
   let readSkillsExport;
   let previewImport;

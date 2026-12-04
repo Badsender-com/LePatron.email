@@ -2,7 +2,9 @@
 
 /**
  * The format of a skills export (ADR 0018): what a file may hold, typed, and
- * how it is read.
+ * how it is read. Format 2 carries an item's pitch and its published history,
+ * each version with its sources and its author by name (ADR 0031); this
+ * instance reads format 1 still, an older one refuses format 2.
  */
 
 const createError = require('http-errors');
@@ -16,8 +18,10 @@ const {
   MaxSkillIdLength,
 } = require('../constant/skill-constants.js');
 const { TEST_CASE } = require('./test-cases.js');
+const { MAX_PITCH_LENGTH } = require('../../../shared/ai-skill/constants.js');
 
-const FORMAT = 1;
+const FORMAT = 2;
+const READABLE_FORMATS = [FORMAT, FORMAT - 1];
 
 // What a file may hold, typed, so a wrong file is refused whole before the
 // preview rather than failing item by item at the import (ADR 0018). Keys
@@ -26,61 +30,87 @@ const FORMAT = 1;
 // lose the field.
 const id = z.string().max(MaxSkillIdLength).regex(SkillIdRegex);
 const strings = z.array(z.string());
+// Bounded, like every list a file holds.
+const MAX_SOURCES = 50;
+const MAX_HISTORY = 500;
+const SOURCE = z
+  .object({
+    url: z.string(),
+    title: z.string().optional(),
+    author: z.string().optional(),
+    date: z.string().optional(),
+    isReference: z.boolean().optional(),
+  })
+  .strict();
 const version = (content) =>
   z.object({
     major: z.number().int().min(1),
     minor: z.number().int().min(0),
     changelog: z.string().optional(),
     releaseNotes: z.string().optional(),
+    sources: z.array(SOURCE).max(MAX_SOURCES).optional(),
+    // Who wrote it, by name: never an account (ADR 0031).
+    authorName: z.string().optional(),
     ...content,
   });
-const EXPERTISE = z.object({
-  expertiseId: id,
-  title: z.string().min(1),
-  description: z.string().optional(),
-  category: z.enum(SkillCategoryValues),
-  scope: strings.optional(),
-  isTransversal: z.boolean().optional(),
-  appliesToEmailTypes: strings.optional(),
-  appliesToLanguages: strings.optional(),
-  version: version({
-    body: z.string().optional(),
-    examplesGood: strings.optional(),
-    examplesBad: strings.optional(),
-  }),
-});
-const SKILL = z.object({
-  skillId: id,
-  title: z.string().min(1),
-  description: z.string().optional(),
-  category: z.enum(SkillCategoryValues),
-  version: version({
-    // The version's, as every content of it (ADR 0013).
-    nature: z.enum(SkillNatureValues),
-    systemPrompt: z.string().optional(),
-    skillBody: z.string().optional(),
-    inputTemplate: z.string().optional(),
-    inputSchemaId: z.string().optional(),
-    outputSchemaId: z.string().optional(),
-    modelHints: z
-      .object({
-        temperature: z.number().optional(),
-        maxTokens: z.number().optional(),
-        topP: z.number().optional(),
-      })
-      .optional(),
-    testCases: z.array(TEST_CASE).optional(),
-    procedure: z.string().optional(),
-    // As the back office saves them: each named once, a bounded list.
-    consumedExpertiseIds: z
-      .array(id)
-      .max(MaxConsumedExpertises)
-      .refine((ids) => new Set(ids).size === ids.length, {
-        params: { reason: 'duplicate' },
-      })
-      .optional(),
-  }),
-});
+// What every item adds to what it is (ADR 0031): its pitch, and the
+// versions published before its active one.
+const withHistory = (item) =>
+  item.extend({
+    pitch: z.string().max(MAX_PITCH_LENGTH).optional(),
+    history: z.array(item.shape.version).max(MAX_HISTORY).optional(),
+  });
+const EXPERTISE = withHistory(
+  z.object({
+    expertiseId: id,
+    title: z.string().min(1),
+    description: z.string().optional(),
+    category: z.enum(SkillCategoryValues),
+    scope: strings.optional(),
+    isTransversal: z.boolean().optional(),
+    appliesToEmailTypes: strings.optional(),
+    appliesToLanguages: strings.optional(),
+    version: version({
+      body: z.string().optional(),
+      examplesGood: strings.optional(),
+      examplesBad: strings.optional(),
+    }),
+  })
+);
+const SKILL = withHistory(
+  z.object({
+    skillId: id,
+    title: z.string().min(1),
+    description: z.string().optional(),
+    category: z.enum(SkillCategoryValues),
+    version: version({
+      // The version's, as every content of it (ADR 0013).
+      nature: z.enum(SkillNatureValues),
+      systemPrompt: z.string().optional(),
+      skillBody: z.string().optional(),
+      inputTemplate: z.string().optional(),
+      inputSchemaId: z.string().optional(),
+      outputSchemaId: z.string().optional(),
+      modelHints: z
+        .object({
+          temperature: z.number().optional(),
+          maxTokens: z.number().optional(),
+          topP: z.number().optional(),
+        })
+        .optional(),
+      testCases: z.array(TEST_CASE).optional(),
+      procedure: z.string().optional(),
+      // As the back office saves them: each named once, a bounded list.
+      consumedExpertiseIds: z
+        .array(id)
+        .max(MaxConsumedExpertises)
+        .refine((ids) => new Set(ids).size === ids.length, {
+          params: { reason: 'duplicate' },
+        })
+        .optional(),
+    }),
+  })
+);
 // An item twice would be previewed twice, and its second import would fail.
 const once = (idField) => (items, ctx) => {
   const seen = new Set();
@@ -97,7 +127,7 @@ const once = (idField) => (items, ctx) => {
 };
 const FILE = z
   .object({
-    format: z.literal(FORMAT),
+    format: z.union(READABLE_FORMATS.map((format) => z.literal(format))),
     origin: z.string(),
     exportedAt: z.string(),
     exportedBy: z.string(),
@@ -144,7 +174,7 @@ function reasonOf(issue, json) {
  * the `field` refused. The whole file is refused, before anything is shown.
  */
 function readSkillsExport(json) {
-  if (!json || json.format !== FORMAT) {
+  if (!json || !READABLE_FORMATS.includes(json.format)) {
     throw createError(400, ERROR_CODES.SKILLS_EXPORT_FORMAT_UNKNOWN, {
       format: String(json && json.format),
       expected: FORMAT,
@@ -162,7 +192,13 @@ function readSkillsExport(json) {
 
 // The content fields of a version a file carries, by kind: those of the
 // models' versions (VERSION_CONTENT_FIELDS), which a test keeps equal.
-const RELEASE_FIELDS = ['major', 'minor', 'changelog', 'releaseNotes'];
+const RELEASE_FIELDS = [
+  'major',
+  'minor',
+  'changelog',
+  'releaseNotes',
+  'authorName',
+];
 const versionFieldsOf = (schema) =>
   Object.keys(schema.shape.version.shape).filter(
     (field) => !RELEASE_FIELDS.includes(field)
@@ -174,6 +210,8 @@ const VERSION_FIELDS = {
 
 module.exports = {
   FORMAT,
+  READABLE_FORMATS,
+  SOURCE,
   FILE,
   readSkillsExport,
   VERSION_FIELDS,
