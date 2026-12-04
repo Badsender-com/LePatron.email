@@ -360,6 +360,15 @@ describe('text generation: POST /api/text-generation/subject', () => {
       expect(call.expertiseConsumed).toEqual(EXPERTISE_CONSUMED);
     });
 
+    // The proposal is written in the language of the email; what the panel
+    // shows the user about it, its angle, in the language of the interface.
+    it('gives the skill the language of the user, for what the panel shows', async () => {
+      await request(makeApp({ user: { ...USER, lang: 'en' } }))
+        .post('/api/text-generation/subject')
+        .send(body);
+      expect(invoke.mock.calls[0][0].input.userLanguage).toBe('en');
+    });
+
     it('leaves out the optional fields the request does not carry', async () => {
       await request(makeApp())
         .post('/api/text-generation/subject')
@@ -970,6 +979,16 @@ describe('text generation: POST /api/text-generation/preheader', () => {
       avoid: ['Jusqu’à dimanche'],
       expertise: EXPERTISE_INPUT,
     });
+  });
+
+  it('gives the preheader skill the language of the user, for what the panel shows', async () => {
+    invoke.mockResolvedValue(
+      proposals('Jusqu’au dimanche 12 mai inclus, sur tout le rayon lin')
+    );
+    await request(makeApp({ user: { ...USER, lang: 'fr' } }))
+      .post('/api/text-generation/preheader')
+      .send(body);
+    expect(invoke.mock.calls[0][0].input.userLanguage).toBe('fr');
   });
 
   it('returns each proposal with its length and the long signals of the quality control, never a short one', async () => {
