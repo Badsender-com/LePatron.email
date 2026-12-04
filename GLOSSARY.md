@@ -242,6 +242,16 @@ A dated event in the life of a skill or an expertise, as a company sees it: crea
 _UI_: Nouveauté
 _Avoid_: News, update, event
 
+**Installed skill**:
+A task skill, or a feature skill served to assistants, as a client that serves the MCP Skills extension installs it: listed to its model by its description, with the expertises it consumes beside it, and updated when the skill changes. The same skill, in the same words, as the prompt and the resource that serve it to the other clients.
+_UI_: Skill installé
+_Avoid_: Plugin, downloaded skill, synced skill
+
+**Usage skill**:
+The skill that tells an assistant how to use LePatron: which tool does what, in which order, and when to report a retex. Written with the code and changed with it, it is no skill of the catalog: no one publishes it and every company is served it.
+_UI_: Skill d'usage
+_Avoid_: User guide (the user documentation is for people), system prompt, instructions (the server's instructions are a few lines that point to it)
+
 **CRM governance**:
 A company's own rules for its emails, such as its brand charter and its writing guidelines, kept by the company rather than written as skills or expertises. A module to come.
 _Avoid_: Client expertise, brand skill
