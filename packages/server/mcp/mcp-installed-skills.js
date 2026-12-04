@@ -27,14 +27,15 @@ const MAX_NAME_LENGTH = 64;
 const MAX_DESCRIPTION_LENGTH = 1024;
 
 /**
- * A skill's name as a client lists it: its skillId with its dots turned into
- * hyphens; null when that is no name the extension takes.
+ * A skill's name as a client lists it: its skillId with its dots and
+ * underscores turned into hyphens; null when that is no name the extension
+ * takes.
  *
  * @param {string} skillId
  * @returns {string|null}
  */
 function skillNameOf(skillId) {
-  const name = String(skillId).replace(/\./g, '-');
+  const name = String(skillId).replace(/[._]/g, '-');
   return name.length <= MAX_NAME_LENGTH && NAME.test(name) ? name : null;
 }
 
