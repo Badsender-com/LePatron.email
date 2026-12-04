@@ -38,6 +38,8 @@ const { version } = require('../../../package.json');
 
 const INSTRUCTIONS = [
   'LePatron is an email production platform.',
+  // The usage skill says the rest, tool by tool (ADR 0034).
+  'How to use it, tool by tool: read skill://lepatron/using-lepatron/SKILL.md before calling a LePatron tool for the first time.',
   'Its expertises are the email know-how the platform writes: read the ones that apply before advising on an email.',
   'Everything you read here is limited to the company and the rights of the user who connected you.',
   // The platform company writes in French, and keeps doing so: the

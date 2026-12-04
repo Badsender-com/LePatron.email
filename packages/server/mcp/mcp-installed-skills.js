@@ -8,7 +8,8 @@
  * installed it. Beside its `SKILL.md`, a skill holds one file under
  * `references/` per expertise its version consumes, among those the company
  * may read. Private to the connection, kept an hour, and not at all in the
- * drafts mode, where a draft changes by the minute.
+ * drafts mode, where a draft changes by the minute. The usage skill comes
+ * first, for everyone (mcp-usage-skill.js).
  */
 
 const {
@@ -24,8 +25,13 @@ const {
   readerOf,
 } = require('./mcp-skill-text.js');
 const expertises = require('./mcp-expertises.js');
+const {
+  usageSkill,
+  USAGE_NAME,
+  USAGE_RESOURCE,
+  BASE_URI,
+} = require('./mcp-usage-skill.js');
 
-const BASE_URI = 'skill://lepatron/';
 const HOUR = 3600 * 1000;
 const MARKDOWN = 'text/markdown';
 // What the Skills extension takes as a name, and as a description.
@@ -73,7 +79,8 @@ function skillMarkdown(name, doc, body) {
  * name is logged too.
  */
 async function namedSkills({ group, drafts }) {
-  const byName = new Map();
+  // Its name is the usage skill's.
+  const byName = new Map([[USAGE_NAME, null]]);
   (await servedSkills(group, drafts)).forEach(({ doc }) => {
     const name = skillNameOf(doc.skillId);
     if (!name) {
@@ -81,17 +88,19 @@ async function namedSkills({ group, drafts }) {
         `[mcp] the skill "${doc.skillId}" gives no skill name a client takes: it is not served as an installed skill.`
       );
     } else if (byName.has(name)) {
+      const first = byName.get(name);
       logger.warn(
-        `[mcp] the skills "${byName.get(name)}" and "${
+        `[mcp] ${
+          first ? `the skill "${first}"` : 'the usage skill'
+        } and the skill "${
           doc.skillId
-        }" both give the skill name "${name}": only "${byName.get(
-          name
-        )}" is served as an installed skill.`
+        }" both give the skill name "${name}": only the first is served as an installed skill.`
       );
     } else {
       byName.set(name, doc.skillId);
     }
   });
+  byName.delete(USAGE_NAME);
   return byName;
 }
 
@@ -147,6 +156,7 @@ function pathOf(uri) {
 }
 
 async function skillNamed(name, identity) {
+  if (name === USAGE_NAME) return usageSkill();
   const skillId = (await namedSkills(identity)).get(name);
   if (!skillId) return null;
   const files = await filesOf(name, skillId, identity);
@@ -161,7 +171,9 @@ const source = {
         return files && entryOf(name, files);
       })
     );
-    return { skills: entries.filter(Boolean) };
+    return {
+      skills: [(await usageSkill()).entry, ...entries.filter(Boolean)],
+    };
   }),
   get: withIdentity(async (identity, uri) => {
     const asked = pathOf(uri);
@@ -177,6 +189,8 @@ const source = {
       ? undefined
       : { text, mimeType: MARKDOWN };
   }),
+  // The usage skill, for the clients without the Skills extension.
+  listResources: withIdentity(async () => [USAGE_RESOURCE]),
 };
 
 /**

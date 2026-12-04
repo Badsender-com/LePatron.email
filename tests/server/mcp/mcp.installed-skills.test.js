@@ -612,7 +612,7 @@ describe('clients told when the catalog changes', () => {
 });
 
 // Turned on by #1762 (the usage skill)
-describe.skip('the usage skill', () => {
+describe('the usage skill', () => {
   afterEach(() => harness.disconnect());
 
   it('is served to every company, as a skill', async () => {
