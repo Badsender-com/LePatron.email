@@ -16,6 +16,13 @@
  *   endpoint's handler in the 2026 protocol, as a client of today does over
  *   HTTP: a server per request, the cache hints of what it answers, and the
  *   changes it publishes (`client.listen`). Resolves with the SDK client.
+ * - Both take `elicitation`, a function answering each form the server asks
+ *   the person to fill in (ADR 0035), as a person would in their client:
+ *   the client then declares the form elicitation, and keeps every form it
+ *   was shown in `client.forms`. With `manual: true`, the 2026 client
+ *   answers no form by itself: a call that needs one resolves with what the
+ *   server asked (`resultType: 'input_required'`), for the test to call
+ *   again with the answer and the state of its choosing.
  * - `update(collection, id, changes)` changes a stored record between two
  *   calls, the way the app would (a role changed, an account deactivated, MCP
  *   access turned off).
@@ -109,6 +116,29 @@ async function authInfoOf(userId, options) {
   };
 }
 
+// A client of the acceptance tests, with the form elicitation when the test
+// answers the forms, and `protocol` the options of its version negotiation.
+function clientOf(options, protocol = {}) {
+  const client = new Client(
+    { name: 'mcp-acceptance-tests', version: '1.0.0' },
+    {
+      ...protocol,
+      ...(options.elicitation && {
+        capabilities: { elicitation: { form: {} } },
+      }),
+      ...(options.manual && { inputRequired: { autoFulfill: false } }),
+    }
+  );
+  client.forms = [];
+  if (options.elicitation) {
+    client.setRequestHandler('elicitation/create', async (request) => {
+      client.forms.push(request.params);
+      return options.elicitation(request.params);
+    });
+  }
+  return client;
+}
+
 async function connectAs(userId, options = {}) {
   const authInfo = await authInfoOf(userId, options);
 
@@ -135,7 +165,7 @@ async function connectAs(userId, options = {}) {
     send(message, { ...sendOptions, authInfo });
 
   await server.connect(serverSide);
-  const client = new Client({ name: 'mcp-acceptance-tests', version: '1.0.0' });
+  const client = clientOf(options);
   await client.connect(clientSide);
   clients.push(client);
   return client;
@@ -163,10 +193,9 @@ async function connectModernAs(userId, options = {}) {
       authInfo: { ...authInfo, identity },
     });
   };
-  const client = new Client(
-    { name: 'mcp-acceptance-tests', version: '1.0.0' },
-    { versionNegotiation: { mode: { pin: '2026-07-28' } } }
-  );
+  const client = clientOf(options, {
+    versionNegotiation: { mode: { pin: '2026-07-28' } },
+  });
   await client.connect(
     new StreamableHTTPClientTransport(new URL('http://lepatron.test/mcp'), {
       fetch,
@@ -203,7 +232,17 @@ function answerOf(result) {
   return result.structuredContent;
 }
 
+// What a person answers to a form (ADR 0035): yes, no, or the form closed.
+const YES = () => ({ action: 'accept', content: { confirm: true } });
+const NO = () => ({ action: 'accept', content: { confirm: false } });
+const DECLINE = () => ({ action: 'decline' });
+const CANCEL = () => ({ action: 'cancel' });
+
 module.exports = {
+  YES,
+  NO,
+  DECLINE,
+  CANCEL,
   seed,
   connectAs,
   connectModernAs,
