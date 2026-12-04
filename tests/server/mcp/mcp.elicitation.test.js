@@ -512,7 +512,7 @@ describe('the person confirms in their client (ADR 0035)', () => {
   });
 
   // Turned on by #1774 (the user approves their retex in a form)
-  describe.skip('the retex approved in a form', () => {
+  describe('the retex approved in a form', () => {
     beforeEach(() => allowRetex());
 
     it('answers a form at the first call, in French, and keeps the retex on the yes', async () => {

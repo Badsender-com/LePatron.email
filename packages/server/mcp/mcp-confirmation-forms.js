@@ -129,4 +129,64 @@ function publicationForm(language, publication) {
   return { message: lines.join('\n\n'), title: words.title };
 }
 
-module.exports = { openingForm, publicationForm };
+const RETEX = {
+  fr: {
+    intro:
+      "L'assistant propose d'envoyer ce retour d'expérience à l'entreprise plateforme.",
+    about: ({ kind, id }, anchor) =>
+      `Sur ${KIND.fr[kind]} ${id}${anchor ? ` (${anchor})` : ''}.`,
+    know: (category, part) =>
+      `Savoir-faire : ${category}${part ? `, ${part}` : ''}.`,
+    recommended: 'Recommandé',
+    decided: 'Décidé',
+    why: 'Pourquoi',
+    missing: 'Manquait',
+    brought: 'Apporté',
+    source: 'Source',
+    title: 'Envoyer ce retour',
+  },
+  en: {
+    intro: 'The assistant offers to send this retex to the platform company.',
+    about: ({ kind, id }, anchor) =>
+      `About ${KIND.en[kind]} ${id}${anchor ? ` (${anchor})` : ''}.`,
+    know: (category, part) =>
+      `Know-how: ${category}${part ? `, ${part}` : ''}.`,
+    recommended: 'Recommended',
+    decided: 'Decided',
+    why: 'Why',
+    missing: 'Missing',
+    brought: 'Brought',
+    source: 'Source',
+    title: 'Send this retex',
+  },
+};
+
+const RETEX_FIELDS = {
+  divergence: ['recommended', 'decided', 'why'],
+  complement: ['missing', 'brought', 'source'],
+};
+
+/**
+ * The form of a retex a user approves: what it says, in their words, and
+ * the passage it is about.
+ *
+ * @param {'fr'|'en'} language
+ * @param {Object} retex as the assistant wrote it
+ * @returns {{ message: string, title: string }}
+ */
+function retexForm(language, retex) {
+  const words = RETEX[language];
+  const anchor = retex.section || (retex.quote && `« ${retex.quote} »`);
+  const lines = [
+    words.intro,
+    retex.about
+      ? words.about(retex.about, anchor)
+      : words.know(retex.category, retex.part),
+    ...RETEX_FIELDS[retex.kind]
+      .filter((field) => retex[field])
+      .map((field) => `${words[field]} : ${retex[field]}`),
+  ];
+  return { message: lines.join('\n\n'), title: words.title };
+}
+
+module.exports = { openingForm, publicationForm, retexForm };

@@ -2,7 +2,8 @@
 
 // Reporting a retex (ADR 0021): a divergence or a complement, never a
 // summary of the session. A super admin's is kept whatever the company;
-// anyone else's needs the company's permission and the user's approval.
+// anyone else's needs the company's permission and the user's approval,
+// asked in a form when their client can show one (ADR 0035).
 
 const { z } = require('zod');
 const { McpRetexes, Groups } = require('../common/models.common.js');
@@ -19,6 +20,7 @@ const {
   partOrNone,
 } = require('./mcp-retex-candidates.js');
 const { checkedAbout } = require('./mcp-retex-check.js');
+const { approvalOf } = require('./mcp-retex-approval.js');
 
 const MAX_ID_LENGTH = 200;
 const MAX_ANCHOR_LENGTH = 100;
@@ -29,15 +31,6 @@ const MAX_PART_LENGTH = 50;
 // people write, a guard against an assistant that runs away.
 const MAX_RETEX_PER_DAY = 200;
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-// Why a retex is not kept, or null: a client user's needs the company's
-// permission and the user's approval of it.
-function droppedBecause(identity, approvedByUser) {
-  if (isConsultant(identity.user)) return null;
-  if (identity.group.allowRetex !== true) return 'company';
-  if (approvedByUser !== true) return 'approval';
-  return null;
-}
 
 // Whether the company a retex belongs to kept its retex of the last day.
 async function capReached(companyId) {
@@ -103,8 +96,9 @@ async function reportRetex(identity, args, ctx) {
     return failure(err.message);
   }
 
-  const reason = droppedBecause(identity, approvedByUser);
-  if (reason) return answerOf({ kept: false, reason });
+  const approval = approvalOf(identity, retex, approvedByUser, ctx);
+  if (approval?.result) return approval.result;
+  if (approval) return answerOf({ kept: false, reason: approval.reason });
 
   const consultant = isConsultant(identity.user);
   const record = recordOf(identity, retex, about, {
@@ -194,7 +188,7 @@ const RETEX_INPUT = z.object({
     .boolean()
     .optional()
     .describe(
-      'true only if the user approved sending this retex. A super admin is not asked.'
+      'true only if the user approved sending this retex. A super admin is not asked. Ignored when the client shows the user a form to approve it.'
     ),
 });
 
