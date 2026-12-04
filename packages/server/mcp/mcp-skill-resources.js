@@ -25,6 +25,7 @@ const {
 const { publicationsOf } = require('./mcp-publication-state.js');
 const { READ_ONLY } = require('./mcp-tool-grammar.js');
 const { publishedAtOf, lastModifiedOf } = require('./mcp-catalog-dates.js');
+const { matchingSkills } = require('./mcp-skill-matching.js');
 
 /**
  * A skill the company is served, as Markdown, with the expertises to read
@@ -145,24 +146,12 @@ const FIND_OUTPUT = z.object({
   matched: z.boolean(),
 });
 
-// Every word of the query, in the identifier, the title or the description,
-// whatever the case.
-function matching(query) {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  return ({ doc }) => {
-    const haystack = `${doc.skillId} ${doc.title} ${
-      doc.description || ''
-    }`.toLowerCase();
-    return words.every((word) => haystack.includes(word));
-  };
-}
-
 function registerFindSkills(server) {
   server.registerTool(
     'find_skills',
     {
       title: 'Find skills',
-      description: `Finds the skills whose identifier, title or description match what the user wants to do, ${MAX_FOUND_SKILLS} at most. They are written in French: search with French words. When nothing matches, or without a query, every skill is listed (matched is false then): pick by their descriptions, which say when to use each. Each gives its pitch too, one sentence telling the user what it is for: show the pitch to the user, not the description. Read the one that fits through its resource URI, then follow it.`,
+      description: `Finds the skills whose identifier, title or description match what the user wants to do, ${MAX_FOUND_SKILLS} at most, those holding the most words of the query first, whatever their case and accents. They are written in French: search with French words. When nothing matches, or without a query, every skill is listed (matched is false then): pick by their descriptions, which say when to use each. Each gives its pitch too, one sentence telling the user what it is for: show the pitch to the user, not the description. Read the one that fits through its resource URI, then follow it.`,
       inputSchema: FIND_INPUT,
       outputSchema: FIND_OUTPUT,
       annotations: READ_ONLY,
@@ -172,7 +161,7 @@ function registerFindSkills(server) {
       // Words of another language than the skills' match nothing: the whole
       // list is then answered, for the assistant to choose from (it is the
       // list of the skills' prompts and resources).
-      const found = query ? served.filter(matching(query)) : [];
+      const found = matchingSkills(served, query);
       const matched = found.length > 0;
       const listed = matched ? found.slice(0, MAX_FOUND_SKILLS) : served;
       const publications = await publicationsOf('skill', listed, group);
