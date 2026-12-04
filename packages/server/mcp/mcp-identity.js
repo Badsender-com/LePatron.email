@@ -11,6 +11,11 @@ const permissions = require('../account/permissions.js');
 const { isObjectIdString } = require('../utils/model.js');
 const { CAPABILITIES } = require('../../shared/access/roles.js');
 const { isDraftsModeOn } = require('./mcp-connections.js');
+const {
+  REFUSAL_CODES,
+  failure,
+  codeOfStatus,
+} = require('./mcp-refusal-codes.js');
 
 // What a user consents to on the consent screen: reading, for everyone (ADR
 // 0012), and drafting skills and expertises, offered to who may manage the
@@ -146,20 +151,6 @@ function toldToAssistant(error) {
 }
 
 /**
- * A tool's answer to a request it refuses, which the assistant reads and can
- * act on, with what the refusal carries besides its message (the expertises
- * at fault, a bound) when there is any.
- *
- * @param {string} text
- * @param {Object} [details]
- * @returns {Object} the tool result
- */
-function failure(text, details) {
-  const said = details ? `${text} ${JSON.stringify(details)}` : text;
-  return { isError: true, content: [{ type: 'text', text: said }] };
-}
-
-/**
  * A tool's answer to a request a service refused (`isRefusal`): its message
  * and what it carries besides.
  *
@@ -167,7 +158,7 @@ function failure(text, details) {
  * @returns {Object} the tool result
  */
 function refused(error) {
-  return failure(error.message, detailsOf(error));
+  return failure(codeOfStatus(error), error.message, detailsOf(error));
 }
 
 /**
@@ -198,7 +189,7 @@ const SEARCH_TOO_LONG =
  */
 function tooLongSearch(error) {
   if (error && error.message === ERROR_CODES.SEARCH_TIMEOUT) {
-    return failure(SEARCH_TOO_LONG);
+    return failure(REFUSAL_CODES.SEARCH_TOO_LONG, SEARCH_TOO_LONG);
   }
   throw error;
 }

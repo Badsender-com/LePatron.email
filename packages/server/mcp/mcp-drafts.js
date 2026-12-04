@@ -5,6 +5,7 @@ const { versionLabel } = require('../ai-skill/services/version-helpers.js');
 const permissions = require('../account/permissions.js');
 const { CAPABILITIES } = require('../../shared/access/roles.js');
 const { withIdentity, success, failure } = require('./mcp-identity.js');
+const { REFUSAL_CODES } = require('./mcp-refusal-codes.js');
 const { setDraftsMode } = require('./mcp-connections.js');
 const { SETTING } = require('./mcp-tool-grammar.js');
 
@@ -68,12 +69,14 @@ function registerUseDrafts(server) {
       // The token may draft, but the right is asked again at every call.
       if (!permissions.can(user, CAPABILITIES.PLATFORM_MANAGE)) {
         return failure(
+          REFUSAL_CODES.NOT_ALLOWED,
           'Not allowed: trying the drafts needs the right to manage the platform.'
         );
       }
       const until = on ? new Date(Date.now() + DRAFTS_TTL) : null;
       if (!(await setDraftsMode(authInfo?.extra?.grantId, until))) {
         return failure(
+          REFUSAL_CODES.DRAFTS_MODE_UNAVAILABLE,
           'This connection cannot keep the drafts mode: connect through the authorization server of LePatron.'
         );
       }

@@ -9,6 +9,7 @@ const {
 } = require('../mailing/mailing-search.service.js');
 const { accessibleLocations } = require('../mailing/mailing-locations.js');
 const { withIdentity, failure, tooLongSearch } = require('./mcp-identity.js');
+const { REFUSAL_CODES } = require('./mcp-refusal-codes.js');
 const { READ_ONLY } = require('./mcp-tool-grammar.js');
 const {
   MAILING_STATUSES,
@@ -140,7 +141,7 @@ function backwardsPeriod(args) {
 async function listMailings({ user }, args) {
   const pageSize = args.pageSize ?? DEFAULT_PAGE_SIZE;
   const backwards = backwardsPeriod(args);
-  if (backwards) return failure(backwards);
+  if (backwards) return failure(REFUSAL_CODES.PERIOD_BACKWARDS, backwards);
   let items;
   try {
     ({ items } = await searchMailings(searchOf(user, args, pageSize)));
