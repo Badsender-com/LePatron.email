@@ -151,7 +151,7 @@ describe('the skills export', () => {
           major: 2,
           minor: 1,
           body:
-            '## Length\n\nKeep the subject under 50 characters.\n\n## Tone\n\nOne promise, no shouting.',
+            '## [length] Length\n\nKeep the subject under 50 characters.\n\n## [tone] Tone\n\nOne promise, no shouting.',
           examplesGood: ['Black Friday: -30% on everything'],
           examplesBad: ['!!! HUGE SALE !!!'],
         },
@@ -667,7 +667,7 @@ describe('the skills export', () => {
         versionMinor: 1,
         status: 'DRAFT',
         body:
-          '## Length\n\nKeep the subject under 50 characters.\n\n## Tone\n\nOne promise, no shouting.',
+          '## [length] Length\n\nKeep the subject under 50 characters.\n\n## [tone] Tone\n\nOne promise, no shouting.',
       });
     });
 

@@ -37,6 +37,21 @@ const NEW_ID = ID.regex(SkillIdRegex);
 const TITLE = z.string().min(1).max(MAX_TITLE_LENGTH);
 const DESCRIPTION = z.string().max(MAX_DESCRIPTION_LENGTH);
 const TEXT = z.string().max(MAX_TEXT_LENGTH);
+// An expertise's body: every level-2 heading names its section, which a
+// retex points to. The back office only warns of one that does not; an
+// assistant is told, as for an id that is not a slug.
+const UNTITLED_SECTION = /^\s*##\s+(?!\[[^\]]+\])(.*)$/gm;
+const BODY = TEXT.superRefine((body, ctx) => {
+  const untitled = [...body.matchAll(UNTITLED_SECTION)].map((m) => m[1]);
+  if (untitled.length) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: `Every level-2 heading starts with its section id, "## [section-id] Title": these have none: ${untitled
+        .map((title) => `"${title.trim()}"`)
+        .join(', ')}.`,
+    });
+  }
+});
 const EXAMPLES = z.array(z.string().max(MAX_EXAMPLE_LENGTH)).max(MAX_EXAMPLES);
 const CONSUMED = z
   .array(z.string().regex(SkillIdRegex).max(MAX_ID_LENGTH))
@@ -115,7 +130,7 @@ const PROPOSE_EXPERTISE_INPUT = z.object({
   expertiseId: ID.describe(
     'The expertise to change, as find_applicable_expertises gives it.'
   ),
-  body: TEXT.optional().describe(
+  body: BODY.optional().describe(
     'The whole new text, in Markdown. Left out: unchanged.'
   ),
   examplesGood: EXAMPLES.optional().describe(
@@ -165,7 +180,7 @@ const CREATE_EXPERTISE_INPUT = z.object({
     .boolean()
     .optional()
     .describe('true if it applies to every part of the email.'),
-  body: TEXT.describe('Its text, in Markdown, in French.'),
+  body: BODY.describe('Its text, in Markdown, in French.'),
   changelog,
   addressesRetex,
 });
