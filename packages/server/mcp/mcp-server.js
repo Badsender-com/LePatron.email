@@ -45,6 +45,7 @@ const {
   CHANGES_RULE,
   RETEX_RULE,
   RETEX_APPROVAL_RULE,
+  USAGE_REPORT_RULE,
 } = require('./mcp-guidance.js');
 
 const { version } = require('../../../package.json');
@@ -61,8 +62,12 @@ const INSTRUCTIONS = [
   CHANGES_RULE,
 ].join(' ');
 
-// The retex loop (ADR 0021), in every client.
-const RETEX_INSTRUCTIONS = [RETEX_RULE, RETEX_APPROVAL_RULE].join(' ');
+// The retex loop (ADR 0021) and the usage reports (ADR 0036), in every client.
+const RETEX_INSTRUCTIONS = [
+  RETEX_RULE,
+  RETEX_APPROVAL_RULE,
+  USAGE_REPORT_RULE,
+].join(' ');
 const CONSULTANT_INSTRUCTIONS = [
   'You may manage the platform: report your own divergences and complements as they occur, without asking.',
   'report_retex answers the open retex that may converge with yours, find_skills and find_applicable_expertises give the open retex of each, and list_retex reads them, whatever company you connected to.',

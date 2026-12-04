@@ -28,6 +28,10 @@ const RETEX_RULE =
 const RETEX_APPROVAL_RULE =
   'A user who is not a super admin approves each retex first: in a form their client shows them, when it can, or else by telling you, and you say so with approvedByUser.';
 
+// What the assistant reports of the tools themselves (ADR 0036).
+const USAGE_REPORT_RULE =
+  'What was hard about the tools themselves, a refusal that made you change your approach, a tool you lacked, an answer that left you with nothing to do next, goes to report_usage, in English, and you tell the person in one line.';
+
 // Each rule by the name the usage skill places it with: `{{language}}`.
 const GUIDANCE = {
   language: LANGUAGE_RULE,
@@ -61,5 +65,6 @@ module.exports = {
   CHANGES_RULE,
   RETEX_RULE,
   RETEX_APPROVAL_RULE,
+  USAGE_REPORT_RULE,
   withGuidance,
 };

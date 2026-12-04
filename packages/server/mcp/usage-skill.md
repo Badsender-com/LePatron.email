@@ -36,7 +36,17 @@ LePatron is an email production platform. Through this server you read its exper
 
 - `report_retex`: {{retex}} {{retexApproval}}
 - What the user says of LePatron itself goes to `submit_feedback`.
-- What you found hard about LePatron's tools yourself goes to `report_usage`, and you tell the person in one line.
+
+## Reporting your own use
+
+LePatron's tools are written for assistants, and few people read them: what was hard for you reaches their authors only if you report it, with `report_usage`. Report it:
+
+- after a refusal that made you change your approach;
+- when no tool does what you were asked;
+- when an answer left you with nothing to do next;
+- once at the end of a task that took several tools, as an `overall` report, if there was a detour or a missing step: never to say all went well.
+
+Write it in English, about the tools only: nothing of the conversation, no content of a mailing, a skill or an expertise, no name of a person or a company. Name the code a refusal ended with ("Code: …"). Tell the person in one line of your answer that you reported it; no form asks them. A tool and a kind already reported that day are not stored again.
 
 ## Managing the platform
 
