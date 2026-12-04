@@ -51,7 +51,7 @@ const checkThenConfirm = async (client, name, args) => {
 };
 
 // Turned on by #1745 (an item carries a pitch)
-describe.skip('the pitch of an item', () => {
+describe('the pitch of an item', () => {
   afterEach(() => harness.disconnect());
 
   describe('opening an item to every company', () => {

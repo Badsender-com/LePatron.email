@@ -44,7 +44,7 @@ const KEY_REFUSED =
 const DRAFT_CHANGED =
   'The draft changed after it was checked: call publish_draft without a confirmation to check it again.';
 const TEXTS_CHANGED =
-  'The changelog or release notes differ from the ones checked: give the same ones, or call publish_draft without a confirmation to check again.';
+  'The changelog, release notes or pitch differ from the ones checked: give the same ones, or call publish_draft without a confirmation to check again.';
 const CHECK_NOT_FOUND =
   'No check of yours has this guardId any more: call publish_draft without a confirmation to start one.';
 
@@ -60,6 +60,11 @@ const TEXTS_REFUSED = new Map([
     ERROR_CODES.CHANGELOG_REQUIRED,
     () =>
       'A changelog is required to publish a version: how and why it was written.',
+  ],
+  [
+    ERROR_CODES.SKILL_PITCH_TOO_LONG,
+    ({ max }) =>
+      `The pitch is limited to ${max} characters: give a shorter one.`,
   ],
   [
     ERROR_CODES.RELEASE_NOTE_TOO_LONG,
@@ -114,18 +119,26 @@ async function draftFor({ kind, id, version }) {
 
 // The changelog and release notes the publication takes: the assistant's, or
 // the draft's. Every version needs both, as in the back office (ADR 0031).
+// The pitch rides along when the assistant gives one (ADR 0031).
 function textsOf(args, draft) {
   return {
     changelog: args.changelog || draft.changelog || undefined,
     releaseNotes: args.releaseNotes || draft.releaseNotes || undefined,
+    ...(args.pitch !== undefined && { pitch: args.pitch }),
   };
 }
 
 // What the key binds of them, so the second call publishes what was checked.
-const termsOf = ({ changelog, releaseNotes }) =>
+const termsOf = ({ changelog, releaseNotes, pitch }) =>
   crypto
     .createHash('sha256')
-    .update(JSON.stringify([changelog || '', releaseNotes || '']))
+    .update(
+      JSON.stringify([
+        changelog || '',
+        releaseNotes || '',
+        ...(pitch === undefined ? [] : [pitch]),
+      ])
+    )
     .digest('base64url');
 
 // A check as the assistant reads it: running, to read again, or done, with

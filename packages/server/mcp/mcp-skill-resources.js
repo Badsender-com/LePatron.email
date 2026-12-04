@@ -147,7 +147,15 @@ const FIND_OUTPUT = z.object({
     z.object({
       skillId: z.string(),
       title: z.string(),
-      description: z.string(),
+      description: z
+        .string()
+        .describe('When to use the skill: for the assistant to choose.'),
+      pitch: z
+        .string()
+        .nullable()
+        .describe(
+          'What the skill is for, one sentence for a person: show it to the user; null until written.'
+        ),
       nature: z.enum(SkillNatureValues),
       version: z.string(),
       publishedAt: z
@@ -186,7 +194,7 @@ function registerFindSkills(server) {
     'find_skills',
     {
       title: 'Find skills',
-      description: `Finds the skills whose identifier, title or description match what the user wants to do, ${MAX_FOUND_SKILLS} at most. They are written in French: search with French words. When nothing matches, or without a query, every skill is listed (matched is false then): pick by their descriptions. Read the one that fits through its resource URI, then follow it.`,
+      description: `Finds the skills whose identifier, title or description match what the user wants to do, ${MAX_FOUND_SKILLS} at most. They are written in French: search with French words. When nothing matches, or without a query, every skill is listed (matched is false then): pick by their descriptions, which say when to use each. Each gives its pitch too, one sentence telling the user what it is for: show the pitch to the user, not the description. Read the one that fits through its resource URI, then follow it.`,
       inputSchema: FIND_INPUT,
       outputSchema: FIND_OUTPUT,
       annotations: READ_ONLY,
@@ -205,6 +213,7 @@ function registerFindSkills(server) {
             skillId: doc.skillId,
             title: doc.title,
             description: doc.description || '',
+            pitch: doc.pitch || null,
             nature: natureOf(version),
             version: versionLabel(version),
             publishedAt: publishedAtOf(version, draft),

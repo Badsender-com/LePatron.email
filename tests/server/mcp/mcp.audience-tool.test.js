@@ -22,6 +22,8 @@ const taskSkill = (audience) => ({
   _id: '507f1f77bcf86cd799439903',
   skillId: WRITE_SUBJECT,
   title: 'Write a subject line',
+  // Needed to open it, as the expertises it opens with (ADR 0031).
+  pitch: 'Write the subject line of an email.',
   category: 'redaction',
   status: 'ACTIVE',
   audience,
@@ -41,7 +43,11 @@ const taskSkill = (audience) => ({
 const seedWith = (skillAudience) =>
   harness.seed({
     ...f.SEED,
-    expertises: f.EXPERTISES.map((e) => ({ ...e, audience: 'platform' })),
+    expertises: f.EXPERTISES.map((e) => ({
+      ...e,
+      audience: 'platform',
+      pitch: `What ${e.expertiseId} is for.`,
+    })),
     skills: [...f.SKILLS, taskSkill(skillAudience)],
   });
 

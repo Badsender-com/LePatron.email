@@ -25,6 +25,7 @@ const {
   openTaskSkillsConsuming,
 } = require('../ai-skill/services/audience-opening.js');
 const source = require('../ai-skill/services/skills-source-client.js');
+const { hasPitch } = require('../ai-skill/services/item-pitch.js');
 const ERROR_CODES = require('../constant/error-codes.js');
 const logger = require('../utils/logger.js');
 const { keyOf, claimsOf, isExpired } = require('./mcp-confirmation.js');
@@ -71,7 +72,7 @@ async function audienceNotes({ kind, id, active, opening, toOpen }) {
 
 // What the change is, refused before anything is checked or written when it
 // cannot be made.
-async function changeOf({ kind, id, audience, openExpertiseIds }) {
+async function changeOf({ kind, id, audience, openExpertiseIds, pitch }) {
   const doc = await getters[kind](id);
   const active = findActiveVersion(doc);
   const opening = audience === Audiences.ALL;
@@ -87,6 +88,17 @@ async function changeOf({ kind, id, audience, openExpertiseIds }) {
       `"${id}" was never published: publish a version before opening it.`
     );
   }
+  // An item opens with its pitch: the one given, or its own (ADR 0031).
+  if (
+    opening &&
+    doc.audience !== Audiences.ALL &&
+    !hasPitch({ pitch: pitch ?? doc.pitch })
+  ) {
+    throw createError(
+      409,
+      `"${id}" has no pitch: give one (pitch), the sentence that tells a person what it is for, to open it to every company.`
+    );
+  }
   if (openExpertiseIds !== undefined && (kind !== 'skill' || !opening)) {
     throw createError(
       400,
@@ -95,9 +107,23 @@ async function changeOf({ kind, id, audience, openExpertiseIds }) {
   }
   const toOpen =
     kind === 'skill'
-      ? await assertOpenable(active, openExpertiseIds, opening)
+      ? await assertOpenable(active, openExpertiseIds, opening).catch(
+          toldOfPitches
+        )
       : [];
   return { doc, active, opening, toOpen: [...toOpen].sort(byCodeUnit) };
+}
+
+// The expertises chosen to open with a skill that have no pitch, said.
+function toldOfPitches(err) {
+  if (err?.message !== ERROR_CODES.SKILL_OPEN_WITHOUT_PITCH) throw err;
+  throw createError(
+    409,
+    `These expertises have no pitch, needed to open them to every company: ${err.expertiseIds.join(
+      ', '
+    )}. Write one for each in the back office, or open the skill without them.`,
+    { expertiseIds: err.expertiseIds }
+  );
 }
 
 const isoOf = (date) => (date ? new Date(date).toISOString() : null);
@@ -105,10 +131,15 @@ const isoOf = (date) => (date ? new Date(date).toISOString() : null);
 // What the key binds: the change asked, and the item it was checked on, as
 // it was then: any write since, a change of audience undone included, makes
 // the key fail.
-const claimsFor = ({ kind, id, audience }, { doc, active, toOpen }, user) => ({
+const claimsFor = (
+  { kind, id, audience, pitch },
+  { doc, active, toOpen },
+  user
+) => ({
   kind,
   id,
   audience,
+  pitch: pitch ?? null,
   open: toOpen,
   from: doc.audience,
   reads: active ? label(active) : null,
@@ -125,7 +156,7 @@ const changedSince = (id) =>
 function assertKey(claims, expected) {
   const sameChange =
     claims &&
-    ['kind', 'id', 'audience', 'by'].every(
+    ['kind', 'id', 'audience', 'pitch', 'by'].every(
       (field) => claims[field] === expected[field]
     ) &&
     JSON.stringify(claims.open) === JSON.stringify(expected.open);
@@ -153,18 +184,25 @@ function assertKey(claims, expected) {
 // Written on the condition that the item is as checked, and on a copy kept
 // there, as the back office's publication keeps it (ADR 0019): the next
 // follow does not undo it.
-async function write({ kind, id, audience }, { toOpen }, options) {
+async function write({ kind, id, audience, pitch }, { toOpen }, options) {
+  // The pitch given is written with an opening only.
+  const withPitch =
+    pitch !== undefined && audience === Audiences.ALL ? { pitch } : {};
   if (kind === 'skill') {
     const { skill, warnings } = await skillService.updateSkill(
       id,
-      { audience, ...(toOpen.length && { openExpertiseIds: toOpen }) },
+      {
+        ...withPitch,
+        audience,
+        ...(toOpen.length && { openExpertiseIds: toOpen }),
+      },
       options
     );
     return { saved: skill, warnings };
   }
   const { expertise, warnings } = await expertiseService.updateExpertise(
     id,
-    { audience },
+    { ...withPitch, audience },
     options
   );
   return { saved: expertise, warnings };

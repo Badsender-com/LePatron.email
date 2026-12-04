@@ -47,6 +47,7 @@ const {
 } = require('./versioned-draft.js');
 const { assertReleaseTexts } = require('./release-texts.js');
 const { setAudience, setArchived } = require('./audience-history.js');
+const { checkedPitch, assertPitchToOpen } = require('./item-pitch.js');
 
 /**
  * @param {Object} options
@@ -370,7 +371,14 @@ function createVersionedEntityService({
       changelog: payload.changelog || version.changelog,
       releaseNotes: payload.releaseNotes || version.releaseNotes,
     });
-    return { version, readAt };
+    // Opened with it, the item needs its pitch: the one given, or its own
+    // (ADR 0031).
+    const pitch =
+      payload.pitch === undefined ? doc.pitch : checkedPitch(payload.pitch);
+    if (payload.openToAll === true) {
+      assertPitchToOpen({ audience: doc.audience, pitch }, Audiences.ALL);
+    }
+    return { version, readAt, pitch };
   }
 
   /**
@@ -388,11 +396,12 @@ function createVersionedEntityService({
    */
   async function activateVersion(id, { major, minor }, payload = {}, userId) {
     const doc = await getDoc(id);
-    const { version, readAt } = await checkPublishable(
+    const { version, readAt, pitch } = await checkPublishable(
       doc,
       { major, minor },
       payload
     );
+    if (payload.pitch !== undefined) doc.pitch = pitch;
     if (payload.changelog) version.changelog = payload.changelog;
     if (payload.releaseNotes) version.releaseNotes = payload.releaseNotes;
 

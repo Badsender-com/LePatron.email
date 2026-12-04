@@ -39,6 +39,7 @@ const CHANGES = ['created', 'updated', 'opened', 'withdrawn'];
 // change log and the retex only for a reader who reads them.
 const READ = {
   title: 1,
+  pitch: 1,
   category: 1,
   status: 1,
   audience: 1,
@@ -89,6 +90,13 @@ const CHANGE = z.object({
   kind: z.enum(['skill', 'expertise']),
   id: z.string(),
   title: z.string(),
+  pitch: z
+    .string()
+    .nullable()
+    .optional()
+    .describe(
+      'What the item is for, one sentence for a person; null until written. Not the description, which tells an assistant when to use it.'
+    ),
   category: z.string().optional(),
   change: z.enum(CHANGES),
   at: z.string().describe('When it happened, in UTC.'),

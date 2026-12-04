@@ -3,7 +3,7 @@
 // What publish_draft and read_publication_check take and answer (ADR 0019).
 
 const { z } = require('zod');
-const { ID } = require('./mcp-authoring.schemas.js');
+const { ID, PITCH, PITCH_MEANING } = require('./mcp-authoring.schemas.js');
 const { MAX_KEY_LENGTH } = require('./mcp-confirmation.js');
 const {
   MAX_RELEASE_NOTE_LENGTH,
@@ -55,6 +55,9 @@ const PUBLISH_INPUT = z.object({
     .describe(
       `The release note every company reading the item reads: what changes for whoever uses it, in French, ${MAX_RELEASE_NOTE_LENGTH} characters at most. Default: the draft's own. Every version needs one. Give the same at both calls.`
     ),
+  pitch: PITCH.optional().describe(
+    `${PITCH_MEANING} Written with the publication. Default: the item's own; needed only to open the item to every company later. Give the same at both calls.`
+  ),
 });
 
 const CHECK_INPUT = z.object({ guardId: GUARD_ID });
