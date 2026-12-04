@@ -317,6 +317,15 @@ An image of a mailing hosted outside the instance over https, that the instance 
 _UI_: Image relayée
 _Avoid_: Proxied image, cached image (the instance keeps it a few minutes only, to spare a second fetch)
 
+**Confirmation key**:
+What a two-step tool answers at its first call and takes back at the second, before a publication or an opening from an assistant: bound to what was checked, to the person and to an hour. The assistant sends it back; nothing proves the person agreed, unless the client asks them.
+_Avoid_: Token (an access token opens a connection), password, code
+
+**User's confirmation**:
+The answer a person gives themselves, in a form their assistant's client shows them, before a publication, an opening or a retex is sent: its words written by LePatron, in the language of their account. Required whenever the client can show such a form; the confirmation key alone serves only the clients that cannot.
+_UI_: Confirmation de l'utilisateur
+_Avoid_: Approval (an approval is a comment on a mailing), consent (the consent opens a connection), confirmation key
+
 **Feedback**:
 A rating and a comment a user sends from a connected application about what LePatron gave them. Both reach the platform company whatever the retex; it is kept for the company's log retention.
 _UI_: Avis
