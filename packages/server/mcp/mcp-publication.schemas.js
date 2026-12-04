@@ -77,6 +77,12 @@ const ANSWER = z.object({
   id: z.string(),
   version: z.string(),
   published: z.boolean(),
+  confirmed: z
+    .boolean()
+    .optional()
+    .describe(
+      'false when the user said no in the form their client showed: nothing published.'
+    ),
   status: z
     .string()
     .optional()

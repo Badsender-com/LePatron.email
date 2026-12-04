@@ -71,4 +71,62 @@ function openingForm(language, change) {
   };
 }
 
-module.exports = { openingForm };
+const warningsOf = (warnings) =>
+  warnings
+    .map((w) =>
+      w.expertiseIds?.length
+        ? `${w.code} (${w.expertiseIds.join(', ')})`
+        : w.code
+    )
+    .join(', ');
+
+const PUBLICATION = {
+  fr: {
+    what: ({ kind, id, version }) =>
+      `Publier la version ${version} de ${KIND.fr[kind]} ${id} : les fonctionnalités de LePatron la liront aussitôt.`,
+    cases: ({ cases, failed }) =>
+      `Cas de test rejoués : ${cases}, dont ${failed} en échec.`,
+    notReplayed: (count) => `Cas de test non rejoués : ${count}.`,
+    missing: (ids) => `Skills de fonctionnalité sans cas de test : ${ids}.`,
+    warnings: (codes) => `La publication avertit : ${codes}.`,
+    note: (text) => `Note de version : ${text}`,
+    title: 'Publier cette version',
+  },
+  en: {
+    what: ({ kind, id, version }) =>
+      `Publish version ${version} of ${KIND.en[kind]} ${id}: LePatron features will read it at once.`,
+    cases: ({ cases, failed }) =>
+      `Test cases replayed: ${cases}, ${failed} of them failing.`,
+    notReplayed: (count) => `Test cases not replayed: ${count}.`,
+    missing: (ids) => `Feature skills without a test case: ${ids}.`,
+    warnings: (codes) => `The publication warns of: ${codes}.`,
+    note: (text) => `Release note: ${text}`,
+    title: 'Publish this version',
+  },
+};
+
+/**
+ * The form of a publication, once its check is done: the version, the test
+ * cases replayed and how many fail, what the publication warns of, and the
+ * release note, in French as the skills are.
+ *
+ * @param {'fr'|'en'} language
+ * @param {Object} publication `kind`, `id`, `version`, `guard` (the counts
+ *   the key carries), `warnings`, `releaseNotes`
+ * @returns {{ message: string, title: string }}
+ */
+function publicationForm(language, publication) {
+  const words = PUBLICATION[language];
+  const { guard, warnings = [], releaseNotes } = publication;
+  const lines = [
+    words.what(publication),
+    words.cases(guard),
+    ...(guard.notReplayed ? [words.notReplayed(guard.notReplayed)] : []),
+    ...(guard.missing?.length ? [words.missing(guard.missing.join(', '))] : []),
+    ...(warnings.length ? [words.warnings(warningsOf(warnings))] : []),
+    ...(releaseNotes ? [words.note(releaseNotes)] : []),
+  ];
+  return { message: lines.join('\n\n'), title: words.title };
+}
+
+module.exports = { openingForm, publicationForm };
