@@ -149,6 +149,11 @@ describe('previous versions', () => {
 
       expect(document.text).toContain('Under 45 characters.');
       expect(document.metadata.version).toBe('2.1');
+      // The change log is the platform company's: it may name a client.
+      expect(document.metadata).not.toHaveProperty('changelog');
+      expect(JSON.stringify(document)).not.toContain(
+        'Mobile previews cut at 45'
+      );
     });
 
     it('never serves a draft as a previous version', async () => {
