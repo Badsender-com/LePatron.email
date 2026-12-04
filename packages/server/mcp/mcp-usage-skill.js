@@ -1,0 +1,50 @@
+'use strict';
+
+/**
+ * The usage skill (ADR 0034): how to use LePatron, tool by tool, written
+ * with the code in `usage-skill.md`, in English, and changed with it. No skill
+ * of the catalog: no one publishes it, and every company is served it, as an
+ * installed skill and as a resource, which the server's instructions point
+ * to. A test checks that it names every tool the server registers.
+ */
+
+const fs = require('fs');
+const path = require('path');
+const { skillEntry } = require('@modelcontextprotocol/server/ext/skills');
+
+const USAGE_NAME = 'using-lepatron';
+const BASE_URI = 'skill://lepatron/';
+const USAGE_URI = `${BASE_URI}${USAGE_NAME}/SKILL.md`;
+
+const files = {
+  'SKILL.md': fs.readFileSync(path.join(__dirname, 'usage-skill.md'), 'utf8'),
+};
+let entry;
+
+/**
+ * The usage skill, its files and its entry, the same for everyone.
+ *
+ * @returns {Promise<{ files: Object, entry: Object }>}
+ */
+async function usageSkill() {
+  entry = entry || (await skillEntry(USAGE_NAME, files, { baseUri: BASE_URI }));
+  return { files, entry };
+}
+
+// As a resource, for the clients without the Skills extension.
+const USAGE_RESOURCE = {
+  uri: USAGE_URI,
+  name: USAGE_NAME,
+  title: 'Using LePatron',
+  description:
+    'How to use LePatron, tool by tool: read it before calling a LePatron tool for the first time.',
+  mimeType: 'text/markdown',
+};
+
+module.exports = {
+  usageSkill,
+  USAGE_NAME,
+  USAGE_URI,
+  USAGE_RESOURCE,
+  BASE_URI,
+};
