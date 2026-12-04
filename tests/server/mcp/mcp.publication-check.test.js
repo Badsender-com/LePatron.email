@@ -65,7 +65,7 @@ async function inDraftsMode() {
 }
 
 // Turned on by #1746 (fetch and find_skills tell whether a publication went through)
-describe.skip('checking a publication', () => {
+describe('checking a publication', () => {
   beforeEach(() => harness.seed(SEED));
   afterEach(() => harness.disconnect());
 

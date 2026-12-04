@@ -22,6 +22,7 @@ const { readableSkill, skillTextOf } = require('./mcp-skill-resources.js');
 const { versionByNumber, versionTexts } = require('./mcp-previous-versions.js');
 const { publishedAtOf } = require('./mcp-catalog-dates.js');
 const { sourcesOf } = require('./mcp-sources.js');
+const { publicationFor } = require('./mcp-publication-state.js');
 const { MAILING_KIND } = require('./mcp-mailings.js');
 const { READ_ONLY } = require('./mcp-tool-grammar.js');
 
@@ -47,13 +48,15 @@ const MAX_WORDS = 10;
 // reads them: get_mailing and submit_feedback read these ids too.
 const { EXPERTISE_KIND } = expertises;
 
-// What fetch says of a skill or an expertise: its version, and its
-// publication date as the company sees it; a draft is not dated.
-const catalogMetadata = ({ version, draft }) => ({
-  version: versionLabel(version),
-  publishedAt: publishedAtOf(version, draft),
-  sources: sourcesOf(version),
-  ...(draft && { draft: true }),
+// What fetch says of a skill or an expertise: the version read, and its
+// publication date as the company sees it, a draft not dated; and where the
+// item's publication stands, whatever version is read (ADR 0031).
+const catalogMetadata = async (kind, found, group, options) => ({
+  version: versionLabel(found.version),
+  publishedAt: publishedAtOf(found.version, found.draft),
+  sources: sourcesOf(found.version),
+  ...(found.draft && { draft: true }),
+  publication: await publicationFor(kind, found, group, options),
 });
 
 const editorUrlOf = (mailingId) => `${siteOrigin()}/editor/${mailingId}`;
@@ -135,7 +138,9 @@ async function versionDocumentOf(id, kind, key, version, identity) {
       ? expertises.uriOf(found.doc.expertiseId)
       : skillUriOf(found.doc.skillId),
     metadata: {
-      ...catalogMetadata(found),
+      ...(await catalogMetadata(catalogKind, found, identity.group, {
+        previous: true,
+      })),
       ...versionTexts(found, identity.user),
     },
   };
@@ -178,7 +183,7 @@ async function documentOf(id, identity, version) {
         title: found.doc.title,
         text: expertises.asMarkdown(found),
         url: expertises.uriOf(found.doc.expertiseId),
-        metadata: catalogMetadata(found),
+        metadata: await catalogMetadata('expertise', found, identity.group),
       }
     );
   }
@@ -190,7 +195,7 @@ async function documentOf(id, identity, version) {
         title: read.found.doc.title,
         text: read.text,
         url: skillUriOf(read.found.doc.skillId),
-        metadata: catalogMetadata(read.found),
+        metadata: await catalogMetadata('skill', read.found, identity.group),
       }
     );
   }
@@ -254,7 +259,7 @@ function registerSearchAndFetch(server) {
     {
       title: 'Read a search result',
       description:
-        'Reads a result of search by its id: a mailing as text (its facts, then its content), an expertise or a skill as Markdown, with its version and publication date. Given a version number, an expertise or a skill at that version, with its release note.',
+        'Reads a result of search by its id: a mailing as text (its facts, then its content), an expertise or a skill as Markdown, with its version and publication date. Given a version number, an expertise or a skill at that version, with its release note. For an expertise or a skill, metadata.publication says where its publication stands, whatever version is read: status active with its active version and when it was published, or draft when it was never published. Check a publication with it.',
       inputSchema: FETCH_INPUT,
       outputSchema: FETCH_OUTPUT,
       annotations: READ_ONLY,
