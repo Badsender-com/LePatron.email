@@ -346,7 +346,7 @@ describe('the person confirms in their client (ADR 0035)', () => {
   });
 
   // Turned on by #1773 (publishing a draft is confirmed in a form)
-  describe.skip('the publication confirmed in a form', () => {
+  describe('the publication confirmed in a form', () => {
     it('answers a form at the second call, in French, and publishes on the yes', async () => {
       const client = await asAuthor(YES);
       const { confirmation } = await call(client, PUBLISH, DRAFT);

@@ -23,7 +23,6 @@ const {
   isRefusal,
   failure,
   refused,
-  success,
 } = require('./mcp-identity.js');
 const {
   ANSWER,
@@ -32,6 +31,9 @@ const {
 } = require('./mcp-publication.schemas.js');
 const { OVERWRITING, READ_ONLY } = require('./mcp-tool-grammar.js');
 const { toldOfTexts, textsOf, termsOf } = require('./mcp-publication-texts.js');
+const confirm = require('./mcp-user-confirmation.js');
+const { answerOrForm } = confirm;
+const { publicationForm } = require('./mcp-confirmation-forms.js');
 
 const getters = {
   skill: (id) => skillService.getSkill(id),
@@ -149,26 +151,54 @@ async function readCheck({ guardId }, user) {
   }
 }
 
-async function publishChecked(args, user, application) {
-  const { draft, target } = await draftFor(args);
+// The key checked: given by the assistant, or sent back by the client as
+// the state of the person's form (ADR 0035).
+function checkedKey(key, { draft, target }, user, texts) {
   let ran;
   try {
-    ran = readGuardKey(args.confirmation, target, user);
+    ran = readGuardKey(key, target, user);
   } catch (err) {
     throw createError(400, KEY_REFUSED);
   }
   if (ran.updatedAt !== isoOf(draft.updatedAt)) {
     throw createError(409, DRAFT_CHANGED);
   }
-  const texts = textsOf(args, draft);
   if (ran.terms !== termsOf(texts)) throw createError(409, TEXTS_CHANGED);
+  return ran;
+}
+
+async function publishChecked(args, user, application, ctx) {
+  const { doc, draft, target } = await draftFor(args);
+  const texts = textsOf(args, draft);
+  // For a client that can show a form, the person's yes publishes, the key
+  // its state; for any other, the key does (ADR 0035).
+  const asking = confirm.canAsk(ctx);
+  const answer = asking ? confirm.answerOf(ctx) : true;
+  const key =
+    asking && answer !== null ? confirm.stateOf(ctx) : args.confirmation;
+  const ran = checkedKey(key, { draft, target }, user, texts);
+  if (answer === null) {
+    const warnings = await publication.consumedWarningsOf(target, doc);
+    const form = publicationForm(confirm.languageOf(user), {
+      ...target,
+      version: label(draft),
+      guard: ran.guard,
+      warnings,
+      releaseNotes: texts.releaseNotes,
+    });
+    return confirm.ask(form, key);
+  }
+  if (!answer) {
+    const told = { published: false, confirmed: false, guard: ran.guard };
+    return { id: target.id, version: label(draft), ...told };
+  }
   // On a copy, what is published there stays there, as the back office's
   // publication offers by default (ADR 0019).
   const keptOnCopy = source.isConfigured();
-  const { doc, warnings } = await publication.publishVersion(
+  const { doc: published, warnings } = await publication.publishVersion(
     {
       ...target,
-      guardKey: args.confirmation,
+      guardKey: key,
       application,
       payload: {
         ...texts,
@@ -189,7 +219,7 @@ async function publishChecked(args, user, application) {
     // What a publication warns of, as on the item's page (ADR 0013).
     warnings: [
       ...warnings,
-      ...(await publication.consumedWarningsOf(target, doc)),
+      ...(await publication.consumedWarningsOf(target, published)),
     ],
   };
 }
@@ -204,7 +234,7 @@ function asPublisher(step) {
     const authInfo = ctx?.http?.authInfo;
     if (!mayWrite(user, group, authInfo)) return failure(REFUSED);
     try {
-      return success(await step(args, user, authInfo?.clientId));
+      return answerOrForm(await step(args, user, authInfo?.clientId, ctx));
     } catch (err) {
       if (isRefusal(err)) return refused(toldOfTexts(err));
       throw err;
@@ -223,9 +253,9 @@ function registerPublicationTools(server) {
       outputSchema: ANSWER,
       annotations: OVERWRITING,
     },
-    asPublisher((args, user, application) =>
+    asPublisher((args, user, application, ctx) =>
       args.confirmation
-        ? publishChecked(args, user, application)
+        ? publishChecked(args, user, application, ctx)
         : startCheck(args, user)
     )
   );
