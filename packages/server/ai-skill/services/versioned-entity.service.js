@@ -204,6 +204,26 @@ function createVersionedEntityService({
     };
   }
 
+  /**
+   * A version published before the active one on the instance a skills
+   * export comes from (ADR 0031): archived here, dated by the import, its
+   * author by name.
+   */
+  function importedPast(version, now = new Date()) {
+    return {
+      versionMajor: version.versionMajor,
+      versionMinor: version.versionMinor,
+      status: SkillStatuses.ARCHIVED,
+      ...cloneVersionContent(version),
+      changelog: version.changelog || '',
+      releaseNotes: version.releaseNotes || '',
+      ...(version.authorName && { authorName: version.authorName }),
+      createdAt: now,
+      updatedAt: now,
+      activatedAt: now,
+    };
+  }
+
   // Why a draft cannot be written at `wanted` on the document, as read: it is
   // archived, a draft is open, which an import does not overwrite, or the
   // number is not ahead of the active version, or exists already.
@@ -241,11 +261,23 @@ function createVersionedEntityService({
    * @throws {HttpError} 404, 400 when the model refuses the version, or 409
    *   with an ERROR_CODES `SKILLS_IMPORT_*`
    */
-  async function createVersionAt(id, { major, minor }, content, userId) {
+  async function createVersionAt(
+    id,
+    { major, minor },
+    content,
+    userId,
+    { pastVersions = [] } = {}
+  ) {
     const wanted = { versionMajor: major, versionMinor: minor };
     const doc = await getDoc(id);
     assertDraftAt(doc, id, wanted);
     const read = (doc.versions || []).length;
+    // The past versions it lacks, archived, before the draft (ADR 0031): one
+    // it holds is left as it is.
+    const now = new Date();
+    pastVersions
+      .filter((past) => !findVersion(doc, past.versionMajor, past.versionMinor))
+      .forEach((past) => doc.versions.push(importedPast(past, now)));
     // Validated first, as a save would be: the model refuses what it
     // refuses, and derives what it derives (an expertise's sections), which
     // a conditioned update does not run.
@@ -257,7 +289,7 @@ function createVersionedEntityService({
         status: { $ne: SkillStatuses.ARCHIVED },
         versions: { $size: read },
       },
-      { $push: { versions: plain(doc.versions[read]) } },
+      { $push: { versions: { $each: doc.versions.slice(read).map(plain) } } },
       { new: true }
     );
     if (written) return written;
@@ -462,6 +494,7 @@ function createVersionedEntityService({
     writeDraftIfUnchanged: drafts.writeDraftIfUnchanged,
     createVersionAt,
     importedDraft,
+    importedPast,
     updateVersion,
     citeRetex,
     deleteVersion,

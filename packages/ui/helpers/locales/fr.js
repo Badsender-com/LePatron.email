@@ -1794,6 +1794,10 @@ export default {
       missing_expertises: 'Expertises absentes ici et du fichier : {ids}',
       nature_differs: 'Autre nature ici : la version importée sera un brouillon « {nature} », et la publier changera la nature de ce skill.',
     },
+    pastVersions: {
+      added: 'Versions précédentes ajoutées, archivées : {versions}',
+      kept: 'Versions précédentes déjà ici, laissées telles quelles : {versions}',
+    },
   },
   aiSkills: {
     export: {

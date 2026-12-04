@@ -94,7 +94,7 @@ const sameNumber = (a, b) => compareVersions(a, b) === 0;
 // What a version says, its release notes and sources included, whatever
 // its form: as stored, or as production answered it.
 const releasedContentOf = (kind, version) => ({
-  ...contentOf(version, ENTITIES[kind].contentFields, { all: true }),
+  ...contentOf(version, ENTITIES[kind].contentFields),
   changelog: version.changelog || '',
   releaseNotes: version.releaseNotes || '',
 });

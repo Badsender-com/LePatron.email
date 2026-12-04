@@ -1767,6 +1767,10 @@ export default {
       missing_expertises: 'Expertises missing here and from the file: {ids}',
       nature_differs: 'Another nature here: the imported version will be a "{nature}" draft, and publishing it will change this skill\'s nature.',
     },
+    pastVersions: {
+      added: 'Previous versions added, archived: {versions}',
+      kept: 'Previous versions already here, left as they are: {versions}',
+    },
   },
   aiSkills: {
     export: {

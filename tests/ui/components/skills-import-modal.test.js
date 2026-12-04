@@ -123,6 +123,41 @@ describe('the preview of an import', () => {
     ).toContain(`"date":"${date}"`);
   });
 
+  // The versions published before the one imported (ADR 0031, #1748).
+  it('says which previous versions are added, archived, and which are kept', async () => {
+    const preview = {
+      ...PREVIEW,
+      items: [
+        {
+          ...PREVIEW.items[0],
+          pastVersions: { added: ['1.1', '2.0'], kept: ['1.0'] },
+        },
+      ],
+    };
+    const post = jest.fn((url) =>
+      Promise.resolve(
+        url.endsWith('/preview')
+          ? preview
+          : { created: [], updated: [], skipped: [], failed: [] }
+      )
+    );
+    const { vm } = await previewed({ post });
+
+    const lines = [
+      ...vm.$el.querySelectorAll('.bs-ai-skills-import__past'),
+    ].map((el) => el.textContent.trim());
+    expect(lines).toEqual([
+      'skillsImport.pastVersions.added {"versions":"1.1, 2.0"}',
+      'skillsImport.pastVersions.kept {"versions":"1.0"}',
+    ]);
+  });
+
+  it('says nothing of previous versions a file does not carry', async () => {
+    const { vm } = await previewed();
+
+    expect(vm.$el.querySelector('.bs-ai-skills-import__past')).toBeNull();
+  });
+
   it('is announced as it comes', async () => {
     const { vm } = await previewed();
 

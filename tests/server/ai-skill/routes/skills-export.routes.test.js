@@ -73,7 +73,7 @@ describe('exporting through the API', () => {
       /attachment; filename="lepatron-skills-.+-\d{4}-\d{2}-\d{2}\.json"/
     );
     expect(JSON.parse(res.text)).toMatchObject({
-      format: 1,
+      format: 2,
       expertises: [expect.objectContaining({ expertiseId: SUBJECT_LINES })],
     });
   });
@@ -117,7 +117,7 @@ describe('previewing through the API', () => {
   it('refuses a file of an unknown format before any preview', async () => {
     const res = await request(makeApp(SUPER_ADMIN))
       .post('/api/ai-skills/import/preview')
-      .send({ ...file, format: 2 });
+      .send({ ...file, format: 3 });
 
     expect(res.status).toBe(400);
     expect(res.body.message).toBe('SKILLS_EXPORT_FORMAT_UNKNOWN');
