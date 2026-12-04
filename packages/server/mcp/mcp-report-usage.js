@@ -9,6 +9,8 @@ const {
   failure,
 } = require('./mcp-refusal-codes.js');
 const { registeredToolNames } = require('./mcp-call-guard.js');
+const { limitOf, PER_HOUR } = require('./mcp-usage-report-limits.js');
+const { clock } = require('./mcp-rate-limit.js');
 const { ADDITIVE } = require('./mcp-tool-grammar.js');
 const { computeExpiresAt } = require('../group/log-retention.js');
 const { USAGE_REPORT_KINDS } = require('./mcp-usage-report.schema.js');
@@ -26,6 +28,11 @@ const MAX_INTENT = 300;
 const MAX_HAPPENED = 500;
 const MAX_SUGGESTION = 300;
 
+const tooMany = (minutes) =>
+  `This connection sent ${PER_HOUR} usage reports in the last hour: wait ${minutes} minute${
+    minutes > 1 ? 's' : ''
+  } before the next one, and keep only what matters.`;
+
 const unknownTool = (tool) =>
   `tool: ${tool} is no tool of LePatron. Give the name of the tool concerned, or none when the tool you needed does not exist.`;
 
@@ -35,11 +42,23 @@ async function reportUsage(server, identity, args, ctx) {
     return failure(REFUSAL_CODES.INVALID_ARGUMENTS, unknownTool(tool));
   }
   const authInfo = ctx.http?.authInfo || {};
+  const caller = {
+    userId: identity.user._id,
+    clientId: authInfo.clientId || '',
+    connectionId: authInfo.extra?.grantId || null,
+  };
+  const limit = await limitOf(caller, { tool, kind: args.kind });
+  if (limit.duplicate)
+    return success({ recorded: false, alreadyReported: true });
+  if (limit.waitMinutes) {
+    return failure(REFUSAL_CODES.RATE_LIMITED, tooMany(limit.waitMinutes));
+  }
+  const now = new Date(clock.now());
   const report = await McpUsageReports.create({
     _company: identity.group._id,
     _user: identity.user._id,
-    clientId: authInfo.clientId || '',
-    connectionId: authInfo.extra?.grantId || null,
+    clientId: caller.clientId,
+    connectionId: caller.connectionId,
     tool,
     kind: args.kind,
     code: args.code || null,
@@ -47,7 +66,9 @@ async function reportUsage(server, identity, args, ctx) {
     happened: args.happened,
     suggestion: args.suggestion || null,
     status: 'open',
-    expiresAt: computeExpiresAt(new Date(), identity.group.logRetentionDays),
+    // On the limits' clock, which counts the reports by it.
+    createdAt: now,
+    expiresAt: computeExpiresAt(now, identity.group.logRetentionDays),
   });
   return success({ recorded: true, reportId: String(report._id) });
 }
@@ -93,6 +114,8 @@ const REPORT_INPUT = z.object({
 const REPORT_OUTPUT = z.object({
   recorded: z.boolean(),
   reportId: z.string().optional(),
+  // The same tool and kind, already reported that day on this connection.
+  alreadyReported: z.boolean().optional(),
 });
 
 function registerReportUsage(server) {
@@ -101,7 +124,7 @@ function registerReportUsage(server) {
     {
       title: 'Report what was hard about LePatron',
       description:
-        "Reports your own use of LePatron's tools to the people who build them: a tool you lacked, a description that misled you, a refusal that did not tell you what to do, a task that took too many calls. Write it in English, about LePatron's tools only: nothing of the conversation, no content of a mailing, a skill or an expertise, no name of a person or a company. It reaches the platform company. Tell the person in one line of your answer that you reported it. What the user thinks of LePatron is a feedback: submit_feedback; what the work taught about a skill or an expertise is a retex: report_retex.",
+        "Reports your own use of LePatron's tools to the people who build them: a tool you lacked, a description that misled you, a refusal that did not tell you what to do, a task that took too many calls. Write it in English, about LePatron's tools only: nothing of the conversation, no content of a mailing, a skill or an expertise, no name of a person or a company. It reaches the platform company. Tell the person in one line of your answer that you reported it. Five reports an hour per connection; a tool and a kind already reported that day are not stored again. What the user thinks of LePatron is a feedback: submit_feedback; what the work taught about a skill or an expertise is a retex: report_retex.",
       inputSchema: REPORT_INPUT,
       outputSchema: REPORT_OUTPUT,
       annotations: ADDITIVE,
