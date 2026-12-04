@@ -225,6 +225,12 @@ const AUDIENCE_ANSWER = z.object({
     .describe(
       'Whether this call changed the audience: false at the check, and when the audience already was the one asked, at either call.'
     ),
+  confirmed: z
+    .boolean()
+    .optional()
+    .describe(
+      'false when the user said no in the form their client showed: nothing changed.'
+    ),
   keptOnCopy: z
     .boolean()
     .optional()

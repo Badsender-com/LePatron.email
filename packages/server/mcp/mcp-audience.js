@@ -4,14 +4,14 @@
 // amending ADR 0014): two calls, as a publication. The first changes nothing:
 // it answers which version clients will read and what the change leaves
 // behind, with a key bound to that change. The second applies it on that key,
-// only if what was checked is still so.
+// only if what was checked is still so; for a client that can show a form,
+// on the person's yes in it, the key its state (ADR 0035).
 
 const createError = require('http-errors');
 const expertiseService = require('../ai-skill/services/expertise.service.js');
 const skillService = require('../ai-skill/services/skill.service.js');
 const {
   findActiveVersion,
-  versionLabel: label,
 } = require('../ai-skill/services/version-helpers.js');
 const {
   Audiences,
@@ -31,9 +31,14 @@ const {
 } = require('../ai-skill/services/item-pitch.js');
 const ERROR_CODES = require('../constant/error-codes.js');
 const logger = require('../utils/logger.js');
-const { keyOf, claimsOf, isExpired } = require('./mcp-confirmation.js');
-
-const PURPOSE = 'mcp-audience';
+const {
+  keyFor,
+  claimsFor,
+  changedSince,
+  assertKey,
+} = require('./mcp-audience-key.js');
+const confirm = require('./mcp-user-confirmation.js');
+const { openingForm } = require('./mcp-confirmation-forms.js');
 
 // Said in an answer, when what the change leaves behind could not be read.
 const WARNING_UNCHECKED = 'WARNING_UNCHECKED';
@@ -41,6 +46,9 @@ const WARNING_UNCHECKED = 'WARNING_UNCHECKED';
 // Code-unit order, the one of `sort()` without a function: the key of a
 // check names the expertises to open in one order, whatever the locale.
 const byCodeUnit = (a, b) => (a < b ? -1 : Number(a > b));
+
+// A person who said no: nothing changed, and nothing asked again.
+const NOT_CONFIRMED = { changed: false, confirmed: false, warnings: [] };
 
 const getters = {
   skill: (id) => skillService.getSkill(id),
@@ -137,61 +145,6 @@ function toldOfPitches(err) {
   );
 }
 
-const isoOf = (date) => (date ? new Date(date).toISOString() : null);
-
-// What the key binds: the change asked, and the item it was checked on, as
-// it was then: any write since, a change of audience undone included, makes
-// the key fail.
-const claimsFor = (
-  { kind, id, audience, pitch },
-  { doc, active, toOpen },
-  user
-) => ({
-  kind,
-  id,
-  audience,
-  pitch: pitch ?? null,
-  open: toOpen,
-  from: doc.audience,
-  reads: active ? label(active) : null,
-  updatedAt: isoOf(doc.updatedAt),
-  by: String(user.id),
-});
-
-const changedSince = (id) =>
-  createError(
-    409,
-    `"${id}" changed after the check: call set_audience without a confirmation to check it again.`
-  );
-
-function assertKey(claims, expected) {
-  const sameChange =
-    claims &&
-    ['kind', 'id', 'audience', 'pitch', 'by'].every(
-      (field) => claims[field] === expected[field]
-    ) &&
-    JSON.stringify(claims.open) === JSON.stringify(expected.open);
-  if (!sameChange) {
-    throw createError(
-      400,
-      'This confirmation key was not given for this change: call set_audience without one to check it first.'
-    );
-  }
-  if (isExpired(claims)) {
-    throw createError(
-      409,
-      'This confirmation key has expired: call set_audience without one to check the change again.'
-    );
-  }
-  if (
-    ['from', 'reads', 'updatedAt'].some(
-      (field) => claims[field] !== expected[field]
-    )
-  ) {
-    throw changedSince(expected.id);
-  }
-}
-
 // Written on the condition that the item is as checked, and on a copy kept
 // there, as the back office's publication keeps it (ADR 0019): the next
 // follow does not undo it.
@@ -217,6 +170,29 @@ async function write({ kind, id, audience, pitch }, { toOpen }, options) {
     options
   );
   return { saved: expertise, warnings };
+}
+
+// The person's yes, asked in their client when it can show a form (ADR
+// 0035): the key alone confirms for a client that cannot. Answers true or
+// false, or the form to ask, whose state is the key, checked when it comes
+// back with the answer.
+async function confirmationOf(args, change, expected, { user, ctx }) {
+  if (!confirm.canAsk(ctx)) {
+    assertKey(args.confirmation, expected);
+    return true;
+  }
+  const answer = confirm.answerOf(ctx);
+  const key = answer === null ? args.confirmation : confirm.stateOf(ctx);
+  assertKey(key, expected);
+  if (answer !== null) return answer;
+  const notes = await audienceNotes({ ...args, ...change });
+  const form = openingForm(confirm.languageOf(user), {
+    ...args,
+    ...change,
+    ...notes,
+    reads: expected.reads,
+  });
+  return confirm.ask(form, key);
 }
 
 async function apply(args, change, user) {
@@ -246,7 +222,7 @@ async function apply(args, change, user) {
  * lists those it leaves kept, and, for an expertise kept again, the open task
  * skills that consume it. Without a confirmation, nothing changes.
  */
-async function setAudience(args, user) {
+async function setAudience(args, user, ctx) {
   const { kind, id, audience, confirmation } = args;
   const change = await changeOf(args);
   const expected = claimsFor(args, change, user);
@@ -272,10 +248,20 @@ async function setAudience(args, user) {
       changed: false,
       ...notes,
       warnings: notes.warnings || [],
-      confirmation: keyOf(PURPOSE, expected),
+      confirmation: keyFor(expected),
     };
   }
-  assertKey(claimsOf(PURPOSE, confirmation), expected);
+  const confirmed = await confirmationOf(args, change, expected, { user, ctx });
+  if (confirm.isAsking(confirmed)) return confirmed;
+  if (!confirmed) {
+    const from = change.doc.audience;
+    return {
+      id,
+      audience: from,
+      clientsRead: expected.reads,
+      ...NOT_CONFIRMED,
+    };
+  }
   const { saved, warnings, keptOnCopy } = await apply(args, change, user);
   const notes = await audienceNotes({ kind, id, ...change });
   return {
