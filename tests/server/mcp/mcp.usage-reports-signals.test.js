@@ -73,6 +73,12 @@ describe('list_usage_reports, what the call log shows', () => {
           createdAt: at(50),
         }),
         logOf({ name: 'search', outcome: 'ok', createdAt: at(51) }),
+        // Logged before the calls had a code: told apart from a refusal
+        // with no code of its own.
+        {
+          ...logOf({ name: 'search', outcome: 'error', createdAt: at(60) }),
+          code: undefined,
+        },
         // Long before the period.
         logOf({
           name: 'fetch',
@@ -92,9 +98,10 @@ describe('list_usage_reports, what the call log shows', () => {
         { tool: 'compare_versions', code: 'NOT_FOUND', count: 2 },
         { tool: 'list_mailings', code: 'PERIOD_BACKWARDS', count: 1 },
         { tool: 'fetch', code: 'UNCODED', count: 1 },
+        { tool: 'search', code: 'NOT_LOGGED', count: 1 },
       ])
     );
-    expect(refusals).toHaveLength(3);
+    expect(refusals).toHaveLength(4);
   });
 
   it('counts a call of the same tool by the same user and application within two minutes of a refusal as a retry', async () => {
