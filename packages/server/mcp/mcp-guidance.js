@@ -26,7 +26,7 @@ const CHANGES_RULE =
 const RETEX_RULE =
   'When the user decides otherwise than a skill or an expertise recommends, or brings what one lacks, report it with report_retex: a divergence on its passage, or a complement, never a summary of the session.';
 const RETEX_APPROVAL_RULE =
-  'A user who is not a super admin approves each retex first.';
+  'A user who is not a super admin approves each retex first: in a form their client shows them, when it can, or else by telling you, and you say so with `approvedByUser`.';
 
 // Each rule by the name the usage skill places it with: `{{language}}`.
 const GUIDANCE = {
