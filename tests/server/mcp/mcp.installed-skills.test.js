@@ -105,6 +105,14 @@ const UNMARKED_FEATURE = {
   title: 'Correct the spelling',
   servedToAssistants: false,
 };
+// A category whose id holds an underscore, which a skill name may not.
+const UNDERSCORED = taskSkill({
+  _id: '507f1f77bcf86cd799439927',
+  skillId: 'html_integration.measure-weight',
+  title: 'Measure the weight of an email',
+  description: 'Measures an email and where Gmail clips it.',
+  category: 'html_integration',
+});
 // Two skillIds that give the same name.
 const ALPHA_DOTTED = taskSkill({
   _id: '507f1f77bcf86cd799439925',
@@ -171,8 +179,16 @@ async function skillMd(client, name) {
 const call = async (client, name, args) =>
   harness.answerOf(await client.callTool({ name, arguments: args }));
 
+// The first connection loads the whole server: done once, out of any test's
+// time.
+beforeAll(async () => {
+  seed();
+  await listOf(await asFrank());
+  await harness.disconnect();
+}, 30000);
+
 // Turned on by #1759 (serve the catalog as installable skills)
-describe.skip('skills served as installable skills', () => {
+describe('skills served as installable skills', () => {
   afterEach(() => harness.disconnect());
 
   describe('the catalog', () => {
@@ -243,6 +259,14 @@ describe.skip('skills served as installable skills', () => {
         name: REPORT_NAME,
         description: REPORT_SKILL.description,
       });
+    });
+
+    it('turns the underscores of its skillId into hyphens too', async () => {
+      seed({ skills: [UNDERSCORED] });
+
+      const listing = await listOf(await asFrank());
+
+      expect(namesOf(listing)).toContain('html-integration-measure-weight');
     });
 
     it('is described by its pitch when it has no description', async () => {

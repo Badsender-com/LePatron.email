@@ -29,6 +29,7 @@ const {
 const { registerPreviewApp } = require('./mcp-preview-app.js');
 const { registerSearchAndFetch } = require('./mcp-search.js');
 const { registerListChanges } = require('./mcp-list-changes.js');
+const { registerInstalledSkills } = require('./mcp-installed-skills.js');
 const { guardCalls } = require('./mcp-call-guard.js');
 const { hasScope, isConsultant, WRITE_SCOPE } = require('./mcp-identity.js');
 const { siteOrigin } = require('../utils/site-origin.js');
@@ -123,6 +124,8 @@ function createMcpServer({ authInfo } = {}) {
   registerSkillResources(server);
   registerVersionResources(server);
   registerFindSkills(server);
+  // The same skills, for a client to install (ADR 0034).
+  registerInstalledSkills(server, authInfo?.identity);
   registerSubmitFeedback(server);
   // What the work taught (ADR 0021): anyone reports a retex.
   registerReportRetex(server);

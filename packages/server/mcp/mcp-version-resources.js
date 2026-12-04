@@ -30,7 +30,9 @@ const TEMPLATES = [
     kind: 'skill',
     template: 'lepatron://skills/{skillId}/versions/{version}',
     idOf: ({ skillId }) => skillId,
-    textOf: (found, group) => skillTextOf(found, group),
+    // Previous versions are read by consultants alone (ADR 0031).
+    textOf: (found, group) =>
+      skillTextOf(found, group, false, { reader: { consultant: true } }),
     title: 'Versions of a skill',
   },
 ];

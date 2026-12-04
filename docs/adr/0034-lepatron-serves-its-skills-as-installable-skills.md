@@ -13,7 +13,7 @@ A LePatron skill reaches an assistant today as a prompt and as a resource. The p
 
 **A skill is a directory.** Its `SKILL.md` and, under `references/`, one file per expertise its version consumes, named by the expertise's id, among those the company may read. An expertise the company may not read is left out, as the skill's resource leaves it out today. The client reads these files only when the skill says to.
 
-**Its name is its skillId, readable by a client.** The skillId with its dots turned into hyphens, as the Skills extension asks for a name: `redaction.subject-ideas` becomes `redaction-subject-ideas`, served at `skill://lepatron/redaction-subject-ideas/SKILL.md`. When two skillIds give the same name, the first one stays and the second is not served: the server logs a warning, the client is told nothing. The skillId itself stays in the skill's header, so the assistant names it to the other tools.
+**Its name is its skillId, readable by a client.** The skillId with its dots and underscores turned into hyphens, as the Skills extension asks for a name: `redaction.subject-ideas` becomes `redaction-subject-ideas`, `html_integration.measure-weight` becomes `html-integration-measure-weight`, served at `skill://lepatron/redaction-subject-ideas/SKILL.md`. When two skillIds give the same name, the first one stays and the second is not served: the server logs a warning, the client is told nothing. The skillId itself stays in the skill's header, so the assistant names it to the other tools.
 
 **The description is for the model; the pitch is for the person.** The frontmatter's description is the item's description, which tells an assistant when to use it; an item without one gives its pitch (ADR 0031). The pitch opens the body, as its first line.
 
