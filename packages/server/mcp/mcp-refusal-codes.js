@@ -37,6 +37,9 @@ const CODE_OF_STATUS = Object.freeze({
   409: REFUSAL_CODES.CONFLICT,
 });
 
+// What the SDK throws for a tool the server does not offer the caller.
+const UNKNOWN_TOOL = /Tool \S+ not found/;
+
 // What the SDK answers to arguments its input schema refuses.
 const INVALID_INPUT = /^(MCP error -?\d+: )?Input validation error/;
 
@@ -86,6 +89,43 @@ function codeOfResult(result) {
     : REFUSAL_CODES.UNCODED;
 }
 
+/**
+ * The code of a call a handler threw for: a tool the caller is not offered,
+ * arguments refused, or no code of its own.
+ *
+ * @param {Error} thrown
+ * @param {Object} protocolCodes the SDK's ProtocolErrorCode
+ * @returns {string}
+ */
+function codeOfThrown(thrown, protocolCodes) {
+  if (UNKNOWN_TOOL.test(thrown?.message || '')) return REFUSAL_CODES.NOT_FOUND;
+  return thrown?.code === protocolCodes.InvalidParams
+    ? REFUSAL_CODES.INVALID_ARGUMENTS
+    : REFUSAL_CODES.UNCODED;
+}
+
+/**
+ * A tool's result as the assistant reads it: a refusal the SDK wrote, for
+ * arguments its schema refused, ends with its code as the others do.
+ *
+ * @param {Object} [result]
+ * @returns {Object} the same result
+ */
+function labelled(result) {
+  if (!result?.isError || result[CODE]) return result;
+  const code = codeOfResult(result);
+  if (code === REFUSAL_CODES.UNCODED) return result;
+  const content = [...(result.content || [])];
+  const last = content.length - 1;
+  if (last >= 0 && content[last].type === 'text') {
+    content[last] = {
+      ...content[last],
+      text: `${content[last].text} Code: ${code}.`,
+    };
+  }
+  return { ...result, content, [CODE]: code };
+}
+
 const KNOWN_CODES = Object.freeze(Object.values(REFUSAL_CODES));
 
 module.exports = {
@@ -94,4 +134,6 @@ module.exports = {
   failure,
   codeOfStatus,
   codeOfResult,
+  codeOfThrown,
+  labelled,
 };

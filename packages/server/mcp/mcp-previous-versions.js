@@ -122,6 +122,22 @@ async function versionByNumber(kind, id, label, { user, group }) {
 }
 
 /**
+ * The published versions of an item the connected company reads, the oldest
+ * first, or null when it reads no such item: what a refusal names, for an
+ * assistant to pick an existing version rather than guess.
+ *
+ * @param {'skill'|'expertise'} kind
+ * @param {string} id
+ * @param {Object} group the connected company
+ * @returns {Promise<string[]|null>}
+ */
+async function publishedLabelsOf(kind, id, group) {
+  const read = KINDS[kind];
+  if (!(await read.current(id, group))) return null;
+  return (await publishedVersions(read, id)).sort(byNumber).map(versionLabel);
+}
+
+/**
  * What `fetch` adds of a version read by its number: its release note, and
  * its change log for whoever manages the platform.
  */
@@ -136,5 +152,6 @@ module.exports = {
   versionByNumber,
   versionsBetween,
   versionTexts,
+  publishedLabelsOf,
   VERSION_PATTERN,
 };
