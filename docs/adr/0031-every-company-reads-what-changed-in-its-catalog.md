@@ -17,7 +17,7 @@ The skills and expertises change every day, and whoever uses them through an ass
 
 **The change log and the retex follow the person.** A super admin reads them through any connection, a client company's included. The catalog stays the connected company's: through a client's connection, a super admin reads the items that client reads, dated as that client sees them.
 
-**A client reads the versions published since the item was opened to it.** A previous version, and the difference between two versions, are read through an assistant within those versions only, so the history of an item tried by the platform company alone stays with it. Anything else is answered as not found. The first version a client sees is dated by the item's opening, in `list_changes`, in what a tool finds and in a resource's version line alike; the versions published after it are dated by their publication.
+**Previous versions are for whoever manages the platform.** A previous version, and the difference between two versions, are read through an assistant only by whoever may manage the platform, who has the skills and expertises in charge: through any connection, a client company's included, as the change log follows the person. Any other user reads the active version alone: a previous version is answered as not found, the same as a version that does not exist, and `compare_versions` is not offered. A client learns what changed from the release note, written for it; the text before, and the tries of the platform company, stay with the platform company. The first version a client sees is dated by the item's opening, in `list_changes`, in what a tool finds and in a resource's version line alike; the versions published after it are dated by their publication.
 
 **A copy dates what it received.** On a copy (ADR 0019), a version's publication date is when it arrived on that instance, by a follow or a publication there, not when production published it.
 
@@ -38,6 +38,7 @@ The skills and expertises change every day, and whoever uses them through an ass
 - **Dates in the resources only, and the assistant compares**: rejected. It needs the previous reading, and a client cannot tell an opening from a creation.
 - **A release note required for major versions only**: rejected. Most changes are minor, and they are the ones nobody can explain afterwards.
 - **A difference summarised by the server**: rejected. The assistant summarises a difference well, and the server runs no model for it.
+- **A client reads the versions published since the item was opened to it**: rejected. The release note tells a client what changed, in words written for it; the text before would mostly show the platform company's tries, and comparing versions is the work of whoever writes them.
 - **Taking back the sources from the text, dry first**: rejected. No expertise has a section of sources; the links in their text mix references, examples and tools, and a person validating a script's guess line by line costs more than writing the sources with the next version.
 - **Only the active version travels between instances**: rejected. A copy would show a version 4 without 1 to 3, and nothing to compare.
 - **Dating the past versions a copy receives by production's dates**: rejected. A copy dates what it received, and `compare_versions` needs no date.

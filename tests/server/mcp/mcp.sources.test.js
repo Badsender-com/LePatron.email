@@ -66,6 +66,8 @@ const call = async (client, name, args) =>
   harness.answerOf(await client.callTool({ name, arguments: args }));
 const read = async (client, uri) =>
   (await client.readResource({ uri })).contents[0].text;
+const asConsultant = () =>
+  harness.connectAs(f.ALICE, { group: f.PLATFORM_GROUP });
 const asAuthor = () =>
   harness.connectAs(f.ALICE, { group: f.PLATFORM_GROUP, scopes: WRITE });
 const draftOf = (id) =>
@@ -102,8 +104,9 @@ describe.skip('the sources of a version', () => {
       expect(text).toContain(MOBILE_STUDY.title);
     });
 
+    // A previous version is read by whoever manages the platform only.
     it('are those of the version read, for a previous version too', async () => {
-      const document = await call(await harness.connectAs(f.FRANK), 'fetch', {
+      const document = await call(await asConsultant(), 'fetch', {
         id: `expertise:${h.PROSPECT}`,
         version: '2.0',
       });

@@ -4,10 +4,11 @@
 'use strict';
 
 // Reading a previous version of a skill or an expertise, and comparing two
-// (ADR 0031, epic #1662). A client company reads the versions published since
-// the item was opened to it, the first one dated by the opening; the platform
-// company reads every published version. Anything else is answered as not
-// found, in the same words, so nothing tells a client that a version exists.
+// (ADR 0031, epic #1662), are for whoever manages the platform, who has the
+// skills and expertises in charge: through any connection, a client
+// company's included. Any other user reads the active version alone: a
+// previous version is answered as not found, in the same words as one that
+// does not exist, and compare_versions is not offered.
 
 const harness = require('../../helpers/mcp-harness');
 const f = require('../../helpers/mcp-fixtures');
@@ -25,11 +26,17 @@ const readError = async (client, uri) => {
   }
   throw new Error(`${uri} was read`);
 };
-const asClient = () => harness.connectAs(f.FRANK);
-const asPlatform = () =>
+const toolNames = async (client) =>
+  (await client.listTools()).tools.map((t) => t.name);
+// A super admin of the platform company, connected to it or to a client.
+const asConsultant = () =>
   harness.connectAs(f.ALICE, { group: f.PLATFORM_GROUP });
+const asConsultantOfClient = () =>
+  harness.connectAs(f.ALICE, { group: f.CLIENT_GROUP });
 const versionUri = (kind, id, version) =>
   `lepatron://${kind}/${id}/versions/${version}`;
+const fetchVersion = (client, version, id = h.PROSPECT) =>
+  call(client, 'fetch', { id: `expertise:${id}`, version });
 
 describe('previous versions', () => {
   beforeEach(() => harness.seed(h.SEED));
@@ -37,11 +44,8 @@ describe('previous versions', () => {
 
   // Turned on by #1742 (an assistant reads a previous version)
   describe.skip('a previous version of an item', () => {
-    it('is read by fetch, with its release note, number and date', async () => {
-      const document = await call(await asClient(), 'fetch', {
-        id: `expertise:${h.PROSPECT}`,
-        version: '2.0',
-      });
+    it('is read by fetch, with its release note, change log, number and date', async () => {
+      const document = await fetchVersion(await asConsultant(), '2.0');
 
       expect(document.text).toContain('Under 50 characters.');
       expect(document.text).not.toContain('Under 45 characters.');
@@ -49,12 +53,12 @@ describe('previous versions', () => {
         version: '2.0',
         publishedAt: '2026-11-10T08:00:00.000Z',
         releaseNotes: 'Under 50 characters, one promise.',
+        changelog: 'A retex on the tone',
       });
-      expect(document.metadata).not.toHaveProperty('changelog');
     });
 
     it('is served by a resource per version, for an expertise and a skill', async () => {
-      const client = await asClient();
+      const client = await asConsultant();
 
       const expertise = await read(
         client,
@@ -62,73 +66,72 @@ describe('previous versions', () => {
       );
       const skill = await read(
         client,
-        versionUri('skills', h.PROSPECT_MAIL, '1.1')
+        versionUri('skills', h.PROSPECT_MAIL, '1.0')
       );
 
       expect(expertise).toContain('Under 50 characters.');
       expect(expertise).toContain(
         'Version 2.0, published on 2026-11-10 (UTC).'
       );
-      expect(skill).toContain('2. Write three subjects.');
-      expect(skill).toContain('Version 1.1, published on 2026-11-12 (UTC).');
+      expect(skill).toContain('1. Read the brief.');
+      expect(skill).not.toContain('2. Write three subjects.');
+      expect(skill).toContain('Version 1.0, published on 2026-10-05 (UTC).');
     });
 
-    it('dates the version a client first saw by the opening', async () => {
-      const document = await call(await asClient(), 'fetch', {
-        id: `expertise:${h.PROSPECT}`,
-        version: '1.1',
-      });
-
-      expect(document.text).toContain('Never all caps.');
-      expect(document.metadata.publishedAt).toBe(h.OPENED);
-    });
-
-    it('answers a client a version published before the opening, a draft or no version, in the same words', async () => {
-      const client = await asClient();
-      const fetchVersion = async (version) =>
-        (
-          await call(client, 'fetch', {
-            id: `expertise:${h.PROSPECT}`,
-            version,
-          })
-        ).error;
-
-      const beforeOpening = await fetchVersion('1.0');
-      expect(beforeOpening).toMatch(/not found/i);
-      expect(await fetchVersion('3.0')).toBe(beforeOpening);
-      expect(await fetchVersion('9.9')).toBe(beforeOpening);
-      expect(
-        await readError(client, versionUri('expertises', h.PROSPECT, '1.0'))
-      ).toBe(
-        await readError(client, versionUri('expertises', h.PROSPECT, '9.9'))
-      );
-    });
-
-    it('lets the platform company read a version published before the opening, with its change log', async () => {
-      const document = await call(await asPlatform(), 'fetch', {
-        id: `expertise:${h.PROSPECT}`,
-        version: '1.0',
-      });
+    it('is read even when it was published before the item was opened', async () => {
+      const document = await fetchVersion(await asConsultant(), '1.0');
 
       expect(document.text).toContain('Under 70 characters.');
-      expect(document.metadata).toMatchObject({
-        version: '1.0',
-        publishedAt: '2026-10-01T08:00:00.000Z',
-        changelog: 'From the workshop',
-      });
+      expect(document.metadata.publishedAt).toBe('2026-10-01T08:00:00.000Z');
     });
 
-    it('never serves a draft as a previous version, even to the platform company', async () => {
-      const answer = await call(await asPlatform(), 'fetch', {
-        id: `expertise:${h.PROSPECT}`,
-        version: '3.0',
-      });
+    it('is read by a super admin connected to a client company', async () => {
+      const document = await fetchVersion(await asConsultantOfClient(), '2.0');
+
+      expect(document.text).toContain('Under 50 characters.');
+    });
+
+    it.each([
+      ['a regular user', f.FRANK],
+      ['a company admin', f.ERIN],
+    ])(
+      'is answered to %s of a client as not found, as a version that does not exist',
+      async (_case, userId) => {
+        const client = await harness.connectAs(userId);
+
+        const published = (await fetchVersion(client, '2.0')).error;
+        expect(published).toMatch(/not found/i);
+        expect((await fetchVersion(client, '1.0')).error).toBe(published);
+        expect((await fetchVersion(client, '9.9')).error).toBe(published);
+        expect(
+          await readError(client, versionUri('expertises', h.PROSPECT, '2.0'))
+        ).toBe(
+          await readError(client, versionUri('expertises', h.PROSPECT, '9.9'))
+        );
+        expect(JSON.stringify(await fetchVersion(client, '2.0'))).not.toContain(
+          'Under 50 characters.'
+        );
+      }
+    );
+
+    it('serves a client the active version when asked for it by its number', async () => {
+      const document = await fetchVersion(
+        await harness.connectAs(f.FRANK),
+        '2.1'
+      );
+
+      expect(document.text).toContain('Under 45 characters.');
+      expect(document.metadata.version).toBe('2.1');
+    });
+
+    it('never serves a draft as a previous version', async () => {
+      const answer = await fetchVersion(await asConsultant(), '3.0');
 
       expect(answer.error).toMatch(/not found/i);
     });
 
     it('reads the active version when fetch is given none, as before', async () => {
-      const document = await call(await asClient(), 'fetch', {
+      const document = await call(await harness.connectAs(f.FRANK), 'fetch', {
         id: `expertise:${h.PROSPECT}`,
       });
 
@@ -148,8 +151,8 @@ describe('previous versions', () => {
     const sectionOf = (answer, title) =>
       answer.sections.find((section) => section.title === title);
 
-    it('is a read-only tool, every parameter described', async () => {
-      const { tools } = await (await asClient()).listTools();
+    it('is offered to whoever manages the platform, a read-only tool, every parameter described', async () => {
+      const { tools } = await (await asConsultant()).listTools();
       const tool = tools.find((t) => t.name === 'compare_versions');
 
       expect(tool.annotations).toMatchObject({
@@ -161,13 +164,22 @@ describe('previous versions', () => {
       );
     });
 
+    it.each([
+      ['a regular user', f.FRANK],
+      ['a company admin', f.ERIN],
+    ])('is not offered to %s of a client', async (_case, userId) => {
+      expect(await toolNames(await harness.connectAs(userId))).not.toContain(
+        'compare_versions'
+      );
+    });
+
     it('cuts the difference by section: added, removed, changed, with the lines gained and lost', async () => {
-      const answer = await compare(await asClient(), '1.1', '2.1');
+      const answer = await compare(await asConsultant(), '1.1', '2.1');
 
       expect(answer).toMatchObject({
         kind: 'expertise',
         id: h.PROSPECT,
-        from: { version: '1.1', publishedAt: h.OPENED },
+        from: { version: '1.1', publishedAt: '2026-10-20T08:00:00.000Z' },
         to: { version: '2.1', publishedAt: '2026-11-20T08:00:00.000Z' },
       });
       expect(sectionOf(answer, 'Length')).toEqual({
@@ -190,7 +202,7 @@ describe('previous versions', () => {
     });
 
     it('gives the release note of every version after the first up to the second, in order', async () => {
-      const answer = await compare(await asClient(), '1.1', '2.1');
+      const answer = await compare(await asConsultant(), '1.1', '2.1');
 
       expect(answer.releaseNotes).toEqual([
         { version: '2.0', releaseNotes: 'Under 50 characters, one promise.' },
@@ -202,32 +214,26 @@ describe('previous versions', () => {
     });
 
     it('answers no difference between a version and itself', async () => {
-      const answer = await compare(await asClient(), '2.1', '2.1');
+      const answer = await compare(await asConsultant(), '2.1', '2.1');
 
       expect(answer.sections).toEqual([]);
       expect(answer.releaseNotes).toEqual([]);
     });
 
-    it('answers a client a version it may not read as not found, as fetch does', async () => {
-      const client = await asClient();
-
-      const answer = await compare(client, '1.0', '2.1');
-      const { error } = await call(client, 'fetch', {
-        id: `expertise:${h.PROSPECT}`,
-        version: '1.0',
-      });
-
-      expect(answer.error).toBe(error);
-      expect(JSON.stringify(answer)).not.toContain('Under 70 characters.');
-    });
-
-    it('lets the platform company compare from a version before the opening', async () => {
-      const answer = await compare(await asPlatform(), '1.0', '1.1');
+    it('compares through a connection to a client company too', async () => {
+      const answer = await compare(await asConsultantOfClient(), '2.0', '2.1');
 
       expect(sectionOf(answer, 'Length')).toMatchObject({
-        gained: ['Under 60 characters.'],
-        lost: ['Under 70 characters.'],
+        gained: ['Under 45 characters.'],
+        lost: ['Under 50 characters.'],
       });
+    });
+
+    it('answers a draft or a version that does not exist as not found', async () => {
+      const client = await asConsultant();
+
+      expect((await compare(client, '2.1', '3.0')).error).toMatch(/not found/i);
+      expect((await compare(client, '9.9', '2.1')).error).toMatch(/not found/i);
     });
   });
 });
