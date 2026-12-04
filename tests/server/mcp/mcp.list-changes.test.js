@@ -67,6 +67,7 @@ describe('list_changes', () => {
         kind: 'expertise',
         id: 'redaction.subject-line',
         title: 'Subject lines',
+        pitch: null,
         category: 'redaction',
         change: 'updated',
         at: '2026-11-18T08:00:00.000Z',
@@ -548,6 +549,8 @@ describe('list_changes', () => {
         kind: 'expertise',
         id: 'deliverability.snds',
         audience: 'all',
+        // Written with the opening (ADR 0031).
+        pitch: 'Read the reputation of an IP address at Outlook.',
       });
       const { changes } = await call(client, {
         since: before,

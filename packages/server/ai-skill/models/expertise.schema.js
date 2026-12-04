@@ -81,6 +81,10 @@ const ExpertiseSchema = new Schema(
     },
     title: { type: String, required: true },
     description: { type: String, default: '' },
+    // What it is for, one sentence written for a person; required to open
+    // it to every company (ADR 0031). Not the description, which tells an
+    // assistant when to use it.
+    pitch: { type: String, default: '' },
     category: {
       type: String,
       enum: SkillCategoryValues,

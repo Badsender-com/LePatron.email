@@ -47,6 +47,10 @@ const EXPERTISE_SEARCH_MAX_LENGTH = 100;
 // changes, every publication writes one (ADR 0031).
 const MAX_RELEASE_NOTE_LENGTH = 500;
 
+// What a pitch may be, at most: one sentence saying what an item is for,
+// read by a person (ADR 0031).
+const MAX_PITCH_LENGTH = 280;
+
 // The generic texts a minor version used to get by default, before every
 // publication wrote its own (ADR 0031): recognised as saying nothing, never
 // written again. French, as they were stored next to the doctrine.
@@ -65,5 +69,6 @@ module.exports = {
   MAX_CONSUMED_EXPERTISES,
   EXPERTISE_SEARCH_MAX_LENGTH,
   MAX_RELEASE_NOTE_LENGTH,
+  MAX_PITCH_LENGTH,
   LEGACY_MINOR_VERSION_TEXTS,
 };

@@ -139,6 +139,7 @@ function asChange(kind, item, found, reader) {
     kind,
     id: item.id,
     title: item.title,
+    pitch: item.pitch || null,
     category: item.category,
     change: found.change,
     at: isoOf(found.at),

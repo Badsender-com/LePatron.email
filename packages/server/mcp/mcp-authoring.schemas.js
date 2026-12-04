@@ -12,6 +12,7 @@ const {
 } = require('../ai-skill/constant/skill-constants.js');
 const { addressesRetex, addressedRetex } = require('./mcp-authoring-retex.js');
 const { MAX_KEY_LENGTH } = require('./mcp-confirmation.js');
+const { MAX_PITCH_LENGTH } = require('../../shared/ai-skill/constants.js');
 
 const MAX_ID_LENGTH = 100;
 const MAX_TITLE_LENGTH = 200;
@@ -175,6 +176,10 @@ const CREATE_TASK_SKILL_INPUT = z.object({
   addressesRetex,
 });
 
+// The pitch of an item (ADR 0031), as publish_draft and set_audience take it.
+const PITCH_MEANING = `The pitch: one sentence, in French, ${MAX_PITCH_LENGTH} characters at most, saying what the item is for, written for a person who reads the catalog. It is not the description, which tells an assistant when to use the item.`;
+const PITCH = z.string().max(MAX_PITCH_LENGTH);
+
 // Opening or closing a skill or an expertise (ADR 0019).
 const SET_AUDIENCE_INPUT = z.object({
   kind: z.enum(['skill', 'expertise']).describe('One of: skill, expertise.'),
@@ -186,6 +191,9 @@ const SET_AUDIENCE_INPUT = z.object({
     .describe(
       'all: every company, in the editor and in the assistants of those with MCP access; platform: the platform company only.'
     ),
+  pitch: PITCH.optional().describe(
+    `${PITCH_MEANING} Opening only: needed to open an item that has none, written with the opening. Give the same at both calls.`
+  ),
   openExpertiseIds: CONSUMED.optional().describe(
     'Opening a task skill only: the expertises it consumes that are kept to the platform company, as platformOnlyExpertises listed them, to open to every company with it. Opening an expertise also applies it, at once, to the editor features of every company: ask the user for each one.'
   ),
@@ -245,6 +253,8 @@ const AUDIENCE_ANSWER = z.object({
 
 module.exports = {
   ID,
+  PITCH,
+  PITCH_MEANING,
   ANSWER,
   PROPOSE_EXPERTISE_INPUT,
   PROPOSE_SKILL_INPUT,

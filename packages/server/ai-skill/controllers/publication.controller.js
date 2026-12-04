@@ -60,7 +60,8 @@ function publicationController(kind, idParam) {
 
     // The key of the guard, when one ran, rides along with the changelog and release
     // notes of the version, with the opening the publication asks for
-    // (`openToAll`, and a skill's `openExpertiseIds`, ADR 0013), whether a copy
+    // (`openToAll`, and a skill's `openExpertiseIds`, ADR 0013), the item's
+    // pitch, needed to open it (ADR 0031), whether a copy
     // keeps the item it publishes (`keepOnCopy`, ADR 0019), and with the
     // update date of the draft the page read, on which it publishes (ADR 0014).
     publish(req) {
@@ -71,6 +72,7 @@ function publicationController(kind, idParam) {
         openExpertiseIds,
         keepOnCopy,
         updatedAt,
+        pitch,
       } = req.body || {};
       return publication.publishVersion(
         {
@@ -83,6 +85,7 @@ function publicationController(kind, idParam) {
             openExpertiseIds,
             keepOnCopy,
             updatedAt,
+            pitch,
           },
         },
         req.user

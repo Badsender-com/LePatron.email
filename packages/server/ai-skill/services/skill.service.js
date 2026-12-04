@@ -26,6 +26,7 @@ const {
 } = require('./consumed-expertises.js');
 const { assertOpenable, openExpertises } = require('./audience-opening.js');
 const { setAudience } = require('./audience-history.js');
+const { checkedPitch, assertPitchToOpen } = require('./item-pitch.js');
 const { saveItem } = require('./item-save.js');
 const {
   createVersionedEntityService,
@@ -196,6 +197,8 @@ const PATCHABLE_FIELDS = [
   'title',
   'description',
   'category',
+  // Before the audience: an item opens with the pitch sent with it.
+  'pitch',
   'audience',
   'servedToAssistants',
 ];
@@ -225,8 +228,11 @@ async function updateSkill(skillId, patch, options) {
     if (patch[key] === undefined) continue;
     // Its changes are kept (ADR 0031).
     if (key === 'audience') {
+      const was = { audience: skill.audience, pitch: skill.pitch };
       setAudience(skill, patch.audience, options && options.userId);
-    } else skill[key] = patch[key];
+      assertPitchToOpen(was, patch.audience);
+    } else if (key === 'pitch') skill.pitch = checkedPitch(patch.pitch);
+    else skill[key] = patch[key];
   }
   await saveItem(skill, options);
   return {

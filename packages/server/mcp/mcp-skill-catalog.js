@@ -40,6 +40,7 @@ const LISTED = {
     'skillId',
     'title',
     'description',
+    'pitch',
     'servedToAssistants',
     ...DATING_FIELDS,
   ],

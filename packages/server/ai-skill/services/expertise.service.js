@@ -11,6 +11,7 @@ const { normalizeScopes } = require('./expertise-scope.js');
 const { idsUsedByFeatures } = require('./feature-use.js');
 const { archiveUsage, watchUsage } = require('./usage-change.js');
 const { setAudience } = require('./audience-history.js');
+const { checkedPitch, assertPitchToOpen } = require('./item-pitch.js');
 const { saveItem } = require('./item-save.js');
 const {
   createVersionedEntityService,
@@ -187,6 +188,8 @@ const PATCHABLE_FIELDS = [
   'isTransversal',
   'appliesToEmailTypes',
   'appliesToLanguages',
+  // Before the audience: an item opens with the pitch sent with it.
+  'pitch',
   'audience',
 ];
 
@@ -199,7 +202,11 @@ async function updateExpertise(expertiseId, patch, options = {}) {
   for (const key of PATCHABLE_FIELDS) {
     if (patch[key] === undefined) continue;
     // Its changes are kept (ADR 0031).
-    if (key === 'audience') setAudience(exp, patch.audience, options.userId);
+    if (key === 'audience') {
+      const was = { audience: exp.audience, pitch: exp.pitch };
+      setAudience(exp, patch.audience, options.userId);
+      assertPitchToOpen(was, patch.audience);
+    } else if (key === 'pitch') exp.pitch = checkedPitch(patch.pitch);
     else exp[key] = key === 'scope' ? normalizeScopes(patch[key]) : patch[key];
   }
   const warnings = settle(exp, options.userId);

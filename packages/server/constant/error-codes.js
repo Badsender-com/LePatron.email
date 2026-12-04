@@ -212,6 +212,12 @@ module.exports = {
   // An archived skill or expertise opened to every company: no company reads
   // it until a version of it is published again (ADR 0031).
   SKILL_OPEN_ARCHIVED: 'SKILL_OPEN_ARCHIVED',
+  // A skill or an expertise opened to every company without a pitch, the
+  // sentence that tells their users what it is for (ADR 0031), with the
+  // `expertiseIds` opened with a skill that have none.
+  SKILL_OPEN_WITHOUT_PITCH: 'SKILL_OPEN_WITHOUT_PITCH',
+  // A pitch longer than MAX_PITCH_LENGTH (ADR 0031), with that `max`.
+  SKILL_PITCH_TOO_LONG: 'SKILL_PITCH_TOO_LONG',
   // A feature skill still meant for the platform company, invoked on behalf
   // of a user of another company (ADR 0013).
   SKILL_NOT_AVAILABLE_TO_COMPANY: 'SKILL_NOT_AVAILABLE_TO_COMPANY',

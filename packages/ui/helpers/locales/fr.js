@@ -1994,6 +1994,9 @@ export default {
     servedToAssistants: 'Proposé aux assistants IA',
     servedToAssistantsHint:
       'Servi via MCP aux assistants connectés, sans son contrat de sortie. À laisser décoché pour un Skill dont l\'entrée est construite par l\'éditeur.',
+    pitch: 'Accroche',
+    pitchHint:
+      'Une phrase qui dit à quoi sert la fiche, pour les personnes qui parcourent le catalogue. Obligatoire pour l\'ouvrir à toutes les entreprises. La description, elle, dit à l\'assistant quand s\'en servir.',
     audience: 'Audience',
     audienceHint:
       'Qui peut s\'en servir. Une nouvelle fiche reste réservée à l\'entreprise plateforme le temps de l\'éprouver : ouvrez-la ensuite à toutes les entreprises.',
@@ -2083,6 +2086,9 @@ export default {
         'Ces Expertises consommées n\'existent pas : {expertiseIds}. Retirez-les de la version.',
       SKILL_OPEN_EXPERTISES_INVALID:
         'Seules les Expertises publiées que cette version consomme et qui sont réservées à l\'entreprise plateforme s\'ouvrent avec le Skill, et seulement quand le Skill s\'ouvre à toutes les entreprises.',
+      SKILL_OPEN_WITHOUT_PITCH:
+        'Écrivez l\'accroche de cet élément, et de chaque Expertise ouverte avec lui, avant de l\'ouvrir à toutes les entreprises : elle leur dit à quoi il sert.',
+      SKILL_PITCH_TOO_LONG: 'L\'accroche est limitée à 280 caractères.',
       SKILL_OPEN_ARCHIVED:
         'Cet élément est archivé : republiez une version avant de l\'ouvrir à toutes les entreprises.',
       SKILL_OPEN_NEVER_PUBLISHED:

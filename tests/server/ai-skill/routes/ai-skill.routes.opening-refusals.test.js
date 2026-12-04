@@ -213,7 +213,7 @@ describe('a member of a company who is not a super admin', () => {
 // Turned on by #1745 (an item carries a pitch): opening an item to every
 // company from the back office needs its pitch (ADR 0031), as from an
 // assistant; publishing a new version of an item already open does not.
-describe.skip('opening an item without a pitch', () => {
+describe('opening an item without a pitch', () => {
   const PITCH = 'Review an email before it is sent.';
 
   it.each([

@@ -1964,6 +1964,9 @@ export default {
     servedToAssistants: 'Offered to AI assistants',
     servedToAssistantsHint:
       'Served through MCP to connected assistants, without its output contract. Leave unchecked for a skill whose input the editor builds.',
+    pitch: 'Pitch',
+    pitchHint:
+      'One sentence saying what it is for, for the people who browse the catalog. Required to open it to all companies. The description tells the assistant when to use it.',
     audience: 'Audience',
     audienceHint:
       'Who may use it. A new one stays with the platform company while it is proven: then open it to all companies.',
@@ -2052,6 +2055,9 @@ export default {
         'These expertises consumed do not exist: {expertiseIds}. Remove them from the version.',
       SKILL_OPEN_EXPERTISES_INVALID:
         'Only the published expertises this version consumes that are kept to the platform company open with the skill, and only when the skill opens to all companies.',
+      SKILL_OPEN_WITHOUT_PITCH:
+        'Write the pitch of this item, and of each Expertise opened with it, before opening it to all companies: it tells them what it is for.',
+      SKILL_PITCH_TOO_LONG: 'The pitch is limited to 280 characters.',
       SKILL_OPEN_ARCHIVED:
         'This item is archived: publish a version again before opening it to all companies.',
       SKILL_OPEN_NEVER_PUBLISHED:
