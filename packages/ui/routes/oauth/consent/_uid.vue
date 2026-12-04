@@ -172,9 +172,11 @@ export default {
       this.interaction = await this.$axios.$get(
         apiRoutes.oauthInteraction(this.uid)
       );
-      // A choice of companies is the user's to make: none is picked for them.
-      const { groups } = this.interaction;
-      this.groupId = groups.length === 1 ? groups[0].id : null;
+      // The only company offered, or the one the server starts on: the
+      // platform company for a super admin. Otherwise the user chooses.
+      const { groups, defaultGroupId } = this.interaction;
+      this.groupId =
+        groups.length === 1 ? groups[0].id : defaultGroupId || null;
     } catch (err) {
       this.refused(err);
     } finally {

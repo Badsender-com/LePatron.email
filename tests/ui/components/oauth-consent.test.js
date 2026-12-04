@@ -174,6 +174,29 @@ describe('the consent of a super admin', () => {
     }
   );
 
+  // The platform company is picked for a super admin; another company stays
+  // one choice away. With no company picked for them, the user chooses.
+  it.each([
+    ['the company the server picks', 'g2', 'g2'],
+    ['no company when the server picks none', null, null],
+  ])('starts a choice of companies on %s', async (_case, picked, expected) => {
+    const choice = {
+      ...interaction(['mcp:read']),
+      groups: [
+        { id: 'g1', name: 'Company A' },
+        { id: 'g2', name: 'The platform' },
+      ],
+      defaultGroupId: picked,
+    };
+    const { vm } = mountConsent(['mcp:read'], {
+      $get: jest.fn().mockResolvedValue(choice),
+      role: ROLES.SUPER_ADMIN,
+    });
+    await settle(vm);
+
+    expect(vm.groupId).toBe(expected);
+  });
+
   it.each([
     [
       'fr',

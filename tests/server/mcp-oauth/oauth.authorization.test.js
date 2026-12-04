@@ -63,6 +63,7 @@ describe('authorization and consent', () => {
       redirectHost: 'assistant.example.test',
       scopes: ['mcp:read'],
       groups: [{ id: f.CLIENT_GROUP, name: 'A client' }],
+      defaultGroupId: f.CLIENT_GROUP,
       writableGroupIds: [],
       account: { name: 'Frank', email: 'frank@example.test' },
     });
@@ -78,6 +79,16 @@ describe('authorization and consent', () => {
     );
     // Writing is offered on the platform company only (ADR 0019).
     expect(body.writableGroupIds).toEqual([f.PLATFORM_GROUP]);
+  });
+
+  // A super admin works for the platform company first: it is picked for
+  // them, and any other company stays one choice away.
+  it('picks the platform company for a super admin', async () => {
+    const { agent, uid } = await consentFor(f.ALICE);
+
+    const { body } = await agent.get(`/oauth/consent/${uid}/details`);
+
+    expect(body.defaultGroupId).toBe(f.PLATFORM_GROUP);
   });
 
   it('stops an account LePatron does not know, as the bootstrap account', async () => {
