@@ -22,9 +22,9 @@ const skillService = require('./skill.service.js');
 const expertiseService = require('./expertise.service.js');
 const { FORMAT, readSkillsExport } = require('./skills-export.format.js');
 
-// What travels of a version between instances. The sources (ADR 0031) stay
-// behind until the follow and the file change their format to carry the
-// published versions (#1747, #1748).
+// What travels of a version in the file. The sources (ADR 0031) stay behind
+// until the file changes its format to carry the published versions
+// (#1748); the follow of a copy carries them (`all`).
 const STAYING_FIELDS = ['sources'];
 const travels = ({ name }) => !STAYING_FIELDS.includes(name);
 
@@ -76,23 +76,25 @@ function withoutNulls(value) {
 // content field, at its empty value when missing, so a file reads the same
 // whatever the age of the version it comes from, and a field a file leaves
 // out compares as this instance stores it.
-function contentOf(version, contentFields) {
+function contentOf(version, contentFields, { all = false } = {}) {
   const out = {};
-  contentFields.filter(travels).forEach(({ name, default: empty }) => {
-    const value = version[name];
-    out[name] =
-      value === undefined || value === null
-        ? empty()
-        : withoutNulls(copy(value));
-  });
+  contentFields
+    .filter((field) => all || travels(field))
+    .forEach(({ name, default: empty }) => {
+      const value = version[name];
+      out[name] =
+        value === undefined || value === null
+          ? empty()
+          : withoutNulls(copy(value));
+    });
   return out;
 }
 
-function versionOf(version, contentFields) {
+function versionOf(version, contentFields, options) {
   return {
     major: version.versionMajor,
     minor: version.versionMinor,
-    ...contentOf(version, contentFields),
+    ...contentOf(version, contentFields, options),
     changelog: version.changelog || '',
     releaseNotes: version.releaseNotes || '',
   };
@@ -110,9 +112,10 @@ function identityOf(kind, doc) {
   return item;
 }
 
-// A version as a file carries it, for an item of this kind.
-const versionOfKind = (kind, version) =>
-  versionOf(version, ENTITIES[kind].contentFields);
+// A version as a file carries it, for an item of this kind; with `all`, as
+// the follow of a copy carries it, its sources too.
+const versionOfKind = (kind, version, options) =>
+  versionOf(version, ENTITIES[kind].contentFields, options);
 
 function itemOf(kind, doc) {
   return {

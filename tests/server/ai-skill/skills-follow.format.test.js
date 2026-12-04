@@ -24,10 +24,14 @@ const FULL_EXPERTISE = {
   description: 'Every field',
   isTransversal: true,
   appliesToEmailTypes: ['newsletter'],
+  pitch: 'Write subject lines that are read.',
   versions: f.EXPERTISES[0].versions.map((v) => ({
     ...v,
     changelog: 'Changed',
     releaseNotes: 'Notes',
+    // Its author travels by name, its sources with it (ADR 0031).
+    createdBy: f.ALICE,
+    sources: [{ url: 'https://example.test/study', isReference: true }],
   })),
 };
 const FULL_SKILL = {
@@ -38,12 +42,14 @@ const FULL_SKILL = {
   status: 'ACTIVE',
   audience: 'all',
   servedToAssistants: true,
+  pitch: 'Write any text.',
   activeVersion: { major: 1, minor: 0 },
   versions: [
     {
       versionMajor: 1,
       versionMinor: 0,
       status: 'ACTIVE',
+      createdBy: f.ALICE,
       nature: 'feature',
       systemPrompt: 'System',
       skillBody: 'Body',
@@ -79,7 +85,11 @@ const clone = (value) => JSON.parse(JSON.stringify(value));
 describe("production's answer to a copy", () => {
   let answer;
   beforeAll(async () => {
-    store.seed({ expertises: [FULL_EXPERTISE], skills: [FULL_SKILL] });
+    store.seed({
+      users: f.SEED.users,
+      expertises: [FULL_EXPERTISE],
+      skills: [FULL_SKILL],
+    });
     answer = clone(
       await format.exportForCopies({ origin: 'prod', by: 'Staging' })
     );

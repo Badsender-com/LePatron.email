@@ -14,7 +14,10 @@
  * read of them (`mcp-list-changes.js`).
  */
 
-const { versionLabel } = require('../ai-skill/services/version-helpers.js');
+const {
+  versionLabel,
+  compareVersions,
+} = require('../ai-skill/services/version-helpers.js');
 const {
   releaseNoteOf,
   changeLogOf,
@@ -28,11 +31,23 @@ const { isoOf } = require('./mcp-catalog-dates.js');
 
 const time = (date) => new Date(date).getTime();
 
-/** The versions of an item ever published, the first first. */
+/**
+ * The publications of an item, the first first. Versions published at the
+ * same instant, as a follow of production brings a whole history at once on
+ * a copy (ADR 0031), are one publication: of the last of them.
+ */
 function publications(item) {
-  return (item.versions || [])
+  const published = (item.versions || [])
     .filter((version) => version.activatedAt)
-    .sort((a, b) => time(a.activatedAt) - time(b.activatedAt));
+    .sort(
+      (a, b) =>
+        time(a.activatedAt) - time(b.activatedAt) || compareVersions(a, b)
+    );
+  return published.filter(
+    (version, index) =>
+      index === published.length - 1 ||
+      time(published[index + 1].activatedAt) !== time(version.activatedAt)
+  );
 }
 
 // A version published as the item opened is told by the opening.

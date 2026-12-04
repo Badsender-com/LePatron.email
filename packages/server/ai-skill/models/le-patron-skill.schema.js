@@ -80,6 +80,9 @@ const SkillVersionSchema = new Schema(
     ...versionSourcesField,
     createdAt: { type: Date, default: Date.now },
     createdBy: { type: ObjectId, ref: UserModel },
+    // Who wrote it, by name, on a version a follow of production brought
+    // (ADR 0031): the copy holds no account of production.
+    authorName: { type: String },
     updatedAt: { type: Date, default: Date.now },
     updatedBy: { type: ObjectId, ref: UserModel },
     activatedAt: { type: Date, default: null },

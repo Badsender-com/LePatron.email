@@ -81,7 +81,7 @@ const clone = (value) => JSON.parse(JSON.stringify(value));
 const time = (date) => new Date(date).getTime();
 
 // Turned on by #1747 (the follow of a copy brings every published version)
-describe.skip('the follow carries the published versions', () => {
+describe('the follow carries the published versions', () => {
   let production;
   beforeEach(async () => {
     store.seed(PRODUCTION);
