@@ -61,6 +61,7 @@ const INSTRUCTIONS = [
 const RETEX_INSTRUCTIONS = [
   'When the user decides otherwise than a skill or an expertise recommends, or brings what one lacks, report it with report_retex: a divergence on its passage, or a complement, never a summary of the session.',
   'A user who is not a super admin approves each retex first.',
+  'What was hard about the tools themselves, a refusal that made you change your approach, a tool you lacked, an answer that left you with nothing to do next, goes to report_usage, in English, and you tell the person in one line.',
 ].join(' ');
 const CONSULTANT_INSTRUCTIONS = [
   'You may manage the platform: report your own divergences and complements as they occur, without asking.',

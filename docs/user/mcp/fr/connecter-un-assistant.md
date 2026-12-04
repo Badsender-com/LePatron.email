@@ -5,7 +5,7 @@ Votre assistant IA (Claude, ChatGPT, Copilot…) peut lire LePatron en votre nom
 - les expertises et les skills de l'entreprise plateforme, pour s'en servir quand vous lui demandez d'écrire ou de relire un email, avec leurs nouveautés ([Suivre les nouveautés](./nouveautes.md)) ;
 - vos mailings : il les liste (par workspace, dossier, auteur, tags ou dates, avec leur statut) et en lit le texte, ou le HTML de l'aperçu. Les variables de personnalisation, comme `{{firstname}}` ou `<%= recipient.firstName %>` d'Adobe Campaign, restent telles quelles ; une balise Adobe Campaign mal fermée ou mal tapée, comme `<;%=`, lui est signalée, pour qu'il vous la montre avant l'envoi. Claude, ChatGPT, Microsoft 365 Copilot et VS Code affichent aussi l'email lui-même dans la conversation, sans exécuter aucun script ; les images hébergées hors de LePatron, comme le logo d'un template sur un CDN, y apparaissent aussi : LePatron les récupère et les sert lui-même. Une image dont l'adresse commence par `http://` et non `https://`, une image qu'il ne peut pas récupérer, ou une image qui n'est ni un PNG, ni un JPEG, ni un GIF, ni un WebP, apparaît par son texte alternatif. Les pixels de suivi de l'email sont récupérés comme les autres images.
 
-Il le fait avec **vos droits**, dans **une seule entreprise** : la vôtre, que l'écran de connexion affiche. Il ne modifie ni vos emails, ni les skills, ni vos réglages : il n'envoie à LePatron que vos avis, quand vous le lui demandez, et vos retours d'expérience, que vous approuvez un par un ([Retours d'expérience](./retours-d-experience.md)).
+Il le fait avec **vos droits**, dans **une seule entreprise** : la vôtre, que l'écran de connexion affiche. Il ne modifie ni vos emails, ni les skills, ni vos réglages : il n'envoie à LePatron que vos avis, quand vous le lui demandez, vos retours d'expérience, que vous approuvez un par un ([Retours d'expérience](./retours-d-experience.md)), et ses propres signalements d'usage ([ci-dessous](#ce-que-lassistant-signale-de-lui-même)).
 
 Un super admin, lui, choisit l'entreprise sur l'écran de connexion, parmi toutes celles qui ont le module MCP et l'accès MCP activé ; pour travailler dans une autre, il connecte l'assistant de nouveau. Une application déclarée à la main par une entreprise ne se connecte qu'à elle, pour un super admin aussi. Quelle que soit l'entreprise choisie, les retours d'expérience d'un super admin vont à l'entreprise plateforme, sans approbation un par un, et son assistant lit et écarte ceux de toutes les entreprises ([Retours d'expérience](./retours-d-experience.md)). Enfin, connecté à l'entreprise plateforme, un super admin peut autoriser son assistant à rédiger, publier et ouvrir les skills et les expertises ([Publier depuis un assistant](./publier-depuis-un-assistant.md)).
 
@@ -53,6 +53,20 @@ claude mcp add --transport http lepatron-client https://app.lepatron.email/mcp
 ```
 
 Chaque réponse vient ainsi de l'entreprise du connecteur appelé, sans risque qu'une conversation change l'entreprise d'une autre. Par le connecteur d'un client, l'assistant lit le catalogue de ce client, daté comme il le voit ; le journal des modifications et les retours d'expérience, eux, suivent le super admin et restent lisibles ([Suivre les nouveautés](./nouveautes.md)). Une tâche planifiée, comme le suivi hebdomadaire des nouveautés, utilise le connecteur de l'entreprise plateforme.
+
+## Ce que l'assistant signale de lui-même
+
+Les outils de LePatron sont écrits pour des assistants, et l'assistant est souvent le seul à voir ce qui coince : un outil qui manque, une description qui l'a trompé, un refus qui ne lui disait pas quoi faire. Il le signale alors à l'équipe de LePatron, par un **signalement d'usage**, et vous le dit en une ligne dans sa réponse.
+
+Un signalement d'usage parle des outils de LePatron, jamais de votre travail :
+
+- il nomme l'outil concerné, ce que l'assistant voulait faire, ce qui s'est passé et ce qui l'aurait aidé, en quelques phrases, en anglais ;
+- il ne contient rien de votre conversation, ni le contenu d'un email, d'une skill ou d'une expertise, ni le nom d'une personne ou d'une entreprise ;
+- il ne vous demande pas de confirmation, et ne dépend pas de l'autorisation des retours d'expérience : il est couvert par l'accès MCP de votre entreprise ;
+- il n'est lu que par l'équipe de LePatron, qui s'en sert pour corriger ses outils ; votre entreprise n'en voit aucun ;
+- il est effacé à la fin de la durée de conservation des logs de votre entreprise, comme le journal des appels.
+
+Un assistant envoie cinq signalements par heure au plus, et le même problème une fois par jour.
 
 ## Voir et révoquer vos applications connectées
 
