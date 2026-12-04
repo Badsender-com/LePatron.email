@@ -702,10 +702,10 @@ describe('the usage skill', () => {
   });
 });
 
-// Turned on by #1793 (the usage skill, the server instructions and the docs).
+// The usage skill, the server instructions and the docs (#1793).
 // The assistant reports its own use of LePatron at named moments, never by
 // reflex, and tells the person in one line (ADR 0036).
-describe.skip('the usage skill on usage reports', () => {
+describe('the usage skill on usage reports', () => {
   afterEach(() => harness.disconnect());
 
   const usageSkillOf = async (client) =>
