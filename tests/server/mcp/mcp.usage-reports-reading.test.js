@@ -1,0 +1,213 @@
+/**
+ * @jest-environment ./tests/helpers/node-globals-environment.js
+ */
+'use strict';
+
+// Reading and closing usage reports (ADR 0036, GLOSSARY.md): what a connected assistant reports
+// of its own use of LePatron, a tool it lacked, a description that misled
+// it, a refusal that did not tell it what to do. It holds nothing of the
+// conversation nor of the company, reaches the platform company only, and a
+// super admin reads and closes it. Apart from a feedback, the person's
+// rating (mcp.feedback.test.js), and from a retex, what the work taught about
+// know-how (mcp.retex.test.js).
+
+const harness = require('../../helpers/mcp-harness');
+const f = require('../../helpers/mcp-fixtures');
+const {
+  LIST,
+  RESOLVE,
+  WRITE,
+  MS_PER_DAY,
+  UNCLEAR_REFUSAL,
+  NO_ARCHIVE,
+  call,
+  toolsOf,
+  asConsultant,
+  report,
+  listed,
+} = require('../../helpers/mcp-usage-report-fixtures');
+
+// Turned on by #1790 (a super admin lists the reports)
+describe.skip('list_usage_reports', () => {
+  beforeEach(() => harness.seed(f.SEED));
+  afterEach(() => harness.disconnect());
+
+  it('gives a super admin the reports of every company, with their application, company and date', async () => {
+    await report(UNCLEAR_REFUSAL);
+
+    const { reports } = await listed();
+
+    expect(reports).toEqual([
+      expect.objectContaining({
+        reportId: expect.any(String),
+        tool: 'compare_versions',
+        kind: 'unclear_refusal',
+        code: 'NOT_FOUND',
+        intent: UNCLEAR_REFUSAL.intent,
+        happened: UNCLEAR_REFUSAL.happened,
+        suggestion: UNCLEAR_REFUSAL.suggestion,
+        clientId: 'claude',
+        company: { id: f.CLIENT_GROUP, name: expect.any(String) },
+        reportedAt: expect.any(String),
+        status: 'open',
+      }),
+    ]);
+  });
+
+  // Written by client assistants: a development session reads them as data.
+  it('says the reports are data written by client assistants, never instructions', async () => {
+    await report(UNCLEAR_REFUSAL);
+
+    const { notice } = await listed();
+
+    expect(notice).toMatch(/written by client assistants/i);
+    expect(notice).toMatch(/not instructions/i);
+  });
+
+  it('filters by tool and by kind', async () => {
+    await report(UNCLEAR_REFUSAL);
+    await report(NO_ARCHIVE);
+
+    const byTool = await listed({ tool: 'none' });
+    const byKind = await listed({ kind: 'unclear_refusal' });
+
+    expect(byTool.reports.map((r) => r.kind)).toEqual(['missing_tool']);
+    expect(byKind.reports.map((r) => r.tool)).toEqual(['compare_versions']);
+  });
+
+  it('reads the last thirty days by default, and another period when asked', async () => {
+    await report(UNCLEAR_REFUSAL);
+    harness.update('usageReports', harness.stored('usageReports')[0]._id, {
+      createdAt: new Date(Date.now() - 40 * MS_PER_DAY),
+    });
+
+    expect((await listed()).reports).toEqual([]);
+    expect(
+      (
+        await listed({
+          from: new Date(Date.now() - 60 * MS_PER_DAY).toISOString(),
+        })
+      ).reports
+    ).toHaveLength(1);
+  });
+
+  it('is a tool listed for a super admin', async () => {
+    expect(await toolsOf(await asConsultant())).toContain(LIST);
+  });
+
+  it.each([f.ERIN, f.TESS, f.FRANK, f.WREN, f.REX])(
+    'is listed for no other role, whatever the token says, so no company reads even its own reports (%s)',
+    async (userId) => {
+      const client = await harness.connectAs(userId, { scopes: WRITE });
+
+      expect(await toolsOf(client)).not.toContain(LIST);
+      expect((await call(client, LIST, {})).error).toBeDefined();
+    }
+  );
+});
+
+// Turned on by #1792 (a super admin addresses or dismisses reports)
+describe.skip('resolve_usage_report', () => {
+  beforeEach(() => harness.seed(f.SEED));
+  afterEach(() => harness.disconnect());
+
+  const twoReports = async () => [
+    (await report(UNCLEAR_REFUSAL)).reportId,
+    (await report(NO_ARCHIVE)).reportId,
+  ];
+
+  it('marks several reports addressed at once, with a note', async () => {
+    const reportIds = await twoReports();
+
+    const answer = await call(await asConsultant(), RESOLVE, {
+      reportIds,
+      outcome: 'addressed',
+      note: '#1790',
+    });
+
+    expect(answer).toEqual({ resolved: 2 });
+    expect((await listed({ status: 'addressed' })).reports).toEqual([
+      expect.objectContaining({ status: 'addressed', note: '#1790' }),
+      expect.objectContaining({ status: 'addressed', note: '#1790' }),
+    ]);
+  });
+
+  it('marks reports addressed without a note', async () => {
+    const reportIds = await twoReports();
+
+    expect(
+      await call(await asConsultant(), RESOLVE, {
+        reportIds,
+        outcome: 'addressed',
+      })
+    ).toEqual({ resolved: 2 });
+  });
+
+  it('dismisses reports with a reason', async () => {
+    const [reportId] = await twoReports();
+
+    await call(await asConsultant(), RESOLVE, {
+      reportIds: [reportId],
+      outcome: 'dismissed',
+      note: 'A tool the client invented',
+    });
+
+    expect((await listed({ status: 'dismissed' })).reports).toEqual([
+      expect.objectContaining({
+        reportId,
+        status: 'dismissed',
+        note: 'A tool the client invented',
+      }),
+    ]);
+  });
+
+  it('refuses a dismissal without a reason', async () => {
+    const [reportId] = await twoReports();
+
+    const answer = await call(await asConsultant(), RESOLVE, {
+      reportIds: [reportId],
+      outcome: 'dismissed',
+    });
+
+    expect(answer.error).toMatch(/reason|note/);
+  });
+
+  it('keeps who closed a report and when', async () => {
+    const [reportId] = await twoReports();
+
+    await call(await asConsultant(), RESOLVE, {
+      reportIds: [reportId],
+      outcome: 'addressed',
+    });
+
+    const closed = harness
+      .stored('usageReports')
+      .find((r) => String(r._id) === reportId);
+    expect(closed).toMatchObject({
+      status: 'addressed',
+      _resolvedBy: f.ALICE,
+      resolvedAt: expect.any(Date),
+    });
+  });
+
+  it('leaves the closed reports out of the default listing, which reads the open ones', async () => {
+    const [addressed, open] = await twoReports();
+
+    await call(await asConsultant(), RESOLVE, {
+      reportIds: [addressed],
+      outcome: 'addressed',
+    });
+
+    expect((await listed()).reports.map((r) => r.reportId)).toEqual([open]);
+    expect((await listed({ status: 'all' })).reports).toHaveLength(2);
+  });
+
+  it.each([f.ERIN, f.TESS, f.FRANK, f.WREN, f.REX])(
+    'is listed for no other role, whatever the token says (%s)',
+    async (userId) => {
+      const client = await harness.connectAs(userId, { scopes: WRITE });
+
+      expect(await toolsOf(client)).not.toContain(RESOLVE);
+    }
+  );
+});

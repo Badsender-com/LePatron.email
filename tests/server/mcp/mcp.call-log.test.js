@@ -323,3 +323,69 @@ describe('call log', () => {
     expect(await logs()).toEqual([]);
   });
 });
+
+// Turned on by #1787 (every refusal has a code the call log keeps). A
+// refusal carries a stable code, which the log keeps beside the outcome and
+// a usage report names (ADR 0036); the refusal ends with it, as a label.
+describe.skip('the code of a refusal', () => {
+  beforeEach(() => harness.seed(f.SEED));
+  afterEach(() => harness.disconnect());
+
+  const logs = () => harness.callLogs();
+  const feedback = async (args) => {
+    const client = await harness.connectAs(f.FRANK);
+    return harness.answerOf(
+      await client.callTool({ name: 'submit_feedback', arguments: args })
+    );
+  };
+
+  it('keeps the code of a refusal beside its outcome', async () => {
+    await feedback({
+      rating: 'up',
+      references: [{ kind: 'mailing', id: f.M_PROMO }],
+    });
+
+    expect((await logs())[0]).toMatchObject({
+      name: 'submit_feedback',
+      outcome: 'error',
+      code: 'NOT_FOUND',
+    });
+  });
+
+  it('codes arguments the tool refuses as invalid', async () => {
+    await feedback({ rating: 4 });
+
+    expect((await logs())[0]).toMatchObject({
+      outcome: 'error',
+      code: 'INVALID_ARGUMENTS',
+    });
+  });
+
+  it('keeps no code for a call that succeeds', async () => {
+    await feedback({ rating: 'up' });
+
+    expect((await logs())[0]).toMatchObject({ outcome: 'ok', code: null });
+  });
+
+  it('ends the refusal with its code, as a label', async () => {
+    const answer = await feedback({
+      rating: 'up',
+      references: [{ kind: 'mailing', id: f.M_PROMO }],
+    });
+
+    expect(answer.error).toMatch(/not found/i);
+    expect(answer.error).toMatch(/Code: NOT_FOUND\.$/);
+  });
+
+  // `UNCODED` until a refusal is given its own: never a refusal without one.
+  it('logs every refusal with a code, UNCODED when it has none of its own', async () => {
+    const client = await harness.connectAs(f.FRANK);
+    await client.callTool({ name: 'fetch', arguments: { id: 'nothing:here' } });
+    await client.callTool({
+      name: 'list_mailings',
+      arguments: { createdAfter: '2026-02-01', createdBefore: '2026-01-01' },
+    });
+
+    (await logs()).forEach((log) => expect(log.code).toMatch(/^[A-Z][A-Z_]+$/));
+  });
+});

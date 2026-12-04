@@ -304,7 +304,7 @@ _UI_: Connexion d'assistant IA
 _Avoid_: Session, link, integration
 
 **Call log**:
-The record of each call a connected application makes to LePatron: who, in which company, from which application, which tool, prompt or resource, the ids it named, how long it took and how it ended. Never what was typed nor what LePatron answered. Kept for the company's log retention.
+The record of each call a connected application makes to LePatron: who, in which company, from which application, which tool, prompt or resource, the ids it named, how long it took, how it ended and the code of a refusal. Never what was typed nor what LePatron answered. Kept for the company's log retention.
 _Avoid_: Audit log, activity log, trace (the security events are another record)
 
 **Relayed image**:
@@ -324,6 +324,11 @@ _Avoid_: Approval (an approval is a comment on a mailing), consent (the consent 
 **Feedback**:
 A rating and a comment a user sends from a connected application about what LePatron gave them. Both reach the platform company whatever the retex; it is kept for the company's log retention.
 _UI_: Avis
+
+**Usage report**:
+What a connected assistant reports of its own use of LePatron: a tool it lacked, a description that misled it, a refusal that did not tell it what to do. Its author is the assistant, which tells the person in its answer; it holds nothing of the conversation nor of the company's data, reaches the platform company only, and is kept for the company's log retention. A super admin marks it addressed or dismisses it.
+_UI_: Signalement d'usage
+_Avoid_: Feedback (the person's rating), retex (what the work taught about know-how), telemetry
 
 **Retex**:
 What a user's work taught about a skill or an expertise, recorded on its own from a connected application: a divergence or a complement. Never a summary of the session: no divergence and nothing brought, no retex. A super admin's is recorded as soon as it occurs, and belongs to the platform company whatever company they connected to, which is kept as context; another user's needs the company's permission, which its tech admin or a super admin gives, and the user's approval of that retex.
