@@ -138,6 +138,7 @@ describe('expertises', () => {
         {
           expertiseId: 'redaction.subject-line',
           title: 'Subject lines',
+          transversal: false,
           version: '2.1',
           // Its publication was never recorded (ADR 0031).
           publishedAt: null,
@@ -211,6 +212,25 @@ describe('expertises', () => {
           'No expertise is written for "image". The scopes in use: "subject".'
         );
       });
+    });
+
+    // A transversal expertise answered for a scope nothing is written for:
+    // the answer does not read as a contradiction.
+    it('marks a transversal expertise, and says it is not written for the scope asked', async () => {
+      const result = await client.callTool({
+        name: 'find_applicable_expertises',
+        arguments: { scope: ['image'], categories: ['deliverability'] },
+      });
+
+      expect(result.structuredContent.expertises).toEqual([
+        expect.objectContaining({
+          expertiseId: 'deliverability.spam-words',
+          transversal: true,
+        }),
+      ]);
+      expect(result.content[1].text).toMatch(
+        /No expertise is written for "image"\. Those marked transversal apply to every part of the email/
+      );
     });
 
     it('asks for a scope and a category rather than answering everything', async () => {

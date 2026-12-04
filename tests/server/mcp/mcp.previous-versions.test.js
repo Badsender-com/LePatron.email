@@ -13,6 +13,9 @@
 const harness = require('../../helpers/mcp-harness');
 const f = require('../../helpers/mcp-fixtures');
 const h = require('../../helpers/mcp-version-history-seed');
+const {
+  sectionDifference,
+} = require('../../../packages/server/mcp/mcp-compare-versions.js');
 
 const call = async (client, name, args) =>
   harness.answerOf(await client.callTool({ name, arguments: args }));
@@ -123,6 +126,11 @@ describe('previous versions', () => {
 
       expect(document.text).toContain('Under 45 characters.');
       expect(document.metadata.version).toBe('2.1');
+      // The change log is the platform company's: it may name a client.
+      expect(document.metadata).not.toHaveProperty('changelog');
+      expect(JSON.stringify(document)).not.toContain(
+        'Mobile previews cut at 45'
+      );
     });
 
     it('never serves a draft as a previous version', async () => {
@@ -219,6 +227,25 @@ describe('previous versions', () => {
 
       expect(answer.sections).toEqual([]);
       expect(answer.releaseNotes).toEqual([]);
+    });
+
+    // A comparison backwards would give the release notes of a version
+    // that does not apply.
+    it('refuses to compare backwards, from a later version to an earlier', async () => {
+      const client = await asConsultant();
+
+      expect((await compare(client, '2.1', '1.1')).error).toMatch(
+        /from comes after to/
+      );
+    });
+
+    it('leaves out the title a text gained, which repeats the item’s', () => {
+      expect(
+        sectionDifference(
+          '## [length] Length\n\nShort.',
+          '# Subject lines\n\n## [length] Length\n\nShort.'
+        )
+      ).toEqual([]);
     });
 
     it('compares through a connection to a client company too', async () => {

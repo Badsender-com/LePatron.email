@@ -163,6 +163,33 @@ describe('task skills', () => {
       );
     });
 
+    // A procedure that opens on its own title reads it once.
+    it('tells its title once, when the procedure opens on it', async () => {
+      harness.seed({
+        ...f.SEED,
+        skills: [
+          {
+            ...TASK_SKILL,
+            versions: [
+              {
+                ...TASK_SKILL.versions[0],
+                procedure: `# Read a sending report\n\n${TASK_SKILL.versions[0].procedure}`,
+              },
+            ],
+          },
+        ],
+      });
+
+      const { contents } = await (
+        await harness.connectAs(f.FRANK)
+      ).readResource({ uri: `lepatron://skills/${REPORT}` });
+
+      expect(
+        contents[0].text.match(/^# Read a sending report$/gm)
+      ).toHaveLength(1);
+      expect(contents[0].text).toContain('## Steps');
+    });
+
     it('is found by intent, from its title or its description', async () => {
       const byTitle = await findSkills('sending report');
       const byDescription = await findSkills('what stands out');

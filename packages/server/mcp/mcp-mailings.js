@@ -112,6 +112,25 @@ function searchOf(user, args, pageSize) {
   };
 }
 
+// A period that ends before it starts finds nothing: told, as list_changes
+// tells it, rather than answered as an empty list.
+const PERIODS = [
+  ['createdAfter', 'createdBefore'],
+  ['updatedAfter', 'updatedBefore'],
+];
+function backwardsPeriod(args) {
+  const backwards = PERIODS.find(
+    ([after, before]) =>
+      args[after] &&
+      args[before] &&
+      Date.parse(args[after]) >= Date.parse(args[before])
+  );
+  return (
+    backwards &&
+    `The period ends before it starts: ${backwards[0]} must come before ${backwards[1]}.`
+  );
+}
+
 /**
  * The mailings a user may read in the company the token is bound to (ADR 0012),
  * answered by the search across accessible workspaces (ADR 0007): the same
@@ -120,11 +139,8 @@ function searchOf(user, args, pageSize) {
  */
 async function listMailings({ user }, args) {
   const pageSize = args.pageSize ?? DEFAULT_PAGE_SIZE;
-  if (pageSize > MAX_PAGE_SIZE) {
-    return failure(
-      `A page holds ${MAX_PAGE_SIZE} mailings at most: ask for the next page.`
-    );
-  }
+  const backwards = backwardsPeriod(args);
+  if (backwards) return failure(backwards);
   let items;
   try {
     ({ items } = await searchMailings(searchOf(user, args, pageSize)));
@@ -204,6 +220,10 @@ const LIST_INPUT = z.object({
     .number()
     .int()
     .min(1)
+    .max(
+      MAX_PAGE_SIZE,
+      `A page holds ${MAX_PAGE_SIZE} mailings at most: ask for the next page.`
+    )
     .optional()
     .describe(
       `Mailings per page, ${MAX_PAGE_SIZE} at most. Default: ${DEFAULT_PAGE_SIZE}.`
