@@ -59,6 +59,14 @@ function consumedSection(readableIds, linkOf, attached) {
   ];
 }
 
+// A text that opens on the item's own title, which the frame already gives:
+// told once.
+function withoutTitle(text, title) {
+  const [first, ...rest] = String(text || '').split('\n');
+  if (first.trim() !== `# ${title}`.trim()) return text;
+  return rest.join('\n').replace(/^\s*\n/, '');
+}
+
 // What an assistant reads of a skill: a task skill's procedure and the
 // expertises it consumes, a feature skill's instructions, framed (ADR 0034):
 // its pitch first, the language it is written in, its skillId and version,
@@ -90,7 +98,7 @@ function asMarkdown(found, readableIds = [], options = {}) {
     )} ${changesLine(reader)}`,
     '',
     ...(notice ? [notice, ''] : []),
-    bodyOf(version, filled),
+    withoutTitle(bodyOf(version, filled), doc.title),
     ...consumedSection(readableIds, linkOf, attached),
     ...sourcesSection(version),
     // A retex is reported on the version the user runs, never a previous one.
