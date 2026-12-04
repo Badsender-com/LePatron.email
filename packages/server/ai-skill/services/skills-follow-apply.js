@@ -5,9 +5,13 @@
  * (ADR 0019), worked out without writing.
  *
  * - An item that came from production follows it in everything: its active
- *   version and its open draft at production's numbers, its state, its
- *   audience, its served-to-assistants mark and what it is. Each version a
- *   follow brings is marked (`followedAt`).
+ *   version, its open draft and, from format 3 on, its published history at
+ *   production's numbers (ADR 0031), its state, its audience, its
+ *   served-to-assistants mark, its pitch and what it is. Each version a
+ *   follow brings is marked (`followedAt`), dated by its arrival, its author
+ *   kept by name. With a history, the versions a follow brought that
+ *   production no longer holds are removed: the copy's history is
+ *   production's.
  * - What the copy wrote is never lost. A version the copy wrote, or
  *   received and then changed, leaves the item for a new item of the copy,
  *   which no follow touches, when production would replace it: its draft,
@@ -72,9 +76,10 @@ const IDENTITY_FIELDS = {
     'isTransversal',
     'appliesToEmailTypes',
     'appliesToLanguages',
+    'pitch',
   ],
   // A skill's nature is its versions' (ADR 0013): it comes with them.
-  skill: ['title', 'description', 'category', 'servedToAssistants'],
+  skill: ['title', 'description', 'category', 'servedToAssistants', 'pitch'],
 };
 
 const copy = (value) =>
@@ -86,10 +91,10 @@ const numberOf = ({ major, minor }) => ({
 });
 const sameNumber = (a, b) => compareVersions(a, b) === 0;
 
-// What a version says, its release notes included, whatever its form: as
-// stored, or as production answered it.
+// What a version says, its release notes and sources included, whatever
+// its form: as stored, or as production answered it.
 const releasedContentOf = (kind, version) => ({
-  ...contentOf(version, ENTITIES[kind].contentFields),
+  ...contentOf(version, ENTITIES[kind].contentFields, { all: true }),
   changelog: version.changelog || '',
   releaseNotes: version.releaseNotes || '',
 });
@@ -146,9 +151,14 @@ function canonical(value) {
 const digestOf = (item) =>
   crypto.createHash('sha256').update(canonical(item)).digest('hex');
 
-// The versions production brings, with the status each arrives at.
+// The versions production brings, with the status each arrives at: its
+// history first, the oldest first.
 const incomingOf = (item) =>
   [
+    ...(item.history || []).map((answered) => ({
+      answered,
+      status: SkillStatuses.ARCHIVED,
+    })),
     item.version && { answered: item.version, status: SkillStatuses.ACTIVE },
     item.draft && { answered: item.draft, status: SkillStatuses.DRAFT },
   ].filter(Boolean);
@@ -184,7 +194,8 @@ function leaves(kind, version, item, { localActive }) {
 }
 
 // Production's version, written over the copy's one of the same number, or
-// added, marked as followed. Its creation on the copy is kept.
+// added, marked as followed. Its creation on the copy is kept; its author is
+// production's, by name. A published version is dated by its arrival.
 function place(kind, versions, incoming, now) {
   const { answered, status } = incoming;
   const number = numberOf(answered);
@@ -203,7 +214,9 @@ function place(kind, versions, incoming, now) {
     // the copy cited leave with it (ADR 0021), or would stay open for ever.
     retexIds: [],
   };
-  if (status === SkillStatuses.ACTIVE && (!previous || !previous.activatedAt)) {
+  delete version.createdBy;
+  if (answered.authorName) version.authorName = answered.authorName;
+  if (status !== SkillStatuses.DRAFT && (!previous || !previous.activatedAt)) {
     version.activatedAt = at;
   }
   if (index === -1) versions.push(version);
@@ -272,7 +285,9 @@ function followedItem(kind, item, doc, now) {
     const brought = incomingOf(item).some(({ answered }) =>
       sameNumber(version, numberOf(answered))
     );
-    if (brought || version.status !== SkillStatuses.DRAFT) return true;
+    // Production's history, when it answers one, is the copy's.
+    const kept = version.status !== SkillStatuses.DRAFT && !item.history;
+    if (brought || kept) return true;
     removed.push(versionLabel(version));
     return false;
   });
