@@ -14,6 +14,10 @@ const {
   TaxonomyLimits,
 } = require('../constant/taxonomy-type.js');
 const { compareDimensions } = require('../../shared/taxonomy/sort.js');
+const {
+  isNested,
+  offeredUnder,
+} = require('../../shared/taxonomy/availability.js');
 
 /**
  * The company dimensions an email carries (ADR-0032): one list of values, at most
@@ -179,16 +183,17 @@ async function assertCombinationOffered({
 
   (ids || []).forEach((id) => {
     const item = itemById.get(String(id));
-    const parentName = item && active.get(item.type)?.parentName;
-    if (!parentName || !active.has(parentName)) return;
-    const parentValue = next[parentName];
-    if (carried.has(String(id)) && previous[parentName] === parentValue) return;
-
-    const offeredUnder = (item._parents || []).map(String);
-    if (!parentValue) throw invalid();
-    if (offeredUnder.length > 0 && !offeredUnder.includes(parentValue)) {
-      throw invalid();
+    const dimension = item && active.get(item.type);
+    if (!isNested(dimension, active)) return;
+    const parentValue = next[dimension.parentName];
+    if (
+      carried.has(String(id)) &&
+      previous[dimension.parentName] === parentValue
+    ) {
+      return;
     }
+
+    if (!offeredUnder(item, parentValue)) throw invalid();
   });
 }
 
@@ -252,6 +257,7 @@ async function buildEditorDimensions({ companyId, currentIds = [] }) {
       createdAt: 1,
       parentName: 1,
       precedence: 1,
+      role: 1,
     })
     .lean();
   declared.sort(compareDimensions);
@@ -281,6 +287,7 @@ async function buildEditorDimensions({ companyId, currentIds = [] }) {
       order: 1,
       _parents: 1,
       tokens: 1,
+      code: 1,
     })
     .sort({ order: 1, label: 1 })
     .lean();
@@ -293,6 +300,9 @@ async function buildEditorDimensions({ companyId, currentIds = [] }) {
       parentName: dimension.parentName || null,
       // Who wins a design token two chosen values carry: the highest.
       precedence: dimension.precedence || 0,
+      // The role and the codes make the email's locale, which the editor
+      // publishes to the template (ADR-0023).
+      role: dimension.role || null,
       values: values
         .filter((value) => value.type === dimension.name)
         .map((value) => ({
@@ -304,6 +314,7 @@ async function buildEditorDimensions({ companyId, currentIds = [] }) {
           // The availability: offered under these parent values, or all of them.
           parentIds: value._parents || [],
           tokens: value.tokens || {},
+          code: value.code || null,
         })),
     })),
   };

@@ -9,6 +9,7 @@ const { compareDimensions } = require('../../../shared/taxonomy/sort.js');
 const { EmailTriggerDefinitions } = require('../../constant/email-trigger.js');
 const { buildStandardDimensions } = require('./default-dimensions.js');
 const { pickSeedLang } = require('./default-email-types.js');
+const { localeFromValues } = require('./email-locale.service.js');
 const logger = require('../../utils/logger.js');
 
 /**
@@ -32,7 +33,8 @@ const isStandard = (dimension) =>
  * @param {Object} params.mailing a mailing, with `_company`, `_emailType`,
  *   `trigger` and `_taxonomyItems`
  * @param {string} [params.lang] the reader's language, for the trigger's words
- * @returns {Promise<{dimensions: Object[], missing: string[], text: string}>}
+ * @returns {Promise<{dimensions: Object[], missing: string[], language:
+ *   (string|null), locale: (string|null), text: string}>}
  *   `dimensions` is what the email says, standard dimensions first then in the
  *   declared order; `missing` names the active dimensions the email leaves empty,
  *   so a caller may ask for them rather than write without them.
@@ -42,7 +44,15 @@ async function buildGovernanceContext({ mailing, lang }) {
 
   const companyId = mailing._company?._id || mailing._company;
   const active = await activeDimensions(companyId, lang);
-  const values = await valuesOf(mailing, companyId);
+  const items = await carriedValues(mailing, companyId);
+  const values = valuesByName(items, mailing);
+  // The locale reads the list of values only, as readEmailLocale does: the
+  // email type, in its own field, holds no role.
+  const listed = new Set((mailing._taxonomyItems || []).map(String));
+  const emailLocale = localeFromValues({
+    dimensions: active,
+    items: items.filter((item) => listed.has(String(item._id))),
+  });
 
   const dimensions = [];
   const missing = [];
@@ -63,7 +73,18 @@ async function buildGovernanceContext({ mailing, lang }) {
     });
   });
 
-  return { dimensions, missing, text: renderGovernanceContext({ dimensions }) };
+  return {
+    dimensions,
+    missing,
+    // The email's language in a normalised form (ADR-0023), whatever the
+    // company calls its values: what the AI writes in.
+    language: emailLocale.language,
+    locale: emailLocale.locale,
+    text: renderGovernanceContext({
+      dimensions,
+      localeLine: localeLine(emailLocale, lang),
+    }),
+  };
 }
 
 /**
@@ -74,18 +95,30 @@ async function buildGovernanceContext({ mailing, lang }) {
  * The heading reads `### Label: value` whatever the language: a marker for the
  * model, not prose for a reader.
  */
-function renderGovernanceContext({ dimensions }) {
-  return (dimensions || [])
-    .map((dimension) =>
-      [
-        `### ${oneLine(dimension.label)}: ${oneLine(dimension.value.label)}`,
-        ownLine(dimension.description),
-        ownLine(dimension.value.description),
-      ]
-        .filter(Boolean)
-        .join('\n')
-    )
-    .join('\n\n');
+function renderGovernanceContext({ dimensions, localeLine: line = null }) {
+  const sections = (dimensions || []).map((dimension) =>
+    [
+      `### ${oneLine(dimension.label)}: ${oneLine(dimension.value.label)}`,
+      ownLine(dimension.description),
+      ownLine(dimension.value.description),
+    ]
+      .filter(Boolean)
+      .join('\n')
+  );
+  return [line, ...sections].filter(Boolean).join('\n\n');
+}
+
+const LOCALE_LINE = {
+  fr: { label: "Langue de l'email", separator: ' : ', unknown: 'inconnue' },
+  en: { label: 'Email language', separator: ': ', unknown: 'unknown' },
+};
+
+// Said only to a company that declines its emails by a language: to any other,
+// an unknown language is no information.
+function localeLine({ locale, hasRole }, lang) {
+  if (!hasRole) return null;
+  const words = LOCALE_LINE[pickSeedLang(lang)];
+  return `${words.label}${words.separator}${locale || words.unknown}`;
 }
 
 // The labels and descriptions are the admin's, typed in a form: a line break
@@ -117,6 +150,7 @@ async function activeDimensions(companyId, lang) {
       order: 1,
       isActive: 1,
       createdAt: 1,
+      role: 1,
     })
     .lean();
   const storedNames = new Set(stored.map((dimension) => dimension.name));
@@ -133,21 +167,24 @@ async function activeDimensions(companyId, lang) {
   );
 }
 
-// The values the email carries, by dimension name. Read within the email's
-// company only: an id pointing elsewhere reads as no value.
-async function valuesOf(mailing, companyId) {
+// The values the email carries. Read within the email's company only: an id
+// pointing elsewhere reads as no value.
+async function carriedValues(mailing, companyId) {
   const ids = [mailing._emailType, ...(mailing._taxonomyItems || [])].filter(
     Boolean
   );
-  if (ids.length === 0) return new Map();
+  if (ids.length === 0) return [];
 
-  const items = await TaxonomyItems.find({
+  return TaxonomyItems.find({
     _id: { $in: ids },
     _company: companyId,
   })
-    .select({ type: 1, label: 1, canonicalType: 1, description: 1 })
+    .select({ type: 1, label: 1, canonicalType: 1, description: 1, code: 1 })
     .lean();
+}
 
+// The same, by dimension name.
+function valuesByName(items, mailing) {
   // The email type travels in its own field: a value of that dimension in the
   // list would be a stray, not the email's type.
   const emailTypeId = mailing._emailType && String(mailing._emailType);

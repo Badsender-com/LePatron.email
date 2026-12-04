@@ -2,9 +2,10 @@
 
 // Acceptance tests of the locale of an email (epic #1501, ADR-0023).
 //
-// Computed at read time from the values the email carries: a dimension with the
-// `locale` role decides alone; otherwise the `language` and `country` values
-// compose (`fr` + `BE` → `fr-BE`). Nothing is guessed: a missing part is null.
+// Computed at read time from the values the email carries: a value of the
+// `locale` dimension with a code decides alone; without one the `language` and
+// `country` values compose (`fr` + `BE` → `fr-BE`). Nothing is guessed: a
+// missing part is null.
 
 jest.mock('../../../packages/server/common/models.common.js', () =>
   require('../../helpers/taxonomy-world.js').fakeTaxonomyModels()
@@ -64,7 +65,7 @@ const email = (values = [], extra = {}) => ({
 beforeEach(() => resetTaxonomyModels(models));
 
 // Turned on by #1504 (an email knows its locale, and the AI context says it)
-describe.skip('email locale', () => {
+describe('email locale', () => {
   let resolveEmailLocale;
 
   beforeAll(() => {
@@ -119,6 +120,27 @@ describe.skip('email locale', () => {
         mailing: email([belgium, french, swissGerman]),
       })
     ).toEqual({ language: 'de', country: 'CH', locale: 'de-CH' });
+  });
+
+  it('composes the language and the country when the email has no value of the locale dimension', async () => {
+    await givenLanguageAndMarket();
+    await declare({
+      name: 'marketLanguage',
+      label: 'Marché-langue',
+      role: 'locale',
+    });
+    const undecided = await addValue('marketLanguage', {
+      label: 'À définir',
+    });
+
+    expect(
+      await resolveEmailLocale({ mailing: email([belgium, french]) })
+    ).toEqual({ language: 'fr', country: 'BE', locale: 'fr-BE' });
+    expect(
+      await resolveEmailLocale({
+        mailing: email([belgium, french, undecided]),
+      })
+    ).toEqual({ language: 'fr', country: 'BE', locale: 'fr-BE' });
   });
 
   it('guesses nothing for a value with no code', async () => {
@@ -203,10 +225,39 @@ describe.skip('email locale', () => {
     ).toEqual({ language: null, country: null, locale: null });
     expect(COMPANY_B).not.toBe(COMPANY_A);
   });
+
+  it('keeps its locale when the email also points at a value of another company', async () => {
+    await declare(
+      { name: 'language', label: 'Langue', role: 'language' },
+      adminB
+    );
+    const elsewhere = await addValue(
+      'language',
+      { label: 'Allemand', code: 'de' },
+      adminB
+    );
+    await givenLanguageAndMarket();
+
+    // Stored and listed first, so a reading that let it through would take it.
+    expect(
+      await resolveEmailLocale({
+        mailing: email([elsewhere, belgium, french]),
+      })
+    ).toEqual({ language: 'fr', country: 'BE', locale: 'fr-BE' });
+
+    const {
+      buildGovernanceContext,
+    } = require('../../../packages/server/taxonomy/services/governance-context.service.js');
+    const context = await buildGovernanceContext({
+      mailing: email([elsewhere, belgium, french]),
+      lang: 'en',
+    });
+    expect(context.locale).toBe('fr-BE');
+  });
 });
 
 // Turned on by #1504 (an email knows its locale, and the AI context says it)
-describe.skip('governance context: the language of an email', () => {
+describe('governance context: the language of an email', () => {
   let buildGovernanceContext;
 
   beforeAll(() => {
@@ -239,6 +290,17 @@ describe.skip('governance context: the language of an email', () => {
     expect(context.text).toContain('Email language: unknown');
   });
 
+  it('says the language is unknown to a company with a role when the email carries no value', async () => {
+    await givenLanguageAndMarket();
+
+    const context = await buildGovernanceContext({ mailing: email() });
+
+    expect(context.locale).toBeNull();
+    expect(context.text).not.toBe('');
+    // No reader's language: the words and their separator are the default's.
+    expect(context.text).toContain('Email language: unknown');
+  });
+
   it('says nothing of a language to a company with no role', async () => {
     const context = await buildGovernanceContext({
       mailing: email(),
@@ -247,5 +309,50 @@ describe.skip('governance context: the language of an email', () => {
 
     expect(context.text).toBe('');
     expect(context.locale).toBeNull();
+  });
+});
+
+describe('the locale from values already read', () => {
+  const {
+    localeFromValues,
+  } = require('../../../packages/server/taxonomy/services/email-locale.service.js');
+
+  const market = { name: 'market', role: 'country', isActive: true };
+  const language = { name: 'language', role: 'language', isActive: true };
+
+  it('applies the same rule without a query', () => {
+    expect(
+      localeFromValues({
+        dimensions: [market, language, { name: 'audience', isActive: true }],
+        items: [
+          { type: 'market', code: 'BE' },
+          { type: 'language', code: 'fr' },
+          { type: 'audience', code: 'xx' },
+        ],
+      })
+    ).toEqual({
+      language: 'fr',
+      country: 'BE',
+      locale: 'fr-BE',
+      hasRole: true,
+    });
+  });
+
+  it('reads nothing from a deactivated dimension, and no role from none', () => {
+    expect(
+      localeFromValues({
+        dimensions: [market, { ...language, isActive: false }],
+        items: [
+          { type: 'market', code: 'BE' },
+          { type: 'language', code: 'fr' },
+        ],
+      })
+    ).toEqual({ language: null, country: 'BE', locale: null, hasRole: true });
+    expect(localeFromValues({ dimensions: [], items: [] })).toEqual({
+      language: null,
+      country: null,
+      locale: null,
+      hasRole: false,
+    });
   });
 });

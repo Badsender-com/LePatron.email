@@ -13,6 +13,11 @@
  * harness. Covered by tests/editor/dimension-selects.test.js.
  */
 
+const {
+  isNested,
+  offeredUnder,
+} = require('../../../../shared/taxonomy/availability.js');
+
 const EMAIL_TYPE = 'emailType';
 
 /**
@@ -23,9 +28,7 @@ const EMAIL_TYPE = 'emailType';
 function inTreeOrder(dimensions) {
   const names = new Set(dimensions.map((dimension) => dimension.name));
   const nestedUnder = (dimension) =>
-    dimension.parentName && names.has(dimension.parentName)
-      ? dimension.parentName
-      : null;
+    isNested(dimension, names) ? dimension.parentName : null;
   const ordered = [];
   const place = (parentName) =>
     dimensions
@@ -56,11 +59,6 @@ function parentOf(dimension, nestedUnder, selections, emailTypeId) {
     parentValue: (selections && selections[parentName]) || null,
   };
 }
-
-const offeredUnder = (option, parentValue) => {
-  const parentIds = (option.parentIds || []).map(String);
-  return parentIds.length === 0 || parentIds.includes(String(parentValue));
-};
 
 /**
  * One select per dimension: each child right after its parent, hidden while the
@@ -124,7 +122,7 @@ function dimensionSelects({
           isValue(option) ||
           (!orphan &&
             (option.isActive || carried.has(String(option.id))) &&
-            (!nested || offeredUnder(option, parentValue)))
+            offeredUnder(option, parentValue, { nested }))
       )
       .map((option) =>
         option.isActive

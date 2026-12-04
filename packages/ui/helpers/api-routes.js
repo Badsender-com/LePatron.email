@@ -456,6 +456,10 @@ export function mailingDuplicateTranslate(mailingId) {
   return `/mailings/${mailingId}/duplicate-translate`;
 }
 
+export function mailingGovernanceContext(mailingId) {
+  return `/mailings/${mailingId}/governance-context`;
+}
+
 export function translationJobStatus(jobId) {
   return `/translation/jobs/${jobId}/status`;
 }

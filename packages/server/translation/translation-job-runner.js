@@ -11,7 +11,15 @@ const {
 const logger = require('../utils/logger.js');
 const { Templates } = require('../common/models.common');
 const { BLOCK_BUILDER_BLOCK } = require('../../shared/synthetic-blocks.js');
-const { warningKeysFor } = require('./translation-warnings.js');
+const {
+  warningKeysFor,
+  LANGUAGE_VALUE_WARNING_KEYS,
+  LANGUAGE_VALUE_FAILED,
+} = require('./translation-warnings.js');
+const {
+  sourceLanguageFor,
+  copyLanguageValues,
+} = require('./translation-locale.js');
 
 // The background half of duplicate + translate: everything that runs after
 // the controller has answered 202 with a job id. Its own module so the
@@ -92,12 +100,21 @@ async function translateSource({
   targetLanguage,
 }) {
   const { mailing, groupId, templateMarkup, blockBuilderEnabled } = source;
-  const detectedSourceLanguage =
-    sourceLanguage === 'auto'
-      ? await runTranslationStep('detectSourceLanguage', () =>
-          translationService.detectSourceLanguage(mailing)
-        )
-      : sourceLanguage;
+  // The user's choice, otherwise the email's language (ADR-0023), otherwise
+  // the guess from the markup.
+  const detectedSourceLanguage = await runTranslationStep(
+    'detectSourceLanguage',
+    () =>
+      sourceLanguageFor({
+        mailing,
+        requested: sourceLanguage,
+        detect: translationService.detectSourceLanguage,
+        // Read only when the email has a language to offer.
+        sourceLanguages: async () =>
+          (await translationService.getAvailableLanguages({ groupId }))
+            .languages,
+      })
+  );
 
   const result = await translationService.translateMailing({
     groupId,
@@ -117,6 +134,25 @@ async function translateSource({
 }
 
 /**
+ * The copy's language value (ADR-0023), a step of its own. It runs once the
+ * translation is paid for: failing, it costs the copy its language value only,
+ * never the job. The copy then keeps the source's values, and the user is told
+ * to check them.
+ */
+async function languageValuesStep({ mailing, targetLanguage, data }) {
+  try {
+    return await runTranslationStep('copyLanguageValues', () =>
+      copyLanguageValues({ mailing, targetLanguage, data })
+    );
+  } catch (error) {
+    logger.error(
+      `[Translation] The copy's language value failed: ${error.message}`
+    );
+    return { taxonomyItemIds: undefined, warning: LANGUAGE_VALUE_FAILED };
+  }
+}
+
+/**
  * Process translation asynchronously (runs in background after response)
  *
  * Heavy work that used to run synchronously inside the HTTP handler is done
@@ -133,6 +169,7 @@ async function processTranslationAsync(params) {
     const source = await loadSource({ mailingId, user });
     const translated = await translateSource({ ...params, source });
     const { mailing: translatedData, stats } = translated;
+    let languageValues = { warning: null };
 
     const duplicatedMailing = await mailingService.duplicateWithTranslatedData({
       mailingId,
@@ -142,6 +179,16 @@ async function processTranslationAsync(params) {
       translatedData: translatedData.data,
       workspaceId: params.workspaceId,
       folderId: params.folderId,
+      // Read from the source as it is when the copy is made: its values may
+      // have changed while the job translated.
+      languageValuesOf: async (current, data) => {
+        languageValues = await languageValuesStep({
+          mailing: current,
+          targetLanguage,
+          data,
+        });
+        return languageValues;
+      },
     });
 
     const preview = await storeTranslatedPreview({
@@ -150,6 +197,8 @@ async function processTranslationAsync(params) {
       translatedData: translatedData.data,
       originalTexts: translated.originalTexts,
       translations: translated.translations,
+      // The copy's preview says its language, when it has one.
+      lang: languageValues.locale,
     });
 
     await translationJobs.setCompleted(jobId, {
@@ -159,7 +208,12 @@ async function processTranslationAsync(params) {
       stats,
       sourceLanguage: translated.sourceLanguage,
       targetLanguage,
-      warningKeys: warningKeysFor(stats, preview.missedComposedBlocks),
+      warningKeys: [
+        ...warningKeysFor(stats, preview.missedComposedBlocks),
+        ...(languageValues.warning
+          ? [LANGUAGE_VALUE_WARNING_KEYS[languageValues.warning]]
+          : []),
+      ],
     });
   } catch (error) {
     // Handle cancellation gracefully
