@@ -15,15 +15,16 @@ const WRITE = ['mcp:read', 'skills:write'];
 const MS_PER_MINUTE = 60 * 1000;
 const MS_PER_DAY = 24 * 60 * MS_PER_MINUTE;
 
-// A refusal that made the assistant change its approach.
+// A refusal that made the assistant change its approach, on a tool every
+// connected user is offered.
 const UNCLEAR_REFUSAL = {
-  tool: 'compare_versions',
+  tool: 'list_mailings',
   kind: 'unclear_refusal',
-  code: 'NOT_FOUND',
-  intent: 'Compare the active version of an expertise with its draft',
+  code: 'PERIOD_BACKWARDS',
+  intent: 'List the mailings created last month',
   happened:
-    'The refusal said the version was not found; I read the expertise again to find its versions.',
-  suggestion: 'Name the versions that exist in the refusal',
+    'The refusal said the period ends before it starts; I swapped the two dates and called again.',
+  suggestion: 'Say which argument is the start of the period',
 };
 
 // A tool that does not exist.

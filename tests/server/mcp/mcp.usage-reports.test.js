@@ -25,8 +25,8 @@ const {
   report,
 } = require('../../helpers/mcp-usage-report-fixtures');
 
-// Turned on by #1788 (an assistant sends a usage report)
-describe.skip('report_usage', () => {
+// An assistant sends a usage report (#1788)
+describe('report_usage', () => {
   beforeEach(() => harness.seed(f.SEED));
   afterEach(() => harness.disconnect());
 
@@ -52,9 +52,9 @@ describe.skip('report_usage', () => {
       _user: f.FRANK,
       _company: f.CLIENT_GROUP,
       clientId: 'claude',
-      tool: 'compare_versions',
+      tool: 'list_mailings',
       kind: 'unclear_refusal',
-      code: 'NOT_FOUND',
+      code: 'PERIOD_BACKWARDS',
       status: 'open',
     });
     const expiresAt = new Date(stored.expiresAt).getTime();
