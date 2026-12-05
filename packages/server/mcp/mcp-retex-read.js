@@ -18,6 +18,7 @@ const {
 const { withIdentity, isConsultant, failure } = require('./mcp-identity.js');
 const { REFUSAL_CODES } = require('./mcp-refusal-codes.js');
 const { READ_ONLY, SETTING } = require('./mcp-tool-grammar.js');
+const { AFTER_AGREEMENT } = require('./mcp-usage-skill.js');
 const { isObjectIdString } = require('../utils/model.js');
 const { closeRetex } = require('./mcp-retex-status.js');
 const { readableAll } = require('./mcp-retex-readable.js');
@@ -258,7 +259,8 @@ function registerRetexReading(server) {
     {
       title: 'Dismiss a retex',
       description:
-        'Closes an open retex no version will act on, with the reason. It stays readable and no longer counts towards a convergence.',
+        'Closes an open retex no version will act on, with the reason. It stays readable and no longer counts towards a convergence. ' +
+        AFTER_AGREEMENT,
       inputSchema: DISMISS_INPUT,
       outputSchema: DISMISS_OUTPUT,
       annotations: SETTING,

@@ -203,6 +203,11 @@ _Avoid_: Perimeter, category (an expertise has a category too, which is another 
 A skill a LePatron feature calls as a function: its input fills a template, its output follows a contract LePatron checks.
 _UI_: Skill de fonctionnalité
 
+**Skill contract**:
+What a feature skill's version holds that LePatron's code depends on: its input template, its input schema, its output contract and its test cases. A change to it waits for the code that reads it.
+_UI_: Contrat du skill
+_Avoid_: Interface, API, signature
+
 **Task skill**:
 A skill written as a procedure for an assistant, with the expertises it consumes in order, and no template or contract.
 _UI_: Skill de tâche

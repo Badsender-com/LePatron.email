@@ -1,0 +1,30 @@
+# Whoever manages the platform reads the feature skills through MCP
+
+- Status: proposed
+- Date: 2026-12-05
+- Epic: #1805
+- Amends: ADR 0013 (a feature skill reaches an assistant only when marked; its output contract only LePatron reads), ADR 0031 (`compare_versions` compares published versions, by section)
+
+A feature skill changes with the code that calls it: a field added to its schema, a template that cites it, test cases that must still pass. Changing one without moving development and production apart starts from production: read the active version and its whole contract, bring development level with it (ADR 0019), change it there, then propose the change to production as a draft, compare it with the active version and publish it once the code is deployed. Proposing and publishing are tooled; reading is not. An assistant never reads a feature skill that is not marked for assistants (ADR 0013), `fetch` and `compare_versions` answer it as not found, `list_changes` lists it without an id to read, and what a served skill's text holds stops at its prompt and body: the template, the schema, the output contract and the test cases, what a change of code touches, are missing. And a draft is never compared with the active version, the one moment a comparison is needed. We let whoever manages the platform read every feature skill, its contract included, and compare a draft with the active version, through `fetch` alone.
+
+**The reader is a super admin, whatever the token's scopes.** Reading writes nothing, as reading the retex and the previous versions (ADR 0021, 0031): a development session reads production with a token that may not write. The catalog read is the one the connected company sees, as for the previous versions. Opening it to another role means giving it the management of the platform, which belongs with the permissions by feature (#1103).
+
+**`fetch` reads a feature skill, at its active version, a previous one or its draft.** `fetch skill:<id>`, with `version` a number or `draft`. The draft is readable for every skill and expertise, a task skill's and an expertise's too: it is what is read again before `publish_draft`. `list_changes` gives this reader the id to fetch a feature skill. The text served holds the whole contract: the prompt and the body, the input template, the input schema summarised (its fields, their type, whether each is required, their description), the output contract, the test cases whole (name, input, expected output, notes), the feature type, the active version and the draft if any. A test case longer than a bound is cut, and says so. The schema is the one the answering instance's code declares; one it does not declare yet is said to be so, which is what a draft citing a new field shows before the code is deployed (ADR 0019).
+
+**It is read to be changed, never run.** The text opens with a fixed sentence: a LePatron feature calls this skill with the input template and checks its output against the contract; read it to change it, never run it yourself. The description of `fetch` and the usage skill say the same, since some clients pass neither the server's instructions nor its resources: the tools' descriptions and answers are the only channels every client reads.
+
+**Nothing else opens.** The resources, the prompts, the installable skills (ADR 0034), `find_skills` and the drafts mode serve a feature skill only when it is marked for assistants, as before: they run a skill, and a feature skill runs behind a LePatron feature. Any user who is not a super admin is answered as before, a feature skill not marked being not found, through every path, and a test says so. A feature skill marked for assistants keeps, for them, the text it has today, its prompt and body: the skill contract is added to what a super admin reads, never to what a served skill says. The test cases carry the briefs their authors tried, and the reading of published skills never loads them, whoever asks: that stays, and the super admin's path reads them on its own.
+
+**`compare_versions` compares a feature skill, and the draft.** For the same reader, `from` may be `active` and `to` may be `draft`, for every kind: the draft, always the newest, comes in `to` only. For a feature skill, the comparison covers, beside the sections of its prompt and body, the input template line by line, the schema and the fields it gains or loses or that change from optional to required, the test cases added, removed or changed by name, and the nature and feature type.
+
+**A refusal says what is missing, to this reader only.** The code stays `NOT_FOUND`, a stable label the call log counts (ADR 0036). Its text tells a super admin whether the item or the version is missing, with the published versions and the draft; any other user keeps the opaque answer, which tells nothing of what exists.
+
+**MCP exposure: now, a reading only.** No tool writes anything new: proposing and publishing a draft are the tools ADR 0014 already allows. ADR 0012 and ADR 0014 stay as they are.
+
+## Considered Options
+
+- **Marking the three feature skills for assistants**: rejected. Every client company's assistant would read them, and run them without the template the editor fills or the contract it checks, while the contract would still be missing.
+- **A resource `lepatron://skills/{id}` for a feature skill**: rejected. Some clients read no resource, and a resource lists the skill where assistants pick what to run.
+- **Requiring the scope that writes skills to read them**: rejected. Reading writes nothing, and a development session reading production should hold a token that cannot write.
+- **New codes for an unknown item, an unknown version, a skill not served**: rejected. The codes are few and stable labels; what is missing goes in the text, and a skill not served no longer happens to this reader.
+- **Summarising the test cases**: rejected. A super admin already reads them whole in the back office and in the file of ADR 0018, and a summary loses what a change of code must still satisfy.

@@ -25,7 +25,9 @@ function refusalsOf(calls) {
   calls
     .filter((log) => log.outcome !== 'ok')
     .forEach((log) => {
-      const code = log.code || 'UNCODED';
+      // Logged before the calls had a code (ADR 0036): not a refusal left
+      // without one, which says UNCODED.
+      const code = log.code || 'NOT_LOGGED';
       const key = `${log.name}|${code}`;
       const entry = counts.get(key) || { tool: log.name, code, count: 0 };
       entry.count += 1;

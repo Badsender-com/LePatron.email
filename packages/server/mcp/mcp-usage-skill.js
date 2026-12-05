@@ -4,15 +4,17 @@
  * The usage skill (ADR 0034): how to use LePatron, tool by tool, written
  * with the code in `usage-skill.md`, in English, and changed with it. No skill
  * of the catalog: no one publishes it, and every company is served it, as an
- * installed skill and as a resource, which the server's instructions point
- * to. A test checks that it names every tool the server registers.
+ * installed skill, as a resource, which the server's instructions point to,
+ * and through fetch (`skill:using-lepatron`), which every client calls (ADR
+ * 0038). A test checks that it names every tool the server registers.
  */
 
 const fs = require('fs');
 const path = require('path');
 const { skillEntry } = require('@modelcontextprotocol/server/ext/skills');
-
-const USAGE_NAME = 'using-lepatron';
+const {
+  UsageSkillId: USAGE_NAME,
+} = require('../ai-skill/constant/skill-constants.js');
 const BASE_URI = 'skill://lepatron/';
 const USAGE_URI = `${BASE_URI}${USAGE_NAME}/SKILL.md`;
 
@@ -41,8 +43,33 @@ const USAGE_RESOURCE = {
   mimeType: 'text/markdown',
 };
 
+// What the tools an assistant calls first say (ADR 0038): some clients pass
+// neither the server's instructions nor its resources, every one reads the
+// tools' descriptions.
+const USAGE_POINTER = `Read the usage skill first: fetch skill:${USAGE_NAME}.`;
+// What a tool that leaves a draft or closes what others reported says (ADR
+// 0038): no parameter carries the agreement, the conversation does.
+const AFTER_AGREEMENT =
+  'Call it only once the user agreed to it in the conversation: offer it first, and wait for a yes.';
+
+/**
+ * The usage skill as fetch reads it (ADR 0038): the text its resource serves.
+ *
+ * @param {string} id the id fetch was given
+ */
+const usageDocument = (id) => ({
+  id,
+  title: USAGE_RESOURCE.title,
+  text: files['SKILL.md'],
+  url: USAGE_URI,
+  metadata: {},
+});
+
 module.exports = {
   usageSkill,
+  usageDocument,
+  USAGE_POINTER,
+  AFTER_AGREEMENT,
   USAGE_NAME,
   USAGE_URI,
   USAGE_RESOURCE,

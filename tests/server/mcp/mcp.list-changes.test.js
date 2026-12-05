@@ -298,9 +298,9 @@ describe('list_changes', () => {
       );
     });
 
-    // An assistant told of a feature skill it cannot open says so, rather
-    // than looking for it through fetch or compare_versions.
-    it('gives the platform company a feature skill without a resource, and says what that means', async () => {
+    // A feature skill has no resource: whoever manages the platform reads it
+    // by fetch, with its skill contract (ADR 0037).
+    it('gives the platform company a feature skill without a resource, and says how to read it', async () => {
       harness.seed({
         ...s.SEED,
         skills: [
@@ -327,9 +327,7 @@ describe('list_changes', () => {
       expect(
         changes.find((c) => c.id === 'redaction.feature-only').uri
       ).toBeUndefined();
-      expect(tools.find((t) => t.name === LIST).description).toMatch(
-        /without uri cannot be read/
-      );
+      expect(tools.find((t) => t.name === LIST).description).toMatch(/fetchId/);
     });
 
     it('refuses a period that ends before it starts, or a date it cannot read', async () => {

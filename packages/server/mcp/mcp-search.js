@@ -19,17 +19,22 @@ const {
   uriOf: skillUriOf,
   SKILL_KIND,
 } = require('./mcp-skill-catalog.js');
-const {
-  readableSkill,
-  skillTextOf,
-  readerOf,
-} = require('./mcp-skill-resources.js');
 const { versionByNumber, versionTexts } = require('./mcp-previous-versions.js');
+const {
+  skillReadOf,
+  versionSkillText,
+  notFoundText,
+} = require('./mcp-catalog-fetch.js');
 const { publishedAtOf } = require('./mcp-catalog-dates.js');
 const { sourcesOf } = require('./mcp-sources.js');
 const { publicationFor } = require('./mcp-publication-state.js');
 const { MAILING_KIND } = require('./mcp-mailings.js');
 const { READ_ONLY } = require('./mcp-tool-grammar.js');
+const {
+  usageDocument,
+  USAGE_NAME,
+  USAGE_POINTER,
+} = require('./mcp-usage-skill.js');
 
 // `search` and `fetch` in the shape ChatGPT expects for deep research and
 // company knowledge (ADR 0012): a result is an id, a title and a URL, and
@@ -134,9 +139,7 @@ async function versionDocumentOf(id, kind, key, version, identity) {
   const isExpertise = catalogKind === 'expertise';
   const text = isExpertise
     ? expertises.asMarkdown(found)
-    : await skillTextOf(found, identity.group, false, {
-        reader: readerOf(identity),
-      });
+    : await versionSkillText(found, identity);
   return {
     id,
     title: found.doc.title,
@@ -175,6 +178,10 @@ async function documentOf(id, identity, version) {
       }
     );
   }
+  // The usage skill, for everyone, in every client (ADR 0038).
+  if (kind === SKILL_KIND && key === USAGE_NAME && !version) {
+    return usageDocument(id);
+  }
   if ((kind === EXPERTISE_KIND || kind === SKILL_KIND) && key && version) {
     return versionDocumentOf(id, kind, key, version, identity);
   }
@@ -195,12 +202,7 @@ async function documentOf(id, identity, version) {
     );
   }
   if (kind === SKILL_KIND && key) {
-    const read = await readableSkill(
-      key,
-      identity.group,
-      identity.drafts,
-      readerOf(identity)
-    );
+    const read = await skillReadOf(key, identity);
     return (
       read && {
         id,
@@ -219,7 +221,7 @@ async function fetchDocument(identity, { id, version }) {
   if (!document) {
     return failure(
       REFUSAL_CODES.NOT_FOUND,
-      'Not found: no such document, or this user may not read it.'
+      await notFoundText(id, identity, version)
     );
   }
   return success(document);
@@ -247,7 +249,7 @@ const FETCH_INPUT = z.object({
     .max(MAX_VERSION_LENGTH)
     .optional()
     .describe(
-      'For an expertise or a skill, the number of the version to read, such as 2.1. Previous versions are read only by whoever manages the platform; anyone else reads the active version alone. Without it, the active version.'
+      'For an expertise or a skill, the number of the version to read, such as 2.1, or draft for its open draft. Previous versions and drafts are read only by whoever manages the platform; anyone else reads the active version alone. Without it, the active version.'
     ),
 });
 const FETCH_OUTPUT = RESULT.extend({
@@ -260,7 +262,7 @@ function registerSearchAndFetch(server) {
     'search',
     {
       title: 'Search LePatron',
-      description: `Searches the mailings the user may read, by words of their name, subject, tags or email type (not their content), the expertises, by words of their title or section headings, and the skills, by words of their id, title or description. Every word must match, whatever its case and accents; a word may be a part of a longer one. Search the expertises and the skills with the words of their language. At most ${MAX_MAILINGS} mailings are returned, the most recently updated first: narrow the words to find an older one. Read a result with fetch.`,
+      description: `Searches the mailings the user may read, by words of their name, subject, tags or email type (not their content), the expertises, by words of their title or section headings, and the skills, by words of their id, title or description. Every word must match, whatever its case and accents; a word may be a part of a longer one. Search the expertises and the skills with the words of their language. At most ${MAX_MAILINGS} mailings are returned, the most recently updated first: narrow the words to find an older one. Read a result with fetch. ${USAGE_POINTER}`,
       inputSchema: SEARCH_INPUT,
       outputSchema: SEARCH_OUTPUT,
       annotations: READ_ONLY,
@@ -272,7 +274,8 @@ function registerSearchAndFetch(server) {
     {
       title: 'Read a search result',
       description:
-        'Reads a result of search by its id: a mailing as text (its facts, then its content), an expertise or a skill as Markdown, with its version and publication date. Given a version number, an expertise or a skill at that version, with its release note. For an expertise or a skill, metadata.publication says where its publication stands, whatever version is read: status active with its active version and when it was published, or draft when it was never published. Check a publication with it.',
+        'Reads a result of search by its id: a mailing as text (its facts, then its content), an expertise or a skill as Markdown, with its version and publication date. Given a version number, an expertise or a skill at that version, with its release note. For an expertise or a skill, metadata.publication says where its publication stands, whatever version is read: status active with its active version and when it was published, or draft when it was never published. Check a publication with it. Whoever manages the platform reads every feature skill this way, with its skill contract (input template, input schema, output contract, model parameters): a LePatron feature calls it, so read it to change it, never run it yourself. ' +
+        USAGE_POINTER,
       inputSchema: FETCH_INPUT,
       outputSchema: FETCH_OUTPUT,
       annotations: READ_ONLY,

@@ -32,6 +32,7 @@ const {
   AUDIENCE_ANSWER,
 } = require('./mcp-authoring.schemas.js');
 const { ADDITIVE, OVERWRITING, SWITCHING } = require('./mcp-tool-grammar.js');
+const { AFTER_AGREEMENT } = require('./mcp-usage-skill.js');
 const { assertCitable, citeIn } = require('./mcp-authoring-retex.js');
 const { setAudience } = require('./mcp-audience.js');
 const { answerOrForm } = require('./mcp-user-confirmation.js');
@@ -223,7 +224,7 @@ function registerAuthoringTools(server) {
     'propose_expertise_change',
     {
       title: 'Propose a change to an expertise',
-      description: `Writes a change to an expertise as a draft: the open draft, or a new one from the active version. Publishing it is a step of its own: publish_draft, or the back office. Give a changelog. ${SECTIONS}`,
+      description: `Writes a change to an expertise as a draft: the open draft, or a new one from the active version. Publishing it is a step of its own: publish_draft, or the back office. Give a changelog. ${AFTER_AGREEMENT} ${SECTIONS}`,
       inputSchema: PROPOSE_EXPERTISE_INPUT,
       outputSchema: ANSWER,
       annotations: OVERWRITING,
@@ -238,7 +239,8 @@ function registerAuthoringTools(server) {
     {
       title: 'Propose a change to a skill',
       description:
-        'Writes a change to a skill as a draft: the procedure and consumed expertises of a task skill, or the instructions and template of a feature skill. Publishing it is a step of its own: publish_draft, or the back office. Give a changelog.',
+        'Writes a change to a skill as a draft: the procedure and consumed expertises of a task skill, or the instructions and template of a feature skill. Publishing it is a step of its own: publish_draft, or the back office. Give a changelog. ' +
+        AFTER_AGREEMENT,
       inputSchema: PROPOSE_SKILL_INPUT,
       outputSchema: ANSWER,
       annotations: OVERWRITING,
@@ -252,7 +254,7 @@ function registerAuthoringTools(server) {
     'create_expertise',
     {
       title: 'Create an expertise',
-      description: `Creates an expertise as a draft, which no assistant reads until it is published (publish_draft, or the back office), and which stays with the platform company until it is opened to every company (set_audience). ${SECTIONS}`,
+      description: `Creates an expertise as a draft, which no assistant reads until it is published (publish_draft, or the back office), and which stays with the platform company until it is opened to every company (set_audience). ${AFTER_AGREEMENT} ${SECTIONS}`,
       inputSchema: CREATE_EXPERTISE_INPUT,
       outputSchema: ANSWER,
       annotations: ADDITIVE,
@@ -267,7 +269,8 @@ function registerAuthoringTools(server) {
     {
       title: 'Create a task skill',
       description:
-        'Creates a task skill (a procedure for an assistant, with the expertises it consumes in order) as a draft, which no assistant reads until it is published (publish_draft, or the back office), and which stays with the platform company until it is opened to every company (set_audience).',
+        'Creates a task skill (a procedure for an assistant, with the expertises it consumes in order) as a draft, which no assistant reads until it is published (publish_draft, or the back office), and which stays with the platform company until it is opened to every company (set_audience). ' +
+        AFTER_AGREEMENT,
       inputSchema: CREATE_TASK_SKILL_INPUT,
       outputSchema: ANSWER,
       annotations: ADDITIVE,

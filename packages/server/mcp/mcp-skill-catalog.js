@@ -110,6 +110,31 @@ async function servedSkill(skillId, group, drafts = false) {
   return found && isServed(found) ? seenBy(group)(found) : null;
 }
 
+// What whoever manages the platform reads of a skill (ADR 0037): what is
+// served, and the rest of a feature skill's contract.
+const MANAGED = {
+  doc: READ.doc,
+  version: [...READ.version, 'outputSchemaId', 'modelHints'],
+};
+
+/**
+ * A skill as whoever manages the platform reads it (ADR 0037): at its active
+ * version, served to assistants or not, among the skills the connected
+ * company may read. Never for anyone else: the caller checks who reads.
+ *
+ * @param {string} skillId
+ * @param {Object} group the connected company
+ * @returns {Promise<{ doc, version, draft: false }|null>}
+ */
+async function managedSkill(skillId, group) {
+  const [found] = await findServed(
+    LePatronSkills,
+    { skillId: String(skillId), ...audienceFilter(group) },
+    MANAGED
+  );
+  return found ? seenBy(group)(found) : null;
+}
+
 // The paths a template places: `{{input.brand.name}}` gives `brand.name`.
 function placeholderPaths(template) {
   const paths = new Set();
@@ -218,6 +243,7 @@ module.exports = {
   isServed,
   servedSkills,
   servedSkill,
+  managedSkill,
   namedSkills,
   argumentsOf,
   inputOf,
