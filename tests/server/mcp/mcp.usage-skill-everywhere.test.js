@@ -104,7 +104,7 @@ describe('the usage skill everywhere, and writing after agreement', () => {
   });
 
   // Turned on by #1823 (the entry tools point to the usage skill)
-  describe.skip('the entry tools point to the usage skill', () => {
+  describe('the entry tools point to the usage skill', () => {
     it('says it in the description of each tool an assistant calls first', async () => {
       const descriptions = await descriptionsOf(
         await harness.connectAs(f.FRANK)
