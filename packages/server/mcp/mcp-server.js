@@ -50,7 +50,7 @@ const {
   AFTER_AGREEMENT_RULE,
 } = require('./mcp-guidance.js');
 
-const { version } = require('../../../package.json');
+const { SERVER_VERSION } = require('./mcp-server-version.js');
 
 const INSTRUCTIONS = [
   'LePatron is an email production platform.',
@@ -151,7 +151,7 @@ function buildServer({ authInfo, consultant, writer }) {
     {
       name: 'lepatron',
       title: 'LePatron',
-      version,
+      version: SERVER_VERSION,
       description:
         'The email production platform: its expertises, its skills and your mailings.',
       websiteUrl: siteOrigin(),
