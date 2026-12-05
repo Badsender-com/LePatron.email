@@ -33,6 +33,10 @@ const {
   DRAFT,
 } = require('./mcp-previous-versions.js');
 const { READ_ONLY } = require('./mcp-tool-grammar.js');
+const {
+  contractDifference,
+  CONTRACT,
+} = require('./mcp-contract-difference.js');
 
 const NOT_FOUND =
   'Not found: no such skill, expertise or version, or this user may not read it.';
@@ -184,6 +188,9 @@ async function compareVersions(identity, args) {
     return failure(REFUSAL_CODES.NOT_FORWARD, NOT_FORWARD);
   }
   const between = await versionsBetween(kind, id, older.version, newer.version);
+  const contract =
+    kind === 'skill' &&
+    (await contractDifference(id, older.version, newer.version));
   return success({
     kind,
     id,
@@ -197,6 +204,7 @@ async function compareVersions(identity, args) {
       version: versionLabel(version),
       releaseNotes: releaseNoteOf(version),
     })),
+    ...(contract && { contract }),
   });
 }
 
@@ -250,6 +258,9 @@ const OUTPUT = z.object({
   ),
   releaseNotes: z.array(
     z.object({ version: z.string(), releaseNotes: z.string().nullable() })
+  ),
+  contract: CONTRACT.optional().describe(
+    "For a feature skill: what changed in its skill contract, each part left out when unchanged. The input template's lines gained and lost; the input and output schemas, whether this instance's code declares each, and the fields gained, lost, turned required or optional; the model parameters; the test cases added, removed or changed by name, duplicateNames listing names two cases share, matched in order; the nature."
   ),
 });
 
