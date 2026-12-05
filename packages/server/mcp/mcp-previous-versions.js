@@ -168,6 +168,17 @@ async function openDraft(kind, id, { user, group }) {
 }
 
 /**
+ * The number of an item's active version, as the user may read the item, or
+ * null.
+ *
+ * @returns {Promise<string|null>}
+ */
+async function activeLabelOf(kind, id, { user, group }) {
+  const current = await KINDS[kind].current(id, group, user);
+  return current ? versionLabel(current.version) : null;
+}
+
+/**
  * The number of an item's open draft, or null.
  *
  * @param {'skill'|'expertise'} kind
@@ -222,6 +233,8 @@ module.exports = {
   versionTexts,
   publishedLabelsOf,
   draftLabelOf,
+  activeLabelOf,
+  openDraft,
   VERSION_PATTERN,
   DRAFT,
 };

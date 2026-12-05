@@ -3,7 +3,9 @@
 /**
  * `compare_versions` (ADR 0031, epic #1662): the difference between two
  * versions of a skill or an expertise, cut by section, with the release note
- * of each version between the two. For whoever manages the platform, who has
+ * of each version between the two, or between the active version and the
+ * open draft (ADR 0037), a feature skill's too. For whoever manages the
+ * platform, who has
  * the skills and expertises in charge, through any connection: no one else
  * sees the tool, and each call checks again. The answer is data a client can
  * show as it is; the server runs no model.
@@ -25,7 +27,10 @@ const {
   versionByNumber,
   versionsBetween,
   publishedLabelsOf,
+  activeLabelOf,
+  openDraft,
   VERSION_PATTERN,
+  DRAFT,
 } = require('./mcp-previous-versions.js');
 const { READ_ONLY } = require('./mcp-tool-grammar.js');
 
@@ -50,7 +55,7 @@ async function notFound(identity, { kind, id, from, to }, found) {
     REFUSAL_CODES.NOT_FOUND,
     `Not found: no published version ${missing} of the ${kind} ${id}; its published versions: ${
       labels.join(', ') || 'none'
-    }. A draft is never compared.`
+    }. The open draft is compared as to: draft.`
   );
 }
 
@@ -132,22 +137,52 @@ function sectionDifference(fromText, toText) {
     .filter(({ gained, lost }) => gained.length || lost.length);
 }
 
-const dated = ({ version }) => ({
+const dated = ({ version, draft }) => ({
   version: versionLabel(version),
-  publishedAt: publishedAtOf(version),
+  publishedAt: draft ? null : publishedAtOf(version),
+  ...(draft && { draft: true }),
 });
 
-async function compareVersions(identity, { kind, id, from, to }) {
+const ACTIVE = 'active';
+const DRAFT_FIRST = `from is never ${DRAFT}: the draft is always the newest version, compare it as to.`;
+const neverPublished = (kind, id) =>
+  `The ${kind} ${id} has no active version: it was never published, so its draft has nothing to be compared with. Read it with fetch and version draft.`;
+
+// The number `active` names, or a refusal when there is none.
+async function resolvedFrom(identity, { kind, id, from }) {
+  if (from === DRAFT) {
+    return { refusal: failure(REFUSAL_CODES.INVALID_ARGUMENTS, DRAFT_FIRST) };
+  }
+  if (from !== ACTIVE) return { label: from };
+  const label = await activeLabelOf(kind, id, identity);
+  if (label) return { label };
+  if (await openDraft(kind, id, identity)) {
+    return {
+      refusal: failure(REFUSAL_CODES.NOT_FOUND, neverPublished(kind, id)),
+    };
+  }
+  return {
+    refusal: await notFound(identity, { kind, id, from, to: from }, []),
+  };
+}
+
+async function compareVersions(identity, args) {
+  const { kind, id, to } = args;
   if (!isConsultant(identity.user))
     return failure(REFUSAL_CODES.NOT_FOUND, NOT_FOUND);
+  const { label: from, refusal } = await resolvedFrom(identity, args);
+  if (refusal) return refusal;
+  const toLabel = to === ACTIVE ? await activeLabelOf(kind, id, identity) : to;
   const [older, newer] = await Promise.all([
     versionByNumber(kind, id, from, identity),
-    versionByNumber(kind, id, to, identity),
+    toLabel && versionByNumber(kind, id, toLabel, identity),
   ]);
   if (!older || !newer) {
     return notFound(identity, { kind, id, from, to }, [older, newer]);
   }
-  if (isAfter(from, to)) return failure(REFUSAL_CODES.NOT_FORWARD, NOT_FORWARD);
+  if (isAfter(from, versionLabel(newer.version))) {
+    return failure(REFUSAL_CODES.NOT_FORWARD, NOT_FORWARD);
+  }
   const between = await versionsBetween(kind, id, older.version, newer.version);
   return success({
     kind,
@@ -165,10 +200,14 @@ async function compareVersions(identity, { kind, id, from, to }) {
   });
 }
 
+// A number, or what names the active version or the open draft.
+const NAMED_VERSION = new RegExp(
+  `^(${VERSION_PATTERN.source.slice(1, -1)}|${ACTIVE}|${DRAFT})$`
+);
 const VERSION = z
   .string()
-  .regex(VERSION_PATTERN)
-  .describe('A version number, such as 2.1.');
+  .regex(NAMED_VERSION)
+  .describe('A version number, such as 2.1, active or draft.');
 const INPUT = z.object({
   kind: z
     .enum(['expertise', 'skill'])
@@ -178,13 +217,19 @@ const INPUT = z.object({
     .max(200)
     .describe('The expertiseId or the skillId, without its kind.'),
   from: VERSION.describe(
-    'The version to compare from, such as 1.1: not later than to.'
+    'The version to compare from, such as 1.1, or active: not later than to, never draft.'
   ),
-  to: VERSION.describe('The version to compare to, such as 2.1.'),
+  to: VERSION.describe(
+    'The version to compare to, such as 2.1, active, or draft for the open draft before it is published.'
+  ),
 });
 const DATED = z.object({
   version: z.string(),
   publishedAt: z.string().nullable(),
+  draft: z
+    .boolean()
+    .optional()
+    .describe('true for the open draft, never published.'),
 });
 const OUTPUT = z.object({
   kind: z.enum(['expertise', 'skill']),
@@ -214,7 +259,7 @@ function registerCompareVersions(server) {
     {
       title: 'Compare two versions',
       description:
-        'Compares two published versions of a skill or an expertise, for whoever manages the platform: the sections added, removed or changed, each with the lines gained and lost, and the release note of every version after the first up to the second, in order. Unchanged sections are left out. Summarise the difference for the user from it; the texts are in French.',
+        'Compares two published versions of a skill or an expertise, a feature skill included, or its active version with its open draft before publishing it (from: active, to: draft), for whoever manages the platform: the sections added, removed or changed, each with the lines gained and lost, and the release note of every version after the first up to the second, in order. Unchanged sections are left out. Summarise the difference for the user from it; the texts are in French.',
       inputSchema: INPUT,
       outputSchema: OUTPUT,
       annotations: READ_ONLY,
