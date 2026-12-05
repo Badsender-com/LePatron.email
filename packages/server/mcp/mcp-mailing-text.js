@@ -148,6 +148,26 @@ function textOfHtml(html) {
   return { preheader, body: blocks.join('\n\n') };
 }
 
+// The template's own preheader (`preheaderText` in its data), when it has one.
+function declaredPreheader(mailing) {
+  const declared = mailing.data && mailing.data.preheaderText;
+  return typeof declared === 'string' ? tidy(declared) : undefined;
+}
+
+/**
+ * A mailing's preheader: the template's own field when it has one, else the
+ * hidden text its HTML opens with; empty when there is none (#1803).
+ *
+ * @param {{ data?: Object }} mailing
+ * @param {string|null} html its sanitised preview
+ * @returns {string}
+ */
+function preheaderOf(mailing, html) {
+  const declared = declaredPreheader(mailing);
+  if (declared !== undefined) return declared;
+  return (html && textOfHtml(html).preheader) || '';
+}
+
 /**
  * A mailing's text: its subject and preheader, then its body. The preheader
  * is the template's own field when it has one (`preheaderText` in its data),
@@ -159,8 +179,8 @@ function textOfHtml(html) {
  */
 function mailingText(mailing, html) {
   const { preheader: shown, body } = textOfHtml(html);
-  const declared = mailing.data && mailing.data.preheaderText;
-  const preheader = typeof declared === 'string' ? tidy(declared) : shown;
+  const declared = declaredPreheader(mailing);
+  const preheader = declared !== undefined ? declared : shown;
   return [
     mailing.subject && `Subject: ${tidy(mailing.subject)}`,
     preheader && `Preheader: ${preheader}`,
@@ -207,4 +227,4 @@ function variablesOf(mailing, html, tags) {
   ];
 }
 
-module.exports = { mailingText, variablesOf, mailingContent };
+module.exports = { mailingText, preheaderOf, variablesOf, mailingContent };
