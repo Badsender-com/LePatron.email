@@ -1,0 +1,219 @@
+'use strict';
+
+/**
+ * What changed in a feature skill's skill contract between two versions
+ * (ADR 0037), beside the sections of its text: the input template line by
+ * line, the input schema and its fields, the output contract, the model
+ * parameters, the test cases matched by name, and the nature. What did not
+ * change is left out. For whoever manages the platform: the test cases are
+ * read here, never by the reading of published skills.
+ */
+
+const { z } = require('zod');
+const { LePatronSkills } = require('../common/models.common.js');
+const { getSchema } = require('../ai-skill/schemas/index.js');
+const { versionLabel } = require('../ai-skill/services/version-helpers.js');
+const { natureOf } = require('./mcp-skill-catalog.js');
+
+const MODEL_HINTS = ['temperature', 'maxTokens', 'topP'];
+
+const isRequired = (field) => !field.safeParse(undefined).success;
+const shapeOf = (schema) => (schema instanceof z.ZodObject ? schema.shape : {});
+
+/**
+ * The fields a schema gained or lost, and those turned required or optional.
+ *
+ * @param {import('zod').ZodTypeAny} from
+ * @param {import('zod').ZodTypeAny} to
+ */
+function schemaFieldDifference(from, to) {
+  const before = shapeOf(from);
+  const after = shapeOf(to);
+  const names = (shape) => Object.keys(shape);
+  const kept = names(after).filter((name) => name in before);
+  return {
+    gained: names(after)
+      .filter((name) => !(name in before))
+      .map((name) => ({ name, required: isRequired(after[name]) })),
+    lost: names(before)
+      .filter((name) => !(name in after))
+      .map((name) => ({ name, required: isRequired(before[name]) })),
+    nowRequired: kept.filter(
+      (name) => !isRequired(before[name]) && isRequired(after[name])
+    ),
+    nowOptional: kept.filter(
+      (name) => isRequired(before[name]) && !isRequired(after[name])
+    ),
+  };
+}
+
+const linesOf = (text) => String(text || '').split('\n');
+
+function templateDifference(from, to) {
+  if ((from || '') === (to || '')) return null;
+  const before = linesOf(from);
+  const after = linesOf(to);
+  return {
+    gained: after.filter((line) => !before.includes(line)),
+    lost: before.filter((line) => !after.includes(line)),
+  };
+}
+
+function schemaDifference(fromId, toId) {
+  if ((fromId || '') === (toId || '')) return null;
+  const from = fromId ? getSchema(fromId) : undefined;
+  const to = toId ? getSchema(toId) : undefined;
+  return {
+    from: fromId || null,
+    to: toId || null,
+    fromDeclared: Boolean(from),
+    toDeclared: Boolean(to),
+    ...(from && to && { fields: schemaFieldDifference(from, to) }),
+  };
+}
+
+function hintDifference(from = {}, to = {}) {
+  const value = (hints, name) => hints?.[name] ?? null;
+  const changed = MODEL_HINTS.filter(
+    (name) => value(from, name) !== value(to, name)
+  ).map((name) => ({ name, from: value(from, name), to: value(to, name) }));
+  return changed.length ? changed : null;
+}
+
+const sameCase = (a, b) =>
+  JSON.stringify([a.input, a.expectedOutput ?? null, a.notes ?? null]) ===
+  JSON.stringify([b.input, b.expectedOutput ?? null, b.notes ?? null]);
+
+function duplicateNamesOf(...lists) {
+  const duplicates = new Set();
+  lists.forEach((cases) => {
+    const seen = new Set();
+    cases.forEach(({ name }) => {
+      if (seen.has(name)) duplicates.add(name);
+      seen.add(name);
+    });
+  });
+  return [...duplicates];
+}
+
+// The test cases added, removed or changed, matched by name, in order when
+// two share one.
+function testCaseDifference(from = [], to = []) {
+  const left = [...from];
+  const added = [];
+  const changed = [];
+  to.forEach((after) => {
+    const index = left.findIndex(({ name }) => name === after.name);
+    if (index < 0) {
+      added.push(after.name);
+      return;
+    }
+    const [before] = left.splice(index, 1);
+    if (!sameCase(before, after)) changed.push(after.name);
+  });
+  const removed = left.map(({ name }) => name);
+  const duplicateNames = duplicateNamesOf(from, to);
+  if (!added.length && !removed.length && !changed.length) {
+    return duplicateNames.length
+      ? { added, removed, changed, duplicateNames }
+      : null;
+  }
+  return {
+    added,
+    removed,
+    changed,
+    ...(duplicateNames.length && { duplicateNames }),
+  };
+}
+
+// The test cases of two versions of a skill, by their numbers.
+async function testCasesOf(skillId, labels) {
+  const doc = await LePatronSkills.findOne(
+    { skillId: String(skillId) },
+    {
+      'versions.versionMajor': 1,
+      'versions.versionMinor': 1,
+      'versions.testCases': 1,
+    }
+  ).lean();
+  return labels.map(
+    (label) =>
+      doc?.versions.find((v) => versionLabel(v) === label)?.testCases || []
+  );
+}
+
+/**
+ * What changed in the skill contract between two versions of a skill, or
+ * null when neither is a feature skill's version.
+ *
+ * @param {string} skillId
+ * @param {Object} older a stored version
+ * @param {Object} newer a stored version
+ * @returns {Promise<Object|null>}
+ */
+async function contractDifference(skillId, older, newer) {
+  const natures = [natureOf(older), natureOf(newer)];
+  if (!natures.includes('feature')) return null;
+  const [fromCases, toCases] = await testCasesOf(skillId, [
+    versionLabel(older),
+    versionLabel(newer),
+  ]);
+  const parts = {
+    nature:
+      natures[0] === natures[1] ? null : { from: natures[0], to: natures[1] },
+    inputTemplate: templateDifference(older.inputTemplate, newer.inputTemplate),
+    inputSchema: schemaDifference(older.inputSchemaId, newer.inputSchemaId),
+    outputSchema: schemaDifference(older.outputSchemaId, newer.outputSchemaId),
+    modelHints: hintDifference(older.modelHints, newer.modelHints),
+    testCases: testCaseDifference(fromCases, toCases),
+  };
+  return Object.fromEntries(
+    Object.entries(parts).filter(([, value]) => value !== null)
+  );
+}
+
+// What compare_versions answers of it.
+const LINES = z.object({
+  gained: z.array(z.string()),
+  lost: z.array(z.string()),
+});
+const FIELD = z.object({ name: z.string(), required: z.boolean() });
+const SCHEMA_CHANGE = z.object({
+  from: z.string().nullable(),
+  to: z.string().nullable(),
+  fromDeclared: z.boolean(),
+  toDeclared: z.boolean(),
+  fields: z
+    .object({
+      gained: z.array(FIELD),
+      lost: z.array(FIELD),
+      nowRequired: z.array(z.string()),
+      nowOptional: z.array(z.string()),
+    })
+    .optional(),
+});
+const CONTRACT = z.object({
+  nature: z.object({ from: z.string(), to: z.string() }).optional(),
+  inputTemplate: LINES.optional(),
+  inputSchema: SCHEMA_CHANGE.optional(),
+  outputSchema: SCHEMA_CHANGE.optional(),
+  modelHints: z
+    .array(
+      z.object({
+        name: z.string(),
+        from: z.number().nullable(),
+        to: z.number().nullable(),
+      })
+    )
+    .optional(),
+  testCases: z
+    .object({
+      added: z.array(z.string()),
+      removed: z.array(z.string()),
+      changed: z.array(z.string()),
+      duplicateNames: z.array(z.string()).optional(),
+    })
+    .optional(),
+});
+
+module.exports = { contractDifference, schemaFieldDifference, CONTRACT };
