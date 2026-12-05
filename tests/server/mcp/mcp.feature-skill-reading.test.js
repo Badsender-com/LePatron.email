@@ -202,10 +202,8 @@ describe('reading a feature skill', () => {
     });
   });
 
-  // Turned on by #1810 (list_changes gives the id to fetch a feature skill).
-  // It turns the description test of mcp.list-changes.test.js ("without uri
-  // cannot be read") into the fetch id's.
-  describe.skip('list_changes gives a super admin the id to fetch a feature skill', () => {
+  // Turned on by #1810 (list_changes gives the id to fetch a feature skill)
+  describe('list_changes gives a super admin the id to fetch a feature skill', () => {
     it('lists a feature skill with its fetch id, no resource, and that id reads it', async () => {
       const client = await asConsultant();
       const { changes } = await call(client, 'list_changes', {
