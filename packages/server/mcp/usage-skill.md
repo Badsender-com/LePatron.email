@@ -63,6 +63,14 @@ These tools are offered to whoever may manage the platform, through a token that
 - Archiving or deleting an item is done in the back office, never here: try a new item with `use_drafts` rather than publishing it.
 - The user's confirmation: a client that can show a form shows the user one LePatron wrote, at the second call of `publish_draft` and `set_audience`, and at the first of `report_retex`. The user decides there, and the key alone no longer publishes or opens anything: do not answer in their place, and never call again to get round a no. A client that cannot show a form confirms with the key, as above.
 
+## What you write, and when
+
+Three kinds of writing, by what they leave behind:
+
+1. Reporting, without asking, telling the person in one line: `report_usage`, `report_retex` for a super admin, and `use_drafts`, which changes only what this connection reads.
+2. Only once the user agreed to it in the conversation: `create_expertise`, `create_task_skill`, `propose_expertise_change` and `propose_skill_change`, even when two retex converge, and `dismiss_retex` and `resolve_usage_report`, which close what others reported. Offer it first ("two retex converge: shall I draft the change?"), and write it once the user agreed.
+3. Publishing and opening: `publish_draft` and `set_audience`, through the form or the confirmation key, as above.
+
 ## The installed skills
 
 A client that serves the MCP Skills extension installs the LePatron skills and follows their new versions. Each skill names its skillId: give it to the other tools. The other clients read the same skills as prompts and resources.
