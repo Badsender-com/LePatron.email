@@ -164,7 +164,8 @@ async function openDraft(kind, id, { user, group }) {
     DRAFT_FIELDS,
     { drafts: true }
   );
-  return found?.draft ? seenBy(group)(found) : null;
+  // Read by its name, the drafts mode off or on: it says so (draftNotice).
+  return found?.draft ? { ...seenBy(group)(found), asked: true } : null;
 }
 
 /**
