@@ -123,6 +123,12 @@ const CHANGE = z.object({
     .describe(
       'Its resource, when it may be read. None for an item archived or withdrawn from this company, and, told to the platform company only, for a feature skill: LePatron features read it, assistants never do.'
     ),
+  fetchId: z
+    .string()
+    .optional()
+    .describe(
+      'For a super admin, a feature skill without a resource: the id fetch reads it by, with its skill contract, to change it, never to run it.'
+    ),
 });
 const OUTPUT = z.object({
   since: z.string(),
@@ -146,6 +152,14 @@ function servedToAssistants(doc) {
 // all: a skill only if find_skills serves it, an expertise always.
 const listedTo = (kind, doc, everyAudience) =>
   everyAudience || kind !== 'skill' || servedToAssistants(doc);
+
+// Whether whoever manages the platform reads a feature skill without a
+// resource by fetch (ADR 0037): one still published.
+const fetchedByConsultant = (kind, doc, reader) =>
+  reader.consultant &&
+  kind === 'skill' &&
+  doc.status === SkillStatuses.ACTIVE &&
+  !readable(kind, doc, reader.everyAudience);
 
 // Whether a reader may read the item now, through its resource.
 function readable(kind, doc, everyAudience) {
@@ -225,6 +239,9 @@ async function listChanges({ user, group }, args) {
             ...(readable(source.kind, doc, reader.everyAudience) && {
               uri: source.uriOf(id),
             }),
+            ...(fetchedByConsultant(source.kind, doc, reader) && {
+              fetchId: `skill:${id}`,
+            }),
           };
           return changesOf(source.kind, item, reader, period);
         })
@@ -245,7 +262,7 @@ function registerListChanges(server) {
     'list_changes',
     {
       title: 'List the catalog changes',
-      description: `Lists what changed in the skills and expertises this company may use, in a period: created, updated by a new version, opened to every company (to the platform company; any other company sees what is opened to it as created), withdrawn from them, the oldest first. When more than ${MAX_CHANGES} changes are found, only the ${MAX_CHANGES} most recent are listed, still the oldest first, and truncated says so. Each change, an opening included, gives the release note of its version (releaseNotes), what changes for whoever uses it, written in French. Use it to answer "what is new?": never guess a date or a reason. Only what was published is listed, never a draft. A change without uri cannot be read through this server: say so rather than looking for it.`,
+      description: `Lists what changed in the skills and expertises this company may use, in a period: created, updated by a new version, opened to every company (to the platform company; any other company sees what is opened to it as created), withdrawn from them, the oldest first. When more than ${MAX_CHANGES} changes are found, only the ${MAX_CHANGES} most recent are listed, still the oldest first, and truncated says so. Each change, an opening included, gives the release note of its version (releaseNotes), what changes for whoever uses it, written in French. Use it to answer "what is new?": never guess a date or a reason. Only what was published is listed, never a draft. A feature skill has no uri: a super admin reads it by fetch with its fetchId, with its skill contract. Any other change without uri cannot be read through this server: say so rather than looking for it.`,
       inputSchema: INPUT,
       outputSchema: OUTPUT,
       annotations: READ_ONLY,

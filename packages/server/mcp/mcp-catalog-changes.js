@@ -165,6 +165,7 @@ function asChange(kind, item, found, reader) {
     }),
     ...(reader.everyAudience && { audience: item.audience }),
     ...(item.uri && { uri: item.uri }),
+    ...(item.fetchId && { fetchId: item.fetchId }),
   };
 }
 
