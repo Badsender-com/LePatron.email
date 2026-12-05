@@ -21,6 +21,9 @@ const {
   versionLabel,
   openDraftOf,
 } = require('../ai-skill/services/version-helpers.js');
+const {
+  validateTemplateCoherence,
+} = require('../ai-skill/services/template-coherence.js');
 const { skillTextOf } = require('./mcp-skill-text.js');
 
 const NEVER_RUN =
@@ -58,7 +61,17 @@ function testCaseLines(testCases = []) {
   ]);
 }
 
-function inputSchemaLines(schemaId) {
+// The fields the template cites that the schema does not declare: the
+// publication refuses them (SKILL_TEMPLATE_UNKNOWN_FIELDS), the reading tells
+// them first, by the same check.
+function undeclaredLines(template, schemaId) {
+  return validateTemplateCoherence(template, schemaId).unknownFields.map(
+    (name) =>
+      `\`${name}\` is cited by the template but not declared by this instance's code: publishing waits for the code that declares it.`
+  );
+}
+
+function inputSchemaLines(schemaId, template) {
   if (!schemaId) return ['No input schema.'];
   const described = describeSchema(schemaId);
   if (!described) {
@@ -76,6 +89,7 @@ function inputSchemaLines(schemaId) {
     ...(described.hasExpertiseField
       ? ['- expertise (optional): the expertises the feature applies']
       : []),
+    ...undeclaredLines(template, schemaId),
   ];
 }
 
@@ -145,7 +159,7 @@ async function contractSection({ doc, version, draft: isDraft }) {
     '',
     '### Input schema',
     '',
-    ...inputSchemaLines(version.inputSchemaId),
+    ...inputSchemaLines(version.inputSchemaId, version.inputTemplate),
     '',
     '### Output contract',
     '',
@@ -171,7 +185,10 @@ async function contractSection({ doc, version, draft: isDraft }) {
  * @returns {Promise<string>}
  */
 async function contractTextOf(found, group, reader) {
-  const text = await skillTextOf(found, group, false, { reader });
+  const text = await skillTextOf(found, group, false, {
+    reader,
+    managed: true,
+  });
   return [NEVER_RUN, '', text, '', await contractSection(found)].join('\n');
 }
 

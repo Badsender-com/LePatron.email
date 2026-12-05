@@ -18,7 +18,11 @@ const { Mailings } = require('../common/models.common.js');
 const { withIdentity, failure } = require('./mcp-identity.js');
 const { REFUSAL_CODES } = require('./mcp-refusal-codes.js');
 const { approvedMailingIds } = require('./mcp-mailing-status.js');
-const { mailingText, variablesOf } = require('./mcp-mailing-text.js');
+const {
+  mailingText,
+  preheaderOf,
+  variablesOf,
+} = require('./mcp-mailing-text.js');
 const { templateTagsOf } = require('./mcp-template-tags.js');
 const { MAILING, asItem, bareMailingId } = require('./mcp-mailings.js');
 const { READ_ONLY } = require('./mcp-tool-grammar.js');
@@ -126,6 +130,7 @@ async function readMailing(mailingId, { user }, format = 'text') {
   return {
     answer: {
       ...facts,
+      preheader: preheaderOf(mailing, html),
       ...content,
       ...(missing && { contentMissing: missing }),
       variables: html ? variablesOf(mailing, html) : [],
@@ -169,6 +174,11 @@ const GET_INPUT = z.object({
     ),
 });
 const GET_OUTPUT = MAILING.extend({
+  preheader: z
+    .string()
+    .describe(
+      "The preheader, the text an inbox shows after the subject: the template's own field, else the hidden text the email opens with; empty when it has none."
+    ),
   text: z.string().nullable().optional(),
   html: z.string().nullable().optional(),
   contentMissing: z.enum(Object.values(NO_CONTENT)).optional(),
@@ -193,7 +203,7 @@ function registerGetMailing(server) {
     {
       title: 'Read a mailing',
       description:
-        'Reads one mailing the user may read in LePatron: its facts and status, as list_mailings gives them, and its content. By default its text, in reading order: subject, preheader, headings after #, paragraphs, links as [label](href), images by their alternative text. With format html, its HTML instead, as the app previews it. Personalization variables ({{firstname}}, %%FIRSTNAME%%, [[firstname]], <%= recipient.firstName %>) are kept where they stand and listed in variables: never fill them in. Code the ESP runs (<% … %>) is counted in templateCode, and broken tags are listed in brokenTags: tell the user of those. A mailing without content (null) says why in contentMissing: never saved in the editor, or too large to read here.',
+        'Reads one mailing the user may read in LePatron: its facts and status, as list_mailings gives them, its preheader (its own field, empty when it has none, beside the subject), and its content. By default its text, in reading order: subject, preheader, headings after #, paragraphs, links as [label](href), images by their alternative text. With format html, its HTML instead, as the app previews it. Personalization variables ({{firstname}}, %%FIRSTNAME%%, [[firstname]], <%= recipient.firstName %>) are kept where they stand and listed in variables: never fill them in. Code the ESP runs (<% … %>) is counted in templateCode, and broken tags are listed in brokenTags: tell the user of those. A mailing without content (null) says why in contentMissing: never saved in the editor, or too large to read here.',
       inputSchema: GET_INPUT,
       outputSchema: GET_OUTPUT,
       annotations: READ_ONLY,

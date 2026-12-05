@@ -19,17 +19,21 @@ const DRAFTS_TTL = 4 * 3600 * 1000;
 
 /**
  * What a content served from a draft says of itself, so a try is never taken
- * for the published word; nothing for a published one.
+ * for the published word; nothing for a published one. A draft read by its
+ * name, by whoever manages the platform (ADR 0037), says so, whatever the
+ * drafts mode.
  *
- * @param {{ version: Object, draft: boolean }} found
+ * @param {{ version: Object, draft: boolean, asked?: boolean }} found
  * @returns {string}
  */
-function draftNotice({ version, draft }) {
-  return draft
-    ? `**Draft ${versionLabel(
-        version
-      )}, not published.** Served because the drafts mode is on: the users of LePatron do not read it.`
-    : '';
+function draftNotice({ version, draft, asked }) {
+  if (!draft) return '';
+  const why = asked
+    ? 'Read because you manage the platform'
+    : 'Served because the drafts mode is on';
+  return `**Draft ${versionLabel(
+    version
+  )}, not published.** ${why}: the users of LePatron do not read it.`;
 }
 
 const USE_DRAFTS_INPUT = z.object({

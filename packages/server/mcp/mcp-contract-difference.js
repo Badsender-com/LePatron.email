@@ -13,6 +13,9 @@ const { z } = require('zod');
 const { LePatronSkills } = require('../common/models.common.js');
 const { getSchema } = require('../ai-skill/schemas/index.js');
 const { versionLabel } = require('../ai-skill/services/version-helpers.js');
+const {
+  validateTemplateCoherence,
+} = require('../ai-skill/services/template-coherence.js');
 const { natureOf } = require('./mcp-skill-catalog.js');
 
 const MODEL_HINTS = ['temperature', 'maxTokens', 'topP'];
@@ -126,6 +129,17 @@ function testCaseDifference(from = [], to = []) {
   };
 }
 
+// The fields the newer version's template cites that this instance's code
+// does not declare, by the check of the publication: it waits for a
+// deployment.
+function undeclaredOf({ inputTemplate, inputSchemaId }) {
+  const { unknownFields } = validateTemplateCoherence(
+    inputTemplate,
+    inputSchemaId
+  );
+  return unknownFields.length ? unknownFields : null;
+}
+
 // The test cases of two versions of a skill, by their numbers.
 async function testCasesOf(skillId, labels) {
   const doc = await LePatronSkills.findOne(
@@ -166,6 +180,7 @@ async function contractDifference(skillId, older, newer) {
     outputSchema: schemaDifference(older.outputSchemaId, newer.outputSchemaId),
     modelHints: hintDifference(older.modelHints, newer.modelHints),
     testCases: testCaseDifference(fromCases, toCases),
+    undeclaredFields: undeclaredOf(newer),
   };
   return Object.fromEntries(
     Object.entries(parts).filter(([, value]) => value !== null)
@@ -214,6 +229,7 @@ const CONTRACT = z.object({
       duplicateNames: z.array(z.string()).optional(),
     })
     .optional(),
+  undeclaredFields: z.array(z.string()).optional(),
 });
 
 module.exports = { contractDifference, schemaFieldDifference, CONTRACT };
