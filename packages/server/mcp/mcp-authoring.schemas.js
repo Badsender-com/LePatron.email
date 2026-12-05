@@ -24,6 +24,7 @@ const {
   isWebLink,
   isOneLine,
 } = require('../ai-skill/models/version-source.rules.js');
+const { testCases } = require('./mcp-test-cases.js');
 
 const MAX_ID_LENGTH = 100;
 const MAX_TITLE_LENGTH = 200;
@@ -164,6 +165,7 @@ const PROPOSE_SKILL_INPUT = z.object({
   inputTemplate: TEXT.optional().describe(
     'A feature skill: the whole new input template.'
   ),
+  testCases,
   sources,
   changelog,
   addressesRetex,
