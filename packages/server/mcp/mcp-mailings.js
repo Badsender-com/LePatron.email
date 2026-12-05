@@ -4,8 +4,6 @@ const { USAGE_POINTER } = require('./mcp-usage-skill.js');
 const { z } = require('zod');
 const {
   DEFAULT_PAGE_SIZE,
-  MAX_PAGE_SIZE,
-  MAX_PAGE,
   searchMailings,
 } = require('../mailing/mailing-search.service.js');
 const { accessibleLocations } = require('../mailing/mailing-locations.js');
@@ -13,18 +11,12 @@ const { withIdentity } = require('./mcp-identity.js');
 const { tooLongSearch } = require('./mcp-service-refusals.js');
 const { REFUSAL_CODES, failure } = require('./mcp-refusal-codes.js');
 const { READ_ONLY } = require('./mcp-tool-grammar.js');
+const { LIST_INPUT, SORT_FIELDS } = require('./mcp-mailings-input.js');
 const {
   MAILING_STATUSES,
   statusOf,
   plannedDayOf,
 } = require('./mcp-mailing-status.js');
-
-// What an assistant may send: bounded, like every input of this server.
-const MAX_NAME_LENGTH = 200;
-const MAX_TAGS = 20;
-const MAX_TAG_LENGTH = 100;
-const MAX_LOCATIONS = 50;
-const MAX_ID_LENGTH = 100;
 
 const uriOf = (mailingId) => `lepatron://mailings/${mailingId}`;
 
@@ -103,7 +95,13 @@ function searchOf(user, args, pageSize) {
       updatedAtStart: args.updatedAfter,
       updatedAtEnd: args.updatedBefore,
     },
-    pagination: { page: args.page ?? 1, itemsPerPage: pageSize },
+    pagination: {
+      page: args.page ?? 1,
+      itemsPerPage: pageSize,
+      // Newest first unless asked otherwise (#1804).
+      sortBy: [SORT_FIELDS[args.sort ?? 'updated']],
+      sortDesc: [!args.oldestFirst],
+    },
     within: {
       workspaceIds: args.workspaceIds,
       folderIds: args.folderIds,
@@ -179,63 +177,6 @@ async function listMailings({ user }, args) {
   };
 }
 
-const dateFilter = (description) =>
-  z
-    .string()
-    .datetime({ offset: true })
-    .optional()
-    .describe(`${description} ISO 8601, e.g. 2026-11-04T00:00:00Z.`);
-const LOCATION_IDS = z.array(z.string().max(MAX_ID_LENGTH)).max(MAX_LOCATIONS);
-const LIST_INPUT = z.object({
-  name: z
-    .string()
-    .max(MAX_NAME_LENGTH)
-    .optional()
-    .describe('A part of the mailing name, whatever its case and accents.'),
-  tags: z
-    .array(z.string().max(MAX_TAG_LENGTH))
-    .max(MAX_TAGS)
-    .optional()
-    .describe('At least one of these tags.'),
-  workspaceIds: LOCATION_IDS.optional().describe(
-    'Workspace ids, from list_workspaces.'
-  ),
-  folderIds: LOCATION_IDS.optional().describe(
-    'Folder ids, from list_workspaces: a folder with its subfolders.'
-  ),
-  mine: z
-    .boolean()
-    .optional()
-    .describe('true: only the mailings the user created.'),
-  author: z
-    .string()
-    .max(MAX_NAME_LENGTH)
-    .optional()
-    .describe("A part of the author's name."),
-  createdAfter: dateFilter('Created on or after this date.'),
-  createdBefore: dateFilter('Created before this instant, excluded.'),
-  updatedAfter: dateFilter('Updated on or after this date.'),
-  updatedBefore: dateFilter('Updated before this instant, excluded.'),
-  page: z
-    .number()
-    .int()
-    .min(1)
-    .max(MAX_PAGE)
-    .optional()
-    .describe('The page to read, from 1. Default: 1.'),
-  pageSize: z
-    .number()
-    .int()
-    .min(1)
-    .max(
-      MAX_PAGE_SIZE,
-      `A page holds ${MAX_PAGE_SIZE} mailings at most: ask for the next page.`
-    )
-    .optional()
-    .describe(
-      `Mailings per page, ${MAX_PAGE_SIZE} at most. Default: ${DEFAULT_PAGE_SIZE}.`
-    ),
-});
 const LIST_OUTPUT = z.object({
   mailings: z.array(MAILING),
   total: z.number(),
@@ -250,7 +191,7 @@ function registerListMailings(server) {
     {
       title: 'List the mailings',
       description:
-        "Lists the mailings the user may read in LePatron, in the company of this connection, the most recently updated first, a page at a time. Filters: a part of the name, tags, creation and update dates, workspaces and folders (a folder with its subfolders; list_workspaces gives their ids), the user's own mailings (mine) or a part of the author's name. Names match whatever their case and accents. A mailing with no folder sits at the root of its workspace. Each one comes with its status, derived from its facts, the first that applies: pushed-to-esp (a campaign or template was created in an ESP; it says nothing of sending), scheduled (approved, with a planned send date, whichever day it is), approved (with no planned send date), or draft (not approved, even with a planned send date). approved and plannedSendDate (a day, YYYY-MM-DD) give the detail. LePatron never knows whether a mailing was sent. Read a mailing, its text or its HTML, with get_mailing. " +
+        "Lists the mailings the user may read in LePatron, in the company of this connection, the most recently updated first, a page at a time; sort created lists them by creation date: the latest mailing, or the latest of an author, is sort created with pageSize 1. Filters: a part of the name, tags, creation and update dates, workspaces and folders (a folder with its subfolders; list_workspaces gives their ids), the user's own mailings (mine) or a part of the author's name. Names match whatever their case and accents. A mailing with no folder sits at the root of its workspace. Each one comes with its status, derived from its facts, the first that applies: pushed-to-esp (a campaign or template was created in an ESP; it says nothing of sending), scheduled (approved, with a planned send date, whichever day it is), approved (with no planned send date), or draft (not approved, even with a planned send date). approved and plannedSendDate (a day, YYYY-MM-DD) give the detail. LePatron never knows whether a mailing was sent. Read a mailing, its text or its HTML, with get_mailing. " +
         USAGE_POINTER,
       inputSchema: LIST_INPUT,
       outputSchema: LIST_OUTPUT,
