@@ -127,7 +127,7 @@ describe('comparing a feature skill', () => {
   });
 
   // Turned on by #1812 (the comparison covers the skill contract)
-  describe.skip('the comparison of a feature skill covers its contract', () => {
+  describe('the comparison of a feature skill covers its contract', () => {
     let schemaFieldDifference;
 
     beforeAll(() => {
