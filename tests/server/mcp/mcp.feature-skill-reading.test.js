@@ -124,7 +124,7 @@ describe('reading a feature skill', () => {
   });
 
   // Turned on by #1807 (fetch reads a feature skill with its skill contract)
-  describe.skip('a super admin fetches a feature skill at its active version, with its skill contract', () => {
+  describe('a super admin fetches a feature skill at its active version, with its skill contract', () => {
     it('reads it with a token that cannot write skills, opening on what it is for', async () => {
       const answer = await fetchSkill(await asConsultant(), k.SUBJECT_LINES);
 
