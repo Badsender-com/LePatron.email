@@ -36,7 +36,7 @@ describe('comparing a feature skill', () => {
   afterEach(() => harness.disconnect());
 
   // Turned on by #1811 (compare_versions on a feature skill, and the draft)
-  describe.skip('compare_versions compares a feature skill, and a draft with the active version', () => {
+  describe('compare_versions compares a feature skill, and a draft with the active version', () => {
     it('compares two published versions of a feature skill, by section', async () => {
       const answer = await compare(
         await asConsultant(),
