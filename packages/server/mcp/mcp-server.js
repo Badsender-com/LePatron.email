@@ -39,7 +39,7 @@ const { guardCalls } = require('./mcp-call-guard.js');
 const { hasScope, isConsultant, WRITE_SCOPE } = require('./mcp-identity.js');
 const { siteOrigin } = require('../utils/site-origin.js');
 
-const { version } = require('../../../package.json');
+const { SERVER_VERSION } = require('./mcp-server-version.js');
 
 const INSTRUCTIONS = [
   'LePatron is an email production platform.',
@@ -111,7 +111,7 @@ function createMcpServer({ authInfo } = {}) {
     {
       name: 'lepatron',
       title: 'LePatron',
-      version,
+      version: SERVER_VERSION,
       description:
         'The email production platform: its expertises, its skills and your mailings.',
       websiteUrl: siteOrigin(),
