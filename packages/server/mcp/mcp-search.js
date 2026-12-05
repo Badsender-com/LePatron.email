@@ -12,16 +12,17 @@ const { mailingOf, asPlainText } = require('./mcp-mailing-read.js');
 const expertises = require('./mcp-expertises.js');
 const {
   servedSkills,
-  managedSkill,
-  isTask,
   uriOf: skillUriOf,
   SKILL_KIND,
 } = require('./mcp-skill-catalog.js');
-const { readableSkill } = require('./mcp-skill-resources.js');
 const { readerOf } = require('./mcp-skill-text.js');
 const { versionTextOf } = require('./mcp-version-resources.js');
-const { contractTextOf } = require('./mcp-skill-contract.js');
 const { versionByNumber, versionTexts } = require('./mcp-previous-versions.js');
+const {
+  skillReadOf,
+  versionSkillText,
+  notFoundText,
+} = require('./mcp-catalog-fetch.js');
 const { publishedAtOf } = require('./mcp-catalog-dates.js');
 const { sourcesOf } = require('./mcp-sources.js');
 const { publicationFor } = require('./mcp-publication-state.js');
@@ -146,7 +147,14 @@ async function versionDocumentOf(id, kind, key, version, identity) {
     id,
     catalogKind,
     found,
-    await versionTextOf(catalogKind, found, identity.group, readerOf(identity)),
+    catalogKind === 'expertise'
+      ? await versionTextOf(
+          catalogKind,
+          found,
+          identity.group,
+          readerOf(identity)
+        )
+      : await versionSkillText(found, identity),
     identity.group,
     { previous: true }
   );
@@ -154,21 +162,6 @@ async function versionDocumentOf(id, kind, key, version, identity) {
     ...document,
     metadata: { ...document.metadata, ...versionTexts(found, identity.user) },
   };
-}
-
-// A skill as the user reads it: served, or for whoever manages the platform
-// (ADR 0037) every feature skill, with its skill contract, outside the drafts
-// mode, which serves what an assistant runs.
-async function skillReadOf(key, identity) {
-  const reader = readerOf(identity);
-  const { group, drafts } = identity;
-  if (!reader.consultant || drafts) {
-    return readableSkill(key, group, drafts, reader);
-  }
-  const found = await managedSkill(key, group);
-  if (!found) return null;
-  if (isTask(found.version)) return readableSkill(key, group, false, reader);
-  return { found, text: await contractTextOf(found, group, reader) };
 }
 
 // A search result read back as a document, or null when the user may not
@@ -228,7 +221,7 @@ async function fetchDocument(identity, { id, version }) {
   if (!document) {
     return failure(
       REFUSAL_CODES.NOT_FOUND,
-      'Not found: no such document, or this user may not read it.'
+      await notFoundText(id, identity, version)
     );
   }
   return success(document);
@@ -256,7 +249,7 @@ const FETCH_INPUT = z.object({
     .max(MAX_VERSION_LENGTH)
     .optional()
     .describe(
-      'For an expertise or a skill, the number of the version to read, such as 2.1. Previous versions are read only by whoever manages the platform; anyone else reads the active version alone. Without it, the active version.'
+      'For an expertise or a skill, the number of the version to read, such as 2.1, or draft for its open draft. Previous versions and drafts are read only by whoever manages the platform; anyone else reads the active version alone. Without it, the active version.'
     ),
 });
 const FETCH_OUTPUT = RESULT.extend({

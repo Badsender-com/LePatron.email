@@ -36,7 +36,12 @@ const NOT_BEFORE =
 
 // Which of the two is missing, and what there is instead.
 async function notFound(identity, { kind, id, from, to }, found) {
-  const labels = await publishedLabelsOf(kind, id, identity.group);
+  const labels = await publishedLabelsOf(
+    kind,
+    id,
+    identity.group,
+    identity.user
+  );
   if (!labels) {
     return failure(
       REFUSAL_CODES.NOT_FOUND,

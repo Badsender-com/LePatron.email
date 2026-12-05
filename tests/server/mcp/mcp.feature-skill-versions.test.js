@@ -34,7 +34,7 @@ describe('previous versions and drafts of a feature skill', () => {
   afterEach(() => harness.disconnect());
 
   // Turned on by #1809 (previous versions, the draft, precise refusals)
-  describe.skip('a super admin fetches a previous version and the draft, and a refusal says what is missing', () => {
+  describe('a super admin fetches a previous version and the draft, and a refusal says what is missing', () => {
     it('reads a previous version of a feature skill with its contract', async () => {
       const answer = await fetchSkill(
         await asConsultant(),
