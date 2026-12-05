@@ -49,6 +49,11 @@ const USAGE_RESOURCE = {
   mimeType: 'text/markdown',
 };
 
+// What the tools an assistant calls first say (ADR 0038): some clients pass
+// neither the server's instructions nor its resources, every one reads the
+// tools' descriptions.
+const USAGE_POINTER = `Read the usage skill first: fetch skill:${USAGE_NAME}.`;
+
 /**
  * The usage skill as fetch reads it (ADR 0038): the text its resource serves.
  *
@@ -65,6 +70,7 @@ const usageDocument = (id) => ({
 module.exports = {
   usageSkill,
   usageDocument,
+  USAGE_POINTER,
   USAGE_NAME,
   USAGE_URI,
   USAGE_RESOURCE,

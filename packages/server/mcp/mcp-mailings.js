@@ -1,5 +1,6 @@
 'use strict';
 
+const { USAGE_POINTER } = require('./mcp-usage-skill.js');
 const { z } = require('zod');
 const {
   DEFAULT_PAGE_SIZE,
@@ -249,7 +250,8 @@ function registerListMailings(server) {
     {
       title: 'List the mailings',
       description:
-        "Lists the mailings the user may read in LePatron, in the company of this connection, the most recently updated first, a page at a time. Filters: a part of the name, tags, creation and update dates, workspaces and folders (a folder with its subfolders; list_workspaces gives their ids), the user's own mailings (mine) or a part of the author's name. Names match whatever their case and accents. A mailing with no folder sits at the root of its workspace. Each one comes with its status, derived from its facts, the first that applies: pushed-to-esp (a campaign or template was created in an ESP; it says nothing of sending), scheduled (approved, with a planned send date, whichever day it is), approved (with no planned send date), or draft (not approved, even with a planned send date). approved and plannedSendDate (a day, YYYY-MM-DD) give the detail. LePatron never knows whether a mailing was sent. Read a mailing, its text or its HTML, with get_mailing.",
+        "Lists the mailings the user may read in LePatron, in the company of this connection, the most recently updated first, a page at a time. Filters: a part of the name, tags, creation and update dates, workspaces and folders (a folder with its subfolders; list_workspaces gives their ids), the user's own mailings (mine) or a part of the author's name. Names match whatever their case and accents. A mailing with no folder sits at the root of its workspace. Each one comes with its status, derived from its facts, the first that applies: pushed-to-esp (a campaign or template was created in an ESP; it says nothing of sending), scheduled (approved, with a planned send date, whichever day it is), approved (with no planned send date), or draft (not approved, even with a planned send date). approved and plannedSendDate (a day, YYYY-MM-DD) give the detail. LePatron never knows whether a mailing was sent. Read a mailing, its text or its HTML, with get_mailing. " +
+        USAGE_POINTER,
       inputSchema: LIST_INPUT,
       outputSchema: LIST_OUTPUT,
       annotations: READ_ONLY,
@@ -269,7 +271,8 @@ function registerListWorkspaces(server) {
     {
       title: 'List the workspaces',
       description:
-        'Lists the workspaces the user may read in LePatron, in the company of this connection, each with its folders and their subfolders: where mailings are filed. Give their ids to list_mailings to look in some of them only.',
+        'Lists the workspaces the user may read in LePatron, in the company of this connection, each with its folders and their subfolders: where mailings are filed. Give their ids to list_mailings to look in some of them only. ' +
+        USAGE_POINTER,
       inputSchema: WORKSPACES_INPUT,
       outputSchema: WORKSPACES_OUTPUT,
       annotations: READ_ONLY,

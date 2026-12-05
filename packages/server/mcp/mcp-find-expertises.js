@@ -1,5 +1,6 @@
 'use strict';
 
+const { USAGE_POINTER } = require('./mcp-usage-skill.js');
 const { z } = require('zod');
 const {
   findApplicableWithScopesInUse,
@@ -88,6 +89,7 @@ const DESCRIPTION = [
   'A transversal expertise applies whatever the scope.',
   'The answer also gives the scopes in use, and the scopes you asked for that no expertise is written for: call again with scopes in use to find more.',
   'Read each expertise through its resource URI.',
+  USAGE_POINTER,
 ].join(' ');
 
 const quoted = (scopes) => scopes.map((scope) => `"${scope}"`).join(', ');
