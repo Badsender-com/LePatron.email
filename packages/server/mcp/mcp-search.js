@@ -30,6 +30,7 @@ const { sourcesOf } = require('./mcp-sources.js');
 const { publicationFor } = require('./mcp-publication-state.js');
 const { MAILING_KIND } = require('./mcp-mailings.js');
 const { READ_ONLY } = require('./mcp-tool-grammar.js');
+const { usageDocument, USAGE_NAME } = require('./mcp-usage-skill.js');
 
 // `search` and `fetch` in the shape ChatGPT expects for deep research and
 // company knowledge (ADR 0012): a result is an id, a title and a URL, and
@@ -172,6 +173,10 @@ async function documentOf(id, identity, version) {
         },
       }
     );
+  }
+  // The usage skill, for everyone, in every client (ADR 0038).
+  if (kind === SKILL_KIND && key === USAGE_NAME && !version) {
+    return usageDocument(id);
   }
   if ((kind === EXPERTISE_KIND || kind === SKILL_KIND) && key && version) {
     return versionDocumentOf(id, kind, key, version, identity);

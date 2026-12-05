@@ -69,7 +69,7 @@ describe('the usage skill everywhere, and writing after agreement', () => {
   });
 
   // Turned on by #1822 (fetch reads the usage skill, and its name is reserved)
-  describe.skip('fetch reads the usage skill, and its name is reserved', () => {
+  describe('fetch reads the usage skill, and its name is reserved', () => {
     it.each([
       ['a regular user', () => harness.connectAs(f.FRANK)],
       ['a company admin', () => harness.connectAs(f.ERIN)],
