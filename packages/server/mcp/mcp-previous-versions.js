@@ -6,8 +6,9 @@
  * the skills and expertises in charge: through any connection, a client
  * company's included, among the items that company reads. Any other user
  * reads the active version alone, by its number as without one. A draft is
- * never read this way, and what may not be read is answered as one that does
- * not exist.
+ * never read by its number: whoever manages the platform reads it as `draft`
+ * (ADR 0037), with every feature skill. What may not be read is answered as
+ * one that does not exist.
  */
 
 const { Expertises, LePatronSkills } = require('../common/models.common.js');
@@ -18,9 +19,14 @@ const {
   changeLogOf,
 } = require('../ai-skill/services/release-texts.js');
 const { isConsultant } = require('./mcp-identity.js');
-const { seenBy } = require('./mcp-catalog-dates.js');
+const {
+  findServed,
+} = require('../ai-skill/repositories/published.repository.js');
+const { audienceFilter } = require('../ai-skill/services/audience.js');
+const { openDraftOf } = require('../ai-skill/services/version-helpers.js');
+const { seenBy, DATING_FIELDS } = require('./mcp-catalog-dates.js');
 const { readableExpertise } = require('./mcp-expertises.js');
-const { servedSkill } = require('./mcp-skill-catalog.js');
+const { servedSkill, managedSkill } = require('./mcp-skill-catalog.js');
 
 /** A version number as an assistant writes it: `2.1`. */
 const VERSION_PATTERN = /^\d{1,4}\.\d{1,4}$/;
@@ -46,7 +52,23 @@ const VERSION_FIELDS = [
   'consumedExpertiseIds',
   'inputSchemaId',
   'outputSchemaId',
+  'inputTemplate',
+  'modelHints',
 ];
+
+// What the draft of an item is read with: what a version keeps, and what
+// describes the item.
+const DRAFT_FIELDS = {
+  doc: [
+    'skillId',
+    'expertiseId',
+    'title',
+    'description',
+    'pitch',
+    ...DATING_FIELDS,
+  ],
+  version: VERSION_FIELDS,
+};
 
 const KINDS = {
   expertise: {
@@ -57,7 +79,9 @@ const KINDS = {
   skill: {
     Model: LePatronSkills,
     idField: 'skillId',
-    current: (id, group) => servedSkill(id, group),
+    // Whoever manages the platform reads every feature skill (ADR 0037).
+    current: (id, group, user) =>
+      isConsultant(user) ? managedSkill(id, group) : servedSkill(id, group),
   },
 };
 
@@ -109,16 +133,60 @@ async function versionsBetween(kind, id, from, to) {
  *   as the connected company sees it
  */
 async function versionByNumber(kind, id, label, { user, group }) {
+  if (label === DRAFT) return openDraft(kind, id, { user, group });
   if (!VERSION_PATTERN.test(String(label))) return null;
   const read = KINDS[kind];
   // The item must be one the connected company reads, in its active version.
-  const current = await read.current(id, group);
+  const current = await read.current(id, group, user);
   if (!current) return null;
   const active = versionLabel(current.version) === label;
   if (!active && !isConsultant(user)) return null;
   const version = await storedVersion(read, id, label);
   if (!version) return null;
   return seenBy(group)({ doc: current.doc, version, draft: false });
+}
+
+/** What names the open draft of an item, in place of a number. */
+const DRAFT = 'draft';
+
+/**
+ * The open draft of an item, for whoever manages the platform (ADR 0037),
+ * among the items the connected company may read, or null.
+ *
+ * @returns {Promise<{ doc, version, draft: true }|null>}
+ */
+async function openDraft(kind, id, { user, group }) {
+  if (!isConsultant(user)) return null;
+  const { Model, idField } = KINDS[kind];
+  const [found] = await findServed(
+    Model,
+    { [idField]: String(id), ...audienceFilter(group) },
+    DRAFT_FIELDS,
+    { drafts: true }
+  );
+  return found?.draft ? seenBy(group)(found) : null;
+}
+
+/**
+ * The number of an item's open draft, or null.
+ *
+ * @param {'skill'|'expertise'} kind
+ * @param {string} id
+ * @returns {Promise<string|null>}
+ */
+async function draftLabelOf(kind, id) {
+  const { Model, idField } = KINDS[kind];
+  const doc = await Model.findOne(
+    { [idField]: String(id) },
+    {
+      activeVersion: 1,
+      'versions.versionMajor': 1,
+      'versions.versionMinor': 1,
+      'versions.status': 1,
+    }
+  ).lean();
+  const draft = doc && openDraftOf(doc);
+  return draft ? versionLabel(draft) : null;
 }
 
 /**
@@ -131,9 +199,9 @@ async function versionByNumber(kind, id, label, { user, group }) {
  * @param {Object} group the connected company
  * @returns {Promise<string[]|null>}
  */
-async function publishedLabelsOf(kind, id, group) {
+async function publishedLabelsOf(kind, id, group, user) {
   const read = KINDS[kind];
-  if (!(await read.current(id, group))) return null;
+  if (!(await read.current(id, group, user))) return null;
   return (await publishedVersions(read, id)).sort(byNumber).map(versionLabel);
 }
 
@@ -153,5 +221,7 @@ module.exports = {
   versionsBetween,
   versionTexts,
   publishedLabelsOf,
+  draftLabelOf,
   VERSION_PATTERN,
+  DRAFT,
 };
