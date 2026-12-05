@@ -21,7 +21,7 @@ const {
 beforeEach(() => jest.clearAllMocks());
 
 // Turned on by #1822 (fetch reads the usage skill, and its name is reserved)
-describe.skip('the usage skill’s reserved name', () => {
+describe('the usage skill’s reserved name', () => {
   it('refuses to create a skill named using-lepatron, and stores nothing', async () => {
     LePatronSkills.findOne.mockReturnValue({
       lean: jest.fn().mockResolvedValue(null),

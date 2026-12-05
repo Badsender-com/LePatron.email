@@ -51,7 +51,12 @@ const DefaultLogRetentionDays = 30;
 // NB: the retention bounds (7/365 days) live as literals on
 // Group.logRetentionDays (group.schema.js) — single source of truth there.
 
+// The usage skill's name (ADR 0034, ADR 0038): no skill of the catalog, and
+// reserved, so that none ever hides it.
+const UsageSkillId = 'using-lepatron';
+
 module.exports = {
+  UsageSkillId,
   SkillCategoryValues,
   Audiences,
   AudienceValues,
