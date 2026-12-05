@@ -15,6 +15,10 @@ const { versionLine } = require('./mcp-catalog-dates.js');
 // says: the same in its resource and as an installed skill.
 const IN_FRENCH =
   "This skill is written in French: apply it as it is, and answer in the user's language, translating what you quote from it.";
+// What a feature skill read to change it says of its expertises (ADR 0037):
+// the feature gives them, nothing is run here.
+const FEATURE_EXPERTISES =
+  'The feature gives the expertises it applies itself, in input.expertise.';
 const RETEX_FOOTER =
   'When the user decides otherwise than this skill recommends, or brings what it lacks, report it with report_retex: a divergence on its passage, or a complement.';
 
@@ -51,7 +55,7 @@ function withoutTitle(text, title) {
 }
 
 function asMarkdown(found, readableIds = [], options = {}) {
-  const { reader = {}, linkOf = expertises.uriOf } = options;
+  const { reader = {}, linkOf = expertises.uriOf, managed = false } = options;
   const { doc, version } = found;
   const notice = draftNotice(found);
   const body = isTask(version)
@@ -59,7 +63,8 @@ function asMarkdown(found, readableIds = [], options = {}) {
     : [
         version.systemPrompt,
         version.skillBody,
-        usesExpertise(version) && EXPERTISE_NOTICE,
+        usesExpertise(version) &&
+          (managed ? FEATURE_EXPERTISES : EXPERTISE_NOTICE),
       ]
         .filter(Boolean)
         .join('\n\n');
@@ -81,10 +86,8 @@ function asMarkdown(found, readableIds = [], options = {}) {
       ? ['', '## Expertises to read first, in this order', '', ...consumed]
       : []),
     ...sourcesSection(version),
-    '',
-    '---',
-    '',
-    RETEX_FOOTER,
+    // Read to change it, never run: no retex to report on it (ADR 0037).
+    ...(managed ? [] : ['', '---', '', RETEX_FOOTER]),
   ].join('\n');
 }
 

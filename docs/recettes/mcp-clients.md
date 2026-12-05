@@ -40,6 +40,10 @@ La changer ne déconnecte aucun assistant. Pour tout couper :
 
 À la première release qui porte le module MCP (ADR 0017), un super admin **ouvre le module MCP de l'entreprise plateforme** dans chaque environnement (**Paramètres › Général › Modules activés**). Sans lui, l'accès MCP de l'entreprise plateforme ne fonctionne plus. Ouvrir aussi celui des entreprises de staging A, B et C.
 
+### Après un déploiement qui change un outil
+
+Un client resté connecté pendant le déploiement garde la liste des outils lue à sa connexion : les anciennes descriptions et les anciens schémas d'arguments. Un client qui valide les arguments de son côté refuse alors une valeur que le serveur accepte désormais. Avant la recette, déconnecter puis reconnecter le connecteur (Claude Code : `/mcp`).
+
 ### Environnement qui a fait tourner une version antérieure de la pile MCP
 
 Les tokens, les codes et les secrets sont désormais stockés sous leur empreinte, et un client enregistré à la main ne vit plus que dans `mcpclients`. Sur un environnement qui a fait tourner une version antérieure de la pile (staging, poste de développement), purger une fois, via le shell Compass, les collections `mcp_oauth_*` et `mcpclients` : `db.getCollectionNames().filter((name) => name.startsWith('mcp_oauth_') || name === 'mcpclients').forEach((name) => db.getCollection(name).drop())`. Les assistants se reconnectent, et les clients enregistrés à la main sont à recréer.
