@@ -16,9 +16,12 @@ const { mailingOf, asPlainText } = require('./mcp-mailing-read.js');
 const expertises = require('./mcp-expertises.js');
 const {
   servedSkills,
+  managedSkill,
+  isTask,
   uriOf: skillUriOf,
   SKILL_KIND,
 } = require('./mcp-skill-catalog.js');
+const { contractTextOf } = require('./mcp-skill-contract.js');
 const {
   readableSkill,
   skillTextOf,
@@ -153,6 +156,21 @@ async function versionDocumentOf(id, kind, key, version, identity) {
   };
 }
 
+// A skill as the user reads it: served, or for whoever manages the platform
+// (ADR 0037) every feature skill, with its skill contract, outside the drafts
+// mode, which serves what an assistant runs.
+async function skillReadOf(key, identity) {
+  const reader = readerOf(identity);
+  const { group, drafts } = identity;
+  if (!reader.consultant || drafts) {
+    return readableSkill(key, group, drafts, reader);
+  }
+  const found = await managedSkill(key, group);
+  if (!found) return null;
+  if (isTask(found.version)) return readableSkill(key, group, false, reader);
+  return { found, text: await contractTextOf(found, group, reader) };
+}
+
 // A search result read back as a document, or null when the user may not
 // read it.
 async function documentOf(id, identity, version) {
@@ -195,12 +213,7 @@ async function documentOf(id, identity, version) {
     );
   }
   if (kind === SKILL_KIND && key) {
-    const read = await readableSkill(
-      key,
-      identity.group,
-      identity.drafts,
-      readerOf(identity)
-    );
+    const read = await skillReadOf(key, identity);
     return (
       read && {
         id,
@@ -272,7 +285,7 @@ function registerSearchAndFetch(server) {
     {
       title: 'Read a search result',
       description:
-        'Reads a result of search by its id: a mailing as text (its facts, then its content), an expertise or a skill as Markdown, with its version and publication date. Given a version number, an expertise or a skill at that version, with its release note. For an expertise or a skill, metadata.publication says where its publication stands, whatever version is read: status active with its active version and when it was published, or draft when it was never published. Check a publication with it.',
+        'Reads a result of search by its id: a mailing as text (its facts, then its content), an expertise or a skill as Markdown, with its version and publication date. Given a version number, an expertise or a skill at that version, with its release note. For an expertise or a skill, metadata.publication says where its publication stands, whatever version is read: status active with its active version and when it was published, or draft when it was never published. Check a publication with it. Whoever manages the platform reads every feature skill this way, with its skill contract (input template, input schema, output contract, model parameters): a LePatron feature calls it, so read it to change it, never run it yourself.',
       inputSchema: FETCH_INPUT,
       outputSchema: FETCH_OUTPUT,
       annotations: READ_ONLY,
