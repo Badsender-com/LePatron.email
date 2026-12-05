@@ -5,7 +5,11 @@
  * text framed as for any reader, opening on what it is for, then its skill
  * contract, what a change of code touches: the input template, the input
  * schema as this instance's code declares it, the output contract and the
- * model parameters of the call, and the draft there is.
+ * model parameters of the call, its test cases, and the draft there is.
+ *
+ * The test cases carry the briefs their authors tried: the reading of
+ * published skills never loads them (published.repository.js), and this one
+ * reads them for whoever manages the platform alone.
  */
 
 const { LePatronSkills } = require('../common/models.common.js');
@@ -24,7 +28,35 @@ const NEVER_RUN =
 
 const MODEL_HINTS = ['temperature', 'maxTokens', 'topP'];
 
-const fenced = (text) => ['```', text, '```'].join('\n');
+const fenced = (text, lang = '') => [`\`\`\`${lang}`, text, '```'].join('\n');
+
+// What one value of a test case may take of the text read: a longer one is
+// cut, and says so.
+const MAX_CASE_VALUE = 4000;
+
+function caseValue(value) {
+  const json = JSON.stringify(value, null, 2);
+  if (json.length <= MAX_CASE_VALUE) return fenced(json, 'json');
+  return `${fenced(
+    json.slice(0, MAX_CASE_VALUE),
+    'json'
+  )}\n(cut at ${MAX_CASE_VALUE} characters of ${json.length})`;
+}
+
+function testCaseLines(testCases = []) {
+  if (!testCases.length) return ['No test case.'];
+  return testCases.flatMap(({ name, input, expectedOutput, notes }) => [
+    `#### ${name}`,
+    '',
+    'Input:',
+    caseValue(input),
+    ...(expectedOutput === undefined
+      ? []
+      : ['', 'Expected output:', caseValue(expectedOutput)]),
+    ...(notes ? ['', `Notes: ${notes}`] : []),
+    '',
+  ]);
+}
 
 function inputSchemaLines(schemaId) {
   if (!schemaId) return ['No input schema.'];
@@ -63,8 +95,9 @@ function modelHintLines(hints = {}) {
   return lines.length ? lines : ['The defaults of the model.'];
 }
 
-// The open draft of a skill, by its number, or null.
-async function draftLabelOf(skillId) {
+// The open draft of a skill, by its number, and the test cases of the
+// version read.
+async function storedPartsOf(skillId, label) {
   const doc = await LePatronSkills.findOne(
     { skillId: String(skillId) },
     {
@@ -72,10 +105,16 @@ async function draftLabelOf(skillId) {
       'versions.versionMajor': 1,
       'versions.versionMinor': 1,
       'versions.status': 1,
+      'versions.testCases': 1,
     }
   ).lean();
-  const draft = doc && openDraftOf(doc);
-  return draft ? versionLabel(draft) : null;
+  if (!doc) return { draft: null, testCases: [] };
+  const draft = openDraftOf(doc);
+  const read = doc.versions.find((v) => versionLabel(v) === label);
+  return {
+    draft: draft ? versionLabel(draft) : null,
+    testCases: read?.testCases || [],
+  };
 }
 
 /**
@@ -83,7 +122,10 @@ async function draftLabelOf(skillId) {
  * @returns {Promise<string>} its skill contract, in Markdown
  */
 async function contractSection({ doc, version }) {
-  const draft = await draftLabelOf(doc.skillId);
+  const { draft, testCases } = await storedPartsOf(
+    doc.skillId,
+    versionLabel(version)
+  );
   return [
     '## Skill contract',
     '',
@@ -103,6 +145,9 @@ async function contractSection({ doc, version }) {
     '',
     ...modelHintLines(version.modelHints),
     '',
+    '### Test cases',
+    '',
+    ...testCaseLines(testCases),
     draft
       ? `Version ${versionLabel(
           version
