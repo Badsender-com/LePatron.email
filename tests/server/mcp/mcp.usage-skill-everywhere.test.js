@@ -1,0 +1,170 @@
+/**
+ * @jest-environment ./tests/helpers/node-globals-environment.js
+ */
+'use strict';
+
+// The tools carry the usage skill, and writing waits for the person (ADR
+// 0038, epic #1820). Some clients pass neither the server's instructions nor
+// its resources: fetch reads the usage skill, and the tools an assistant
+// calls first point to it. Reporting goes without asking, told in one line;
+// creating, changing a draft and closing what others reported wait for the
+// user's agreement in the conversation.
+
+const fs = require('fs');
+const path = require('path');
+const harness = require('../../helpers/mcp-harness');
+const f = require('../../helpers/mcp-fixtures');
+
+const USAGE_ID = 'skill:using-lepatron';
+const USAGE_URI = 'skill://lepatron/using-lepatron/SKILL.md';
+const POINTER = 'Read the usage skill first: fetch skill:using-lepatron.';
+const ENTRY_TOOLS = [
+  'search',
+  'fetch',
+  'find_skills',
+  'find_applicable_expertises',
+  'list_workspaces',
+  'list_mailings',
+];
+const AFTER_AGREEMENT = [
+  'create_expertise',
+  'create_task_skill',
+  'propose_expertise_change',
+  'propose_skill_change',
+  'dismiss_retex',
+  'resolve_usage_report',
+];
+const AGREED = /only once the user agreed to it in the conversation/i;
+const WRITE = ['mcp:read', 'skills:write'];
+
+const call = async (client, name, args) =>
+  harness.answerOf(await client.callTool({ name, arguments: args }));
+const asWriter = () =>
+  harness.connectAs(f.ALICE, { group: f.PLATFORM_GROUP, scopes: WRITE });
+const asConsultant = () =>
+  harness.connectAs(f.ALICE, { group: f.PLATFORM_GROUP });
+const descriptionsOf = async (client) =>
+  Object.fromEntries(
+    (await client.listTools()).tools.map((t) => [t.name, t.description])
+  );
+const USAGE_TEXT = fs.readFileSync(
+  path.join(__dirname, '../../../packages/server/mcp/usage-skill.md'),
+  'utf8'
+);
+
+describe('the usage skill everywhere, and writing after agreement', () => {
+  beforeEach(() => harness.seed(f.SEED));
+  afterEach(() => harness.disconnect());
+
+  describe('what already holds', () => {
+    it('never lists the usage skill as a skill of the catalog', async () => {
+      const client = await harness.connectAs(f.FRANK);
+
+      const { skills } = await call(client, 'find_skills', {});
+      const { results } = await call(client, 'search', { query: 'lepatron' });
+
+      expect(skills.map((s) => s.skillId)).not.toContain('using-lepatron');
+      expect(results.map((r) => r.id)).not.toContain(USAGE_ID);
+    });
+  });
+
+  // Turned on by #1822 (fetch reads the usage skill, and its name is reserved)
+  describe.skip('fetch reads the usage skill, and its name is reserved', () => {
+    it.each([
+      ['a regular user', () => harness.connectAs(f.FRANK)],
+      ['a company admin', () => harness.connectAs(f.ERIN)],
+      ['a super admin', () => asConsultant()],
+    ])(
+      'serves %s the usage skill, as its resource serves it',
+      async (_case, connect) => {
+        const client = await connect();
+
+        const document = await call(client, 'fetch', { id: USAGE_ID });
+        const resource = (await client.readResource({ uri: USAGE_URI }))
+          .contents[0].text;
+
+        expect(document.title).toBe('Using LePatron');
+        expect(document.text).toBe(resource);
+        expect(document.text).toContain('# Using LePatron');
+      }
+    );
+
+    it('refuses to create a task skill of the catalog under its name', async () => {
+      const answer = await call(await asWriter(), 'create_task_skill', {
+        skillId: 'using-lepatron',
+        title: 'A skill that would hide the usage skill',
+        category: 'qc',
+        procedure: '## [steps] Steps\n\n1. Read.',
+        changelog: 'First draft',
+      });
+
+      expect(answer.error).toMatch(/using-lepatron/);
+      expect(answer.error).toMatch(/reserved/i);
+    });
+  });
+
+  // Turned on by #1823 (the entry tools point to the usage skill)
+  describe.skip('the entry tools point to the usage skill', () => {
+    it('says it in the description of each tool an assistant calls first', async () => {
+      const descriptions = await descriptionsOf(
+        await harness.connectAs(f.FRANK)
+      );
+
+      ENTRY_TOOLS.forEach((name) =>
+        expect(descriptions[name]).toContain(POINTER)
+      );
+    });
+
+    it('says it there only, not in every tool', async () => {
+      const descriptions = await descriptionsOf(await asWriter());
+
+      const pointing = Object.keys(descriptions)
+        .filter((name) => descriptions[name].includes(POINTER))
+        .sort();
+      expect(pointing).toEqual([...ENTRY_TOOLS].sort());
+    });
+  });
+
+  // Turned on by #1824 (writing waits for the person's agreement)
+  describe.skip('writing waits for the person’s agreement', () => {
+    it.each([
+      ['with the scope that writes skills', () => asWriter()],
+      ['without it', () => asConsultant()],
+    ])(
+      'no longer tells a super admin %s to write without asking',
+      async (_case, connect) => {
+        const instructions = (await connect()).getInstructions();
+
+        expect(instructions).not.toMatch(/without asking/i);
+        expect(instructions).not.toMatch(/at once/i);
+        expect(instructions).toMatch(/in one line/i);
+      }
+    );
+
+    it('tells a super admin who may write to offer the change on convergence, and write it once the user agrees', async () => {
+      const instructions = (await asWriter()).getInstructions();
+
+      expect(instructions).toMatch(/offer the change/i);
+      expect(instructions).toMatch(/once the user agrees/i);
+      expect(instructions).toMatch(/addressesRetex/);
+    });
+
+    it('says in each writing tool that drafts or closes that it waits for the user’s agreement', async () => {
+      const descriptions = await descriptionsOf(await asWriter());
+
+      AFTER_AGREEMENT.forEach((name) =>
+        expect(descriptions[name]).toMatch(AGREED)
+      );
+      ['report_usage', 'report_retex', 'use_drafts'].forEach((name) =>
+        expect(descriptions[name]).not.toMatch(AGREED)
+      );
+    });
+
+    it('gives the three kinds of writing in the usage skill', () => {
+      expect(USAGE_TEXT).toMatch(/without asking[\s\S]*report_usage/i);
+      expect(USAGE_TEXT).toMatch(AGREED);
+      expect(USAGE_TEXT).toMatch(/propose_skill_change[\s\S]*agreed/i);
+      expect(USAGE_TEXT).toMatch(/publish_draft[\s\S]*(form|key)/i);
+    });
+  });
+});
