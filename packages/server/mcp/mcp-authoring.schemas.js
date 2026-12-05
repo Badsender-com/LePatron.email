@@ -13,6 +13,7 @@ const {
 const { addressesRetex, addressedRetex } = require('./mcp-authoring-retex.js');
 const { MAX_KEY_LENGTH } = require('./mcp-confirmation.js');
 const { MAX_PITCH_LENGTH } = require('../../shared/ai-skill/constants.js');
+const { testCases } = require('./mcp-test-cases.js');
 
 const MAX_ID_LENGTH = 100;
 const MAX_TITLE_LENGTH = 200;
@@ -149,6 +150,7 @@ const PROPOSE_SKILL_INPUT = z.object({
   inputTemplate: TEXT.optional().describe(
     'A feature skill: the whole new input template.'
   ),
+  testCases,
   sources,
   changelog,
   addressesRetex,
