@@ -180,7 +180,7 @@ describe('reading a feature skill', () => {
   });
 
   // Turned on by #1808 (the test cases in the super admin's text)
-  describe.skip('a super admin reads a feature skill’s test cases', () => {
+  describe('a super admin reads a feature skill’s test cases', () => {
     it('reads every test case of the version, whole', async () => {
       const { text } = await fetchSkill(await asConsultant(), k.SUBJECT_LINES);
 
