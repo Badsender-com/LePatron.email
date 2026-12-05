@@ -126,7 +126,7 @@ describe('the usage skill everywhere, and writing after agreement', () => {
   });
 
   // Turned on by #1824 (writing waits for the person's agreement)
-  describe.skip('writing waits for the person’s agreement', () => {
+  describe('writing waits for the person’s agreement', () => {
     it.each([
       ['with the scope that writes skills', () => asWriter()],
       ['without it', () => asConsultant()],

@@ -53,6 +53,10 @@ const USAGE_RESOURCE = {
 // neither the server's instructions nor its resources, every one reads the
 // tools' descriptions.
 const USAGE_POINTER = `Read the usage skill first: fetch skill:${USAGE_NAME}.`;
+// What a tool that leaves a draft or closes what others reported says (ADR
+// 0038): no parameter carries the agreement, the conversation does.
+const AFTER_AGREEMENT =
+  'Call it only once the user agreed to it in the conversation: offer it first, and wait for a yes.';
 
 /**
  * The usage skill as fetch reads it (ADR 0038): the text its resource serves.
@@ -71,6 +75,7 @@ module.exports = {
   usageSkill,
   usageDocument,
   USAGE_POINTER,
+  AFTER_AGREEMENT,
   USAGE_NAME,
   USAGE_URI,
   USAGE_RESOURCE,

@@ -5,6 +5,7 @@ const { McpUsageReports } = require('../common/models.common.js');
 const { success, forPlatformManager } = require('./mcp-identity.js');
 const { REFUSAL_CODES, failure } = require('./mcp-refusal-codes.js');
 const { SETTING } = require('./mcp-tool-grammar.js');
+const { AFTER_AGREEMENT } = require('./mcp-usage-skill.js');
 const { isObjectIdString } = require('../utils/model.js');
 
 /**
@@ -86,7 +87,8 @@ function registerUsageReportResolving(server) {
     {
       title: 'Close usage reports',
       description:
-        'Closes open usage reports, several at once: addressed, with a note such as the pull request that answers them, or dismissed, with the reason. They leave the default listing of list_usage_reports and are read again with its status filter.',
+        'Closes open usage reports, several at once: addressed, with a note such as the pull request that answers them, or dismissed, with the reason. They leave the default listing of list_usage_reports and are read again with its status filter. ' +
+        AFTER_AGREEMENT,
       inputSchema: RESOLVE_INPUT,
       outputSchema: RESOLVE_OUTPUT,
       annotations: SETTING,
