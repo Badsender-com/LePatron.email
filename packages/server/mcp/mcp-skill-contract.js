@@ -117,11 +117,21 @@ async function storedPartsOf(skillId, label) {
   };
 }
 
+// Which version was read, and the draft there is.
+function readLine(label, isDraft, draft) {
+  if (isDraft) {
+    return `Draft ${label} read: not published; fetch without a version reads the active one.`;
+  }
+  return draft
+    ? `Version ${label} read; draft ${draft} open: fetch it with version draft.`
+    : `Version ${label} read; no draft open.`;
+}
+
 /**
  * @param {{ doc, version, draft }} found a feature skill at the version read
  * @returns {Promise<string>} its skill contract, in Markdown
  */
-async function contractSection({ doc, version }) {
+async function contractSection({ doc, version, draft: isDraft }) {
   const { draft, testCases } = await storedPartsOf(
     doc.skillId,
     versionLabel(version)
@@ -148,11 +158,7 @@ async function contractSection({ doc, version }) {
     '### Test cases',
     '',
     ...testCaseLines(testCases),
-    draft
-      ? `Version ${versionLabel(
-          version
-        )} read; draft ${draft} open: fetch it with version draft.`
-      : `Version ${versionLabel(version)} read; no draft open.`,
+    readLine(versionLabel(version), isDraft, draft),
   ].join('\n');
 }
 
