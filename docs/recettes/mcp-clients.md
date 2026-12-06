@@ -42,6 +42,8 @@ La changer ne déconnecte aucun assistant. Pour tout couper :
 
 ### Après un déploiement qui change un outil
 
+Avant de recetter un outil changé, actualiser la liste d'outils du connecteur (claude.ai, Claude Desktop : menu `…` de la page du connecteur, « Actualiser la liste d'outils »), puis ouvrir une session neuve. Une session ouverte avant le déploiement peut garder les anciennes descriptions et les anciens schémas pour toute sa durée, même après une actualisation, alors que ses appels passent. Pour recetter une description, partir d'une session neuve, ou lire `tools/list` directement sur le serveur (MCP Inspector, ou `curl` avec un jeton sur `/mcp`).
+
 Un client resté connecté pendant le déploiement garde la liste des outils lue à sa connexion : les anciennes descriptions et les anciens schémas d'arguments. Un client qui valide les arguments de son côté refuse alors une valeur que le serveur accepte désormais. Avant la recette, déconnecter puis reconnecter le connecteur (Claude Code : `/mcp`).
 
 Un connecteur distant (claude.ai) peut aussi garder la liste tant que la version annoncée par le serveur (`serverInfo.version`) ne change pas : une reconnexion, ou une session neuve, lit alors encore l'ancienne liste alors que le serveur sert la nouvelle. La version est donc celle du `package.json` suivie d'une empreinte des fichiers de `packages/server/mcp/` (`0.17.4+1a2b3c4d`) : elle change d'elle-même à chaque déploiement qui touche le code du serveur MCP. Une description ou un schéma d'outil qui dépend d'un fichier hors de ce dossier (une constante partagée, par exemple) ne la change pas : monter alors la version du `package.json` avec le déploiement.
