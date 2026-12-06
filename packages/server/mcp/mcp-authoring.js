@@ -83,12 +83,14 @@ function answerOf(entity, doc, draft, retexIds) {
 // proposal's, so that what a person or an earlier proposal wrote stays. The
 // generic sentence an older minor draft got says nothing, and counts as
 // empty (ADR 0031). Bounded, so a draft proposed to again and again stays
-// readable.
+// readable. An assistant that sends back the draft's text with its own
+// addition gets it once.
 const MAX_DRAFT_CHANGELOG = 10000;
 
 function changelogAfter(version, changelog) {
   const before = writtenChangeLog(version.changelog).trim();
-  const after = before ? `${before}\n${changelog}` : changelog;
+  const resent = before && changelog.trim().startsWith(before);
+  const after = before && !resent ? `${before}\n${changelog}` : changelog;
   if (after.length > MAX_DRAFT_CHANGELOG) {
     throw createError(
       400,
@@ -197,7 +199,7 @@ function registerAuthoringTools(server) {
     'propose_expertise_change',
     {
       title: 'Propose a change to an expertise',
-      description: `Writes a change to an expertise as a draft: the open draft, or a new one from the active version. Publishing it is a step of its own: publish_draft, or the back office. Give a changelog. ${AFTER_AGREEMENT} ${SECTIONS}`,
+      description: `Writes a change to an expertise as a draft: the open draft, or a new one from the active version. Publishing it is a step of its own: publish_draft, or the back office. Give a changelog of what this change adds: it is added to the draft's. ${AFTER_AGREEMENT} ${SECTIONS}`,
       inputSchema: PROPOSE_EXPERTISE_INPUT,
       outputSchema: ANSWER,
       annotations: OVERWRITING,
@@ -212,7 +214,7 @@ function registerAuthoringTools(server) {
     {
       title: 'Propose a change to a skill',
       description:
-        'Writes a change to a skill as a draft: the procedure and consumed expertises of a task skill, or the instructions, template and test cases of a feature skill. Publishing it is a step of its own: publish_draft, or the back office. Give a changelog. ' +
+        "Writes a change to a skill as a draft: the procedure and consumed expertises of a task skill, or the instructions, template and test cases of a feature skill. Publishing it is a step of its own: publish_draft, or the back office. Give a changelog of what this change adds: it is added to the draft's. " +
         TEST_CASES_NOTICE +
         ' ' +
         AFTER_AGREEMENT,
