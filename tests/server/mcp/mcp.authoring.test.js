@@ -275,7 +275,9 @@ describe('authoring', () => {
       expect(answer.text).not.toMatch(/does not differ/);
     });
 
-    it('sends the difference once, in the text', async () => {
+    // A client may show the model only the text, or only the structured
+    // answer of a tool with an output schema: the difference is in both.
+    it('sends the difference in the text and in the structured answer', async () => {
       harness.seed(WITHOUT_DRAFT);
       const client = await asAuthor();
 
@@ -288,16 +290,16 @@ describe('authoring', () => {
         },
       });
 
-      const sent = JSON.stringify(result);
       const line = '+ Keep the subject under 45 characters.';
-      expect(sent.indexOf(line)).toBeGreaterThan(-1);
-      expect(sent.indexOf(line)).toBe(sent.lastIndexOf(line));
+      expect(result.content[0].text).toContain(line);
       expect(result.structuredContent).toEqual({
         expertiseId: SUBJECT_LINES,
         version: '2.2',
         status: 'draft',
         audience: 'all',
         addressesRetex: [],
+        message: expect.stringContaining(line),
+        notes: [],
       });
     });
 
