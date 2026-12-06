@@ -114,11 +114,30 @@ describe('the difference of a draft', () => {
 
     const [, removed, added] = diff.split('\n');
     expect(start.length).toBeGreaterThan(200);
-    expect(removed).toMatch(/^- …/);
-    expect(added).toMatch(/^\+ …/);
     expect(added).toContain('Écris-les dans la langue de l’utilisateur.');
     expect(removed).not.toContain('Écris-les');
-    expect(removed.slice(2, 40)).toBe(added.slice(2, 40));
+    expect(removed.slice(2, 60)).toBe(added.slice(2, 60));
+  });
+
+  // The start of the line says which step changed; neither cut falls
+  // within a word.
+  it('keeps the start of a long line cut, and cuts between words', () => {
+    const start = `3. ${'Rédige trois objets, chacun sur un angle. '.repeat(
+      5
+    )}`;
+    const end = ' Donne-leur un nom court.';
+    const diff = draftDiff(
+      { skillBody: `${start}${end}` },
+      { skillBody: `${start} Écris-les dans la langue.${end}` },
+      ['skillBody']
+    );
+
+    const [, removed, added] = diff.split('\n');
+    expect(removed).toMatch(/^- 3\. Rédige trois… [^ …]/);
+    expect(added).toMatch(/^\+ 3\. Rédige trois… [^ …]/);
+    const shown = added.slice(added.indexOf('… ') + 2);
+    expect(`${start} Écris-les`).toContain(` ${shown.split(' ')[0]} `);
+    expect(added.length).toBeLessThanOrEqual(2 + 200 + 2);
   });
 
   it('cuts a long line changed early from its start', () => {
