@@ -69,6 +69,10 @@ const changelog = z
   .min(1, 'A changelog is required')
   .max(MAX_CHANGELOG_LENGTH)
   .describe('What changes and why, in a sentence or two, in French.');
+// A proposal adds its changelog to the open draft's.
+const proposedChangelog = changelog.describe(
+  "What changes and why, in a sentence or two, in French. Added to the draft's changelog: give only what this change adds."
+);
 
 const ANSWER = z.object({
   expertiseId: z.string().optional(),
@@ -77,6 +81,12 @@ const ANSWER = z.object({
   status: z.enum(['draft']),
   audience: z.string().optional(),
   addressesRetex: addressedRetex,
+  message: z
+    .string()
+    .describe('What was written, and its difference with the active version.'),
+  notes: z
+    .array(z.string())
+    .describe('What the tool adds, such as warnings on the test cases.'),
 });
 const major = z
   .boolean()
@@ -148,7 +158,7 @@ const PROPOSE_EXPERTISE_INPUT = z.object({
     'The whole new list of bad examples. Left out: unchanged.'
   ),
   sources,
-  changelog,
+  changelog: proposedChangelog,
   addressesRetex,
   major,
 });
@@ -167,7 +177,7 @@ const PROPOSE_SKILL_INPUT = z.object({
   ),
   testCases,
   sources,
-  changelog,
+  changelog: proposedChangelog,
   addressesRetex,
   major,
 });
