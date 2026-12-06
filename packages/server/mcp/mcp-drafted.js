@@ -1,8 +1,9 @@
 'use strict';
 
 // What a writing tool answers of a draft it wrote (ADR 0014): the difference
-// with the active version, sent once, in the text every client reads, and
-// what the tool adds to it, such as the test cases written.
+// with the active version, and what the tool adds to it, such as the test
+// cases written. Both in the text and in the structured answer: a client may
+// show the model only the structured answer of a tool with an output schema.
 
 const { Audiences } = require('../ai-skill/constant/skill-constants.js');
 
@@ -16,8 +17,8 @@ function differenceSaid(diff, changed) {
     : 'It does not differ from the active version.';
 }
 
-// The tool's result: the difference is sent once, in the text every client
-// reads, and the structured answer says what was written.
+// The tool's result: the text says the message and the notes, and the
+// structured answer says what was written, with the same message and notes.
 function drafted({ answer, diff, differs: changed, notes = [] }) {
   const id = answer.expertiseId || answer.skillId;
   const kept =
@@ -25,17 +26,10 @@ function drafted({ answer, diff, differs: changed, notes = [] }) {
       ? 'open to every company'
       : 'kept to the platform company';
   const said = differenceSaid(diff, changed);
+  const message = `Draft ${answer.version} of "${id}" written, ${kept}: publish it with publish_draft once the user agrees, or in the back office. ${said}`;
   return {
-    content: [
-      {
-        type: 'text',
-        text: [
-          `Draft ${answer.version} of "${id}" written, ${kept}: publish it with publish_draft once the user agrees, or in the back office. ${said}`,
-          ...notes,
-        ].join('\n'),
-      },
-    ],
-    structuredContent: answer,
+    content: [{ type: 'text', text: [message, ...notes].join('\n') }],
+    structuredContent: { ...answer, message, notes },
   };
 }
 
