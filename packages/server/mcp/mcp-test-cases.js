@@ -31,14 +31,19 @@ const BOUNDED_JSON = z
   });
 
 // Each field bounded, and a case incomplete answered by `assertComplete`,
-// which names it: the SDK's own refusal would not.
+// which names it: the SDK's own refusal would not. The descriptions say what
+// the schema leaves open, so an assistant need not learn it from a refusal.
 const CASE = z.object({
-  name: z.string().max(MAX_CASE_TEXT).optional().describe('What it checks.'),
+  name: z
+    .string()
+    .max(MAX_CASE_TEXT)
+    .optional()
+    .describe('Required. What it checks.'),
   input: BOUNDED_JSON.optional().describe(
-    'The input the feature sends, as its input schema declares it, without the expertises: the guard adds those the feature loads.'
+    'Required. An object: the input the feature sends, with the fields its input schema declares (fetch the skill to read them), without the expertises: the guard adds those the feature loads.'
   ),
   expectedOutput: BOUNDED_JSON.optional().describe(
-    'What a good output looks like, for the person who compares.'
+    'What a good output looks like, for the person who compares: an object shaped as the feature’s output, or a text describing it.'
   ),
   notes: z
     .string()

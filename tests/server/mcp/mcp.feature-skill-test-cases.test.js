@@ -202,6 +202,18 @@ describe('writing a feature skill’s test cases from an assistant', () => {
     expect(tool.inputSchema.properties.testCases).toBeDefined();
   });
 
+  it('says which fields of a case are required, and what its input is', async () => {
+    const { tools } = await (await asAuthor()).listTools();
+    const tool = tools.find(({ name }) => name === 'propose_skill_change');
+    const { properties } = tool.inputSchema.properties.testCases.items;
+
+    expect(properties.name.description).toMatch(/^Required\./);
+    expect(properties.input.description).toMatch(/^Required\. An object/);
+    expect(properties.expectedOutput.description).toMatch(
+      /an object .* or a text/
+    );
+  });
+
   it('is asked by the usage skill before publishing a feature skill', async () => {
     const { text } = await call(await asAuthor(), 'fetch', {
       id: 'skill:using-lepatron',
