@@ -42,6 +42,8 @@ La changer ne déconnecte aucun assistant. Pour tout couper :
 
 ### Après un déploiement qui change un outil
 
+Avant de recetter un outil changé, actualiser la liste d'outils du connecteur (claude.ai, Claude Desktop : menu `…` de la page du connecteur, « Actualiser la liste d'outils »), puis ouvrir une session neuve. Une session ouverte avant le déploiement peut garder les anciennes descriptions et les anciens schémas pour toute sa durée, même après une actualisation, alors que ses appels passent. Pour recetter une description, partir d'une session neuve, ou lire `tools/list` directement sur le serveur (MCP Inspector, ou `curl` avec un jeton sur `/mcp`).
+
 Un client resté connecté pendant le déploiement garde la liste des outils lue à sa connexion : les anciennes descriptions et les anciens schémas d'arguments. Un client qui valide les arguments de son côté refuse alors une valeur que le serveur accepte désormais. Avant la recette, déconnecter puis reconnecter le connecteur (Claude Code : `/mcp`).
 
 ### Environnement qui a fait tourner une version antérieure de la pile MCP
