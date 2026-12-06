@@ -8,10 +8,7 @@ const {
   findVersion,
   versionLabel: label,
 } = require('../ai-skill/services/version-helpers.js');
-const {
-  Audiences,
-  SkillNatures,
-} = require('../ai-skill/constant/skill-constants.js');
+const { SkillNatures } = require('../ai-skill/constant/skill-constants.js');
 const { writtenChangeLog } = require('../../shared/ai-skill/release-texts.js');
 const {
   withIdentity,
@@ -22,6 +19,7 @@ const {
 } = require('./mcp-identity.js');
 const { REFUSAL_CODES } = require('./mcp-refusal-codes.js');
 const { draftDiff, differs } = require('./mcp-draft-diff.js');
+const { drafted } = require('./mcp-drafted.js');
 const {
   ANSWER,
   PROPOSE_EXPERTISE_INPUT,
@@ -36,6 +34,11 @@ const { AFTER_AGREEMENT } = require('./mcp-usage-skill.js');
 const { assertCitable, citeIn } = require('./mcp-authoring-retex.js');
 const { setAudience } = require('./mcp-audience.js');
 const { answerOrForm } = require('./mcp-user-confirmation.js');
+const {
+  assertWritableCases,
+  caseLines,
+  TEST_CASES_NOTICE,
+} = require('./mcp-test-cases.js');
 
 // What an assistant writes of each, and the fields its difference shows.
 const ENTITIES = {
@@ -73,36 +76,6 @@ function answerOf(entity, doc, draft, retexIds) {
     },
     diff: draftDiff(findActiveVersion(doc), draft, fields),
     differs: differs(findActiveVersion(doc), draft, fields),
-  };
-}
-
-// What the person reads of the difference: the diff, or why there is none.
-function differenceSaid(diff, changed) {
-  if (diff) {
-    return `Its difference with the active version, for the person to read before publishing:\n${diff}`;
-  }
-  return changed
-    ? 'Only spaces or blank lines differ from the active version.'
-    : 'It does not differ from the active version.';
-}
-
-// The tool's result: the difference is sent once, in the text every client
-// reads, and the structured answer says what was written.
-function drafted({ answer, diff, differs: changed }) {
-  const id = answer.expertiseId || answer.skillId;
-  const kept =
-    answer.audience === Audiences.ALL
-      ? 'open to every company'
-      : 'kept to the platform company';
-  const said = differenceSaid(diff, changed);
-  return {
-    content: [
-      {
-        type: 'text',
-        text: `Draft ${answer.version} of "${id}" written, ${kept}: publish it with publish_draft once the user agrees, or in the back office. ${said}`,
-      },
-    ],
-    structuredContent: answer,
   };
 }
 
@@ -239,15 +212,19 @@ function registerAuthoringTools(server) {
     {
       title: 'Propose a change to a skill',
       description:
-        'Writes a change to a skill as a draft: the procedure and consumed expertises of a task skill, or the instructions and template of a feature skill. Publishing it is a step of its own: publish_draft, or the back office. Give a changelog. ' +
+        'Writes a change to a skill as a draft: the procedure and consumed expertises of a task skill, or the instructions, template and test cases of a feature skill. Publishing it is a step of its own: publish_draft, or the back office. Give a changelog. ' +
+        TEST_CASES_NOTICE +
+        ' ' +
         AFTER_AGREEMENT,
       inputSchema: PROPOSE_SKILL_INPUT,
       outputSchema: ANSWER,
       annotations: OVERWRITING,
     },
-    asAuthor(({ skillId, ...change }, user) =>
-      writeDraft('skill', skillId, change, user)
-    )
+    asAuthor(async ({ skillId, ...change }, user) => {
+      const schemaId = await assertWritableCases(skillId, change.testCases);
+      const written = await writeDraft('skill', skillId, change, user);
+      return { ...written, notes: caseLines(change.testCases, schemaId) };
+    })
   );
 
   server.registerTool(

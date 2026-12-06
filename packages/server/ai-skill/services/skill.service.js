@@ -437,6 +437,10 @@ async function updateVersion(skillId, ref, patch, userId) {
  * consumed expertises checked before anything is written.
  */
 async function writeDraftIfUnchanged(doc, version, patch, userId) {
+  if (patch && patch.testCases !== undefined) {
+    assertTestCases(patch.testCases);
+    assertCasesFitNature(version, patch);
+  }
   if (patch && patch.consumedExpertiseIds !== undefined) {
     await assertConsumedExpertises(patch.consumedExpertiseIds);
   }
