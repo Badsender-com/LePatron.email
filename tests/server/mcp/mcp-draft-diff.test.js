@@ -97,6 +97,44 @@ describe('the difference of a draft', () => {
     expect(diff).toMatch(/…$/);
   });
 
+  // A long line changed past its cut: both sides cut alike around the
+  // first difference, so the person sees what changes.
+  it('shows a change made past the cut of a long line', () => {
+    const start = `3. ${'Rédige trois objets, chacun sur un angle. '.repeat(
+      5
+    )}`;
+    const end = ' Donne-leur un nom court.';
+    const diff = draftDiff(
+      { skillBody: `${start}${end}` },
+      {
+        skillBody: `${start} Écris-les dans la langue de l’utilisateur.${end}`,
+      },
+      ['skillBody']
+    );
+
+    const [, removed, added] = diff.split('\n');
+    expect(start.length).toBeGreaterThan(200);
+    expect(removed).toMatch(/^- …/);
+    expect(added).toMatch(/^\+ …/);
+    expect(added).toContain('Écris-les dans la langue de l’utilisateur.');
+    expect(removed).not.toContain('Écris-les');
+    expect(removed.slice(2, 40)).toBe(added.slice(2, 40));
+  });
+
+  it('cuts a long line changed early from its start', () => {
+    const tail = 'x'.repeat(400);
+    const diff = draftDiff(
+      { body: `Avant ${tail}` },
+      { body: `Après ${tail}` },
+      ['body']
+    );
+
+    expect(diff.split('\n').slice(1)).toEqual([
+      `- Avant ${'x'.repeat(194)}…`,
+      `+ Après ${'x'.repeat(194)}…`,
+    ]);
+  });
+
   // Four fields of 50 000 characters, every line changed: the diff of each
   // stops at its bound instead of comparing every line with every other.
   it('stays bounded when every line of large fields changes', () => {
