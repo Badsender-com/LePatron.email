@@ -19,14 +19,13 @@ Les skills des serveurs MCP (« Skills over MCP ») sont en bêta publique dans 
 
 - **Offres Pro, Max et Ultra :** c'est activé par défaut. Connectez LePatron ([Claude](./claude.md)) : ses skills apparaissent parmi celles de Claude.
 - **Offre Team :** un admin de l'organisation Claude doit d'abord activer Skills over MCP dans les réglages de l'organisation. Tant que ce n'est pas fait, Claude lit les skills LePatron comme dans les autres assistants.
-- **Offre Enterprise :** la fonction arrive après les autres offres.
 
 ## Dans les autres assistants
 
-Un assistant qui n'installe pas les skills d'un serveur MCP lit les mêmes skills, dans les mêmes mots :
+Un assistant qui n'installe pas les skills d'un serveur MCP lit les mêmes skills, dans les mêmes mots que la skill installée : son accroche, la langue dans laquelle l'appliquer, sa version, son texte et ses sources, et l'invitation à signaler un retour d'expérience. Il les lit :
 
-- comme **commandes** (les _prompts_ MCP) que vous choisissez ;
-- comme **ressources** que l'assistant lit quand il les trouve avec `find_skills` ;
+- comme **commandes** (les _prompts_ MCP) que vous choisissez : la commande d'une skill de tâche joint en plus le texte complet des expertises qu'elle consomme ;
+- comme **ressources** que l'assistant lit quand il les trouve avec `find_skills` : comme la skill installée, la ressource renvoie à ses expertises, que l'assistant lit au besoin ;
 - la skill d'usage est listée parmi les ressources.
 
 ## Référence

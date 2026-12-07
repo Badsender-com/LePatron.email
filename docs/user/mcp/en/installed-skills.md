@@ -19,16 +19,15 @@ The skills of MCP servers ("Skills over MCP") are in public beta in Claude and C
 
 - **Pro, Max and Ultra plans:** on by default. Connect LePatron ([Claude](./claude.md)): its skills appear among Claude's.
 - **Team plan:** an admin of the Claude organization must first turn Skills over MCP on in the organization settings. Until then, Claude reads the LePatron skills as the other assistants do.
-- **Enterprise plan:** the feature comes after the other plans.
 
 ## In the other assistants
 
-An assistant that does not install the skills of an MCP server reads the same skills, in the same words:
+An assistant that does not install the skills of an MCP server reads the same skills, in the same words as the installed skill: its pitch, the language to apply it in, its version, its text and its sources, and the invitation to report a retex. It reads them:
 
-- as **commands** (MCP prompts) that you pick;
-- as **resources** the assistant reads when it finds them with `find_skills`;
+- as **commands** (MCP prompts) that you pick: a task skill's command also attaches the full text of the expertises it consumes;
+- as **resources** the assistant reads when it finds them with `find_skills`: like the installed skill, the resource points to its expertises, which the assistant reads when it needs them;
 - the usage skill is listed among the resources.
 
 ## Reference
 
-- [Skills over MCP, tasks and more](https://claude.com/fr/resources/articles/skills-over-mcp-tasks-and-more) (Anthropic)
+- [Skills over MCP, tasks and more](https://claude.com/resources/articles/skills-over-mcp-tasks-and-more) (Anthropic)
