@@ -35,6 +35,15 @@ const AFTER_AGREEMENT = [
   'dismiss_retex',
   'resolve_usage_report',
 ];
+// The two other kinds of writing (ADR 0038): reporting, told in one line,
+// and publishing or opening, through the form or the confirmation key.
+const REPORTS = [
+  'report_retex',
+  'report_usage',
+  'submit_feedback',
+  'use_drafts',
+];
+const FORM_OR_KEY = ['publish_draft', 'set_audience'];
 const AGREED = /only once the user agreed to it in the conversation/i;
 const WRITE = ['mcp:read', 'skills:write'];
 
@@ -294,6 +303,26 @@ describe('the usage skill everywhere, and writing after agreement', () => {
       AFTER_AGREEMENT.forEach((name) =>
         expect(descriptions[name]).toContain(AFTER_AGREEMENT_RULE)
       );
+    });
+
+    // A new writing tool cannot escape the rule: it takes one of the three
+    // kinds before it is registered.
+    it('puts every tool that writes in one kind of writing, and one only', async () => {
+      const { tools } = await (await asWriter()).listTools();
+      const kinds = [REPORTS, AFTER_AGREEMENT, FORM_OR_KEY];
+
+      const writing = tools
+        .filter((tool) => tool.annotations?.readOnlyHint !== true)
+        .map((tool) => tool.name);
+
+      expect(writing.length).toBeGreaterThan(0);
+      writing.forEach((name) =>
+        expect([
+          name,
+          kinds.filter((kind) => kind.includes(name)).length,
+        ]).toEqual([name, 1])
+      );
+      expect([...kinds.flat()].sort()).toEqual([...writing].sort());
     });
 
     it('gives the three kinds of writing in the usage skill', () => {
