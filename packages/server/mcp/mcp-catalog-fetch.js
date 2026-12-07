@@ -12,10 +12,7 @@ const { managedSkill, SKILL_KIND } = require('./mcp-skill-catalog.js');
 const { readableSkill } = require('./mcp-skill-resources.js');
 const { readerOf } = require('./mcp-skill-text.js');
 const { catalogTextOf } = require('./mcp-catalog-text.js');
-const {
-  publishedLabelsOf,
-  draftLabelOf,
-} = require('./mcp-previous-versions.js');
+const { missingText } = require('./mcp-version-refusals.js');
 const { EXPERTISE_KIND } = require('./mcp-expertises.js');
 
 // A skill as the user reads it: served, or for whoever manages the platform
@@ -37,28 +34,15 @@ async function skillReadOf(key, identity) {
 const NOT_FOUND = 'Not found: no such document, or this user may not read it.';
 
 // What a refusal tells whoever manages the platform of a skill or an
-// expertise (ADR 0037): whether the item or the version is missing, and the
-// versions there are. Anyone else learns nothing of what exists.
+// expertise (ADR 0037): what is missing, and what there is instead. Anyone
+// else learns nothing of what exists.
 async function notFoundText(id, identity, version) {
   const [kind, key] = String(id).split(/:(.*)/s);
   const catalogKind = { [EXPERTISE_KIND]: 'expertise', [SKILL_KIND]: 'skill' }[
     kind
   ];
-  if (!catalogKind || !key || !readerOf(identity).consultant) return NOT_FOUND;
-  const labels = await publishedLabelsOf(
-    catalogKind,
-    key,
-    identity.group,
-    identity.user
-  );
-  if (!labels) {
-    return `Not found: no ${catalogKind} ${key} this user may read; search, find_skills or find_applicable_expertises give the ids.`;
-  }
-  const draft = await draftLabelOf(catalogKind, key);
-  const asked = version === 'draft' ? 'open draft' : `version ${version}`;
-  return `Not found: no ${asked} of the ${catalogKind} ${key}; its published versions: ${
-    labels.join(', ') || 'none'
-  }; draft: ${draft || 'none'}. A draft is read with version draft.`;
+  if (!catalogKind || !key) return NOT_FOUND;
+  return (await missingText(catalogKind, key, version, identity)) || NOT_FOUND;
 }
 
 module.exports = { skillReadOf, notFoundText, NOT_FOUND };

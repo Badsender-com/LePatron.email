@@ -24,13 +24,12 @@ const { isTask } = require('./mcp-skill-catalog.js');
 const {
   versionByNumber,
   versionsBetween,
-  publishedLabelsOf,
   activeLabelOf,
-  openDraft,
   VERSION_PATTERN,
   DRAFT,
 } = require('./mcp-previous-versions.js');
 const { READ_ONLY } = require('./mcp-tool-grammar.js');
+const { missingText } = require('./mcp-version-refusals.js');
 const { withoutTitle } = require('./mcp-own-title.js');
 const { ID } = require('./mcp-authoring.schemas.js');
 const {
@@ -46,26 +45,11 @@ const NOT_FOUND =
 const NOT_BEFORE =
   'from must be an earlier version than to: compare 1.1 to 2.1, not 2.1 to 1.1 nor a version to itself.';
 
-// Which of the two is missing, and what there is instead.
-async function notFound(identity, { kind, id, from, to }, found) {
-  const labels = await publishedLabelsOf(
-    kind,
-    id,
-    identity.group,
-    identity.user
-  );
-  if (!labels) {
-    return failure(
-      REFUSAL_CODES.NOT_FOUND,
-      `Not found: no ${kind} ${id} this user may read; find_skills, find_applicable_expertises or search give the ids.`
-    );
-  }
-  const missing = [from, to].filter((label, i) => !found[i]).join(' and ');
+// Which of the two is missing, and what there is instead (ADR 0037).
+async function notFound(identity, { kind, id }, asked) {
   return failure(
     REFUSAL_CODES.NOT_FOUND,
-    `Not found: no published version ${missing} of the ${kind} ${id}; its published versions: ${
-      labels.join(', ') || 'none'
-    }. The open draft is compared as to: draft.`
+    (await missingText(kind, id, asked, identity)) || NOT_FOUND
   );
 }
 
@@ -153,8 +137,6 @@ const dated = ({ version, draft }) => ({
 
 const ACTIVE = 'active';
 const DRAFT_FIRST = `from is never ${DRAFT}: the draft is always the newest version, compare it as to.`;
-const neverPublished = (kind, id) =>
-  `The ${kind} ${id} has no active version: it was never published, so its draft has nothing to be compared with. Read it with fetch and version draft.`;
 
 // The number `active` names, or a refusal when there is none.
 async function resolvedFrom(identity, { kind, id, from }) {
@@ -164,14 +146,7 @@ async function resolvedFrom(identity, { kind, id, from }) {
   if (from !== ACTIVE) return { label: from };
   const label = await activeLabelOf(kind, id, identity);
   if (label) return { label };
-  if (await openDraft(kind, id, identity)) {
-    return {
-      refusal: failure(REFUSAL_CODES.NOT_FOUND, neverPublished(kind, id)),
-    };
-  }
-  return {
-    refusal: await notFound(identity, { kind, id, from, to: from }, []),
-  };
+  return { refusal: await notFound(identity, { kind, id }) };
 }
 
 async function compareVersions(identity, args) {
@@ -195,7 +170,12 @@ async function compareVersions(identity, args) {
     toLabel && versionByNumber(kind, id, toLabel, identity, MANAGED),
   ]);
   if (!older || !newer) {
-    return notFound(identity, { kind, id, from, to }, [older, newer]);
+    // What names the active version is no version to name as missing.
+    const asked = [
+      [from, older],
+      [toLabel, newer],
+    ].flatMap(([label, found]) => (found || !label ? [] : [label]));
+    return notFound(identity, args, asked);
   }
   if (!isBefore(from, versionLabel(newer.version))) {
     return failure(REFUSAL_CODES.NOT_FORWARD, NOT_BEFORE);

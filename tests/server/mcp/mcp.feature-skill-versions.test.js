@@ -29,11 +29,40 @@ const asConsultant = () =>
 const asConsultantOfClient = () =>
   harness.connectAs(f.ALICE, { group: f.CLIENT_GROUP });
 
+const compare = (client, id, from, to) =>
+  call(client, 'compare_versions', { kind: 'skill', id, from, to });
+const GRANT = 'grant-of-the-refusals';
+
+// A super admin of the platform company in the drafts mode.
+async function inDraftsMode() {
+  harness.seed({
+    ...SEED,
+    connections: [
+      {
+        _id: '507f1f77bcf86cd799439f14',
+        grantId: GRANT,
+        clientId: 'test-client',
+        _user: f.ALICE,
+        _company: f.PLATFORM_GROUP,
+        connectedAt: new Date(),
+        draftsUntil: null,
+        expiresAt: f.daysFrom(1),
+      },
+    ],
+  });
+  const client = await harness.connectAs(f.ALICE, {
+    group: f.PLATFORM_GROUP,
+    scopes: ['mcp:read', 'skills:write'],
+    grantId: GRANT,
+  });
+  await call(client, 'use_drafts', { on: true });
+  return client;
+}
+
 describe('previous versions and drafts of a feature skill', () => {
   beforeEach(() => harness.seed(SEED));
   afterEach(() => harness.disconnect());
 
-  // Turned on by #1809 (previous versions, the draft, precise refusals)
   describe('a super admin fetches a previous version and the draft, and a refusal says what is missing', () => {
     it('reads a previous version of a feature skill with its contract', async () => {
       const answer = await fetchSkill(
@@ -117,5 +146,94 @@ describe('previous versions and drafts of a feature skill', () => {
       expect(answer.error).toMatch(/no skill redaction\.nothing/);
       expect(answer.error).not.toMatch(/published versions/);
     });
+  });
+
+  describe('a refusal says what exists, published versions and the open draft', () => {
+    it('says a skill has no open draft, read with version draft', async () => {
+      const answer = await fetchSkill(
+        await asConsultant(),
+        k.SPELLING,
+        'draft'
+      );
+
+      expect(answer.error).toMatch(
+        /no open draft of the skill redaction\.spelling/
+      );
+      expect(answer.error).toMatch(
+        /published versions: 1\.0; its open draft: none/
+      );
+    });
+
+    it('says the drafts mode serves no feature skill not marked for assistants, never a version undefined', async () => {
+      const answer = await fetchSkill(await inDraftsMode(), k.SUBJECT_LINES);
+
+      expect(answer.error).toMatch(
+        /drafts mode, which serves no feature skill not marked for assistants: read the skill redaction\.subject-lines with version/
+      );
+      expect(answer.error).not.toMatch(/undefined/);
+      expect(answer.error).toMatch(/Code: NOT_FOUND\.$/);
+    });
+
+    it('says an item with only a draft was never published, rather than unknown', async () => {
+      const answer = await fetchSkill(await asConsultant(), k.SKETCH);
+
+      expect(answer.error).toMatch(/never published; its open draft: 1\.0/);
+      expect(answer.error).not.toMatch(/this user may read/);
+    });
+
+    it('says compare_versions has no open draft to compare to', async () => {
+      const answer = await compare(
+        await asConsultant(),
+        k.SPELLING,
+        'active',
+        'draft'
+      );
+
+      expect(answer.error).toMatch(
+        /no open draft of the skill redaction\.spelling/
+      );
+      expect(answer.error).not.toMatch(/undefined|version draft of/);
+    });
+
+    it('says compare_versions which version is missing, with what exists', async () => {
+      const answer = await compare(
+        await asConsultant(),
+        k.SUBJECT_LINES,
+        '0.9',
+        '1.1'
+      );
+
+      expect(answer.error).toMatch(/no version 0\.9 of the skill/);
+      expect(answer.error).toMatch(
+        /published versions: 1\.0, 1\.1; its open draft: 1\.2/
+      );
+    });
+
+    it.each([
+      ['a regular user', 'regular_user'],
+      ['a company admin', 'company_admin'],
+      ['a technical admin', 'company_admin_tech'],
+      ['a writer', 'writer'],
+      ['a reviewer', 'reviewer'],
+    ])(
+      'refuses compare_versions on a feature skill as not found, opaque, to %s',
+      async (_case, role) => {
+        const client = await asConsultant();
+        harness.update('users', f.ALICE, { role });
+
+        const answer = await compare(
+          client,
+          k.SUBJECT_LINES,
+          'active',
+          'draft'
+        );
+
+        expect(answer.error).toMatch(
+          /^Not found: no such skill, expertise or version, or this user may not read it\./
+        );
+        expect(answer.error).toMatch(/Code: NOT_FOUND\.$/);
+        expect(answer.error).not.toMatch(/published versions|draft:/);
+      }
+    );
   });
 });
