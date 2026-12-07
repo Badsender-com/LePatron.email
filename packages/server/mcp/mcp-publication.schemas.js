@@ -96,8 +96,9 @@ const ANSWER = z.object({
   guard: z
     .object({})
     .passthrough()
+    .optional()
     .describe(
-      'Of the check: the features that use it, the AI calls it makes, and once done each test case before and after and the feature skills without a case. Once published, the counts recorded.'
+      'Of the check: the features that use it, the AI calls it makes, and once done each test case before and after and the feature skills without a case. Once published, the counts recorded. Left out when the user said no.'
     ),
   confirmation: z
     .string()

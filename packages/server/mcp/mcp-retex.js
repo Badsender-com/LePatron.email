@@ -11,7 +11,13 @@ const { versionLabel } = require('../ai-skill/services/version-helpers.js');
 const {
   SkillCategoryValues,
 } = require('../ai-skill/constant/skill-constants.js');
-const { withIdentity, isConsultant, failure } = require('./mcp-identity.js');
+const {
+  withIdentity,
+  isConsultant,
+  isRefusal,
+  failure,
+  refused,
+} = require('./mcp-identity.js');
 const { ADDITIVE } = require('./mcp-tool-grammar.js');
 const { pageOf } = require('./mcp-retex-read.js');
 const {
@@ -20,7 +26,8 @@ const {
   partOrNone,
 } = require('./mcp-retex-candidates.js');
 const { checkedAbout } = require('./mcp-retex-check.js');
-const { approvalOf } = require('./mcp-retex-approval.js');
+const { approvalOf, approvalUsed } = require('./mcp-retex-approval.js');
+const { MAX_RETEX_FORMS_PER_HOUR } = require('./mcp-retex-forms.js');
 
 const MAX_ID_LENGTH = 200;
 const MAX_ANCHOR_LENGTH = 100;
@@ -31,6 +38,8 @@ const MAX_PART_LENGTH = 50;
 // people write, a guard against an assistant that runs away.
 const MAX_RETEX_PER_DAY = 200;
 const DAY_MS = 24 * 60 * 60 * 1000;
+// MongoDB's code for a write a unique index refuses.
+const DUPLICATE_KEY = 11000;
 
 // Whether the company a retex belongs to kept its retex of the last day.
 async function capReached(companyId) {
@@ -67,7 +76,7 @@ async function firstCandidates(retex, retexId) {
 // The retex as stored, open: kept until it is addressed or dismissed. A
 // consultant's belongs to the platform company, theirs (ADR 0002), whatever
 // company they connected to (ADR 0021).
-function recordOf(identity, retex, about, { consultant, clientId }) {
+function recordOf(identity, retex, about, { consultant, clientId, approval }) {
   return {
     _company: consultant ? identity.user._company : identity.group._id,
     _connectedCompany: identity.group._id,
@@ -82,9 +91,33 @@ function recordOf(identity, retex, about, { consultant, clientId }) {
     // Matched by the candidates of a convergence, whatever its spacing.
     flatQuote: retex.quote ? flat(retex.quote) : null,
     approvedAt: consultant ? null : new Date(),
+    approvedVia: consultant ? null : approval.approvedVia,
+    approvalDigest: consultant ? null : approval.approvalDigest,
     status: 'open',
     expiresAt: null,
   };
+}
+
+// Whether the company of the retex keeps it: the permission of a client's
+// company, then its daily cap, both before the person is asked anything.
+async function refusalOf(identity, consultant) {
+  if (!consultant && identity.group.allowRetex !== true) return 'company';
+  const companyId = consultant ? identity.user._company : identity.group._id;
+  return (await capReached(companyId)) ? 'limit' : null;
+}
+
+// A form's answer approves one retex: the same answer again keeps none.
+async function stored(record) {
+  const { approvalDigest } = record;
+  if (approvalDigest && (await McpRetexes.exists({ approvalDigest }))) {
+    throw approvalUsed();
+  }
+  try {
+    return await McpRetexes.create(record);
+  } catch (err) {
+    if (err?.code === DUPLICATE_KEY) throw approvalUsed();
+    throw err;
+  }
 }
 
 async function reportRetex(identity, args, ctx) {
@@ -96,24 +129,26 @@ async function reportRetex(identity, args, ctx) {
     return failure(err.message);
   }
 
-  const approval = approvalOf(identity, retex, approvedByUser, ctx);
-  if (approval?.result) return approval.result;
-  if (approval) return answerOf({ kept: false, reason: approval.reason });
-
   const consultant = isConsultant(identity.user);
+  const refusal = await refusalOf(identity, consultant);
+  if (refusal) return answerOf({ kept: false, reason: refusal });
+  const approval = consultant
+    ? {}
+    : await approvalOf(identity, retex, approvedByUser, ctx);
+  if (approval.asking) return approval.asking;
+  if (approval.reason) return answerOf({ kept: false, ...approval });
+
   const record = recordOf(identity, retex, about, {
     consultant,
     clientId: ctx.http?.authInfo?.clientId || '',
+    approval,
   });
-  if (await capReached(record._company)) {
-    return answerOf({ kept: false, reason: 'limit' });
-  }
-  const stored = await McpRetexes.create(record);
-  const retexId = String(stored._id);
+  const kept = await stored(record);
+  const retexId = String(kept._id);
   // Stopped while it was being written: the stopping erased the company's
   // retex it found, which this one may have been written after (ADR 0012).
   if (!consultant && !(await stillAllowsRetex(identity.group._id))) {
-    await McpRetexes.deleteOne({ _id: stored._id });
+    await McpRetexes.deleteOne({ _id: kept._id });
     return answerOf({ kept: false, reason: 'company' });
   }
   // The candidates are the retex of every company: read by a super admin
@@ -125,6 +160,16 @@ async function reportRetex(identity, args, ctx) {
     ...(await firstCandidates(retex, retexId)),
   });
 }
+
+// An answer to the form that is not this call's is the assistant's to read.
+const answeringRefusals = (handler) => async (...args) => {
+  try {
+    return await handler(...args);
+  } catch (err) {
+    if (isRefusal(err)) return refused(err);
+    throw err;
+  }
+};
 
 const text = (max) => z.string().max(max);
 
@@ -194,6 +239,12 @@ const RETEX_INPUT = z.object({
 
 const RETEX_OUTPUT = z.object({
   kept: z.boolean(),
+  confirmed: z
+    .boolean()
+    .optional()
+    .describe(
+      'false when the user said no in the form their client showed: nothing sent.'
+    ),
   retexId: z.string().optional(),
   candidates: z
     .array(z.object({}).passthrough())
@@ -211,7 +262,7 @@ const RETEX_OUTPUT = z.object({
     .enum(['company', 'approval', 'limit'])
     .optional()
     .describe(
-      `Why it was not kept: the company does not allow retex, the user did not approve it, or the company reached its ${MAX_RETEX_PER_DAY} retex of the last 24 hours (try again later).`
+      `Why it was not kept: the company does not allow retex, the user did not approve it, or a limit was reached: the company's ${MAX_RETEX_PER_DAY} retex of the last 24 hours, or the ${MAX_RETEX_FORMS_PER_HOUR} retex offered to the user from this connection in the last hour (try again later).`
     ),
 });
 
@@ -226,7 +277,7 @@ function registerReportRetex(server) {
       outputSchema: RETEX_OUTPUT,
       annotations: ADDITIVE,
     },
-    withIdentity(reportRetex)
+    withIdentity(answeringRefusals(reportRetex))
   );
 }
 

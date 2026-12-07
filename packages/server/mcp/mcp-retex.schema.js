@@ -36,9 +36,19 @@ const McpRetexSchema = new Schema(
     _user: { type: ObjectId, ref: UserModel, required: true },
     author: { type: String, enum: ['consultant', 'client'], required: true },
     clientId: { type: String, default: '' },
-    // When a client user's approval was given, as the assistant said so: a
-    // super admin's retex asks for none.
+    // When a client user's approval was given: a super admin's retex asks
+    // for none.
     approvedAt: { type: Date, default: null },
+    // How it was given (ADR 0035): in a form the person answered, or as the
+    // assistant said so.
+    approvedVia: {
+      type: String,
+      enum: ['form', 'assistant', null],
+      default: null,
+    },
+    // The digest of the form's answer that approved it: an answer approves
+    // one retex.
+    approvalDigest: { type: String, default: null },
     kind: { type: String, enum: ['divergence', 'complement'], required: true },
     // What it is about; null for a complement about no skill or expertise,
     // which names a kind of know-how and a part of the email instead.
@@ -94,5 +104,12 @@ McpRetexSchema.index({ _company: 1, closedAt: -1 });
 // A company's retex of the last day, against its daily cap.
 McpRetexSchema.index({ _company: 1, createdAt: -1 });
 McpRetexSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+McpRetexSchema.index(
+  { approvalDigest: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { approvalDigest: { $type: 'string' } },
+  }
+);
 
 module.exports = McpRetexSchema;

@@ -38,14 +38,9 @@ const {
   assertKey,
 } = require('./mcp-audience-key.js');
 const confirm = require('./mcp-user-confirmation.js');
-const { openingForm } = require('./mcp-confirmation-forms.js');
-
-// Said in an answer, when what the change leaves behind could not be read.
-const WARNING_UNCHECKED = 'WARNING_UNCHECKED';
-
-// Code-unit order, the one of `sort()` without a function: the key of a
-// check names the expertises to open in one order, whatever the locale.
-const byCodeUnit = (a, b) => (a < b ? -1 : Number(a > b));
+const { openingForm, WARNING_UNCHECKED } = require('./mcp-opening-form.js');
+// The key of a check names the expertises to open in one order.
+const { byCodeUnit } = require('../utils/array.js');
 
 // A person who said no: nothing changed, and nothing asked again.
 const NOT_CONFIRMED = { changed: false, confirmed: false, warnings: [] };
@@ -173,26 +168,27 @@ async function write({ kind, id, audience, pitch }, { toOpen }, options) {
 }
 
 // The person's yes, asked in their client when it can show a form (ADR
-// 0035): the key alone confirms for a client that cannot. Answers true or
-// false, or the form to ask, whose state is the key, checked when it comes
-// back with the answer.
-async function confirmationOf(args, change, expected, { user, ctx }) {
-  if (!confirm.canAsk(ctx)) {
-    assertKey(args.confirmation, expected);
-    return true;
-  }
-  const answer = confirm.answerOf(ctx);
-  const key = answer === null ? args.confirmation : confirm.stateOf(ctx);
-  assertKey(key, expected);
-  if (answer !== null) return answer;
-  const notes = await audienceNotes({ ...args, ...change });
-  const form = openingForm(confirm.languageOf(user), {
-    ...args,
-    ...change,
-    ...notes,
-    reads: expected.reads,
+// 0035): the key alone confirms for a client that cannot. The form names
+// what opens, the pitch every company will read, and what the change leaves
+// behind.
+function confirmationOf(args, change, expected, { user, ctx }) {
+  return confirm.confirmThrough(ctx, {
+    tool: 'set_audience',
+    key: args.confirmation,
+    user,
+    verify: () => assertKey(args.confirmation, expected),
+    form: async () => {
+      const notes = await audienceNotes({ ...args, ...change });
+      return openingForm(confirm.languageOf(user), {
+        ...args,
+        ...change,
+        ...notes,
+        reads: expected.reads,
+        alreadyOpen: change.opening && change.doc.audience === args.audience,
+        itemPitch: change.doc.pitch,
+      });
+    },
   });
-  return confirm.ask(form, key);
 }
 
 async function apply(args, change, user) {
@@ -251,9 +247,9 @@ async function setAudience(args, user, ctx) {
       confirmation: keyFor(expected),
     };
   }
-  const confirmed = await confirmationOf(args, change, expected, { user, ctx });
-  if (confirm.isAsking(confirmed)) return confirmed;
-  if (!confirmed) {
+  const said = await confirmationOf(args, change, expected, { user, ctx });
+  if (said.asking) return said.asking;
+  if (!said.confirmed) {
     const from = change.doc.audience;
     return {
       id,

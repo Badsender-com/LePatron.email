@@ -19,7 +19,8 @@
  * - Both take `elicitation`, a function answering each form the server asks
  *   the person to fill in (ADR 0035), as a person would in their client:
  *   the client then declares the form elicitation, and keeps every form it
- *   was shown in `client.forms`. With `manual: true`, the 2026 client
+ *   was shown in `client.forms`; `elicitationModes` declares other modes
+ *   than the form (`{ url: {} }`). With `manual: true`, the 2026 client
  *   answers no form by itself: a call that needs one resolves with what the
  *   server asked (`resultType: 'input_required'`), for the test to call
  *   again with the answer and the state of its choosing.
@@ -67,6 +68,8 @@ let handlers = [];
 
 // Required where used, as everything of the server the tests reach.
 const rateLimit = () => require('../../packages/server/mcp/mcp-rate-limit.js');
+const retexForms = () =>
+  require('../../packages/server/mcp/mcp-retex-forms.js');
 const callLog = () => require('../../packages/server/mcp/mcp-call-log.js');
 const catalogEvents = () =>
   require('../../packages/server/ai-skill/services/catalog-events.js');
@@ -78,6 +81,7 @@ function seed(records) {
   const limit = rateLimit();
   limit.forgetCounts();
   limit.clock.now = Date.now;
+  retexForms().forgetRetexForms();
   callLog().forgetRetentions();
   catalogEvents().forgetWaitingChange();
 }
@@ -127,8 +131,10 @@ function clientOf(options, protocol = {}) {
     { name: 'mcp-acceptance-tests', version: '1.0.0' },
     {
       ...protocol,
-      ...(options.elicitation && {
-        capabilities: { elicitation: { form: {} } },
+      ...((options.elicitation || options.elicitationModes) && {
+        capabilities: {
+          elicitation: options.elicitationModes || { form: {} },
+        },
       }),
       ...(options.manual && { inputRequired: { autoFulfill: false } }),
     }
@@ -237,8 +243,8 @@ function answerOf(result) {
 }
 
 // What a person answers to a form (ADR 0035): yes, no, or the form closed.
-const YES = () => ({ action: 'accept', content: { confirm: true } });
-const NO = () => ({ action: 'accept', content: { confirm: false } });
+const YES = () => ({ action: 'accept', content: { confirm: 'yes' } });
+const NO = () => ({ action: 'accept', content: { confirm: 'no' } });
 const DECLINE = () => ({ action: 'decline' });
 const CANCEL = () => ({ action: 'cancel' });
 
