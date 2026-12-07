@@ -10,7 +10,6 @@
 const createError = require('http-errors');
 const ERROR_CODES = require('../../constant/error-codes.js');
 const { laterThan } = require('./version-helpers.js');
-const { catalogChanged } = require('./catalog-events.js');
 
 // Mongoose says a save matched nothing as either, by what it changed.
 const CONFLICTS = new Set(['DocumentNotFoundError', 'VersionError']);
@@ -34,7 +33,6 @@ async function saveItem(doc, { readAt, keepOnCopy, userId } = {}) {
   doc.updatedAt = laterThan(readAt);
   if (!readAt) {
     await doc.save();
-    catalogChanged();
     return doc;
   }
   doc.$where = { updatedAt: new Date(readAt) };
@@ -49,8 +47,6 @@ async function saveItem(doc, { readAt, keepOnCopy, userId } = {}) {
     doc.$where = undefined;
   }
   /* eslint-enable no-param-reassign */
-  // What a client lists may have changed: its title, its audience (ADR 0034).
-  catalogChanged();
   return doc;
 }
 

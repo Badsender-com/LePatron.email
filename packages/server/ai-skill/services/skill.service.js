@@ -29,6 +29,11 @@ const { setAudience } = require('./audience-history.js');
 const { checkedPitch, assertPitchToOpen } = require('./item-pitch.js');
 const { saveItem } = require('./item-save.js');
 const {
+  catalogChanged,
+  listingOf,
+  listChangedSince,
+} = require('./catalog-events.js');
+const {
   createVersionedEntityService,
 } = require('./versioned-entity.service.js');
 
@@ -230,6 +235,7 @@ async function updateSkill(skillId, patch, options) {
     patch.openExpertiseIds,
     patch.audience === Audiences.ALL
   );
+  const listed = listingOf(skill);
   for (const key of PATCHABLE_FIELDS) {
     if (patch[key] === undefined) continue;
     // Its changes are kept (ADR 0031).
@@ -241,10 +247,15 @@ async function updateSkill(skillId, patch, options) {
     else skill[key] = patch[key];
   }
   await saveItem(skill, options);
-  return {
-    skill,
-    warnings: await openExpertises(opened, skillId, options && options.userId),
-  };
+  const warnings = await openExpertises(
+    opened,
+    skillId,
+    options && options.userId
+  );
+  // Told once the expertises are open too: a client reading it again at
+  // once installs it with its references (ADR 0034).
+  if (opened.length || listChangedSince(listed, skill)) catalogChanged();
+  return { skill, warnings };
 }
 
 // ─── Versioning ────────────────────────────────────────────────────────────
@@ -372,7 +383,10 @@ async function activateVersion(skillId, ref, payload = {}, userId) {
           payload.openToAll === true
         );
   const skill = await versioned.activateVersion(skillId, ref, payload, userId);
-  return { skill, warnings: await openExpertises(opened, skillId, userId) };
+  const warnings = await openExpertises(opened, skillId, userId);
+  // A new version for whoever reads it, with the expertises it opened.
+  catalogChanged();
+  return { skill, warnings };
 }
 
 /**
@@ -446,13 +460,17 @@ async function writeDraftIfUnchanged(doc, version, patch, userId) {
  */
 async function archiveSkill(skillId, options = {}) {
   let warnings = [];
+  let listed;
   const skill = await versioned.archive(
     skillId,
     (doc) => {
       warnings = archiveUsage('skill', doc, options);
+      listed = listingOf(doc);
     },
     options.userId
   );
+  // Withdrawn from the lists that showed it.
+  if (listChangedSince(listed, skill)) catalogChanged();
   return { skill, warnings };
 }
 

@@ -102,6 +102,18 @@ const PITCH_ONLY_SKILL = taskSkill({
   description: '',
   pitch: 'Says what it is for in one sentence.',
 });
+// A skill only ever drafted, kept to the platform company: no list shows it.
+const NEVER_PUBLISHED_SKILL = taskSkill({
+  _id: '507f1f77bcf86cd799439928',
+  skillId: 'qc.never-published',
+  title: 'Never published',
+  description: 'A procedure still drafted.',
+  pitch: 'Still drafted.',
+  audience: 'platform',
+  status: 'DRAFT',
+  activeVersion: { major: null, minor: 0 },
+  versions: [taskVersion(0, 'DRAFT', DRAFT_PROCEDURE)],
+});
 const UNMARKED_FEATURE = {
   ...f.SKILLS[0],
   _id: '507f1f77bcf86cd799439924',
@@ -664,6 +676,110 @@ describe('clients told when the catalog changes', () => {
     await skillService.archiveSkill(REPORT, { userId: f.ALICE });
 
     expect(await told()).toBeGreaterThan(0);
+  });
+
+  // Waits for what a listener counts, a second at most.
+  const counted = async (count) => {
+    const deadline = Date.now() + 1000;
+    while (Date.now() < deadline && !count()) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    return count();
+  };
+
+  it('tells them of the prompts too', async () => {
+    const client = await asFrank();
+    let prompts = 0;
+    client.setNotificationHandler('notifications/prompts/list_changed', () => {
+      prompts += 1;
+    });
+    await client.listen({ promptsListChanged: true });
+
+    await skillService.updateSkill(
+      REPORT,
+      { audience: 'platform' },
+      { userId: f.ALICE }
+    );
+
+    expect(await counted(() => prompts)).toBeGreaterThan(0);
+  });
+
+  it('tells them once the expertises opened with a skill are open too', async () => {
+    const {
+      onCatalogChanged,
+    } = require('../../../packages/server/ai-skill/services/catalog-events.js');
+    harness.update('expertises', platformNotes._id, {
+      pitch: 'Notes the platform wrote.',
+    });
+    const client = await listening();
+    const audienceWhenTold = [];
+    const stop = onCatalogChanged(() =>
+      audienceWhenTold.push(
+        harness
+          .stored('expertises')
+          .find((e) => e.expertiseId === PLATFORM_NOTES).audience
+      )
+    );
+
+    try {
+      await skillService.updateSkill(
+        PLATFORM_ONLY,
+        { audience: 'all', openExpertiseIds: [PLATFORM_NOTES] },
+        { userId: f.ALICE }
+      );
+    } finally {
+      stop();
+    }
+
+    expect(audienceWhenTold).toEqual(['all']);
+    expect(await told()).toBeGreaterThan(0);
+    const entry = entryOf(await listOf(client), 'qc-platform-only');
+    expect(fileUris(entry)).toContain(
+      `skill://lepatron/qc-platform-only/references/${PLATFORM_NOTES}.md`
+    );
+  });
+
+  it('tells them nothing of an edit of a skill never published', async () => {
+    seed({ skills: [NEVER_PUBLISHED_SKILL] });
+    await listening();
+
+    await skillService.updateSkill(
+      NEVER_PUBLISHED_SKILL.skillId,
+      { title: 'Another title', pitch: 'Another pitch.' },
+      { userId: f.ALICE }
+    );
+
+    expect(await silence()).toBe(0);
+  });
+
+  it('tells them nothing of a change their lists do not show', async () => {
+    await listening();
+
+    await skillService.updateSkill(
+      REPORT,
+      { category: 'crm' },
+      { userId: f.ALICE }
+    );
+
+    expect(await silence()).toBe(0);
+  });
+
+  it('tells them once of the changes made within a second', async () => {
+    await listening();
+
+    await skillService.updateSkill(
+      REPORT,
+      { title: 'Read a report' },
+      { userId: f.ALICE }
+    );
+    await skillService.updateSkill(
+      REPORT,
+      { title: 'Read a sending report again' },
+      { userId: f.ALICE }
+    );
+
+    expect(await told()).toBe(1);
+    expect(await silence()).toBe(1);
   });
 
   it('tells them nothing of a draft saved', async () => {

@@ -14,6 +14,11 @@ const { setAudience } = require('./audience-history.js');
 const { checkedPitch, assertPitchToOpen } = require('./item-pitch.js');
 const { saveItem } = require('./item-save.js');
 const {
+  catalogChanged,
+  listingOf,
+  listChangedSince,
+} = require('./catalog-events.js');
+const {
   createVersionedEntityService,
 } = require('./versioned-entity.service.js');
 
@@ -205,6 +210,7 @@ async function updateExpertise(expertiseId, patch, options = {}) {
   const exp = await getExpertise(expertiseId);
   // Its scope and its category decide which features load it (ADR 0019).
   const settle = watchUsage('expertise', exp);
+  const listed = listingOf(exp);
   for (const key of PATCHABLE_FIELDS) {
     if (patch[key] === undefined) continue;
     // Its changes are kept (ADR 0031).
@@ -217,6 +223,8 @@ async function updateExpertise(expertiseId, patch, options = {}) {
   }
   const warnings = settle(exp, options.userId);
   await saveItem(exp, options);
+  // What a client lists of it may have changed (ADR 0034).
+  if (listChangedSince(listed, exp)) catalogChanged();
   return { expertise: exp, warnings };
 }
 
@@ -257,9 +265,25 @@ const {
   createVersionAt,
   updateVersion,
   deleteVersion,
-  activateVersion,
   checkPublishable,
 } = versioned;
+
+/**
+ * Publish a draft (versioned-entity.service.js), and tell the clients: a new
+ * version for whoever reads it (ADR 0034).
+ *
+ * @returns {Promise<Object>} the expertise
+ */
+async function activateVersion(expertiseId, ref, payload, userId) {
+  const expertise = await versioned.activateVersion(
+    expertiseId,
+    ref,
+    payload,
+    userId
+  );
+  catalogChanged();
+  return expertise;
+}
 
 /**
  * Archive an expertise. One a feature loads warns that it stops, and the
@@ -269,13 +293,17 @@ const {
  */
 async function archiveExpertise(expertiseId, { userId } = {}) {
   let warnings = [];
+  let listed;
   const expertise = await versioned.archive(
     expertiseId,
     (doc) => {
       warnings = archiveUsage('expertise', doc, { userId });
+      listed = listingOf(doc);
     },
     userId
   );
+  // Withdrawn from the lists that showed it.
+  if (listChangedSince(listed, expertise)) catalogChanged();
   return { expertise, warnings };
 }
 

@@ -156,6 +156,11 @@ const emptyReport = () => ({
   failed: [],
 });
 
+// Whether the follow changed anything a client may list: an item kept as
+// it is, or failed, changed nothing.
+const appliedAny = ({ created, updated, moved, removed }) =>
+  [created, updated, moved, removed].some((items) => items.length > 0);
+
 // What one item did, into the report. An item's warnings are said once,
 // with its outcome; a removal says whether it is a draft (`scope: 'draft'`,
 // with its `version`), a previous version (`scope: 'version'`, with its
@@ -298,7 +303,7 @@ async function followProduction({ fetchExport, actor, trigger = 'manual' }) {
     // did, and its lock is released.
     logger.error('[skills-follow] the follow stopped', err);
     // What it applied before it stopped is served already.
-    catalogChanged();
+    if (appliedAny(into)) catalogChanged();
     return record(lock, {
       ...into,
       status: 'failed',
@@ -309,7 +314,7 @@ async function followProduction({ fetchExport, actor, trigger = 'manual' }) {
   }
   into.status = into.failed.length ? 'partial' : 'succeeded';
   // What production changed, this copy serves now (ADR 0034).
-  catalogChanged();
+  if (appliedAny(into)) catalogChanged();
   return record(lock, into);
 }
 

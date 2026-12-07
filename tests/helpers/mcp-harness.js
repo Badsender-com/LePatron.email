@@ -61,14 +61,18 @@ let handlers = [];
 // Required where used, as everything of the server the tests reach.
 const rateLimit = () => require('../../packages/server/mcp/mcp-rate-limit.js');
 const callLog = () => require('../../packages/server/mcp/mcp-call-log.js');
+const catalogEvents = () =>
+  require('../../packages/server/ai-skill/services/catalog-events.js');
 
-// Every test starts at the real time, with no call counted.
+// Every test starts at the real time, with no call counted, and no change of
+// the catalog waiting to be told.
 function seed(records) {
   store.seed(records);
   const limit = rateLimit();
   limit.forgetCounts();
   limit.clock.now = Date.now;
   callLog().forgetRetentions();
+  catalogEvents().forgetWaitingChange();
 }
 
 function stored(collection) {
