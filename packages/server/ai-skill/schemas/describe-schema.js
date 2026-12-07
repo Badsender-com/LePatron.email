@@ -70,17 +70,17 @@ function describeField(name, zodField) {
 }
 
 /**
- * @param {string} schemaId
- * @returns {{ schemaId: string, fields: Array, hasExpertiseField: boolean } | null}
- *   null when the schemaId is not in the registry (controller turns it into 404).
+ * The fields of a zod input schema, the `expertise` field left out and
+ * signalled apart.
+ *
+ * @param {import('zod').ZodTypeAny} schema
+ * @returns {{ fields: Array, hasExpertiseField: boolean }} no field for a
+ *   non-object root
  */
-function describeSchema(schemaId) {
-  const schema = getSchema(schemaId);
-  if (!schema) return null;
-
+function describeFields(schema) {
   if (!(schema instanceof z.ZodObject)) {
     // Non-object root: nothing to render as a form — the UI falls back to JSON.
-    return { schemaId, fields: [], hasExpertiseField: false };
+    return { fields: [], hasExpertiseField: false };
   }
 
   const shape = schema.shape;
@@ -88,11 +88,18 @@ function describeSchema(schemaId) {
     .filter(([name]) => name !== EXPERTISE_FIELD)
     .map(([name, zodField]) => describeField(name, zodField));
 
-  return {
-    schemaId,
-    fields,
-    hasExpertiseField: EXPERTISE_FIELD in shape,
-  };
+  return { fields, hasExpertiseField: EXPERTISE_FIELD in shape };
 }
 
-module.exports = { describeSchema, describeField };
+/**
+ * @param {string} schemaId
+ * @returns {{ schemaId: string, fields: Array, hasExpertiseField: boolean } | null}
+ *   null when the schemaId is not in the registry (controller turns it into 404).
+ */
+function describeSchema(schemaId) {
+  const schema = getSchema(schemaId);
+  if (!schema) return null;
+  return { schemaId, ...describeFields(schema) };
+}
+
+module.exports = { describeSchema, describeField, describeFields };

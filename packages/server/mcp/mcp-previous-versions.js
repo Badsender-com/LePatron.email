@@ -34,8 +34,10 @@ const {
   CONTRACT_FIELDS,
 } = require('./mcp-skill-catalog.js');
 
-/** A version number as an assistant writes it: `2.1`. */
-const VERSION_PATTERN = /^\d{1,4}\.\d{1,4}$/;
+/** A version number as an assistant writes it, `2.1`, to put in a pattern. */
+const VERSION_NUMBER = '\\d{1,4}\\.\\d{1,4}';
+/** A version number, whole. */
+const VERSION_PATTERN = new RegExp(`^${VERSION_NUMBER}$`);
 
 // What a version read by its number keeps: what an assistant reads of it.
 // The repository adds its number, status and dates, and never reads a
@@ -240,6 +242,7 @@ module.exports = {
   draftLabelOf,
   activeLabelOf,
   openDraft,
+  VERSION_NUMBER,
   VERSION_PATTERN,
   DRAFT,
 };

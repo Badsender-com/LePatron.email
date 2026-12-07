@@ -25,7 +25,7 @@ const {
   versionByNumber,
   versionsBetween,
   activeLabelOf,
-  VERSION_PATTERN,
+  VERSION_NUMBER,
   DRAFT,
 } = require('./mcp-previous-versions.js');
 const { READ_ONLY } = require('./mcp-tool-grammar.js');
@@ -34,6 +34,7 @@ const { withoutTitle } = require('./mcp-own-title.js');
 const { ID } = require('./mcp-authoring.schemas.js');
 const {
   contractDifference,
+  missingFrom,
   CONTRACT,
 } = require('./mcp-contract-difference.js');
 
@@ -96,11 +97,6 @@ function sectionsOf(text, title) {
   if (!sections.get('').length) sections.delete('');
   return sections;
 }
-
-const missingFrom = (lines, others) => {
-  const left = new Set(others);
-  return lines.filter((line) => !left.has(line));
-};
 
 /**
  * What changed between two texts, section by section: those added, removed,
@@ -208,9 +204,7 @@ async function compareVersions(identity, args) {
 }
 
 // A number, or what names the active version or the open draft.
-const NAMED_VERSION = new RegExp(
-  `^(${VERSION_PATTERN.source.slice(1, -1)}|${ACTIVE}|${DRAFT})$`
-);
+const NAMED_VERSION = new RegExp(`^(${VERSION_NUMBER}|${ACTIVE}|${DRAFT})$`);
 const VERSION = z
   .string()
   .regex(NAMED_VERSION)
@@ -224,7 +218,7 @@ const INPUT = z.object({
     'The version to compare from, such as 1.1, or active: earlier than to, never draft.'
   ),
   to: VERSION.describe(
-    'The version to compare to, such as 2.1, active, or draft for the open draft before it is published.'
+    'The version to compare to, such as 2.1, active for the active version, or draft for the open draft before it is published.'
   ),
 });
 const DATED = z.object({
@@ -256,7 +250,7 @@ const OUTPUT = z.object({
     z.object({ version: z.string(), releaseNotes: z.string().nullable() })
   ),
   contract: CONTRACT.optional().describe(
-    "For a feature skill: what changed in its skill contract, each part left out when unchanged. The input template's lines gained and lost; the input and output schemas, whether this instance's code declares each, and the fields gained, lost, turned required or optional; the model parameters; the test cases added, removed or changed by name, duplicateNames listing names two cases share, matched in order, compared through a connection to the platform company only and left out when a version was received without them; undeclaredFields, the fields the newer template cites that this instance's code does not declare, which publishing refuses; the nature."
+    "For a feature skill: what changed in its skill contract, each part left out when unchanged. The input template's lines gained and lost; the input and output schemas when their id changes, whether this instance's code declares each, and, both declared, the fields gained, lost, turned required or optional or of another type (a schema keeps its fields under one id: a field difference shows only when the id changes); the model parameters; the test cases added, removed or changed by name, duplicateNames listing names two cases share, matched in order, compared through a connection to the platform company only and left out when a version was received without them; undeclaredFields, the fields the newer template cites that this instance's code does not declare, which publishing refuses; the nature."
   ),
 });
 
@@ -266,7 +260,7 @@ function registerCompareVersions(server) {
     {
       title: 'Compare two versions',
       description:
-        'Compares two published versions of a skill or an expertise, a feature skill included, or its active version with its open draft before publishing it (from: active, to: draft), for whoever manages the platform: the sections added, removed or changed, each with the lines gained and lost, and the release note of every version after the first up to the second, in order. Unchanged sections are left out. The comparison is per section and by lines: a line moved inside its section or written twice is not shown, and two sections with the same title are compared as one. from must come before to. Summarise the difference for the user from it; the texts are in French.',
+        'Compares two published versions of a skill or an expertise, a feature skill included, or its active version with its open draft before publishing it (from: active, to: draft), for whoever manages the platform: the sections added, removed or changed, each with the lines gained and lost, and the release note of every version after the first up to the second, in order. Unchanged sections are left out. The comparison is per section and by lines: a line moved inside its section or written twice is not shown, and two sections with the same title are compared as one. from must come before to: from 1.1, to active compares a previous version with the active one. Summarise the difference for the user from it; the texts are in French.',
       inputSchema: INPUT,
       outputSchema: OUTPUT,
       annotations: READ_ONLY,

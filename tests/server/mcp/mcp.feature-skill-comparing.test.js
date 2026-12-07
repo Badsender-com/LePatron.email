@@ -14,6 +14,9 @@ const f = require('../../helpers/mcp-fixtures');
 const s = require('../../helpers/mcp-catalog-changes-seed');
 const h = require('../../helpers/mcp-version-history-seed');
 const k = require('../../helpers/mcp-feature-skill-seed');
+const {
+  schemaFieldDifference,
+} = require('../../../packages/server/mcp/mcp-contract-difference.js');
 
 const SEED = {
   ...k.SEED,
@@ -35,7 +38,6 @@ describe('comparing a feature skill', () => {
   beforeEach(() => harness.seed(SEED));
   afterEach(() => harness.disconnect());
 
-  // Turned on by #1811 (compare_versions on a feature skill, and the draft)
   describe('compare_versions compares a feature skill, and a draft with the active version', () => {
     it('compares two published versions of a feature skill, by section', async () => {
       const answer = await compare(
@@ -126,17 +128,7 @@ describe('comparing a feature skill', () => {
     });
   });
 
-  // Turned on by #1812 (the comparison covers the skill contract)
   describe('the comparison of a feature skill covers its contract', () => {
-    let schemaFieldDifference;
-
-    beforeAll(() => {
-      // Required here: the module does not exist until #1812 ships it.
-      ({
-        schemaFieldDifference,
-      } = require('../../../packages/server/mcp/mcp-contract-difference.js'));
-    });
-
     it('gives the template lines, the model parameters and the test cases a published version changed', async () => {
       const { contract } = await compare(
         await asConsultant(),
@@ -220,16 +212,19 @@ describe('comparing a feature skill', () => {
       expect(contract.nature).toEqual({ from: 'feature', to: 'task' });
     });
 
-    it('gives the fields a schema gained or lost, and those turned required or optional', () => {
+    it('gives the fields a schema gained or lost, those turned required or optional, and those of another type', () => {
       const from = z.object({
         prompt: z.string(),
         context: z.string().optional(),
         audience: z.string(),
+        count: z.string(),
       });
       const to = z.object({
         prompt: z.string(),
         context: z.string(),
         tone: z.string().optional(),
+        count: z.number(),
+        expertise: z.array(z.string()).optional(),
       });
 
       expect(schemaFieldDifference(from, to)).toEqual({
@@ -237,7 +232,31 @@ describe('comparing a feature skill', () => {
         lost: [{ name: 'audience', required: true }],
         nowRequired: ['context'],
         nowOptional: [],
+        retyped: [{ name: 'count', from: 'string', to: 'number' }],
       });
+    });
+
+    it('refuses to compare the active version with itself, named as active', async () => {
+      const answer = await compare(
+        await asConsultant(),
+        k.SUBJECT_LINES,
+        '1.1',
+        'active'
+      );
+
+      expect(answer.error).toMatch(/from must be an earlier version than to/);
+      expect(answer.error).toMatch(/Code: NOT_FORWARD\.$/);
+    });
+
+    it('compares a previous version with the active one, named as active', async () => {
+      const answer = await compare(
+        await asConsultant(),
+        k.SUBJECT_LINES,
+        '1.0',
+        'active'
+      );
+
+      expect(answer.to).toMatchObject({ version: '1.1' });
     });
   });
 });

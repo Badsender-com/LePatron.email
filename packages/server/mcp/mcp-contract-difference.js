@@ -10,6 +10,7 @@
  */
 
 const { z } = require('zod');
+const { describeFields } = require('../ai-skill/schemas/describe-schema.js');
 const { LePatronSkills } = require('../common/models.common.js');
 const {
   findTestCases,
@@ -22,35 +23,57 @@ const {
 const { natureOf, MODEL_HINTS } = require('./mcp-skill-catalog.js');
 const { withoutTestCases } = require('./mcp-skill-test-cases.js');
 
-const isRequired = (field) => !field.safeParse(undefined).success;
-const shapeOf = (schema) => (schema instanceof z.ZodObject ? schema.shape : {});
+const fieldsByName = (schema) =>
+  new Map(describeFields(schema).fields.map((field) => [field.name, field]));
 
 /**
- * The fields a schema gained or lost, and those turned required or optional.
+ * The fields a schema gained or lost, those turned required or optional,
+ * and those whose type changed, as the back office describes them
+ * (`describeFields`): the expertise the feature gives is no field of it.
  *
  * @param {import('zod').ZodTypeAny} from
  * @param {import('zod').ZodTypeAny} to
  */
 function schemaFieldDifference(from, to) {
-  const before = shapeOf(from);
-  const after = shapeOf(to);
-  const names = (shape) => Object.keys(shape);
-  const kept = names(after).filter((name) => name in before);
+  const before = fieldsByName(from);
+  const after = fieldsByName(to);
+  const kept = [...after.values()].filter(({ name }) => before.has(name));
+  const named = ({ name, required }) => ({ name, required });
   return {
-    gained: names(after)
-      .filter((name) => !(name in before))
-      .map((name) => ({ name, required: isRequired(after[name]) })),
-    lost: names(before)
-      .filter((name) => !(name in after))
-      .map((name) => ({ name, required: isRequired(before[name]) })),
-    nowRequired: kept.filter(
-      (name) => !isRequired(before[name]) && isRequired(after[name])
-    ),
-    nowOptional: kept.filter(
-      (name) => isRequired(before[name]) && !isRequired(after[name])
-    ),
+    gained: [...after.values()]
+      .filter(({ name }) => !before.has(name))
+      .map(named),
+    lost: [...before.values()]
+      .filter(({ name }) => !after.has(name))
+      .map(named),
+    nowRequired: kept
+      .filter(({ name, required }) => required && !before.get(name).required)
+      .map(({ name }) => name),
+    nowOptional: kept
+      .filter(({ name, required }) => !required && before.get(name).required)
+      .map(({ name }) => name),
+    retyped: kept
+      .filter(({ name, type }) => type !== before.get(name).type)
+      .map(({ name, type }) => ({
+        name,
+        from: before.get(name).type,
+        to: type,
+      })),
   };
 }
+
+/**
+ * The lines of a text missing from another, compared as they are: what the
+ * comparison of sections and of templates tells as gained and lost.
+ *
+ * @param {string[]} lines
+ * @param {string[]} others
+ * @returns {string[]}
+ */
+const missingFrom = (lines, others) => {
+  const left = new Set(others);
+  return lines.filter((line) => !left.has(line));
+};
 
 const linesOf = (text) => String(text || '').split('\n');
 
@@ -59,8 +82,8 @@ function templateDifference(from, to) {
   const before = linesOf(from);
   const after = linesOf(to);
   return {
-    gained: after.filter((line) => !before.includes(line)),
-    lost: before.filter((line) => !after.includes(line)),
+    gained: missingFrom(after, before),
+    lost: missingFrom(before, after),
   };
 }
 
@@ -202,6 +225,9 @@ const SCHEMA_CHANGE = z.object({
       lost: z.array(FIELD),
       nowRequired: z.array(z.string()),
       nowOptional: z.array(z.string()),
+      retyped: z.array(
+        z.object({ name: z.string(), from: z.string(), to: z.string() })
+      ),
     })
     .optional(),
 });
@@ -230,4 +256,9 @@ const CONTRACT = z.object({
   undeclaredFields: z.array(z.string()).optional(),
 });
 
-module.exports = { contractDifference, schemaFieldDifference, CONTRACT };
+module.exports = {
+  contractDifference,
+  schemaFieldDifference,
+  missingFrom,
+  CONTRACT,
+};
