@@ -114,6 +114,30 @@ describe('the sources of a version', () => {
       expect(document.metadata.sources).toEqual([PREVIEW_TOOL]);
     });
 
+    it('are each one line of the resource, its title and link read as such', async () => {
+      harness.seed(
+        withSources({
+          2.1: [
+            {
+              url: 'https://example.test/a_(b)',
+              title: 'A [study]\nin two lines',
+              author: 'A lab\nsomewhere',
+              isReference: false,
+            },
+          ],
+        })
+      );
+
+      const text = await read(
+        await harness.connectAs(f.FRANK),
+        `lepatron://expertises/${h.PROSPECT}`
+      );
+
+      expect(text).toContain(
+        '- [A \\[study\\] in two lines](https://example.test/a_%28b%29), A lab somewhere'
+      );
+    });
+
     it('are an empty list for a version that has none', async () => {
       harness.seed(h.SEED);
 
@@ -171,6 +195,11 @@ describe('the sources of a version', () => {
     it.each([
       ['without a link', { title: 'No link', isReference: true }],
       ['whose link is no web address', { url: 'not a link', title: 'Bad' }],
+      ['whose link is a mail address', { url: 'mailto:someone@example.test' }],
+      [
+        'whose title holds a line break',
+        { url: PREVIEW_TOOL.url, title: 'Two\nlines' },
+      ],
     ])('refuses a source %s, and writes nothing', async (_case, source) => {
       harness.seed(SUBJECT_LINES_SOURCED);
 

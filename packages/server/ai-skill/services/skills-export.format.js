@@ -19,6 +19,14 @@ const {
 } = require('../constant/skill-constants.js');
 const { TEST_CASE } = require('./test-cases.js');
 const { MAX_PITCH_LENGTH } = require('../../../shared/ai-skill/constants.js');
+const {
+  MAX_SOURCES,
+  MAX_SOURCE_URL_LENGTH,
+  MAX_SOURCE_TEXT_LENGTH,
+  MAX_SOURCE_DATE_LENGTH,
+  isWebLink,
+  isOneLine,
+} = require('../models/version-source.rules.js');
 
 const FORMAT = 2;
 const READABLE_FORMATS = [FORMAT, FORMAT - 1];
@@ -31,17 +39,22 @@ const READABLE_FORMATS = [FORMAT, FORMAT - 1];
 const id = z.string().max(MaxSkillIdLength).regex(SkillIdRegex);
 const strings = z.array(z.string());
 // Bounded, like every list a file holds.
-const MAX_SOURCES = 50;
 const MAX_HISTORY = 500;
-const SOURCE = z
-  .object({
-    url: z.string(),
-    title: z.string().optional(),
-    author: z.string().optional(),
-    date: z.string().optional(),
-    isReference: z.boolean().optional(),
-  })
-  .strict();
+// What the model takes of a source (version-source.rules.js), so a file the
+// import would fail on is refused whole.
+const notAllowed = { params: { reason: 'not_allowed' } };
+const sourceName = z
+  .string()
+  .max(MAX_SOURCE_TEXT_LENGTH)
+  .refine(isOneLine, notAllowed)
+  .optional();
+const SOURCE = z.object({
+  url: z.string().max(MAX_SOURCE_URL_LENGTH).refine(isWebLink, notAllowed),
+  title: sourceName,
+  author: sourceName,
+  date: z.string().max(MAX_SOURCE_DATE_LENGTH).optional(),
+  isReference: z.boolean().optional(),
+});
 const version = (content) =>
   z.object({
     major: z.number().int().min(1),

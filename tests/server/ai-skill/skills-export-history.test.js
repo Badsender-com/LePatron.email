@@ -323,4 +323,29 @@ describe('the skills export carries the published versions', () => {
     expect(read.version).not.toHaveProperty('sources');
     expect(read.version).not.toHaveProperty('authorName');
   });
+
+  // A source is what the model takes (version-source.rules.js): a file
+  // holding another is refused whole, before the preview.
+  it.each([
+    ['whose address is no web link', { url: 'mailto:someone@example.test' }],
+    ['whose title holds a line break', { title: 'Two\nlines' }],
+    ['whose date is too long', { date: 'x'.repeat(31) }],
+  ])('refuses a file with a source %s', (_case, change) => {
+    const changed = clone(file);
+    const [past] = changed.expertises[0].pastVersions;
+    past.sources = [{ ...SOURCE, ...change }];
+
+    expect(() => readSkillsExport(changed)).toThrow(
+      expect.objectContaining({ status: 400 })
+    );
+  });
+
+  it('drops a key of a source it does not know, as every other', () => {
+    const changed = clone(file);
+    changed.expertises[0].version.sources = [{ ...SOURCE, extra: 'x' }];
+
+    expect(readSkillsExport(changed).expertises[0].version.sources).toEqual([
+      SOURCE,
+    ]);
+  });
 });

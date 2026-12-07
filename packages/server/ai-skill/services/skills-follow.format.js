@@ -31,8 +31,10 @@ const ERROR_CODES = require('../../constant/error-codes.js');
 const { Audiences, AudienceValues } = require('../constant/skill-constants.js');
 const {
   ITEMS_BY_FORMAT: FILE_ITEMS,
+  SOURCE,
   misplacedPastVersion,
 } = require('./skills-export.format.js');
+const { MAX_SOURCES } = require('../models/version-source.rules.js');
 const {
   identityOf,
   versionOfKind,
@@ -61,12 +63,21 @@ const KINDS = [
 // Bounded, like every list of an answer a copy reads.
 const MAX_PAST_VERSIONS = 500;
 
+// A version's sources strict too, where its format has any: an export
+// drops a key it does not know, a copy refuses the item.
+const withStrictSources = (version) =>
+  version.shape.sources
+    ? version.extend({
+        sources: z.array(SOURCE.strict()).max(MAX_SOURCES).optional(),
+      })
+    : version;
+
 // Format 3 on (ADR 0031): the item's pitch, and the versions published
 // before the active one, without a skill's test cases.
 const addedInFormat3 = (base) => ({
   pitch: z.string().max(MAX_PITCH_LENGTH).optional(),
   pastVersions: z
-    .array(base.shape.pastVersions.unwrap().element.strict())
+    .array(withStrictSources(base.shape.pastVersions.unwrap().element).strict())
     .max(MAX_PAST_VERSIONS)
     .optional(),
 });
@@ -75,7 +86,7 @@ const addedInFormat3 = (base) => ({
 // those of file format 2, format 2 those of file format 1.
 function itemSchema(kind, format) {
   const base = FILE_ITEMS[format - 1][kind];
-  const version = base.shape.version.strict();
+  const version = withStrictSources(base.shape.version).strict();
   const item = base.extend({
     status: z.enum(['active', 'draft', 'archived']),
     audience: z.enum(AudienceValues),

@@ -13,6 +13,14 @@ const {
 const { addressesRetex, addressedRetex } = require('./mcp-authoring-retex.js');
 const { MAX_KEY_LENGTH } = require('./mcp-confirmation.js');
 const { MAX_PITCH_LENGTH } = require('../../shared/ai-skill/constants.js');
+const {
+  MAX_SOURCES,
+  MAX_SOURCE_URL_LENGTH,
+  MAX_SOURCE_TEXT_LENGTH,
+  MAX_SOURCE_DATE_LENGTH,
+  isWebLink,
+  isOneLine,
+} = require('../ai-skill/models/version-source.rules.js');
 
 const MAX_ID_LENGTH = 100;
 const MAX_TITLE_LENGTH = 200;
@@ -65,25 +73,25 @@ const expertiseIds = CONSUMED.optional().describe(
 );
 
 // The sources a version relies on (ADR 0031): a web link each, with what
-// names it. Left out, a new draft keeps those of the version it starts from.
-const MAX_SOURCES = 50;
-const MAX_SOURCE_TEXT = 300;
-const WEB_LINK = /^https?:\/\/\S+$/i;
+// names it, as the model takes them (version-source.rules.js). Left out, a
+// new draft keeps those of the version it starts from.
+const sourceName = z
+  .string()
+  .max(MAX_SOURCE_TEXT_LENGTH)
+  .refine(isOneLine, 'On one line.');
 const SOURCE = z.object({
   url: z
     .string()
-    .max(2000)
-    .regex(WEB_LINK)
+    .max(MAX_SOURCE_URL_LENGTH)
+    .refine(isWebLink, 'An http or https web address.')
     .describe('Its web address, http or https.'),
-  title: z.string().max(MAX_SOURCE_TEXT).optional().describe('Its title.'),
-  author: z
-    .string()
-    .max(MAX_SOURCE_TEXT)
+  title: sourceName.optional().describe('Its title, on one line.'),
+  author: sourceName
     .optional()
-    .describe('Who wrote or published it.'),
+    .describe('Who wrote or published it, on one line.'),
   date: z
     .string()
-    .max(30)
+    .max(MAX_SOURCE_DATE_LENGTH)
     .optional()
     .describe(
       'When it was published, as it gives it: a day, a month or a year.'

@@ -188,6 +188,23 @@ describe("production's answer to a copy", () => {
     ]);
   });
 
+  it.each([
+    ['whose address is no web link', { url: 'mailto:someone@example.test' }],
+    ['carrying a key it does not know', { extra: 'from a newer production' }],
+  ])('refuses an item with a source %s, alone', (_case, change) => {
+    const changed = clone(answer);
+    const [source] = changed.expertises[0].version.sources;
+    changed.expertises[0].version.sources = [{ ...source, ...change }];
+
+    const read = format.readProductionAnswer(changed);
+
+    expect(read.expertises).toEqual([]);
+    expect(read.skills).toHaveLength(1);
+    expect(read.rejected).toEqual([
+      expect.objectContaining({ kind: 'expertise' }),
+    ]);
+  });
+
   it('refuses an item twice, the second time', () => {
     const twice = clone(answer);
     twice.expertises.push(twice.expertises[0]);
