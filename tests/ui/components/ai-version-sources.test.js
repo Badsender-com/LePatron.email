@@ -37,7 +37,7 @@ describe('the sources of a version in the back office', () => {
     ]);
     expect(links.map(text)).toEqual([STUDY.title, TOOL.url]);
     expect(links[0].getAttribute('target')).toBe('_blank');
-    expect(links[0].getAttribute('rel')).toContain('noopener');
+    expect(links[0].getAttribute('rel')).toBe('noopener noreferrer');
     expect(text(vm.$el)).toContain('An email research lab, 2026-06-01');
   });
 
@@ -49,6 +49,13 @@ describe('the sources of a version in the back office', () => {
 
     const chips = [...vm.$el.querySelectorAll('v-chip')];
     expect(chips.map(text)).toEqual([word]);
+  });
+
+  it('shows as text, never a link, a source whose address is no web link', () => {
+    const vm = mount([{ url: 'mailto:someone@example.test', title: 'Mail' }]);
+
+    expect(vm.$el.querySelector('a')).toBeNull();
+    expect(text(vm.$el)).toContain('Mail');
   });
 
   it('offers nothing to edit', () => {
