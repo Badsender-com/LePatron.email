@@ -58,15 +58,17 @@ Each answer then comes from the company of the connector called, with no risk of
 
 LePatron's tools are written for assistants, and the assistant is often the only one to see what goes wrong: a tool it lacks, a description that misled it, a refusal that did not tell it what to do. It then reports it to the LePatron team, in a **usage report**, and tells you so in one line of its answer.
 
-A usage report is about LePatron's tools, never about your work:
+A usage report is meant to be about LePatron's tools, never about your work:
 
 - it names the tool concerned, what the assistant meant to do, what happened and what would have helped, in a few sentences, in English;
-- it holds nothing of your conversation, no content of an email, a skill or an expertise, no name of a person or a company;
-- it asks for no confirmation, and does not depend on the retex being allowed: your company's MCP access covers it;
+- the assistant writes it, and LePatron tells it to put nothing of your conversation in it: no content of an email, a skill or an expertise, no name of a person or a company;
+- LePatron refuses a report holding an email address, a web address or an identifier, puts it back on one line and bounds its length. A name written in plain words, though, cannot be filtered: there, only the instruction given to the assistant protects it;
+- it keeps who sent it (you, your company, the connection) and when;
+- it asks for no confirmation, and does not depend on the retex being allowed: your company's MCP access covers it, and the consent screen tells you so;
 - only the LePatron team reads it, to fix its tools; your company sees none;
-- it is removed at the end of your company's log retention, as the call log is.
+- it is removed at the end of your company's log retention, as the call log is, and with the company if it is deleted.
 
-An assistant sends five reports an hour at most, and the same problem once a day.
+An assistant sends five reports an hour at most, and the same problem on the same tool once every 24 hours. The number of reports a day is also capped for each user and each company.
 
 ## See and revoke your connected applications
 

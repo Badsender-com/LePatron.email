@@ -58,15 +58,17 @@ Chaque réponse vient ainsi de l'entreprise du connecteur appelé, sans risque q
 
 Les outils de LePatron sont écrits pour des assistants, et l'assistant est souvent le seul à voir ce qui coince : un outil qui manque, une description qui l'a trompé, un refus qui ne lui disait pas quoi faire. Il le signale alors à l'équipe de LePatron, par un **signalement d'usage**, et vous le dit en une ligne dans sa réponse.
 
-Un signalement d'usage parle des outils de LePatron, jamais de votre travail :
+Un signalement d'usage doit parler des outils de LePatron, jamais de votre travail :
 
 - il nomme l'outil concerné, ce que l'assistant voulait faire, ce qui s'est passé et ce qui l'aurait aidé, en quelques phrases, en anglais ;
-- il ne contient rien de votre conversation, ni le contenu d'un email, d'une skill ou d'une expertise, ni le nom d'une personne ou d'une entreprise ;
-- il ne vous demande pas de confirmation, et ne dépend pas de l'autorisation des retours d'expérience : il est couvert par l'accès MCP de votre entreprise ;
+- c'est l'assistant qui l'écrit, et LePatron lui demande de n'y mettre rien de votre conversation : ni le contenu d'un email, d'une skill ou d'une expertise, ni le nom d'une personne ou d'une entreprise ;
+- LePatron refuse un signalement qui contient une adresse email, une adresse web ou un identifiant, le remet sur une ligne et en limite la longueur. Un nom écrit en toutes lettres, en revanche, ne peut pas être filtré : là, seule la consigne donnée à l'assistant le protège ;
+- il garde qui l'a envoyé (vous, votre entreprise, la connexion) et quand ;
+- il ne vous demande pas de confirmation, et ne dépend pas de l'autorisation des retours d'expérience : il est couvert par l'accès MCP de votre entreprise, et l'écran de connexion vous le dit ;
 - il n'est lu que par l'équipe de LePatron, qui s'en sert pour corriger ses outils ; votre entreprise n'en voit aucun ;
-- il est effacé à la fin de la durée de conservation des logs de votre entreprise, comme le journal des appels.
+- il est effacé à la fin de la durée de conservation des logs de votre entreprise, comme le journal des appels, et avec l'entreprise si elle est supprimée.
 
-Un assistant envoie cinq signalements par heure au plus, et le même problème une fois par jour.
+Un assistant envoie cinq signalements par heure au plus, et le même problème sur le même outil une fois par 24 heures. Le nombre de signalements par jour est aussi limité pour chaque utilisateur et pour chaque entreprise.
 
 ## Voir et révoquer vos applications connectées
 

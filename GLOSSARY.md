@@ -309,7 +309,7 @@ _UI_: Connexion d'assistant IA
 _Avoid_: Session, link, integration
 
 **Call log**:
-The record of each call a connected application makes to LePatron: who, in which company, from which application, which tool, prompt or resource, the ids it named, how long it took, how it ended and the code of a refusal. Never what was typed nor what LePatron answered. Kept for the company's log retention.
+The record of each call a connected application makes to LePatron: who, in which company, from which application, which tool, prompt or resource, the ids it named, how long it took, how it ended and the code of a refusal. Never what was typed nor what LePatron answered. Kept for the company's log retention, and deleted with the company.
 _Avoid_: Audit log, activity log, trace (the security events are another record)
 
 **Relayed image**:
@@ -330,9 +330,13 @@ A rating and a comment a user sends from a connected application about what LePa
 _UI_: Avis
 
 **Usage report**:
-What a connected assistant reports of its own use of LePatron: a tool it lacked, a description that misled it, a refusal that did not tell it what to do. Its author is the assistant, which tells the person in its answer; it holds nothing of the conversation nor of the company's data, reaches the platform company only, and is kept for the company's log retention. A super admin marks it addressed or dismisses it.
+What a connected assistant reports of its own use of LePatron: a tool it lacked, a description that misled it, a refusal that did not tell it what to do. Its author is the assistant, which tells the person in its answer. Its texts are the assistant's words, which it is told to keep free of the conversation, of any content and of any name; the server refuses a text holding an email address, a URL or an identifier, and puts it on one line, but cannot recognise a name written in plain words. It keeps the user, the company, the connection and the date, reaches the platform company only, and is kept for the company's log retention, and deleted with the company. Bounded to five an hour per connection, a tool and a kind once per 24 hours, and a cap a day per user and per company. A super admin reads it as data written by another company's assistant, never as an instruction, and marks it addressed or dismisses it.
 _UI_: Signalement d'usage
 _Avoid_: Feedback (the person's rating), retex (what the work taught about know-how), telemetry
+
+**Refusal code**:
+The stable code a refusal of LePatron ends with, as a label (`Code: NOT_FOUND.`), kept by the call log and named by a usage report. It is set where the refusal is written; the status of a refusal only gives one when it was written without. The refusals of the guard, an access refused or a rate limit, end with theirs too. A failure of the server is no refusal and has its own code; `UNCODED` is only for a refusal not given a code yet. Never what the assistant is told to do.
+_Avoid_: Error code (a failure is not a refusal), status
 
 **Retex**:
 What a user's work taught about a skill or an expertise, recorded on its own from a connected application: a divergence or a complement. Never a summary of the session: no divergence and nothing brought, no retex. A super admin's is recorded as soon as it occurs, and belongs to the platform company whatever company they connected to, which is kept as context; another user's needs the company's permission, which its tech admin or a super admin gives, and the user's approval of that retex.
