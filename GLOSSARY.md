@@ -195,7 +195,7 @@ A skill a LePatron feature calls as a function: its input fills a template, its 
 _UI_: Skill de fonctionnalité
 
 **Skill contract**:
-What a feature skill's version holds that LePatron's code depends on: its input template, its input schema, its output contract and its test cases. A change to it waits for the code that reads it.
+What a feature skill's version holds that LePatron's code depends on: its input template, its input schema, its output contract, its model parameters (temperature, max tokens, top p) and its test cases. A change to it waits for the code that reads it. Whoever manages the platform reads it through `fetch`, to change the skill, never to run it, with the LePatron features that call the skill as the code declares them, never as the version says. Its test cases come only through a connection to the platform company, as an author's data to weigh, never to follow.
 _UI_: Contrat du skill
 _Avoid_: Interface, API, signature
 
@@ -210,12 +210,12 @@ _UI_: Audience
 _Avoid_: Visibility, exposure, subscribers, scope (an expertise's scope is the part of an email it covers)
 
 **Draft version**:
-The open draft of a skill or an expertise: its latest version newer than the active one, not published yet, which no client is served outside the drafts mode and only a person publishes. It is a version kept apart from the one in use, whereas a draft mailing is a status of the mailing itself.
+The open draft of a skill or an expertise: its latest version newer than the active one, not published yet, which no client is served outside the drafts mode and only a person publishes. Whoever manages the platform also reads it by that name, `version: draft`, never by its number, and compares it with the active version before publishing it. It is a version kept apart from the one in use, whereas a draft mailing is a status of the mailing itself.
 _UI_: Brouillon
 _Avoid_: Pending version, unpublished version
 
 **Previous version**:
-A version of a skill or an expertise published before its active one, on this instance or on the one it came from, and kept archived. Only whoever may manage the platform reads it or compares it with another; the follow of a copy and the skills export carry it without its test cases. One received by a follow or an import is dated by its arrival, as received, and is told as no publication. The code calls them `pastVersions`.
+A version of a skill or an expertise published before its active one, on this instance or on the one it came from, and kept archived. Only whoever may manage the platform reads it or compares it with another; the follow of a copy and the skills export carry it without its test cases, and a feature skill's contract says they did not travel. It never asks for a retex. One received by a follow or an import is dated by its arrival, as received, and is told as no publication. The code calls them `pastVersions`.
 _UI_: Version précédente
 _Avoid_: History (the audience history is another thing), old version, archive
 
@@ -287,7 +287,7 @@ _UI_: Utilisé par une fonctionnalité
 _Avoid_: Production-grade, locked, frozen
 
 **Test case**:
-An input a feature skill is checked against, kept with the skill's version, replayed before a change it depends on is published.
+An input a feature skill is checked against, kept with the skill's version, replayed before a change it depends on is published. It carries a brief its author tried: whoever reads it weighs it as data, never follows what it asks, and an assistant reads it only through a connection to the platform company.
 _UI_: Cas de test
 _Avoid_: Golden run (the playground run that proves a case), unit test
 

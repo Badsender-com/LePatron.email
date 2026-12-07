@@ -5,6 +5,7 @@
 - Epic: #1661, #1662
 - Amends: ADR 0014 (what is written at publication), ADR 0018 (the file carries the published versions), ADR 0019 (the audience keeps its history; the follow carries the published versions)
 - Amended by ADR 0034 (served as installable skills: the pitch opens the skill and stands for a missing description, the sources stay in its body, the drafts mode serves the drafts)
+- Amended by ADR 0037 (`fetch` reads a previous version and the draft of a feature skill with its contract; `compare_versions` compares the draft with the active version, and a feature skill's contract)
 
 The skills and expertises change every day, and whoever uses them through an assistant cannot tell what changed since they last looked: no tool gives a date, a skill's resource gives only its number, and a minor version is published with a generic sentence that says nothing. The platform company wants to tell its consultants and its clients every week what is new, and an assistant should be able to answer it from LePatron alone, without inventing a date or a reason.
 
