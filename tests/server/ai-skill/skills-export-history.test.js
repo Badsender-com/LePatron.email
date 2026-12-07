@@ -143,6 +143,41 @@ describe('the skills export carries the published versions', () => {
       authorName: 'Alice',
     });
     expect(versionOf(prospect(), '2.1').sources).toEqual([SOURCE]);
+    expect(versionOf(prospect(), '2.1').authorName).toBe('Alice');
+  });
+
+  it('keeps the author of a version it received when it exports it again', async () => {
+    await importInto(EMPTY_TARGET);
+    // Published here by Erin, who wrote none of it.
+    store.update('expertises', prospect()._id, {
+      status: 'ACTIVE',
+      activeVersion: { major: 2, minor: 1 },
+      versions: prospect().versions.map((v) =>
+        v.status === 'DRAFT'
+          ? {
+              ...v,
+              status: 'ACTIVE',
+              createdBy: f.ERIN,
+              activatedAt: new Date(),
+            }
+          : v
+      ),
+    });
+
+    const again = clone(
+      await exportSkills(
+        { expertiseIds: [h.PROSPECT] },
+        { user: ALICE, origin: ORIGIN }
+      )
+    );
+
+    const [item] = again.expertises;
+    expect(item.version.authorName).toBe('Alice');
+    expect(item.pastVersions.map((v) => v.authorName)).toEqual([
+      'Alice',
+      'Alice',
+      'Alice',
+    ]);
   });
 
   it('leaves a past version the target already holds as it is, and the preview says so', async () => {

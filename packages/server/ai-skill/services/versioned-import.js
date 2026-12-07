@@ -30,7 +30,8 @@ const { plain } = require('./versioned-draft.js');
 function createImportWriter({ model, idField, getDoc, cloneVersionContent }) {
   /**
    * A draft version as an import brings it (ADR 0018): its number and content
-   * as given, for a document created with it rather than with a blank 1.0.
+   * as given, for a document created with it rather than with a blank 1.0,
+   * and the name of whoever wrote it (ADR 0031).
    */
   function importedDraft(version, userId) {
     const now = new Date();
@@ -41,6 +42,7 @@ function createImportWriter({ model, idField, getDoc, cloneVersionContent }) {
       ...cloneVersionContent(version),
       changelog: version.changelog || '',
       releaseNotes: version.releaseNotes || '',
+      ...(version.authorName && { authorName: version.authorName }),
       createdBy: userId,
       createdAt: now,
       updatedBy: userId,

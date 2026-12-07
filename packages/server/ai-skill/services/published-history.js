@@ -53,9 +53,15 @@ async function authorNames(docs) {
   );
 }
 
-/** A version's author by name, as it travels, or nothing. */
+/**
+ * A version's author by name, as it travels, or nothing: the name it
+ * arrived with, for a version received by a follow or an import, so it
+ * keeps its author when it travels again; else its account's.
+ */
 const authorOf = (version, names) => {
-  const name = version.createdBy && names.get(String(version.createdBy));
+  const name =
+    version.authorName ||
+    (version.createdBy && names.get(String(version.createdBy)));
   return name ? { authorName: name } : {};
 };
 
