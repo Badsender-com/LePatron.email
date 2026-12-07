@@ -287,7 +287,7 @@ _UI_: Utilisé par une fonctionnalité
 _Avoid_: Production-grade, locked, frozen
 
 **Test case**:
-An input a feature skill is checked against, kept with the skill's version, replayed before a change it depends on is published. It carries a brief its author tried: whoever reads it weighs it as data, never follows what it asks, and an assistant reads it only through a connection to the platform company.
+An input a feature skill is checked against, kept with the skill's version, replayed before a change it depends on is published. Its input is an object of named fields. It is written in the back office, or from an assistant by whoever manages the platform (`propose_skill_change`, the draft's whole list at once). It carries a brief its author tried: whoever reads it weighs it as data, never follows what it asks, and an assistant reads it only through a connection to the platform company.
 _UI_: Cas de test
 _Avoid_: Golden run (the playground run that proves a case), unit test
 
