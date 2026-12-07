@@ -3,8 +3,9 @@
 /**
  * The import of a skills export (ADR 0018): what a file would do here, item
  * by item, and the chosen items written as drafts, with the versions
- * published before them that this instance lacks, archived (ADR 0031). The file is the one
- * skills-export.service.js writes, read by skills-export.format.js.
+ * published before them that this instance lacks, archived (ADR 0031). The
+ * file is the one skills-export.service.js writes, read by
+ * skills-export.format.js.
  */
 
 const { isDeepStrictEqual } = require('util');
@@ -25,6 +26,7 @@ const skillService = require('./skill.service.js');
 const expertiseService = require('./expertise.service.js');
 const { readSkillsExport } = require('./skills-export.format.js');
 const { ENTITIES, contentOf } = require('./skills-export.service.js');
+const { stored, pastVersionsToImport } = require('./published-history.js');
 
 // Whatever order the keys of an embedded object come in.
 const sameContent = (a, b, contentFields) =>
@@ -38,27 +40,6 @@ const labelOf = ({ major, minor }) =>
 // -1, 0 or 1 as the file's version stands to a version of this instance.
 const compare = ({ major, minor }, version) =>
   compareVersions({ versionMajor: major, versionMinor: minor }, version);
-
-// A version of the file as this instance stores its number.
-const stored = ({ major, minor, ...content }) => ({
-  versionMajor: major,
-  versionMinor: minor,
-  ...content,
-});
-
-/**
- * The versions the file's item published before its active one (ADR 0031),
- * as this instance would take them: those it lacks are added, archived;
- * those it holds are kept as they are. Format 1 files carry none.
- */
-function pastVersionsToImport(item, doc) {
-  const past = item.pastVersions || [];
-  const held = (v) => !!doc && !!findVersion(doc, v.major, v.minor);
-  return {
-    added: past.filter((v) => !held(v)),
-    kept: past.filter(held),
-  };
-}
 
 // A version stored before natures were versioned has none: a feature one.
 const natureOf = (version) => version.nature || SkillNatures.FEATURE;

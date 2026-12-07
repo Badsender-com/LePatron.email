@@ -27,7 +27,6 @@
  */
 
 const createError = require('http-errors');
-const ERROR_CODES = require('../../constant/error-codes.js');
 const { SkillStatuses, Audiences } = require('../constant/skill-constants.js');
 const {
   findVersion,
@@ -36,18 +35,16 @@ const {
   maxMinorFor,
   assertDraft,
   laterThan,
-  openDraftOf,
-  versionLabel,
 } = require('./version-helpers.js');
 const {
   createDraftWriter,
-  plain,
   readAtOf,
   saveIfUnchanged,
 } = require('./versioned-draft.js');
 const { assertReleaseTexts } = require('./release-texts.js');
 const { setAudience, setArchived } = require('./audience-history.js');
 const { checkedPitch, assertPitchToOpen } = require('./item-pitch.js');
+const { createImportWriter } = require('./versioned-import.js');
 
 /**
  * @param {Object} options
@@ -184,122 +181,14 @@ function createVersionedEntityService({
     return doc;
   }
 
-  /**
-   * A draft version as an import brings it (ADR 0018): its number and content
-   * as given, for a document created with it rather than with a blank 1.0.
-   */
-  function importedDraft(version, userId) {
-    const now = new Date();
-    return {
-      versionMajor: version.versionMajor,
-      versionMinor: version.versionMinor,
-      status: 'DRAFT',
-      ...cloneVersionContent(version),
-      changelog: version.changelog || '',
-      releaseNotes: version.releaseNotes || '',
-      createdBy: userId,
-      createdAt: now,
-      updatedBy: userId,
-      updatedAt: now,
-    };
-  }
-
-  /**
-   * A version published before the active one on the instance a skills
-   * export comes from (ADR 0031): archived here, dated by the import, its
-   * author by name.
-   */
-  function importedPast(version, now = new Date()) {
-    return {
-      versionMajor: version.versionMajor,
-      versionMinor: version.versionMinor,
-      status: SkillStatuses.ARCHIVED,
-      ...cloneVersionContent(version),
-      changelog: version.changelog || '',
-      releaseNotes: version.releaseNotes || '',
-      ...(version.authorName && { authorName: version.authorName }),
-      createdAt: now,
-      updatedAt: now,
-      activatedAt: now,
-    };
-  }
-
-  // Why a draft cannot be written at `wanted` on the document, as read: it is
-  // archived, a draft is open, which an import does not overwrite, or the
-  // number is not ahead of the active version, or exists already.
-  function assertDraftAt(doc, id, wanted) {
-    const params = { id, version: versionLabel(wanted) };
-    if (doc.status === SkillStatuses.ARCHIVED) {
-      throw createError(409, ERROR_CODES.SKILLS_IMPORT_ARCHIVED, params);
-    }
-    if (openDraftOf(doc)) {
-      throw createError(409, ERROR_CODES.SKILLS_IMPORT_DRAFT_OPEN, params);
-    }
-    const { versionMajor: major, versionMinor: minor } = wanted;
-    const active = findActiveVersion(doc);
-    const ahead =
-      !active ||
-      major > active.versionMajor ||
-      (major === active.versionMajor && minor > active.versionMinor);
-    if (!ahead || findVersion(doc, major, minor)) {
-      throw createError(
-        409,
-        ERROR_CODES.SKILLS_IMPORT_VERSION_NOT_AHEAD,
-        params
-      );
-    }
-  }
-
-  /**
-   * New draft at a number given rather than the next one: an imported version
-   * keeps the number it has on the instance it comes from (ADR 0018). Only
-   * ahead of the active version, and never beside an open draft, which an
-   * import does not overwrite. Written, as an assistant's draft is
-   * (versioned-draft.js), on the condition that the versions did not change
-   * since they were read: of two drafts started at once, one is written.
-   *
-   * @throws {HttpError} 404, 400 when the model refuses the version, or 409
-   *   with an ERROR_CODES `SKILLS_IMPORT_*`
-   */
-  async function createVersionAt(
-    id,
-    { major, minor },
-    content,
-    userId,
-    { pastVersions = [] } = {}
-  ) {
-    const wanted = { versionMajor: major, versionMinor: minor };
-    const doc = await getDoc(id);
-    assertDraftAt(doc, id, wanted);
-    const read = (doc.versions || []).length;
-    // The past versions it lacks, archived, before the draft (ADR 0031): one
-    // it holds is left as it is.
-    const now = new Date();
-    pastVersions
-      .filter((past) => !findVersion(doc, past.versionMajor, past.versionMinor))
-      .forEach((past) => doc.versions.push(importedPast(past, now)));
-    // Validated first, as a save would be: the model refuses what it
-    // refuses, and derives what it derives (an expertise's sections), which
-    // a conditioned update does not run.
-    doc.versions.push(importedDraft({ ...content, ...wanted }, userId));
-    await doc.validate();
-    const written = await model.findOneAndUpdate(
-      {
-        [idField]: id,
-        status: { $ne: SkillStatuses.ARCHIVED },
-        versions: { $size: read },
-      },
-      { $push: { versions: { $each: doc.versions.slice(read).map(plain) } } },
-      { new: true }
-    );
-    if (written) return written;
-    // Another write came first: why it leaves no room, when it says.
-    assertDraftAt(await getDoc(id), id, wanted);
-    throw createError(409, ERROR_CODES.SKILLS_IMPORT_CHANGED, {
-      id,
-      version: versionLabel(wanted),
-    });
-  }
+  // What a skills export brings, written as a draft and archived past
+  // versions (ADR 0018, ADR 0031): versioned-import.js.
+  const imports = createImportWriter({
+    model,
+    idField,
+    getDoc,
+    cloneVersionContent,
+  });
 
   /**
    * A person's change to a draft: `patch.updatedAt`, when given, is the
@@ -492,9 +381,9 @@ function createVersionedEntityService({
     createMajorVersion,
     openOrStartDraft: drafts.openOrStartDraft,
     writeDraftIfUnchanged: drafts.writeDraftIfUnchanged,
-    createVersionAt,
-    importedDraft,
-    importedPast,
+    createVersionAt: imports.createVersionAt,
+    importedDraft: imports.importedDraft,
+    importedPast: imports.importedPast,
     updateVersion,
     citeRetex,
     deleteVersion,

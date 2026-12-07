@@ -1,15 +1,16 @@
 'use strict';
 
 /**
- * The published history of a skill or an expertise as it travels to
+ * The previous versions of a skill or an expertise as they travel to
  * another instance (ADR 0031), by the follow of a copy and by the skills
  * export alike: the versions published before the active one, and the name
- * of whoever wrote each, never their account.
+ * of whoever wrote each, never their account; and, on the instance that
+ * imports a file, which of them it lacks.
  */
 
 const { Users } = require('../../common/models.common.js');
 const { SkillStatuses } = require('../constant/skill-constants.js');
-const { compareVersions } = require('./version-helpers.js');
+const { compareVersions, findVersion } = require('./version-helpers.js');
 
 /**
  * The versions published before the active one, the oldest first.
@@ -60,4 +61,35 @@ const authorOf = (version, names) => {
   return name ? { authorName: name } : {};
 };
 
-module.exports = { pastVersionsOf, authorNames, authorOf };
+// A version of a file as this instance stores its number.
+const stored = ({ major, minor, ...content }) => ({
+  versionMajor: major,
+  versionMinor: minor,
+  ...content,
+});
+
+/**
+ * The previous versions a file's item carries (ADR 0031), as this instance
+ * would take them: those it lacks are added, archived; those it holds are
+ * kept as they are. Format 1 files carry none.
+ *
+ * @param {Object} item the file's item
+ * @param {Object} [doc] this instance's item, when it has one
+ * @returns {{ added: Object[], kept: Object[] }} as the file numbers them
+ */
+function pastVersionsToImport(item, doc) {
+  const past = item.pastVersions || [];
+  const held = (v) => !!doc && !!findVersion(doc, v.major, v.minor);
+  return {
+    added: past.filter((v) => !held(v)),
+    kept: past.filter(held),
+  };
+}
+
+module.exports = {
+  pastVersionsOf,
+  authorNames,
+  authorOf,
+  stored,
+  pastVersionsToImport,
+};
