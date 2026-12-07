@@ -18,7 +18,8 @@ const {
   uriOf: skillUriOf,
   SKILL_KIND,
 } = require('./mcp-skill-catalog.js');
-const { readableSkill, skillTextOf } = require('./mcp-skill-resources.js');
+const { readableSkill } = require('./mcp-skill-resources.js');
+const { versionTextOf } = require('./mcp-version-resources.js');
 const { versionByNumber, versionTexts } = require('./mcp-previous-versions.js');
 const { publishedAtOf } = require('./mcp-catalog-dates.js');
 const { sourcesOf } = require('./mcp-sources.js');
@@ -122,27 +123,35 @@ async function search({ user, group, drafts }, { query }) {
 
 // An expertise or a skill read back by its version number (ADR 0031), or
 // null when the user may not read that version.
-async function versionDocumentOf(id, kind, key, version, identity) {
-  const catalogKind = kind === EXPERTISE_KIND ? 'expertise' : 'skill';
-  const found = await versionByNumber(catalogKind, key, version, identity);
-  if (!found) return null;
-  const isExpertise = catalogKind === 'expertise';
-  const text = isExpertise
-    ? expertises.asMarkdown(found)
-    : await skillTextOf(found, identity.group);
+// An expertise or a skill as a document, at the version found.
+async function catalogDocumentOf(id, kind, found, text, group, options) {
   return {
     id,
     title: found.doc.title,
     text,
-    url: isExpertise
-      ? expertises.uriOf(found.doc.expertiseId)
-      : skillUriOf(found.doc.skillId),
-    metadata: {
-      ...(await catalogMetadata(catalogKind, found, identity.group, {
-        previous: true,
-      })),
-      ...versionTexts(found, identity.user),
-    },
+    url:
+      kind === 'expertise'
+        ? expertises.uriOf(found.doc.expertiseId)
+        : skillUriOf(found.doc.skillId),
+    metadata: await catalogMetadata(kind, found, group, options),
+  };
+}
+
+async function versionDocumentOf(id, kind, key, version, identity) {
+  const catalogKind = kind === EXPERTISE_KIND ? 'expertise' : 'skill';
+  const found = await versionByNumber(catalogKind, key, version, identity);
+  if (!found) return null;
+  const document = await catalogDocumentOf(
+    id,
+    catalogKind,
+    found,
+    await versionTextOf(catalogKind, found, identity.group),
+    identity.group,
+    { previous: true }
+  );
+  return {
+    ...document,
+    metadata: { ...document.metadata, ...versionTexts(found, identity.user) },
   };
 }
 
@@ -178,25 +187,21 @@ async function documentOf(id, identity, version) {
       identity.drafts
     );
     return (
-      found && {
+      found &&
+      catalogDocumentOf(
         id,
-        title: found.doc.title,
-        text: expertises.asMarkdown(found),
-        url: expertises.uriOf(found.doc.expertiseId),
-        metadata: await catalogMetadata('expertise', found, identity.group),
-      }
+        'expertise',
+        found,
+        expertises.asMarkdown(found),
+        identity.group
+      )
     );
   }
   if (kind === SKILL_KIND && key) {
     const read = await readableSkill(key, identity.group, identity.drafts);
     return (
-      read && {
-        id,
-        title: read.found.doc.title,
-        text: read.text,
-        url: skillUriOf(read.found.doc.skillId),
-        metadata: await catalogMetadata('skill', read.found, identity.group),
-      }
+      read &&
+      catalogDocumentOf(id, 'skill', read.found, read.text, identity.group)
     );
   }
   return null;

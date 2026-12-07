@@ -16,13 +16,21 @@ const { versionByNumber } = require('./mcp-previous-versions.js');
 const expertises = require('./mcp-expertises.js');
 const { skillTextOf } = require('./mcp-skill-resources.js');
 
+/**
+ * The text of a version read by its number, as `fetch` and its resource
+ * give it: an expertise as Markdown, a skill with what it reads.
+ */
+const versionTextOf = (kind, found, group) =>
+  kind === 'expertise'
+    ? expertises.asMarkdown(found)
+    : skillTextOf(found, group);
+
 const TEMPLATES = [
   {
     name: 'expertise-versions',
     kind: 'expertise',
     template: 'lepatron://expertises/{expertiseId}/versions/{version}',
     idOf: ({ expertiseId }) => expertiseId,
-    textOf: async (found) => expertises.asMarkdown(found),
     title: 'Versions of an expertise',
   },
   {
@@ -30,13 +38,12 @@ const TEMPLATES = [
     kind: 'skill',
     template: 'lepatron://skills/{skillId}/versions/{version}',
     idOf: ({ skillId }) => skillId,
-    textOf: (found, group) => skillTextOf(found, group),
     title: 'Versions of a skill',
   },
 ];
 
 function registerVersionResources(server) {
-  TEMPLATES.forEach(({ name, kind, template, idOf, textOf, title }) => {
+  TEMPLATES.forEach(({ name, kind, template, idOf, title }) => {
     server.registerResource(
       name,
       new ResourceTemplate(template, { list: undefined }),
@@ -59,7 +66,7 @@ function registerVersionResources(server) {
             {
               uri: uri.href,
               mimeType: 'text/markdown',
-              text: await textOf(found, identity.group),
+              text: await versionTextOf(kind, found, identity.group),
             },
           ],
         };
@@ -68,4 +75,4 @@ function registerVersionResources(server) {
   });
 }
 
-module.exports = { registerVersionResources };
+module.exports = { registerVersionResources, versionTextOf };
