@@ -168,11 +168,13 @@ LePatronSkillSchema.index({ status: 1 });
 
 /**
  * Validation hook:
- * - Per version but a draft: if schemas are set, ensure inputSchemaId /
+ * - On the active version alone: if schemas are set, ensure inputSchemaId /
  *   outputSchemaId exist in the zod registry. A draft may name a schema the
  *   code does not hold yet: production writes a feature skill before the
  *   code that calls it ships (ADR 0019), and its publication is refused
- *   until it does (skill.service.js).
+ *   until it does (skill.service.js). An archived version serves nothing:
+ *   one that names a schema since removed from the code is kept as it is,
+ *   and the item still follows production and imports.
  * - Ensure `{{input.*}}` placeholders never appear outside `inputTemplate`
  *   (prompt-injection guard — see PLAN §4.4).
  * Either refuses the save as a request error whose message is meant to be
@@ -181,8 +183,8 @@ LePatronSkillSchema.index({ status: 1 });
 LePatronSkillSchema.pre('validate', function preValidate(next) {
   for (const version of this.versions || []) {
     const label = `${version.versionMajor}.${version.versionMinor}`;
-    const draft = version.status === 'DRAFT';
-    if (!draft && version.inputSchemaId && !hasSchema(version.inputSchemaId)) {
+    const active = version.status === SkillStatuses.ACTIVE;
+    if (active && version.inputSchemaId && !hasSchema(version.inputSchemaId)) {
       return next(
         createError(
           400,
@@ -191,7 +193,7 @@ LePatronSkillSchema.pre('validate', function preValidate(next) {
       );
     }
     if (
-      !draft &&
+      active &&
       version.outputSchemaId &&
       !hasSchema(version.outputSchemaId)
     ) {

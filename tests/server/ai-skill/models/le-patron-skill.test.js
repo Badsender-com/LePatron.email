@@ -47,12 +47,22 @@ describe('LePatronSkill model', () => {
   });
 
   it('rejects unknown outputSchemaId on a published version', async () => {
-    const skill = buildSkill(
-      {},
-      { outputSchemaId: 'nope', status: 'ARCHIVED' }
-    );
+    const skill = buildSkill({}, { outputSchemaId: 'nope', status: 'ACTIVE' });
     await expect(skill.validate()).rejects.toThrow(/outputSchemaId/);
   });
+
+  // A schema removed from the code leaves the archived versions that named
+  // it behind: they serve nothing, and the item still follows and imports.
+  it.each(['inputSchemaId', 'outputSchemaId'])(
+    'saves an archived version whose %s the code no longer holds',
+    async (field) => {
+      const skill = buildSkill(
+        {},
+        { [field]: 'removedFromCode', status: 'ARCHIVED' }
+      );
+      await expect(skill.validate()).resolves.toBeUndefined();
+    }
+  );
 
   // Production writes a feature skill before the code that calls it ships
   // (ADR 0019): its draft may name a schema this code does not hold yet.
