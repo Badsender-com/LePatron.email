@@ -901,6 +901,7 @@ describe('the usage skill', () => {
       expect(usage.body).toContain(rule);
       expect(client.getInstructions()).toContain(rule);
     });
+    expect(usage.body).toContain(guidance.AFTER_AGREEMENT_RULE);
     expect(usage.body).not.toMatch(/\{\{/);
     expect(skill.body).toContain(guidance.LANGUAGE_RULE);
     expect(skill.body).toContain(guidance.RETEX_RULE);

@@ -32,6 +32,12 @@ const RETEX_APPROVAL_RULE =
 const USAGE_REPORT_RULE =
   'What was hard about the tools themselves, a refusal that made you change your approach, a tool you lacked, an answer that left you with nothing to do next, goes to report_usage, in English, and you tell the person in one line.';
 
+// What a tool that leaves a draft or closes what others reported says, and
+// the server's instructions and the usage skill of each such tool (ADR 0038):
+// no parameter carries the agreement, the conversation does.
+const AFTER_AGREEMENT_RULE =
+  'Call it only once the user agreed to it in the conversation: offer it first, and wait for a yes.';
+
 // Each rule by the name the usage skill places it with: `{{language}}`.
 const GUIDANCE = {
   language: LANGUAGE_RULE,
@@ -39,6 +45,7 @@ const GUIDANCE = {
   changes: CHANGES_RULE,
   retex: RETEX_RULE,
   retexApproval: RETEX_APPROVAL_RULE,
+  afterAgreement: AFTER_AGREEMENT_RULE,
 };
 
 const PLACEHOLDER = /\{\{(\w+)\}\}/g;
@@ -66,5 +73,6 @@ module.exports = {
   RETEX_RULE,
   RETEX_APPROVAL_RULE,
   USAGE_REPORT_RULE,
+  AFTER_AGREEMENT_RULE,
   withGuidance,
 };

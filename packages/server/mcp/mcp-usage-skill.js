@@ -55,11 +55,6 @@ const USAGE_RESOURCE = {
 // neither the server's instructions nor its resources, every one reads the
 // tools' descriptions.
 const USAGE_POINTER = `Read the usage skill first: fetch skill:${USAGE_NAME}.`;
-// What a tool that leaves a draft or closes what others reported says (ADR
-// 0038): no parameter carries the agreement, the conversation does.
-const AFTER_AGREEMENT =
-  'Call it only once the user agreed to it in the conversation: offer it first, and wait for a yes.';
-
 // What fetch answers to a version of it (ADR 0038).
 const USAGE_HAS_NO_VERSIONS = `The usage skill has no versions: it ships with LePatron's code. Fetch skill:${USAGE_NAME} without a version.`;
 
@@ -96,7 +91,6 @@ module.exports = {
   usageDocument,
   USAGE_HAS_NO_VERSIONS,
   USAGE_POINTER,
-  AFTER_AGREEMENT,
   USAGE_NAME,
   USAGE_URI,
   USAGE_RESOURCE,

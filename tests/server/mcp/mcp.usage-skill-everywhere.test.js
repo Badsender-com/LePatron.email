@@ -77,9 +77,17 @@ const descriptionsOf = async (client) =>
   Object.fromEntries(
     (await client.listTools()).tools.map((t) => [t.name, t.description])
   );
-const USAGE_TEXT = fs.readFileSync(
-  path.join(__dirname, '../../../packages/server/mcp/usage-skill.md'),
-  'utf8'
+const {
+  AFTER_AGREEMENT_RULE,
+  withGuidance,
+} = require('../../../packages/server/mcp/mcp-guidance.js');
+
+// As it is served, its rules in place.
+const USAGE_TEXT = withGuidance(
+  fs.readFileSync(
+    path.join(__dirname, '../../../packages/server/mcp/usage-skill.md'),
+    'utf8'
+  )
 );
 
 describe('the usage skill everywhere, and writing after agreement', () => {
@@ -254,6 +262,37 @@ describe('the usage skill everywhere, and writing after agreement', () => {
       );
       ['report_usage', 'report_retex', 'use_drafts'].forEach((name) =>
         expect(descriptions[name]).not.toMatch(AGREED)
+      );
+    });
+
+    // The rule is written once (mcp-guidance.js): every place says it in the
+    // same words.
+    it.each([
+      ['with the scope that writes skills', () => asWriter(), AFTER_AGREEMENT],
+      [
+        'without it',
+        () => asConsultant(),
+        ['dismiss_retex', 'resolve_usage_report'],
+      ],
+    ])(
+      'tells a super admin %s the agreement rule, of each tool that waits for it',
+      async (_case, connect, tools) => {
+        const instructions = (await connect()).getInstructions();
+
+        expect(instructions).toContain(AFTER_AGREEMENT_RULE);
+        tools.forEach((name) => expect(instructions).toContain(name));
+      }
+    );
+
+    it('says the agreement rule in the usage skill as the tools say it', async () => {
+      const document = await call(await harness.connectAs(f.FRANK), 'fetch', {
+        id: USAGE_ID,
+      });
+      const descriptions = await descriptionsOf(await asWriter());
+
+      expect(document.text).toContain(AFTER_AGREEMENT_RULE);
+      AFTER_AGREEMENT.forEach((name) =>
+        expect(descriptions[name]).toContain(AFTER_AGREEMENT_RULE)
       );
     });
 

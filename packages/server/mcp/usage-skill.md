@@ -69,7 +69,7 @@ These tools are offered to whoever may manage the platform, and each call checks
 Three kinds of writing, by what they leave behind:
 
 1. Reporting, without asking, telling the person in one line: `report_usage`, `report_retex` for a super admin, and `use_drafts`, which changes only what this connection reads.
-2. Only once the user agreed to it in the conversation: `create_expertise`, `create_task_skill`, `propose_expertise_change` and `propose_skill_change`, even when two retex converge, and `dismiss_retex` and `resolve_usage_report`, which close what others reported. Offer it first ("two retex converge: shall I draft the change?"), and write it once the user agreed.
+2. Writing once the user agreed: `create_expertise`, `create_task_skill`, `propose_expertise_change` and `propose_skill_change`, even when two retex converge, and `dismiss_retex` and `resolve_usage_report`, which close what others reported. Of each of them: {{afterAgreement}} For instance: "two retex converge: shall I draft the change?"
 3. Publishing and opening: `publish_draft` and `set_audience`, through the form or the confirmation key, as above.
 
 ## The installed skills

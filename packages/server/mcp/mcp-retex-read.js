@@ -18,7 +18,7 @@ const {
 const { forPlatformManager } = require('./mcp-identity.js');
 const { REFUSAL_CODES, failure } = require('./mcp-refusal-codes.js');
 const { READ_ONLY, SETTING } = require('./mcp-tool-grammar.js');
-const { AFTER_AGREEMENT } = require('./mcp-usage-skill.js');
+const { AFTER_AGREEMENT_RULE: AFTER_AGREEMENT } = require('./mcp-guidance.js');
 const { isObjectIdString } = require('../utils/model.js');
 const { closeRetex } = require('./mcp-retex-status.js');
 const { readableAll } = require('./mcp-retex-readable.js');

@@ -27,7 +27,8 @@ const {
   AUDIENCE_ANSWER,
 } = require('./mcp-authoring.schemas.js');
 const { ADDITIVE, OVERWRITING, SWITCHING } = require('./mcp-tool-grammar.js');
-const { AFTER_AGREEMENT, toldOfReservedName } = require('./mcp-usage-skill.js');
+const { toldOfReservedName } = require('./mcp-usage-skill.js');
+const { AFTER_AGREEMENT_RULE: AFTER_AGREEMENT } = require('./mcp-guidance.js');
 const { assertCitable, citeIn } = require('./mcp-authoring-retex.js');
 const { setAudience } = require('./mcp-audience.js');
 const { answerOrForm } = require('./mcp-user-confirmation.js');
