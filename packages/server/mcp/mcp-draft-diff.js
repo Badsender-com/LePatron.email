@@ -129,17 +129,34 @@ function firstDifference(a, b) {
   return index;
 }
 
-// The first word that starts at or after `from`, before `difference`: a
-// cut never falls within a word. Both lines are alike up to `difference`.
-function wordStart(line, from, difference) {
-  const space = line.indexOf(' ', from - 1);
-  return space !== -1 && space + 1 < difference ? space + 1 : from;
+// A cut index moved back off the middle of a character written in two
+// UTF-16 units (an emoji, a rare ideogram): a lone half is no character,
+// and some clients refuse the whole text that holds one.
+function onCharacter(line, index) {
+  const code = line.charCodeAt(index - 1);
+  return index > 0 && index < line.length && code >= 0xd800 && code <= 0xdbff
+    ? index - 1
+    : index;
 }
 
-// The start of a long line, up to HEAD characters, ended between words.
+// The first word that starts at or after `from`, before `difference`: a
+// cut falls between words. With no space there, the line is one long word,
+// such as an address, and the cut falls within it, at `from`. Both lines
+// are alike up to `difference`.
+function wordStart(line, from, difference) {
+  const space = line.indexOf(' ', from - 1);
+  return space !== -1 && space + 1 < difference
+    ? space + 1
+    : onCharacter(line, from);
+}
+
+// The start of a long line, up to HEAD characters, ended between words, or
+// within its first word when it has no space that early.
 function headOf(line) {
   const space = line.lastIndexOf(' ', HEAD);
-  return space > 0 ? line.slice(0, space) : line.slice(0, HEAD);
+  return space > 0
+    ? line.slice(0, space)
+    : line.slice(0, onCharacter(line, HEAD));
 }
 
 // Where each line of a script is cut from: its start, or a little before
@@ -177,9 +194,9 @@ function cut(line, start = 0) {
   if (line.length <= MAX_LINE_LENGTH) return line;
   const head = start ? headOf(line) : '';
   if (!head || start <= head.length + 1) {
-    return `${line.slice(0, MAX_LINE_LENGTH)}…`;
+    return `${line.slice(0, onCharacter(line, MAX_LINE_LENGTH))}…`;
   }
-  const end = start + MAX_LINE_LENGTH - head.length - 2;
+  const end = onCharacter(line, start + MAX_LINE_LENGTH - head.length - 2);
   return `${head}… ${line.slice(start, end)}${end < line.length ? '…' : ''}`;
 }
 
