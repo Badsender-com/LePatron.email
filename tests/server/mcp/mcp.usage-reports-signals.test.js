@@ -10,6 +10,11 @@
 const harness = require('../../helpers/mcp-harness');
 const f = require('../../helpers/mcp-fixtures');
 const {
+  failuresOf,
+  retriesOf,
+  MAX_CALLS_READ,
+} = require('../../../packages/server/mcp/mcp-usage-signals.js');
+const {
   MS_PER_MINUTE,
   MS_PER_DAY,
   listed,
@@ -145,7 +150,7 @@ describe('list_usage_reports, signals bounded', () => {
   });
   const seedLogs = (callLogs) => harness.seed({ ...f.SEED, callLogs });
 
-  it('counts every tool the server does not register as one unknown tool, never by its name, in bounded time', async () => {
+  it('counts every tool the server does not register as one unknown tool, never by its name', async () => {
     const COUNT = 20000;
     seedLogs(
       Array.from({ length: COUNT }, (_, n) =>
@@ -153,9 +158,7 @@ describe('list_usage_reports, signals bounded', () => {
       )
     );
 
-    const started = Date.now();
     const answer = await listed();
-    const elapsed = Date.now() - started;
 
     expect(answer.refusals).toEqual([
       { tool: 'unknown_tool', code: 'NOT_FOUND', count: COUNT },
@@ -164,7 +167,27 @@ describe('list_usage_reports, signals bounded', () => {
       { tool: 'unknown_tool', count: COUNT - 1 },
     ]);
     expect(JSON.stringify(answer)).not.toMatch(/invented_tool/);
-    expect(elapsed).toBeLessThan(5000);
+  });
+
+  // The cost is the server's CPU, measured on the counting alone: the time on
+  // the wall depends on the other suites running beside it.
+  it('counts the failures and the retries of the largest log read in linear time', () => {
+    const calls = Array.from({ length: MAX_CALLS_READ }, (_, n) => ({
+      method: 'tools/call',
+      name: `invented_tool_${n}`,
+      outcome: 'error',
+      code: 'NOT_FOUND',
+      _user: 'u',
+      clientId: 'c',
+      _company: 'g',
+      createdAt: new Date(Date.UTC(2026, 0, 1) + n * 1000),
+    }));
+    const started = process.cpuUsage();
+    failuresOf(calls);
+    retriesOf(calls);
+    const { user, system } = process.cpuUsage(started);
+
+    expect((user + system) / 1000).toBeLessThan(2000);
   });
 
   it('caps the rows of the refusals', async () => {

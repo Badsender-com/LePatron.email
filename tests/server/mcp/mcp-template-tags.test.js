@@ -96,10 +96,13 @@ describe('the template tags of a content', () => {
   });
 
   describe('in linear time', () => {
+    // The server's CPU spent reading, not the time on the wall, which
+    // depends on the other suites running beside it.
     const elapsed = (content) => {
-      const started = performance.now();
+      const started = process.cpuUsage();
       templateTagsOf(content);
-      return performance.now() - started;
+      const { user, system } = process.cpuUsage(started);
+      return (user + system) / 1000;
     };
 
     it.each(['&lt;%', '<%', '<;%', '%>', '<%= a'])(

@@ -124,4 +124,10 @@ async function usageSignals(
   };
 }
 
-module.exports = { usageSignals, NOT_LOGGED, MAX_CALLS_READ: MAX_CALLS };
+module.exports = {
+  usageSignals,
+  failuresOf,
+  retriesOf,
+  NOT_LOGGED,
+  MAX_CALLS_READ: MAX_CALLS,
+};
