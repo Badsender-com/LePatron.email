@@ -16,6 +16,10 @@ const {
   ConsumedWarningCodes,
 } = require('../ai-skill/services/consumed-expertises.js');
 
+// A warning: the expertises it names, then what it means.
+const sentences = (language, label, ids, meaning) =>
+  [said(language, label, `${ids}.`), meaning].join(' ');
+
 const PUBLICATION = {
   fr: {
     intro: "L'assistant propose de publier une nouvelle version.",
@@ -38,17 +42,19 @@ const PUBLICATION = {
       said('fr', 'Skills de fonctionnalité sans cas de test', `${ids}.`),
     warnings: {
       [ConsumedWarningCodes.NOT_PUBLISHED]: (ids) =>
-        `${said(
+        sentences(
           'fr',
           'Ces expertises consommées ne sont pas publiées',
-          `${ids}.`
-        )} L'assistant ne les reçoit pas tant qu'elles ne le sont pas.`,
+          ids,
+          "L'assistant ne les reçoit pas tant qu'elles ne le sont pas."
+        ),
       [ConsumedWarningCodes.PLATFORM_ONLY]: (ids) =>
-        `${said(
+        sentences(
           'fr',
           "Ces expertises consommées sont réservées à l'entreprise plateforme",
-          `${ids}.`
-        )} Les assistants des autres entreprises suivent cette skill sans elles.`,
+          ids,
+          'Les assistants des autres entreprises suivent cette skill sans elles.'
+        ),
     },
     warned: (code) => said('fr', 'La publication avertit', `${code}.`),
     choice: { question: 'Publier cette version\u00a0?', yes: 'Oui, publier' },
@@ -74,17 +80,19 @@ const PUBLICATION = {
       said('en', 'Feature skills without a test case', `${ids}.`),
     warnings: {
       [ConsumedWarningCodes.NOT_PUBLISHED]: (ids) =>
-        `${said(
+        sentences(
           'en',
           'These expertises consumed are not published',
-          `${ids}.`
-        )} The assistant does not receive them until they are.`,
+          ids,
+          'The assistant does not receive them until they are.'
+        ),
       [ConsumedWarningCodes.PLATFORM_ONLY]: (ids) =>
-        `${said(
+        sentences(
           'en',
           'These expertises consumed are kept to the platform company',
-          `${ids}.`
-        )} The assistants of the other companies follow this skill without them.`,
+          ids,
+          'The assistants of the other companies follow this skill without them.'
+        ),
     },
     warned: (code) => said('en', 'The publication warns of', `${code}.`),
     choice: { question: 'Publish this version?', yes: 'Yes, publish' },
