@@ -141,14 +141,14 @@ describe('checking a publication', () => {
     });
   });
 
-  it('says an item never published is a draft, with no version nor date', async () => {
+  it('says an item never published is unpublished, with no version nor date', async () => {
     const metadata = await fetchItem(
       await inDraftsMode(),
       `expertise:${DARK_MODE}`
     );
 
     expect(metadata.publication).toEqual({
-      status: 'draft',
+      status: 'unpublished',
       version: null,
       publishedAt: null,
     });

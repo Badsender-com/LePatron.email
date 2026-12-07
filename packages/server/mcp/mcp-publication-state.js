@@ -4,8 +4,8 @@
  * Where the publication of a skill or an expertise stands (ADR 0031, epic
  * #1662), so a super admin checks a publication without another tool:
  * `active` with its active version and when it was published, dated as the
- * reader's company sees it, or `draft` when no version of it was ever
- * published. Whatever version the reader reads, a draft in the drafts mode
+ * reader's company sees it, or `unpublished` when no version of it was
+ * ever published. Whatever version the reader reads, a draft in the drafts mode
  * or a previous version by its number, it says the active publication.
  */
 
@@ -22,7 +22,7 @@ const {
 } = require('./mcp-catalog-dates.js');
 
 const NEVER_PUBLISHED = Object.freeze({
-  status: 'draft',
+  status: 'unpublished',
   version: null,
   publishedAt: null,
 });

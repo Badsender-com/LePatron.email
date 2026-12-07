@@ -146,12 +146,12 @@ const FIND_INPUT = z.object({
 // Where a skill's publication stands, whatever version is listed (ADR 0031).
 const PUBLICATION = z
   .object({
-    status: z.enum(['active', 'draft']),
+    status: z.enum(['active', 'unpublished']),
     version: z.string().nullable(),
     publishedAt: z.string().nullable(),
   })
   .describe(
-    'Where its publication stands: active, with its active version and when it was published, in UTC; draft when no version was ever published.'
+    'Where its publication stands: active, with its active version and when it was published, in UTC; unpublished when no version was ever published.'
   );
 const FIND_OUTPUT = z.object({
   skills: z.array(

@@ -259,7 +259,7 @@ function registerSearchAndFetch(server) {
     {
       title: 'Read a search result',
       description:
-        'Reads a result of search by its id: a mailing as text (its facts, then its content), an expertise or a skill as Markdown, with its version and publication date. Given a version number, an expertise or a skill at that version, with its release note. For an expertise or a skill, metadata.publication says where its publication stands, whatever version is read: status active with its active version and when it was published, or draft when it was never published. Check a publication with it.',
+        'Reads a result of search by its id: a mailing as text (its facts, then its content), an expertise or a skill as Markdown, with its version and publication date. Given a version number, an expertise or a skill at that version, with its release note. For an expertise or a skill, metadata.publication says where its publication stands, whatever version is read: status active with its active version and when it was published, or unpublished when it was never published. Check a publication with it.',
       inputSchema: FETCH_INPUT,
       outputSchema: FETCH_OUTPUT,
       annotations: READ_ONLY,
