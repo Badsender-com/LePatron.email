@@ -64,6 +64,7 @@ describe('authorization and consent', () => {
       scopes: ['mcp:read'],
       groups: [{ id: f.CLIENT_GROUP, name: 'A client' }],
       defaultGroupId: f.CLIENT_GROUP,
+      platformGroupId: null,
       writableGroupIds: [],
       account: { name: 'Frank', email: 'frank@example.test' },
     });
@@ -81,14 +82,48 @@ describe('authorization and consent', () => {
     expect(body.writableGroupIds).toEqual([f.PLATFORM_GROUP]);
   });
 
-  // A super admin works for the platform company first: it is picked for
-  // them, and any other company stays one choice away.
-  it('picks the platform company for a super admin', async () => {
+  // A super admin works for the platform company first: the screen starts
+  // on it, marked as such, and any other company stays one choice away.
+  it('starts a super admin on the platform company, named as such', async () => {
     const { agent, uid } = await consentFor(f.ALICE);
 
     const { body } = await agent.get(`/oauth/consent/${uid}/details`);
 
     expect(body.defaultGroupId).toBe(f.PLATFORM_GROUP);
+    expect(body.platformGroupId).toBe(f.PLATFORM_GROUP);
+  });
+
+  it.each([
+    ['company admin', f.ERIN],
+    ['tech admin', f.TESS],
+    ['regular user', f.FRANK],
+    ['writer', f.WREN],
+    ['reviewer', f.REX],
+  ])(
+    'starts a %s on their own company, naming no platform',
+    async (_role, userId) => {
+      const { agent, uid } = await consentFor(userId);
+
+      const { body } = await agent.get(`/oauth/consent/${uid}/details`);
+
+      expect(body.defaultGroupId).toBe(f.CLIENT_GROUP);
+      expect(body.platformGroupId).toBeNull();
+    }
+  );
+
+  // The start is only where the screen opens: another company is the user's
+  // to pick.
+  it('binds a super admin to another company than the one the screen starts on', async () => {
+    const { agent, uid } = await consentFor(f.ALICE);
+
+    const consent = await agent
+      .post(`/oauth/consent/${uid}/consent`)
+      .send({ groupId: f.CLIENT_GROUP });
+
+    expect(consent.status).toBe(200);
+    expect(oauth.stored('connections')).toEqual([
+      expect.objectContaining({ _company: f.CLIENT_GROUP }),
+    ]);
   });
 
   it('stops an account LePatron does not know, as the bootstrap account', async () => {

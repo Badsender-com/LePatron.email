@@ -11,6 +11,7 @@ const { recordConnection, revokeConnections } = require('./mcp-connections.js');
 const { companyOfClient } = require('./mcp-clients.js');
 const {
   consenterOf,
+  defaultGroupOf,
   refusalWithoutGroups,
   lackOfCompany,
 } = require('./mcp-consenter.js');
@@ -25,16 +26,6 @@ const {
  * document (its host is shown), or it registered itself, and its name is only
  * what it claims.
  */
-
-// The company the consent starts on: the only one offered, or, for a super
-// admin, the platform company, which they work for first; any other stays
-// one choice away. Otherwise the choice is the user's.
-function defaultGroupOf({ groups, writableGroupIds = [] }) {
-  if (groups.length === 1) return groups[0].id;
-  const platform = groups.find((group) => writableGroupIds.includes(group.id));
-  return platform ? platform.id : null;
-}
-
 function registrationOf(clientId, company) {
   if (company) {
     return { registration: 'preRegistered', company: company.name };
@@ -168,7 +159,10 @@ function createInteractionsRouter(provider, resource) {
         redirectHost: new URL(params.redirect_uri).host,
         scopes: req.granted,
         groups: req.consenter.groups,
+        // The company the screen starts on, and the platform company it
+        // marks as such.
         defaultGroupId: defaultGroupOf(req.consenter),
+        platformGroupId: req.consenter.platformGroupId,
         // Where writing may be ticked: the platform company (ADR 0019).
         writableGroupIds: req.consenter.writableGroupIds,
         // Whose rights the application gets, for the user to check.
