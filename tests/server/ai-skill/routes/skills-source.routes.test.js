@@ -137,7 +137,7 @@ describe("production's read tokens and read route", () => {
 
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
-      followFormat: 2,
+      followFormat: 3,
       expertises: expect.arrayContaining([
         expect.objectContaining({
           expertiseId: SUBJECT_LINES,

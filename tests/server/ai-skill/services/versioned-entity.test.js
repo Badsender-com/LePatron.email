@@ -461,10 +461,15 @@ describe.each(ENTITIES)('versioned lifecycle — $label', (entity) => {
   });
 
   describe('updateVersion', () => {
-    it('patches content fields plus the release notes', async () => {
+    // Its sources come from an assistant or an export, never from the form.
+    const editedFields = entity.contentFields.filter(
+      ({ name }) => name !== 'sources'
+    );
+
+    it('patches content fields but the sources, plus the release notes', async () => {
       build({ versions: [makeVersion({ status: 'DRAFT' })] });
       const patch = { changelog: 'why', releaseNotes: 'what' };
-      for (const field of entity.contentFields) {
+      for (const field of editedFields) {
         patch[field.name] = distinctiveValue({
           ...field,
           name: `${field.name}-new`,
@@ -479,11 +484,25 @@ describe.each(ENTITIES)('versioned lifecycle — $label', (entity) => {
       );
 
       const version = doc.versions[0];
-      for (const field of entity.contentFields) {
+      for (const field of editedFields) {
         expect(version[field.name]).toEqual(patch[field.name]);
       }
       expect(version.changelog).toBe('why');
       expect(version.updatedBy).toBe(USER_ID);
+    });
+
+    it('leaves the sources of a draft as they are', async () => {
+      const sources = [{ url: 'https://example.test/study' }];
+      build({ versions: [makeVersion({ status: 'DRAFT', sources })] });
+
+      await service.updateVersion(
+        'an-id',
+        { major: 1, minor: 0 },
+        { sources: [{ url: 'https://example.test/other' }] },
+        USER_ID
+      );
+
+      expect(doc.versions[0].sources).toEqual(sources);
     });
 
     it('ignores keys that are not patchable', async () => {

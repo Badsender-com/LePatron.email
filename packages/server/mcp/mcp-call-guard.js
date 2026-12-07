@@ -1,10 +1,17 @@
 'use strict';
 
 const { ProtocolError } = require('@modelcontextprotocol/server');
+const {
+  REFUSAL_CODES,
+  codeOfResult,
+  codeOfThrown,
+  labelled,
+} = require('./mcp-refusal-codes.js');
 const { isObjectIdString } = require('../utils/model.js');
 const { admitCaller, admitCompany, refusalOf } = require('./mcp-rate-limit.js');
 const { identify } = require('./mcp-identity.js');
 const { recordCall, callStarted } = require('./mcp-call-log.js');
+const { trackTools, announceTool } = require('./mcp-tool-registry.js');
 const {
   declaredIdsOf,
   whatWasAsked,
@@ -13,14 +20,26 @@ const {
 } = require('./mcp-call-ids.js');
 
 // What is counted and logged: what a connected application asks of LePatron,
-// not the handshake.
-const GUARDED_METHODS = /^(tools|resources|prompts|completion)\//;
+// not the handshake. The skills a client installs too (ADR 0034). The
+// streams of changes are served past these handlers, and counted where they
+// open (mcp-listen-streams.js).
+const GUARDED_METHODS = /^(tools|resources|prompts|completion|skills)\//;
 
 // How a call ended: a tool reports its failure in its result, any other
 // handler throws it. A call whose caller was refused ended in that refusal.
 function outcomeOf(failed, refusal) {
   if (!failed) return 'ok';
   return refusal instanceof ProtocolError ? 'refused' : 'error';
+}
+
+// The code the log keeps of how a call ended (ADR 0036): the one its result
+// carries, the caller's refusal, or, for a handler that threw, the one its
+// message ends with.
+function codeOf(outcome, result, thrown) {
+  if (outcome === 'ok') return null;
+  if (outcome === 'refused') return REFUSAL_CODES.ACCESS_REFUSED;
+  if (result) return codeOfResult(result);
+  return codeOfThrown(thrown);
 }
 
 /**
@@ -53,7 +72,12 @@ function guardedCall(method, handler, declared) {
     const over = overCaller || (refusal ? null : admitCompany(groupId));
     if (over) {
       if (over.firstRefusal) {
-        recordCall({ ...entry, durationMs: 0, outcome: 'rate_limited' });
+        recordCall({
+          ...entry,
+          durationMs: 0,
+          outcome: 'rate_limited',
+          code: REFUSAL_CODES.RATE_LIMITED,
+        });
       }
       throw refusalOf(over);
     }
@@ -62,17 +86,24 @@ function guardedCall(method, handler, declared) {
     // the refusal `identify` kept for it (withIdentity).
     const startedAt = Date.now();
     let failed = true;
+    let result;
+    let thrown;
     try {
-      const result = await handler(request, ctx);
+      result = labelled(await handler(request, ctx));
       failed = Boolean(result?.isError);
       return result;
+    } catch (err) {
+      thrown = err;
+      throw err;
     } finally {
       // Written in the background: the answer does not wait for its log.
+      const outcome = outcomeOf(failed, refusal);
       recordCall(
         {
           ...entry,
           durationMs: Date.now() - startedAt,
-          outcome: outcomeOf(failed, refusal),
+          outcome,
+          code: codeOf(outcome, result, thrown),
         },
         identity
       );
@@ -104,11 +135,12 @@ function guarded(method, handler, declared) {
  */
 function guardCalls(server) {
   // The ids each tool declares, as it is registered: the log keeps those.
-  const declared = new Map();
+  const declared = trackTools(server);
   const register = server.registerTool.bind(server);
   // eslint-disable-next-line no-param-reassign
   server.registerTool = (name, config, callback) => {
     declared.set(name, declaredIdsOf(config && config.inputSchema));
+    announceTool(server, name, config);
     return register(name, config, callback);
   };
 

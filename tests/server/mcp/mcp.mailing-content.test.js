@@ -69,6 +69,70 @@ describe('mailing content', () => {
       expect(answer.variables).toEqual(['firstname']);
     });
 
+    // Adobe Campaign's template tags, as a client sending through it writes
+    // them, through the sanitised preview.
+    describe('written for Adobe Campaign', () => {
+      const ADOBE_HTML = `<html><body>
+<p>Hello <%= recipient.firstName %>,</p>
+<% if ( targetData.promocode.promocodeType != "" ) { %><p>Your code</p><% } %>
+<a href="https://shop.example.test/?c=<%=delivery.deliveryCode%>">See</a>
+<p>Seen as <;%= delivery.label %></p>
+</body></html>`;
+      beforeEach(() => {
+        harness.update('mailings', f.M_NEWSLETTER, {
+          previewHtml: ADOBE_HTML,
+        });
+      });
+
+      it('names the expressions it prints as variables', async () => {
+        const answer = await getMailing(client, { mailingId: f.M_NEWSLETTER });
+
+        expect(answer.variables).toEqual(
+          expect.arrayContaining([
+            'recipient.firstName',
+            'delivery.deliveryCode',
+          ])
+        );
+        expect(answer.variables).not.toContain('delivery.label');
+      });
+
+      it('counts the code the ESP runs, and tells the broken tags apart', async () => {
+        const answer = await getMailing(client, { mailingId: f.M_NEWSLETTER });
+
+        expect(answer.templateCode).toBe(2);
+        expect(answer.brokenTags).toEqual(['<;%= delivery.label %>']);
+      });
+
+      it.each([
+        ['left open', '<%= recipient.firstName </p>'],
+        ['closed by %</p>', '<%= recipient.firstName %</p>'],
+      ])(
+        'tells a tag %s, and still names the variables after it',
+        async (_, opening) => {
+          harness.update('mailings', f.M_NEWSLETTER, {
+            previewHtml: `<html><body><p>Bonjour ${opening}<p>Votre code <%= delivery.code %></p></body></html>`,
+          });
+
+          const answer = await getMailing(client, {
+            mailingId: f.M_NEWSLETTER,
+          });
+
+          expect(answer.brokenTags).toHaveLength(1);
+          expect(answer.brokenTags[0]).toMatch(/^<%= recipient\.firstName/);
+          expect(answer.variables).toEqual(['delivery.code']);
+        }
+      );
+
+      it('says nothing of template code a mailing does not hold', async () => {
+        harness.seed(f.SEED);
+
+        const answer = await getMailing(client, { mailingId: f.M_NEWSLETTER });
+
+        expect(answer).not.toHaveProperty('templateCode');
+        expect(answer).not.toHaveProperty('brokenTags');
+      });
+    });
+
     it('gives its HTML when asked, and then no text', async () => {
       const answer = await getMailing(client, {
         mailingId: f.M_NEWSLETTER,

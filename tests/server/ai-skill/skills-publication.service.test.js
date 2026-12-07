@@ -899,7 +899,15 @@ describe('publishing what a feature uses', () => {
     it('publishes a skill after its guard with the opening asked for', async () => {
       store.seed({
         ...SEED,
-        skills: [{ ...subjectIdeas, audience: 'platform' }, preheaderIdeas],
+        skills: [
+          // Its pitch, needed to open it (ADR 0031).
+          {
+            ...subjectIdeas,
+            audience: 'platform',
+            pitch: 'Ideas of subjects.',
+          },
+          preheaderIdeas,
+        ],
       });
       const version = { major: 1, minor: 3 };
       const guard = await publication.guardPublication(

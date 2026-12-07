@@ -212,6 +212,15 @@ module.exports = {
   // An archived skill or expertise opened to every company: no company reads
   // it until a version of it is published again (ADR 0031).
   SKILL_OPEN_ARCHIVED: 'SKILL_OPEN_ARCHIVED',
+  // A skill or an expertise opened to every company without a pitch, the
+  // sentence that tells their users what it is for (ADR 0031), with the
+  // `expertiseIds` opened with a skill that have none.
+  SKILL_OPEN_WITHOUT_PITCH: 'SKILL_OPEN_WITHOUT_PITCH',
+  // A pitch longer than MAX_PITCH_LENGTH (ADR 0031), with that `max`.
+  SKILL_PITCH_TOO_LONG: 'SKILL_PITCH_TOO_LONG',
+  // A skill named as the usage skill, which ships with the code (ADR 0038),
+  // with that `skillId`.
+  SKILL_ID_RESERVED: 'SKILL_ID_RESERVED',
   // A feature skill still meant for the platform company, invoked on behalf
   // of a user of another company (ADR 0013).
   SKILL_NOT_AVAILABLE_TO_COMPANY: 'SKILL_NOT_AVAILABLE_TO_COMPANY',
@@ -231,12 +240,18 @@ module.exports = {
   SKILLS_EXPORT_FIELD_TOO_BIG: 'SKILLS_EXPORT_FIELD_TOO_BIG',
   SKILLS_EXPORT_FIELD_TOO_SMALL: 'SKILLS_EXPORT_FIELD_TOO_SMALL',
   SKILLS_EXPORT_FIELD_DUPLICATE: 'SKILLS_EXPORT_FIELD_DUPLICATE',
+  // A previous version of an item numbered at or past its version (ADR 0031).
+  SKILLS_EXPORT_PAST_VERSION_NOT_BEFORE:
+    'SKILLS_EXPORT_PAST_VERSION_NOT_BEFORE',
   SKILLS_SELECTION_INVALID: 'SKILLS_SELECTION_INVALID',
   // Why an imported version cannot be written as a draft (ADR 0018), each
   // with the `id` of the item and the `version` imported.
   SKILLS_IMPORT_ARCHIVED: 'SKILLS_IMPORT_ARCHIVED',
   SKILLS_IMPORT_DRAFT_OPEN: 'SKILLS_IMPORT_DRAFT_OPEN',
   SKILLS_IMPORT_VERSION_NOT_AHEAD: 'SKILLS_IMPORT_VERSION_NOT_AHEAD',
+  // A previous version given twice, or at or past the version imported.
+  SKILLS_IMPORT_PAST_VERSION_NOT_BEFORE:
+    'SKILLS_IMPORT_PAST_VERSION_NOT_BEFORE',
   // Another write came between the reading and the writing.
   SKILLS_IMPORT_CHANGED: 'SKILLS_IMPORT_CHANGED',
   EXPERTISE_LIST_FILTER_INVALID: 'EXPERTISE_LIST_FILTER_INVALID',
@@ -279,6 +294,8 @@ module.exports = {
   SKILLS_COPY_ID_TAKEN: 'SKILLS_COPY_ID_TAKEN',
   // A test case without a name or an input (ADR 0019).
   SKILL_TEST_CASE_INVALID: 'SKILL_TEST_CASE_INVALID',
+  // A test case whose input is not an object of named fields.
+  SKILL_TEST_CASE_INPUT_NOT_OBJECT: 'SKILL_TEST_CASE_INPUT_NOT_OBJECT',
   // A task skill's version holds no test case: no feature calls it.
   SKILL_TEST_CASES_ON_TASK: 'SKILL_TEST_CASES_ON_TASK',
   // Archiving a skill a feature calls is confirmed first, with the `usedBy`.
@@ -337,8 +354,6 @@ module.exports = {
   MCP_CONNECTION_NOT_FOUND: 'MCP_CONNECTION_NOT_FOUND',
   // A company the request may not reach: its tech admin's, or a super admin's.
   MCP_FORBIDDEN_COMPANY: 'MCP_FORBIDDEN_COMPANY',
-  // A draft cites only open retex (ADR 0021).
-  MCP_RETEX_NOT_OPEN: 'MCP_RETEX_NOT_OPEN',
 
   // TRANSLATION JOBS
   TRANSLATION_JOB_NOT_FOUND: 'TRANSLATION_JOB_NOT_FOUND',

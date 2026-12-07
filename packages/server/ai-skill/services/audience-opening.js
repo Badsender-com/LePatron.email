@@ -19,6 +19,7 @@ const {
   MaxConsumedExpertises,
 } = require('../constant/skill-constants.js');
 const { findPublished } = require('../repositories/published.repository.js');
+const { hasPitch } = require('./item-pitch.js');
 const {
   isExpertiseId,
   platformOnlyExpertises,
@@ -42,7 +43,8 @@ const refused = (expertiseIds = []) =>
  *   company
  * @returns {Promise<string[]>} the ids to open, each once
  * @throws {HttpError} 400 SKILL_OPEN_EXPERTISES_INVALID, with the
- *   `expertiseIds` not offered when the list itself is valid
+ *   `expertiseIds` not offered when the list itself is valid; 409
+ *   SKILL_OPEN_WITHOUT_PITCH, with the `expertiseIds` that have no pitch
  */
 async function assertOpenable(version, ids, opening) {
   if (ids === undefined) return [];
@@ -60,7 +62,24 @@ async function assertOpenable(version, ids, opening) {
   );
   const foreign = [...new Set(ids.filter((id) => !offered.has(id)))];
   if (foreign.length) throw refused(foreign);
-  return [...new Set(ids)];
+  const unique = [...new Set(ids)];
+  await assertPitches(unique);
+  return unique;
+}
+
+// Opened with the skill, each expertise needs its own pitch (ADR 0031).
+async function assertPitches(ids) {
+  const docs = await Expertises.find(
+    { expertiseId: { $in: ids } },
+    { expertiseId: 1, pitch: 1 }
+  ).lean();
+  const pitched = new Set(docs.filter(hasPitch).map((doc) => doc.expertiseId));
+  const without = ids.filter((id) => !pitched.has(id));
+  if (without.length) {
+    throw createError(409, ERROR_CODES.SKILL_OPEN_WITHOUT_PITCH, {
+      expertiseIds: without,
+    });
+  }
 }
 
 // The warning a skill saved answers when the expertises chosen to open with

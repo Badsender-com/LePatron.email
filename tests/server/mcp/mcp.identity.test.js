@@ -77,6 +77,14 @@ describe('identity and MCP access', () => {
     await expect(client.listResources()).rejects.toThrow(NO_ACCOUNT);
   });
 
+  it('ends a refused access with its code', async () => {
+    const client = await harness.connectAs(f.DEAN);
+
+    await expect(client.listResources()).rejects.toThrow(
+      /Code: ACCESS_REFUSED\.$/
+    );
+  });
+
   it('refuses the next call once the user has left the company', async () => {
     const client = await harness.connectAs(f.FRANK);
     await client.listResources();
@@ -196,6 +204,7 @@ describe('identity and MCP access', () => {
     );
 
     expect(error).toMatch(/could not answer this request/);
+    expect(error).toMatch(/Code: SERVER_ERROR\.$/);
     expect(error).not.toMatch(/db\.internal/);
     read.mockRestore();
   });

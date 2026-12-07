@@ -139,6 +139,18 @@ export default {
         { new: 'success', update: 'accent', blocked: 'error' }[state] || 'grey'
       );
     },
+    // The versions published before the one imported (ADR 0031): those
+    // added here, archived, and those already here, left as they are.
+    pastLines({ pastVersions }) {
+      if (!pastVersions) return [];
+      return ['added', 'kept']
+        .filter((which) => pastVersions[which].length)
+        .map((which) =>
+          this.$t(`skillsImport.pastVersions.${which}`, {
+            versions: pastVersions[which].join(', '),
+          })
+        );
+    },
     warningText(warning) {
       return this.$t(
         `skillsImport.warnings.${warning.code}`,
@@ -229,6 +241,13 @@ export default {
               class="bs-ai-skills-import__warning"
             >
               {{ warningText(warning) }}
+            </span>
+            <span
+              v-for="line in pastLines(item)"
+              :key="line"
+              class="bs-ai-skills-import__past"
+            >
+              {{ line }}
             </span>
           </div>
           <v-chip
@@ -324,8 +343,13 @@ export default {
   }
 
   &__reason,
-  &__warning {
+  &__warning,
+  &__past {
     font-size: 0.8125rem;
+  }
+
+  &__past {
+    color: var(--gray-600);
   }
 
   &__reason {

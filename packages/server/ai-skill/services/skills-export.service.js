@@ -6,8 +6,9 @@
  *
  * The file carries what a skill or an expertise is, never what belongs to the
  * instance holding it: no audience, no serving to assistants, no owner, no
- * history. Only active versions travel; an archived item or one never
- * published is not exported.
+ * retex. Its pitch and its published versions travel, the active one and
+ * those before it, each with its sources and its author by name (ADR 0031);
+ * never a draft. An archived item or one never published is not exported.
  */
 
 const createError = require('http-errors');
@@ -21,6 +22,11 @@ const { findActiveVersion } = require('./version-helpers.js');
 const skillService = require('./skill.service.js');
 const expertiseService = require('./expertise.service.js');
 const { FORMAT, readSkillsExport } = require('./skills-export.format.js');
+const {
+  pastVersionsOf,
+  authorNames,
+  authorOf,
+} = require('./published-history.js');
 
 const ENTITIES = {
   expertise: {
@@ -108,10 +114,25 @@ function identityOf(kind, doc) {
 const versionOfKind = (kind, version) =>
   versionOf(version, ENTITIES[kind].contentFields);
 
-function itemOf(kind, doc) {
+// A previous version as a file or the follow carries it (ADR 0031): without
+// a skill's test cases, which only the active version carries, as before.
+const pastVersionOfKind = (kind, version) => {
+  const { testCases: _staying, ...past } = versionOfKind(kind, version);
+  return past;
+};
+
+// An item as the file carries it (ADR 0031): its pitch, its active version
+// and the versions published before it, each with its author by name.
+function itemOf(kind, doc, names) {
+  const active = findActiveVersion(doc);
   return {
     ...identityOf(kind, doc),
-    version: versionOfKind(kind, findActiveVersion(doc)),
+    ...(doc.pitch && { pitch: doc.pitch }),
+    version: { ...versionOfKind(kind, active), ...authorOf(active, names) },
+    pastVersions: pastVersionsOf(doc, active).map((version) => ({
+      ...pastVersionOfKind(kind, version),
+      ...authorOf(version, names),
+    })),
   };
 }
 
@@ -124,15 +145,16 @@ function refusalOf(doc) {
   return null;
 }
 
-// What an export reads of an item: its fields and its active version, not
-// the history.
+// What an export reads of an item: its fields and its versions.
 function exportedFields(kind) {
   const { idField, fields } = ENTITIES[kind];
   const projection = { [idField]: 1, status: 1, activeVersion: 1 };
   fields.forEach((field) => {
     projection[field] = 1;
   });
-  projection.versions = { $elemMatch: { status: SkillStatuses.ACTIVE } };
+  projection.pitch = 1;
+  // Every version: the published ones travel (ADR 0031).
+  projection.versions = 1;
   return projection;
 }
 
@@ -211,6 +233,7 @@ async function exportSkills(
     expertises = [...expertises, ...added];
   }
 
+  const names = await authorNames([...expertises, ...skills]);
   return {
     format: FORMAT,
     origin,
@@ -218,9 +241,11 @@ async function exportSkills(
     // A name is not required on an account; an email is.
     exportedBy: user.name || user.email || '',
     expertises: expertises
-      .map((doc) => itemOf('expertise', doc))
+      .map((doc) => itemOf('expertise', doc, names))
       .sort(byId('expertiseId')),
-    skills: skills.map((doc) => itemOf('skill', doc)).sort(byId('skillId')),
+    skills: skills
+      .map((doc) => itemOf('skill', doc, names))
+      .sort(byId('skillId')),
   };
 }
 
@@ -231,6 +256,7 @@ module.exports = {
   contentOf,
   identityOf,
   versionOfKind,
+  pastVersionOfKind,
   everyItem,
   byId,
   readSkillsExport,

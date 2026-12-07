@@ -67,6 +67,28 @@ describe('expertises', () => {
       expect(contents[0].text).toMatch(/version 2\.1/i);
     });
 
+    // A body that opens on the expertise's title reads it once.
+    it('tells its title once, when the body opens on it', async () => {
+      const [subjectLines, ...others] = f.EXPERTISES;
+      const versions = subjectLines.versions.map((version) => ({
+        ...version,
+        body: `\n# Subject lines\n\n${version.body}`,
+      }));
+      harness.seed({
+        ...f.SEED,
+        expertises: [{ ...subjectLines, versions }, ...others],
+      });
+
+      const { contents } = await (
+        await harness.connectAs(f.FRANK)
+      ).readResource({ uri: SUBJECT_LINES });
+
+      expect(contents[0].text.match(/^# Subject lines$/gm)).toHaveLength(1);
+      expect(contents[0].text).toContain(
+        'Keep the subject under 50 characters.'
+      );
+    });
+
     it('carries the good and the bad examples', async () => {
       const { contents } = await client.readResource({ uri: SUBJECT_LINES });
 
@@ -138,6 +160,7 @@ describe('expertises', () => {
         {
           expertiseId: 'redaction.subject-line',
           title: 'Subject lines',
+          transversal: false,
           version: '2.1',
           // Its publication was never recorded (ADR 0031).
           publishedAt: null,
@@ -211,6 +234,25 @@ describe('expertises', () => {
           'No expertise is written for "image". The scopes in use: "subject".'
         );
       });
+    });
+
+    // A transversal expertise answered for a scope nothing is written for:
+    // the answer does not read as a contradiction.
+    it('marks a transversal expertise, and says it is not written for the scope asked', async () => {
+      const result = await client.callTool({
+        name: 'find_applicable_expertises',
+        arguments: { scope: ['image'], categories: ['deliverability'] },
+      });
+
+      expect(result.structuredContent.expertises).toEqual([
+        expect.objectContaining({
+          expertiseId: 'deliverability.spam-words',
+          transversal: true,
+        }),
+      ]);
+      expect(result.content[1].text).toMatch(
+        /No expertise is written for "image"\. Those marked transversal apply to every part of the email, not to that part in particular\./
+      );
     });
 
     it('asks for a scope and a category rather than answering everything', async () => {

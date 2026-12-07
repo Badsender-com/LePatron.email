@@ -5,9 +5,13 @@
  * (ADR 0019), worked out without writing.
  *
  * - An item that came from production follows it in everything: its active
- *   version and its open draft at production's numbers, its state, its
- *   audience, its served-to-assistants mark and what it is. Each version a
- *   follow brings is marked (`followedAt`).
+ *   version, its open draft and, from format 3 on, its past versions at
+ *   production's numbers (ADR 0031), its state, its audience, its
+ *   served-to-assistants mark, its pitch and what it is. Each version a
+ *   follow brings is marked (`followedAt`), dated by its arrival, its author
+ *   kept by name. With past versions, the versions a follow brought that
+ *   production no longer holds are removed: the copy's past versions are
+ *   production's.
  * - What the copy wrote is never lost. A version the copy wrote, or
  *   received and then changed, leaves the item for a new item of the copy,
  *   which no follow touches, when production would replace it: its draft,
@@ -32,6 +36,8 @@ const {
 } = require('./version-helpers.js');
 const { ENTITIES, contentOf } = require('./skills-export.service.js');
 const { SkillStatuses } = require('../constant/skill-constants.js');
+// The digests kept do not depend on the server's locale.
+const { byCodeUnit } = require('../../utils/array.js');
 
 const isArchived = (status) => status === SkillStatuses.ARCHIVED;
 
@@ -41,16 +47,18 @@ const isArchived = (status) => status === SkillStatuses.ARCHIVED;
  * with the follow. An item archived is archived before its audience moves,
  * and one published again after, so each reads as one change.
  *
- * @returns {{ history: Object[], archivedAt?: Date|null }}
+ * @returns {{ audienceHistory: Object[], archivedAt?: Date|null }}
  */
-function historyOf(doc, fields, now) {
-  if (!doc) return { history: [] };
+function audienceHistoryOf(doc, fields, now) {
+  if (!doc) return { audienceHistory: [] };
   const audience =
     doc.audience !== fields.audience
       ? [{ audience: fields.audience, at: now, _by: null }]
       : [];
   const archived = isArchived(fields.status);
-  if (isArchived(doc.status) === archived) return { history: audience };
+  if (isArchived(doc.status) === archived) {
+    return { audienceHistory: audience };
+  }
   const archiving = {
     audience: fields.audience,
     archived,
@@ -58,7 +66,9 @@ function historyOf(doc, fields, now) {
     _by: null,
   };
   return {
-    history: archived ? [archiving, ...audience] : [...audience, archiving],
+    audienceHistory: archived
+      ? [archiving, ...audience]
+      : [...audience, archiving],
     archivedAt: archived ? now : null,
   };
 }
@@ -72,9 +82,10 @@ const IDENTITY_FIELDS = {
     'isTransversal',
     'appliesToEmailTypes',
     'appliesToLanguages',
+    'pitch',
   ],
   // A skill's nature is its versions' (ADR 0013): it comes with them.
-  skill: ['title', 'description', 'category', 'servedToAssistants'],
+  skill: ['title', 'description', 'category', 'servedToAssistants', 'pitch'],
 };
 
 const copy = (value) =>
@@ -86,15 +97,26 @@ const numberOf = ({ major, minor }) => ({
 });
 const sameNumber = (a, b) => compareVersions(a, b) === 0;
 
-// What a version says, its release notes included, whatever its form: as
-// stored, or as production answered it.
-const releasedContentOf = (kind, version) => ({
-  ...contentOf(version, ENTITIES[kind].contentFields),
-  changelog: version.changelog || '',
-  releaseNotes: version.releaseNotes || '',
-});
-const sameContent = (kind, a, b) =>
-  isDeepStrictEqual(releasedContentOf(kind, a), releasedContentOf(kind, b));
+// What a version says, its release notes and sources included, whatever
+// its form: as stored, or as production answered it. A previous version
+// travels without a skill's test cases (ADR 0031): compared as one, a
+// version is compared without them.
+function releasedContentOf(kind, version, { past = false } = {}) {
+  const content = {
+    ...contentOf(version, ENTITIES[kind].contentFields),
+    changelog: version.changelog || '',
+    releaseNotes: version.releaseNotes || '',
+  };
+  if (past) delete content.testCases;
+  return content;
+}
+const sameContent = (kind, a, b, options) =>
+  isDeepStrictEqual(
+    releasedContentOf(kind, a, options),
+    releasedContentOf(kind, b, options)
+  );
+// How production's version is compared, as it arrives.
+const asArriving = (status) => ({ past: status === SkillStatuses.ARCHIVED });
 
 const time = (date) => (date ? new Date(date).getTime() : 0);
 
@@ -119,10 +141,6 @@ const isCopyWork = (version) =>
   time(version.updatedAt) > time(version.followedAt) ||
   time(version.activatedAt) > time(version.followedAt);
 
-// Code-unit order, the one of `sort()` without a function: the digests kept
-// do not depend on the server's locale.
-const byCodeUnit = (a, b) => (a < b ? -1 : Number(a > b));
-
 // A JSON with its keys in order, whatever order an object holds them in.
 function canonical(value) {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
@@ -146,9 +164,14 @@ function canonical(value) {
 const digestOf = (item) =>
   crypto.createHash('sha256').update(canonical(item)).digest('hex');
 
-// The versions production brings, with the status each arrives at.
+// The versions production brings, with the status each arrives at: its
+// past versions first, the oldest first.
 const incomingOf = (item) =>
   [
+    ...(item.pastVersions || []).map((answered) => ({
+      answered,
+      status: SkillStatuses.ARCHIVED,
+    })),
     item.version && { answered: item.version, status: SkillStatuses.ACTIVE },
     item.draft && { answered: item.draft, status: SkillStatuses.DRAFT },
   ].filter(Boolean);
@@ -159,7 +182,7 @@ const alreadyFollowed = (kind, stored, { answered, status }) =>
   !!stored &&
   !isCopyWork(stored) &&
   stored.status === status &&
-  sameContent(kind, stored, answered);
+  sameContent(kind, stored, answered, asArriving(status));
 
 // Whether a version the copy wrote leaves the item: when production would
 // write over it, or leave it behind. One the copy published, which
@@ -170,7 +193,12 @@ function leaves(kind, version, item, { localActive }) {
   );
   if (incoming) {
     return (
-      !sameContent(kind, version, incoming.answered) ||
+      !sameContent(
+        kind,
+        version,
+        incoming.answered,
+        asArriving(incoming.status)
+      ) ||
       (version.status !== SkillStatuses.DRAFT &&
         incoming.status === SkillStatuses.DRAFT)
     );
@@ -184,7 +212,10 @@ function leaves(kind, version, item, { localActive }) {
 }
 
 // Production's version, written over the copy's one of the same number, or
-// added, marked as followed. Its creation on the copy is kept.
+// added, marked as followed. Its creation on the copy is kept; its author is
+// production's, by name. The active version is dated as published by its
+// arrival, as the item arrives with it; a previous version as received only
+// (ADR 0031), which no catalog change tells of.
 function place(kind, versions, incoming, now) {
   const { answered, status } = incoming;
   const number = numberOf(answered);
@@ -203,8 +234,13 @@ function place(kind, versions, incoming, now) {
     // the copy cited leave with it (ADR 0021), or would stay open for ever.
     retexIds: [],
   };
-  if (status === SkillStatuses.ACTIVE && (!previous || !previous.activatedAt)) {
+  delete version.createdBy;
+  if (answered.authorName) version.authorName = answered.authorName;
+  const dated = previous && (previous.activatedAt || previous.receivedAt);
+  if (status === SkillStatuses.ACTIVE && !(previous && previous.activatedAt)) {
     version.activatedAt = at;
+  } else if (status === SkillStatuses.ARCHIVED && !dated) {
+    version.receivedAt = at;
   }
   if (index === -1) versions.push(version);
   else versions.splice(index, 1, version);
@@ -246,9 +282,10 @@ function signatureOf(kind, fields) {
  * @returns {Object} `outcome`: `kept` (with `reason` and
  *   `productionChanged`), `upToDate`, or `created` / `updated` with the
  *   `fields` to write, the entries to add to its audience history
- *   (`history`), the fields production no longer has (`unset`), the
- *   versions of the copy's own work that leave it (`moved`) and the numbers
- *   of the drafts removed (`removed`)
+ *   (`audienceHistory`), the fields production no longer has (`unset`), the
+ *   versions of the copy's own work that leave it (`moved`) and the
+ *   versions removed (`removed`, each its `version` number and its `scope`:
+ *   a `draft`, or a previous `version` production no longer holds)
  */
 function followedItem(kind, item, doc, now) {
   const followedDigest = digestOf(item);
@@ -272,8 +309,13 @@ function followedItem(kind, item, doc, now) {
     const brought = incomingOf(item).some(({ answered }) =>
       sameNumber(version, numberOf(answered))
     );
-    if (brought || version.status !== SkillStatuses.DRAFT) return true;
-    removed.push(versionLabel(version));
+    // Production's past versions, when it answers them, are the copy's.
+    const kept = version.status !== SkillStatuses.DRAFT && !item.pastVersions;
+    if (brought || kept) return true;
+    removed.push({
+      version: versionLabel(version),
+      scope: version.status === SkillStatuses.DRAFT ? 'draft' : 'version',
+    });
     return false;
   });
   // The copy's active version, which production does not keep active.
@@ -316,7 +358,7 @@ function followedItem(kind, item, doc, now) {
   ) {
     return { outcome: 'upToDate' };
   }
-  const { history, archivedAt } = historyOf(doc, fields, now);
+  const { audienceHistory, archivedAt } = audienceHistoryOf(doc, fields, now);
   return {
     outcome: doc ? 'updated' : 'created',
     fields: {
@@ -324,7 +366,7 @@ function followedItem(kind, item, doc, now) {
       ...(archivedAt !== undefined && { archivedAt }),
       followedAt: now,
     },
-    history,
+    audienceHistory,
     unset,
     moved,
     removed,

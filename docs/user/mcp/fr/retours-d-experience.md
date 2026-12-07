@@ -24,11 +24,15 @@ Deux accords sont nécessaires :
 1. **votre entreprise** autorise les retours d'expérience, dans la section Accès MCP de la page Fonctionnalités IA (son admin technique en décide) ;
 2. **vous** approuvez chaque retour d'expérience, quand votre assistant vous le propose.
 
+Si votre assistant sait afficher les formulaires d'un serveur MCP, c'est LePatron qui vous demande votre accord, dans un formulaire écrit dans la langue de votre compte LePatron, comme les e-mails que LePatron vous envoie (en anglais par défaut). Il montre ce que dit le retour d'expérience, présenté comme écrit par l'assistant, chaque champ sur une ligne et raccourci s'il est long, puis l'élément et le passage concernés. Il vous demande de choisir entre oui et non : seul un oui explicite envoie le retour d'expérience, et il ne sert qu'une fois. Sur un non, ou si vous fermez le formulaire, rien n'est envoyé : l'assistant reçoit la réponse que le retour d'expérience n'est pas gardé, faute d'accord. Le formulaire ne vous est jamais présenté si votre entreprise n'autorise pas les retours d'expérience, ni si elle a atteint sa limite du jour, et un assistant ne peut pas vous en présenter plus de 20 par heure. Sinon, c'est l'assistant qui vous demande votre accord dans la conversation. Chaque retour d'expérience garde comment il a été approuvé : dans le formulaire, ou par l'assistant.
+
+Cette garantie tient pour un assistant qui vous montre bien le formulaire : LePatron ne peut pas vérifier ce que votre application affiche.
+
 Sans l'un des deux, rien n'est envoyé, et l'assistant vous dit pourquoi. Si l'entreprise coupe ensuite les retours d'expérience, ceux de ses utilisateurs sont effacés, ouverts ou clos. Ce que vous envoyez est lu par l'équipe de l'entreprise plateforme, qui voit votre entreprise, jamais votre nom.
 
 ## Pour l'équipe de l'entreprise plateforme
 
-Votre assistant envoie vos retours d'expérience au fil du travail, sans vous demander à chaque fois, quelle que soit l'entreprise choisie à la connexion. Il lit aussi les retours de toutes les entreprises, et peut en écarter, quelle que soit cette entreprise. Seul le brouillon qui cite des retours demande une connexion à l'entreprise plateforme avec le droit d'écriture (voir [Publier depuis un assistant](./publier-depuis-un-assistant.md)) : c'est une écriture de skill.
+Votre assistant envoie vos retours d'expérience au fil du travail, sans vous demander à chaque fois, et vous le dit en une ligne, quelle que soit l'entreprise choisie à la connexion. Il lit aussi les retours de toutes les entreprises, quelle que soit cette entreprise, et n'en écarte un qu'une fois votre accord donné dans la conversation. Seul le brouillon qui cite des retours demande une connexion à l'entreprise plateforme avec le droit d'écriture (voir [Publier depuis un assistant](./publier-depuis-un-assistant.md)) : c'est une écriture de skill.
 
 ### Quelle entreprise choisir à la connexion
 
@@ -41,7 +45,7 @@ L'écran de connexion propose à un super admin toutes les entreprises qui ont l
 
 1. Vous contredisez une recommandation, ou vous apportez ce qui manquait : l'assistant enregistre le retour d'expérience.
 2. LePatron lui répond les retours d'expérience ouverts sur le même passage (ou, pour un complément sans expertise, sur la même catégorie, et la même partie de l'email quand les deux en nomment une), quelle que soit l'entreprise.
-3. **Deux retours qui vont dans le même sens suffisent** : l'assistant vous propose aussitôt l'évolution, sous forme de brouillon qui les cite. Pour un complément qu'aucune expertise ne couvre, il propose une nouvelle expertise.
+3. **Deux retours qui vont dans le même sens suffisent** : l'assistant vous propose l'évolution, et l'écrit en brouillon qui les cite une fois votre accord donné. Pour un complément qu'aucune expertise ne couvre, il propose une nouvelle expertise.
 4. Vous ajustez, le garde-fou rejoue les cas de test s'il y en a, puis vous publiez.
 5. Les retours cités passent à **« Pris en compte »** avec la version publiée, nommée par sa skill ou son expertise (un retour sur une skill peut être pris en compte par une expertise), que vous la publiiez depuis l'assistant ou depuis le back-office. Ils gardent la date de leur prise en compte (`addressedAt`) : celle de la publication de la version, la même pour tous les retours qu'elle a pris en compte, et celle que `list_changes` donne à ce changement ([Suivre les nouveautés](./nouveautes.md)). Si le brouillon est supprimé avant, ils restent ouverts.
 

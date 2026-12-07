@@ -1,0 +1,36 @@
+{
+  "followFormat": 2,
+  "origin": "https://production.example",
+  "exportedAt": "2026-11-25T08:00:00.000Z",
+  "exportedBy": "Staging",
+  "expertises": [
+    {
+      "expertiseId": "redaction.prospect",
+      "title": "Prospecting emails",
+      "description": "About Prospecting emails",
+      "category": "redaction",
+      "scope": ["subject"],
+      "status": "active",
+      "audience": "all",
+      "version": {
+        "major": 2,
+        "minor": 1,
+        "body": "## Length\n\nUnder 45 characters.\n\n## Tone\n\nOne promise.\n\n## Emoji\n\nOne at most, at the end.",
+        "examplesGood": [],
+        "examplesBad": [],
+        "changelog": "Mobile previews cut at 45",
+        "releaseNotes": "Under 45 characters; one emoji at most."
+      },
+      "draft": {
+        "major": 3,
+        "minor": 0,
+        "body": "## Length\n\nA draft.",
+        "examplesGood": [],
+        "examplesBad": [],
+        "changelog": "",
+        "releaseNotes": ""
+      }
+    }
+  ],
+  "skills": []
+}

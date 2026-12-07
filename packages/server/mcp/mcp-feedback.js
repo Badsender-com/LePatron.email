@@ -4,7 +4,8 @@ const { z } = require('zod');
 const { McpFeedbacks } = require('../common/models.common.js');
 const { MAX_COMMENT_WITHOUT_RETEX } = require('./mcp-access-option.js');
 const { versionLabel } = require('../ai-skill/services/version-helpers.js');
-const { withIdentity, success, failure } = require('./mcp-identity.js');
+const { withIdentity, success } = require('./mcp-identity.js');
+const { REFUSAL_CODES, failure } = require('./mcp-refusal-codes.js');
 const { ADDITIVE } = require('./mcp-tool-grammar.js');
 const { namedExpertises, bareExpertiseId } = require('./mcp-expertises.js');
 const { namedSkills, bareSkillId } = require('./mcp-skill-catalog.js');
@@ -91,6 +92,7 @@ async function submitFeedback(identity, args, ctx) {
   );
   if (missing) {
     return failure(
+      REFUSAL_CODES.NOT_FOUND,
       `Not found: the ${missing.kind} ${missing.id}, or this user may not read it.`
     );
   }

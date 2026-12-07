@@ -3,9 +3,9 @@
 Your AI assistant (Claude, ChatGPT, Copilot…) can read LePatron on your behalf:
 
 - the platform company's expertises and skills, to use them when you ask it to write or review an email, and what is new in them ([Following what is new](./catalog-changes.md));
-- your mailings: it lists them (by workspace, folder, author, tags or dates, with their status) and reads their text, or the HTML of their preview. Personalization variables, such as `{{firstname}}`, stay as they are. Claude, ChatGPT, Microsoft 365 Copilot and VS Code also show the email itself in the conversation, without running any script; images hosted outside LePatron, such as a template's logo on a CDN, show too: LePatron fetches and serves them itself. An image at an `http://` address rather than an `https://` one, an image it cannot fetch, or one that is neither a PNG, a JPEG, a GIF nor a WebP, shows as its alternative text. The email's tracking pixels are fetched like the other images.
+- your mailings: it lists them (by workspace, folder, author, tags or dates, with their status) and reads their text, or the HTML of their preview. Personalization variables, such as `{{firstname}}` or Adobe Campaign's `<%= recipient.firstName %>`, stay as they are; an Adobe Campaign tag left open or mistyped, such as `<;%=`, is pointed out to it, for it to show you before the sending. Claude, ChatGPT, Microsoft 365 Copilot and VS Code also show the email itself in the conversation, without running any script; images hosted outside LePatron, such as a template's logo on a CDN, show too: LePatron fetches and serves them itself. An image at an `http://` address rather than an `https://` one, an image it cannot fetch, or one that is neither a PNG, a JPEG, a GIF nor a WebP, shows as its alternative text. The email's tracking pixels are fetched like the other images.
 
-It does so with **your rights**, in **one company only**: yours, which the connection screen shows. It changes nothing in your emails, skills or settings: the only things it sends LePatron are your feedback, when you ask it to, and your retex, which you approve one by one ([Retex](./retex.md)).
+It does so with **your rights**, in **one company only**: yours, which the connection screen shows. It changes nothing in your emails, skills or settings: the only things it sends LePatron are your feedback, when you ask it to, your retex, which you approve one by one ([Retex](./retex.md)), and its own usage reports ([below](#what-the-assistant-reports-of-itself)).
 
 A super admin picks the company on the connection screen, among every company that has the MCP module and MCP access on; to work in another one, they connect the assistant again. An application a company registered by hand connects to that company only, for a super admin too. Whatever company is picked, a super admin's retex go to the platform company, without approving each one, and their assistant reads and dismisses those of every company ([Retex](./retex.md)). Last, connected to the platform company, a super admin may let their assistant write, publish and open skills and expertises ([Publish from an assistant](./publish-from-an-assistant.md)).
 
@@ -53,6 +53,22 @@ claude mcp add --transport http lepatron-client https://app.lepatron.email/mcp
 ```
 
 Each answer then comes from the company of the connector called, with no risk of one conversation changing another's company. Through a client's connector, the assistant reads that client's catalog, dated as it sees it; the change log and the retex follow the super admin and stay readable ([Following what is new](./catalog-changes.md)). A scheduled task, such as the weekly follow-up of what is new, uses the platform company's connector.
+
+## What the assistant reports of itself
+
+LePatron's tools are written for assistants, and the assistant is often the only one to see what goes wrong: a tool it lacks, a description that misled it, a refusal that did not tell it what to do. It then reports it to the LePatron team, in a **usage report**, and tells you so in one line of its answer.
+
+A usage report is meant to be about LePatron's tools, never about your work:
+
+- it names the tool concerned, what the assistant meant to do, what happened and what would have helped, in a few sentences, in English;
+- the assistant writes it, and LePatron tells it to put nothing of your conversation in it: no content of an email, a skill or an expertise, no name of a person or a company;
+- LePatron refuses a report holding an email address, a web address or an identifier, puts it back on one line and bounds its length. A name written in plain words, though, cannot be filtered: there, only the instruction given to the assistant protects it;
+- it keeps who sent it (you, your company, the connection) and when;
+- it asks for no confirmation, and does not depend on the retex being allowed: your company's MCP access covers it, and the consent screen tells you so;
+- only the LePatron team reads it, to fix its tools; your company sees none;
+- it is removed at the end of your company's log retention, as the call log is, and with the company if it is deleted.
+
+An assistant sends five reports an hour at most, and the same kind of problem on the same tool once a day. Each user sends twenty a day at most, and each company fifty.
 
 ## See and revoke your connected applications
 

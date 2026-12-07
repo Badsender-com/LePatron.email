@@ -1,5 +1,9 @@
 'use strict';
 
+const {
+  REFUSAL_CODES: { INVALID_ARGUMENTS, PERIOD_BACKWARDS },
+} = require('./mcp-refusal-codes.js');
+
 /**
  * The period `list_changes` reads (ADR 0031): from two ISO 8601 dates, in
  * UTC unless they say otherwise, or the last days by default. Only ISO 8601
@@ -66,20 +70,27 @@ const notADate = (text) =>
 
 /**
  * @param {{ since?: string, until?: string }} args
- * @returns {{ since: number, until: number } | { refused: string }} in
+ * @param {{ defaultDays?: number }} [options] how far back a period without
+ *   a start goes
+ * @returns {{ since: number, until: number } | { refused: string, code: string }} in
  *   milliseconds, both included
  */
-function periodOf({ since, until }) {
+function periodOf({ since, until }, { defaultDays = DEFAULT_DAYS } = {}) {
   const end = until ? dateOf(until, { endOfDay: true }) : Date.now();
-  if (end === null) return { refused: notADate(until) };
+  if (end === null) {
+    return { refused: notADate(until), code: INVALID_ARGUMENTS };
+  }
   const start = since
     ? dateOf(since, { endOfDay: false })
-    : end - DEFAULT_DAYS * DAY_MS;
-  if (start === null) return { refused: notADate(since) };
+    : end - defaultDays * DAY_MS;
+  if (start === null) {
+    return { refused: notADate(since), code: INVALID_ARGUMENTS };
+  }
   if (start > end) {
     return {
       refused:
         'The period ends before it starts: since must come before until.',
+      code: PERIOD_BACKWARDS,
     };
   }
   return { since: start, until: end };

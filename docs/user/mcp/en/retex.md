@@ -24,11 +24,15 @@ Two agreements are needed:
 1. **your company** allows retex, in the MCP access section of the AI features page (its tech admin decides);
 2. **you** approve each retex, when your assistant offers it.
 
+If your assistant can show the forms of an MCP server, LePatron asks for your agreement itself, in a form written in the language of your LePatron account, as the e-mails LePatron sends you (English by default). It shows what the retex says, framed as written by the assistant, each field on one line and shortened when it is long, then the item and the passage it is about. It asks you to choose between yes and no: only an explicit yes sends the retex, and it serves once. On a no, or if you close the form, nothing is sent: the assistant is answered that the retex is not kept, for lack of approval. The form is never shown if your company does not allow retex, nor once it has reached its daily limit, and an assistant cannot show you more than 20 of them an hour. Otherwise, the assistant asks for your agreement in the conversation. Each retex keeps how it was approved: in the form, or by the assistant.
+
+This holds for an assistant that really shows you the form: LePatron cannot check what your application displays.
+
 Without either, nothing is sent, and the assistant tells you why. If the company later stops the retex, its users' retex are erased, open or closed. What you send is read by the platform company's team, who see your company, never your name.
 
 ## For the platform company's team
 
-Your assistant sends your retex as you work, without asking each time, whatever company you picked when connecting. It also reads the retex of every company, and may dismiss them, whatever that company. Only the draft that cites retex needs a connection to the platform company with the write permission (see [Publish from an assistant](./publish-from-an-assistant.md)): it writes a skill.
+Your assistant sends your retex as you work, without asking each time, and tells you in one line, whatever company you picked when connecting. It also reads the retex of every company, whatever that company, and dismisses one only once you agreed to it in the conversation. Only the draft that cites retex needs a connection to the platform company with the write permission (see [Publish from an assistant](./publish-from-an-assistant.md)): it writes a skill.
 
 ### Which company to pick when connecting
 
@@ -41,7 +45,7 @@ The connection screen offers a super admin every company that has the MCP module
 
 1. You contradict a recommendation, or bring what was missing: the assistant records the retex.
 2. LePatron answers the open retex on the same passage (or, for a complement about no expertise, on the same category, and the same part of the email when both name one), whatever the company.
-3. **Two retex pointing the same way are enough**: the assistant proposes the change at once, as a draft citing them. For a complement no expertise covers, it proposes a new expertise.
+3. **Two retex pointing the same way are enough**: the assistant offers you the change, and writes it as a draft citing them once you agreed. For a complement no expertise covers, it offers a new expertise.
 4. You adjust, the guard replays the test cases if there are any, then you publish.
 5. The retex cited become **addressed** with the published version, named by its skill or expertise (a retex on a skill may be addressed by an expertise), whether you publish from the assistant or from the back office. They keep the date they were addressed (`addressedAt`): the publication date of the version, the same for every retex it addressed, and the date `list_changes` gives that change ([Following what is new](./catalog-changes.md)). If the draft is deleted before, they stay open.
 

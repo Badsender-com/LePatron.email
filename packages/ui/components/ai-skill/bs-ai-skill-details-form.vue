@@ -5,6 +5,7 @@
 import BsTextField from '~/components/form/bs-text-field.vue';
 import BsSelect from '~/components/form/bs-select.vue';
 import BsTextarea from '~/components/form/bs-textarea.vue';
+import BsAiItemPitchField from '~/components/ai-skill/bs-ai-item-pitch-field.vue';
 import {
   skillCategoryOptions,
   audienceOptions,
@@ -16,7 +17,7 @@ import { latestDraft } from '~/helpers/ai-skill-versions.js';
 
 export default {
   name: 'BsAiSkillDetailsForm',
-  components: { BsTextField, BsSelect, BsTextarea },
+  components: { BsTextField, BsSelect, BsTextarea, BsAiItemPitchField },
   props: {
     value: { type: Object, required: true },
     saving: { type: Boolean, default: false },
@@ -79,6 +80,10 @@ export default {
       :label="$t('global.description')"
       :rows="2"
       @input="update({ description: $event })"
+    />
+    <bs-ai-item-pitch-field
+      :value="value.pitch"
+      @input="update({ pitch: $event })"
     />
     <bs-select
       :value="value.category"

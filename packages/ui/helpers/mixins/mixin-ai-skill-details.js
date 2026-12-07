@@ -57,6 +57,7 @@ export default {
       const {
         title,
         description,
+        pitch,
         category,
         audience,
         servedToAssistants,
@@ -66,6 +67,7 @@ export default {
         const res = await this.$axios.$patch(api.aiSkill(this.skill.skillId), {
           title,
           description,
+          pitch: pitch || '',
           category,
           audience,
           servedToAssistants,

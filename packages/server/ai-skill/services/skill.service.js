@@ -5,6 +5,7 @@ const { pick } = require('lodash');
 const { LePatronSkills } = require('../../common/models.common.js');
 const ERROR_CODES = require('../../constant/error-codes.js');
 const {
+  isReservedSkillId,
   SkillStatuses,
   SkillNatures,
   Audiences,
@@ -26,7 +27,13 @@ const {
 } = require('./consumed-expertises.js');
 const { assertOpenable, openExpertises } = require('./audience-opening.js');
 const { setAudience } = require('./audience-history.js');
+const { checkedPitch, assertPitchToOpen } = require('./item-pitch.js');
 const { saveItem } = require('./item-save.js');
+const {
+  catalogChanged,
+  listingOf,
+  listChangedSince,
+} = require('./catalog-events.js');
 const {
   createVersionedEntityService,
 } = require('./versioned-entity.service.js');
@@ -131,6 +138,8 @@ const DEFAULT_OUTPUT_SCHEMA_ID = 'genericTextOutput';
  * @param {Object} [options.initialVersion] replaces the v1.0 draft: an
  *   imported version, at its own number, written with the document in one
  *   go (ADR 0018)
+ * @param {Object[]} [options.pastVersions] the versions published before it
+ *   where it comes from, archived here (ADR 0031)
  * @returns {Promise<Object>} the skill
  * @throws {HttpError} 409 when the skillId exists, 400 when the version is
  *   refused
@@ -139,8 +148,14 @@ async function createSkill(
   data,
   userId,
   firstVersion = {},
-  { initialVersion } = {}
+  { initialVersion, pastVersions = [] } = {}
 ) {
+  // Said before anything is read: the model refuses it too (ADR 0038).
+  if (isReservedSkillId(data.skillId)) {
+    throw createError(400, ERROR_CODES.SKILL_ID_RESERVED, {
+      skillId: data.skillId,
+    });
+  }
   if (firstVersion.consumedExpertiseIds !== undefined) {
     await assertConsumedExpertises(firstVersion.consumedExpertiseIds);
   }
@@ -149,6 +164,8 @@ async function createSkill(
     skillId: data.skillId,
     title: data.title,
     description: data.description || '',
+    // What it is for, for a person (ADR 0031).
+    pitch: data.pitch ? checkedPitch(data.pitch) : '',
     category: data.category,
     // Explicit rather than left to the schema, and never taken from the
     // request: a new skill reaches the platform company only, until it is
@@ -161,6 +178,8 @@ async function createSkill(
     activeVersion: { major: null, minor: 0 },
     // Seed a v1.0 DRAFT with the generic schemas pre-filled (§B1).
     versions: [
+      // The versions an export published before it, archived (ADR 0031).
+      ...pastVersions.map((past) => versioned.importedPast(past, now)),
       initialVersion
         ? versioned.importedDraft(initialVersion, userId)
         : {
@@ -196,6 +215,8 @@ const PATCHABLE_FIELDS = [
   'title',
   'description',
   'category',
+  // Before the audience: an item opens with the pitch sent with it.
+  'pitch',
   'audience',
   'servedToAssistants',
 ];
@@ -221,18 +242,27 @@ async function updateSkill(skillId, patch, options) {
     patch.openExpertiseIds,
     patch.audience === Audiences.ALL
   );
+  const listed = listingOf(skill);
   for (const key of PATCHABLE_FIELDS) {
     if (patch[key] === undefined) continue;
     // Its changes are kept (ADR 0031).
     if (key === 'audience') {
+      const was = { audience: skill.audience, pitch: skill.pitch };
       setAudience(skill, patch.audience, options && options.userId);
-    } else skill[key] = patch[key];
+      assertPitchToOpen(was, patch.audience);
+    } else if (key === 'pitch') skill.pitch = checkedPitch(patch.pitch);
+    else skill[key] = patch[key];
   }
   await saveItem(skill, options);
-  return {
-    skill,
-    warnings: await openExpertises(opened, skillId, options && options.userId),
-  };
+  const warnings = await openExpertises(
+    opened,
+    skillId,
+    options && options.userId
+  );
+  // Told once the expertises are open too: a client reading it again at
+  // once installs it with its references (ADR 0034).
+  if (opened.length || listChangedSince(listed, skill)) catalogChanged();
+  return { skill, warnings };
 }
 
 // ─── Versioning ────────────────────────────────────────────────────────────
@@ -262,6 +292,8 @@ const VERSION_CONTENT_FIELDS = [
   { name: 'testCases', default: () => [], deep: true },
   { name: 'procedure', default: () => '' },
   { name: 'consumedExpertiseIds', default: () => [], deep: true },
+  // What the version relies on (ADR 0031): a new version starts from them.
+  { name: 'sources', default: () => [], deep: true },
 ];
 
 /**
@@ -358,7 +390,10 @@ async function activateVersion(skillId, ref, payload = {}, userId) {
           payload.openToAll === true
         );
   const skill = await versioned.activateVersion(skillId, ref, payload, userId);
-  return { skill, warnings: await openExpertises(opened, skillId, userId) };
+  const warnings = await openExpertises(opened, skillId, userId);
+  // A new version for whoever reads it, with the expertises it opened.
+  catalogChanged();
+  return { skill, warnings };
 }
 
 /**
@@ -416,6 +451,10 @@ async function updateVersion(skillId, ref, patch, userId) {
  * consumed expertises checked before anything is written.
  */
 async function writeDraftIfUnchanged(doc, version, patch, userId) {
+  if (patch && patch.testCases !== undefined) {
+    assertTestCases(patch.testCases);
+    assertCasesFitNature(version, patch);
+  }
   if (patch && patch.consumedExpertiseIds !== undefined) {
     await assertConsumedExpertises(patch.consumedExpertiseIds);
   }
@@ -432,13 +471,17 @@ async function writeDraftIfUnchanged(doc, version, patch, userId) {
  */
 async function archiveSkill(skillId, options = {}) {
   let warnings = [];
+  let listed;
   const skill = await versioned.archive(
     skillId,
     (doc) => {
       warnings = archiveUsage('skill', doc, options);
+      listed = listingOf(doc);
     },
     options.userId
   );
+  // Withdrawn from the lists that showed it.
+  if (listChangedSince(listed, skill)) catalogChanged();
   return { skill, warnings };
 }
 

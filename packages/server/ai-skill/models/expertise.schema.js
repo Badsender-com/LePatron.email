@@ -17,6 +17,8 @@ const {
 } = require('../constant/skill-constants.js');
 const { newItemAudience } = require('../services/audience.js');
 const { followFields } = require('./follow-fields.js');
+const { versionSourcesField } = require('./version-source.schema.js');
+const { pitchField } = require('./pitch-field.js');
 const { audienceHistoryFields } = require('./audience-change.schema.js');
 
 const SectionSchema = new Schema(
@@ -42,14 +44,22 @@ const ExpertiseVersionSchema = new Schema(
     body: { type: String, default: '' },
     examplesGood: { type: [String], default: [] },
     examplesBad: { type: [String], default: [] },
+    ...versionSourcesField,
     sections: { type: [SectionSchema], default: [] },
     changelog: { type: String, default: '' },
     releaseNotes: { type: String, default: '' },
     createdAt: { type: Date, default: Date.now },
     createdBy: { type: ObjectId, ref: UserModel },
+    // Who wrote it, by name, on a version a follow of production brought
+    // (ADR 0031): the copy holds no account of production.
+    authorName: { type: String },
     updatedAt: { type: Date, default: Date.now },
     updatedBy: { type: ObjectId, ref: UserModel },
     activatedAt: { type: Date, default: null },
+    // When it arrived here as a version published elsewhere, by a follow
+    // or an import (ADR 0031): received, not published here, so no catalog
+    // change tells of it.
+    receivedAt: { type: Date },
     // When a follow of production brought it (ADR 0019): unset on a version
     // written on this instance.
     followedAt: { type: Date },
@@ -79,6 +89,7 @@ const ExpertiseSchema = new Schema(
     },
     title: { type: String, required: true },
     description: { type: String, default: '' },
+    ...pitchField,
     category: {
       type: String,
       enum: SkillCategoryValues,

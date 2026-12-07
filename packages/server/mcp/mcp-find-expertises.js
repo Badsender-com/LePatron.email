@@ -1,5 +1,6 @@
 'use strict';
 
+const { USAGE_POINTER } = require('./mcp-usage-skill.js');
 const { z } = require('zod');
 const {
   findApplicableWithScopesInUse,
@@ -45,10 +46,10 @@ const FIND_INPUT = z.object({
       )}.`
     ),
   emailType: VALUE.optional().describe(
-    'The type of the email, e.g. promo. Without it, the type is not checked.'
+    'The type of the email, e.g. promo. Without it, the type is not checked. A type no expertise is written for finds those written for every type.'
   ),
   language: VALUE.optional().describe(
-    'The language of the email, as an ISO 639-1 code: fr, en, de… Without it, the language is not checked.'
+    'The language of the email, as an ISO 639-1 code: fr, en, de… Without it, the language is not checked. A language no expertise is written for finds those written for every language.'
   ),
 });
 const FIND_OUTPUT = z.object({
@@ -64,6 +65,11 @@ const FIND_OUTPUT = z.object({
           'When this version was published, in UTC; null for a draft, or when it was never recorded.'
         ),
       draft: z.boolean().optional(),
+      transversal: z
+        .boolean()
+        .describe(
+          'true when it applies to every part of the email, whatever the scope asked for.'
+        ),
       uri: z.string(),
       openRetex: z
         .number()
@@ -83,6 +89,7 @@ const DESCRIPTION = [
   'A transversal expertise applies whatever the scope.',
   'The answer also gives the scopes in use, and the scopes you asked for that no expertise is written for: call again with scopes in use to find more.',
   'Read each expertise through its resource URI.',
+  USAGE_POINTER,
 ].join(' ');
 
 const quoted = (scopes) => scopes.map((scope) => `"${scope}"`).join(', ');
@@ -95,11 +102,16 @@ function listed(scopes) {
   }`;
 }
 
-// Not an error: what was found stands, the note says how to find more.
-function noteOn(unmatched, inUse) {
+// Not an error: what was found stands, the note says how to find more, and
+// that a transversal expertise answered is not written for that scope.
+function noteOn(unmatched, inUse, found) {
+  const parts = unmatched.length > 1 ? 'those parts' : 'that part';
+  const transversal = found.some((expertise) => expertise.transversal)
+    ? ` Those marked transversal apply to every part of the email, not to ${parts} in particular.`
+    : '';
   return `No expertise is written for ${quoted(
     unmatched
-  )}. The scopes in use: ${listed(inUse)}.`;
+  )}.${transversal} The scopes in use: ${listed(inUse)}.`;
 }
 
 const filled = (value) => (value && value.trim()) || undefined;
@@ -138,6 +150,7 @@ async function findExpertises({ user, group, drafts }, args) {
         expertise.draft
       ),
       ...(expertise.draft && { draft: true }),
+      transversal: expertise.isTransversal === true,
       uri: uriOf(expertise.expertiseId),
     })),
     'expertiseId',
@@ -150,7 +163,10 @@ async function findExpertises({ user, group, drafts }, args) {
   };
   const content = [{ type: 'text', text: JSON.stringify(answer) }];
   if (unmatchedScopes.length) {
-    content.push({ type: 'text', text: noteOn(unmatchedScopes, inUse) });
+    content.push({
+      type: 'text',
+      text: noteOn(unmatchedScopes, inUse, expertises),
+    });
   }
   return { content, structuredContent: answer };
 }

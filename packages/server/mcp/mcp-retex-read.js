@@ -7,12 +7,18 @@
 // user, never who.
 
 const { z } = require('zod');
-const { McpRetexes } = require('../common/models.common.js');
+const {
+  McpRetexes,
+  LePatronSkills,
+  Expertises,
+} = require('../common/models.common.js');
 const {
   SkillCategoryValues,
 } = require('../ai-skill/constant/skill-constants.js');
-const { withIdentity, isConsultant, failure } = require('./mcp-identity.js');
+const { forPlatformManager } = require('./mcp-identity.js');
+const { REFUSAL_CODES, failure } = require('./mcp-refusal-codes.js');
 const { READ_ONLY, SETTING } = require('./mcp-tool-grammar.js');
+const { AFTER_AGREEMENT_RULE: AFTER_AGREEMENT } = require('./mcp-guidance.js');
 const { isObjectIdString } = require('../utils/model.js');
 const { closeRetex } = require('./mcp-retex-status.js');
 const { readableAll } = require('./mcp-retex-readable.js');
@@ -90,19 +96,36 @@ async function listRetex(filters) {
   let query = queryOf(filters);
   if (filters.convergingWith != null) {
     const candidates = await convergingWith(filters.convergingWith);
-    if (!candidates) return failure(`No retex ${filters.convergingWith}.`);
+    if (!candidates)
+      return failure(
+        REFUSAL_CODES.NOT_FOUND,
+        `No retex ${filters.convergingWith}.`
+      );
     query = { ...query, ...candidates };
   }
-  return answerOf(await pageOf(query, filters));
+  const page = await pageOf(query, filters);
+  if (!page.total && filters.about && !(await exists(filters.about))) {
+    return failure(
+      REFUSAL_CODES.NOT_FOUND,
+      `No ${filters.about.kind} ${filters.about.id}.`
+    );
+  }
+  return answerOf(page);
 }
 
-// Runs a handler for whoever may read the retex, checked again on every call.
-function forCurator(handler) {
-  return withIdentity(async ({ user }, args) => {
-    if (!isConsultant(user)) return failure(NOT_ALLOWED);
-    return handler(args, user);
-  });
+// Whether the item a filter names exists, whatever its status: a typo finds
+// no retex, and is told so rather than answered as an empty list.
+const ITEMS = {
+  skill: [LePatronSkills, 'skillId'],
+  expertise: [Expertises, 'expertiseId'],
+};
+async function exists({ kind, id }) {
+  const [Model, idField] = ITEMS[kind];
+  return Boolean(await Model.exists({ [idField]: asText(id) }));
 }
+
+// For whoever may read the retex, checked again on every call.
+const forCurator = forPlatformManager(NOT_ALLOWED);
 
 const LIST_INPUT = z.object({
   about: z
@@ -179,7 +202,10 @@ const LIST_OUTPUT = z.object({
 // counts towards a convergence.
 async function dismissRetex({ retexId, reason }, user) {
   if (!String(reason || '').trim()) {
-    return failure('A dismissal needs its reason.');
+    return failure(
+      REFUSAL_CODES.REASON_REQUIRED,
+      'A dismissal needs its reason.'
+    );
   }
   const closed = await closeRetex([String(retexId)], {
     status: 'dismissed',
@@ -187,6 +213,7 @@ async function dismissRetex({ retexId, reason }, user) {
   });
   if (!closed.length) {
     return failure(
+      REFUSAL_CODES.NOT_FOUND,
       `No open retex ${retexId}: it does not exist, or is closed.`
     );
   }
@@ -226,7 +253,8 @@ function registerRetexReading(server) {
     {
       title: 'Dismiss a retex',
       description:
-        'Closes an open retex no version will act on, with the reason. It stays readable and no longer counts towards a convergence.',
+        'Closes an open retex no version will act on, with the reason. It stays readable and no longer counts towards a convergence. ' +
+        AFTER_AGREEMENT,
       inputSchema: DISMISS_INPUT,
       outputSchema: DISMISS_OUTPUT,
       annotations: SETTING,

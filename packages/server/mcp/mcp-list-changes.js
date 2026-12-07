@@ -12,20 +12,18 @@ const { z } = require('zod');
 const { LePatronSkills, Expertises } = require('../common/models.common.js');
 const {
   SkillStatuses,
+  SkillNatures,
   Audiences,
   AudienceValues,
 } = require('../ai-skill/constant/skill-constants.js');
 const { readsEveryAudience } = require('../ai-skill/services/audience.js');
-const {
-  withIdentity,
-  success,
-  failure,
-  isConsultant,
-} = require('./mcp-identity.js');
+const { withIdentity, success, isConsultant } = require('./mcp-identity.js');
+const { failure } = require('./mcp-refusal-codes.js');
 const { changesOf, publications } = require('./mcp-catalog-changes.js');
 const {
   uriOf: skillUriOf,
   isServed: isServedSkill,
+  natureOf,
 } = require('./mcp-skill-catalog.js');
 const { uriOf: expertiseUriOf } = require('./mcp-expertises.js');
 const { READ_ONLY } = require('./mcp-tool-grammar.js');
@@ -39,6 +37,7 @@ const CHANGES = ['created', 'updated', 'opened', 'withdrawn'];
 // change log and the retex only for a reader who reads them.
 const READ = {
   title: 1,
+  pitch: 1,
   category: 1,
   status: 1,
   audience: 1,
@@ -89,6 +88,13 @@ const CHANGE = z.object({
   kind: z.enum(['skill', 'expertise']),
   id: z.string(),
   title: z.string(),
+  pitch: z
+    .string()
+    .nullable()
+    .optional()
+    .describe(
+      'What the item is for, one sentence for a person; null until written. Not the description, which tells an assistant when to use it.'
+    ),
   category: z.string().optional(),
   change: z.enum(CHANGES),
   at: z.string().describe('When it happened, in UTC.'),
@@ -113,7 +119,18 @@ const CHANGE = z.object({
     .optional()
     .describe('For a super admin: the retex this version addressed.'),
   audience: z.enum(AudienceValues).optional(),
-  uri: z.string().optional().describe('Its resource, when it may be read.'),
+  uri: z
+    .string()
+    .optional()
+    .describe(
+      'Its resource, when it may be read. None for an item archived or withdrawn from this company, and, told to the platform company only, for a feature skill: LePatron features read it, assistants never do.'
+    ),
+  fetchId: z
+    .string()
+    .optional()
+    .describe(
+      'For a super admin, a feature skill not marked for assistants, in the connected company’s catalog: the id fetch reads it by, with its skill contract, to change it, never to run it.'
+    ),
 });
 const OUTPUT = z.object({
   since: z.string(),
@@ -138,11 +155,28 @@ function servedToAssistants(doc) {
 const listedTo = (kind, doc, everyAudience) =>
   everyAudience || kind !== 'skill' || servedToAssistants(doc);
 
+// Whether the connected company's catalog holds the item now.
+const inCatalog = (doc, everyAudience) =>
+  doc.status === SkillStatuses.ACTIVE &&
+  (everyAudience || doc.audience === Audiences.ALL);
+
 // Whether a reader may read the item now, through its resource.
-function readable(kind, doc, everyAudience) {
-  if (doc.status !== SkillStatuses.ACTIVE) return false;
-  if (!everyAudience && doc.audience !== Audiences.ALL) return false;
-  return kind === 'expertise' || servedToAssistants(doc);
+const readable = (kind, doc, everyAudience) =>
+  inCatalog(doc, everyAudience) &&
+  (kind === 'expertise' || servedToAssistants(doc));
+
+// Whether whoever manages the platform reads the item by fetch alone (ADR
+// 0037): a feature skill, at the last version it published, not served to
+// assistants, in the connected company's catalog.
+function fetchedByConsultant(kind, doc, reader) {
+  if (!reader.consultant || kind !== 'skill') return false;
+  const [last] = publications(doc).slice(-1);
+  return (
+    Boolean(last) &&
+    natureOf(last) === SkillNatures.FEATURE &&
+    !servedToAssistants(doc) &&
+    inCatalog(doc, reader.everyAudience)
+  );
 }
 
 const SOURCES = [
@@ -183,7 +217,7 @@ const order = (a, b) =>
 
 async function listChanges({ user, group }, args) {
   const period = periodOf(args);
-  if (period.refused) return failure(period.refused);
+  if (period.refused) return failure(period.code, period.refused);
   const everyAudience = readsEveryAudience(group);
   const consultant = isConsultant(user);
   // The catalog is the connected company's; the change log and the retex
@@ -216,6 +250,9 @@ async function listChanges({ user, group }, args) {
             ...(readable(source.kind, doc, reader.everyAudience) && {
               uri: source.uriOf(id),
             }),
+            ...(fetchedByConsultant(source.kind, doc, reader) && {
+              fetchId: `skill:${id}`,
+            }),
           };
           return changesOf(source.kind, item, reader, period);
         })
@@ -236,7 +273,7 @@ function registerListChanges(server) {
     'list_changes',
     {
       title: 'List the catalog changes',
-      description: `Lists what changed in the skills and expertises this company may use, in a period: created, updated by a new version, opened to every company (to the platform company; any other company sees what is opened to it as created), withdrawn from them, the oldest first. When more than ${MAX_CHANGES} changes are found, only the ${MAX_CHANGES} most recent are listed, still the oldest first, and truncated says so. Each change, an opening included, gives the release note of its version (releaseNotes), what changes for whoever uses it, written in French. Use it to answer "what is new?": never guess a date or a reason. Only what was published is listed, never a draft.`,
+      description: `Lists what changed in the skills and expertises this company may use, in a period: created, updated by a new version, opened to every company (to the platform company; any other company sees what is opened to it as created), withdrawn from them, the oldest first. When more than ${MAX_CHANGES} changes are found, only the ${MAX_CHANGES} most recent are listed, still the oldest first, and truncated says so. Each change, an opening included, gives the release note of its version (releaseNotes), what changes for whoever uses it, written in French. Use it to answer "what is new?": never guess a date or a reason. Only what was published is listed, never a draft. A feature skill has no uri: a super admin reads it by fetch with its fetchId, with its skill contract. Any other change without uri cannot be read through this server: say so rather than looking for it.`,
       inputSchema: INPUT,
       outputSchema: OUTPUT,
       annotations: READ_ONLY,

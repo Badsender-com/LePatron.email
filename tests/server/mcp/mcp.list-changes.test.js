@@ -67,6 +67,7 @@ describe('list_changes', () => {
         kind: 'expertise',
         id: 'redaction.subject-line',
         title: 'Subject lines',
+        pitch: null,
         category: 'redaction',
         change: 'updated',
         at: '2026-11-18T08:00:00.000Z',
@@ -295,6 +296,38 @@ describe('list_changes', () => {
       expect(toPlatform.changes.map((c) => c.id)).toContain(
         'redaction.feature-only'
       );
+    });
+
+    // A feature skill has no resource: whoever manages the platform reads it
+    // by fetch, with its skill contract (ADR 0037).
+    it('gives the platform company a feature skill without a resource, and says how to read it', async () => {
+      harness.seed({
+        ...s.SEED,
+        skills: [
+          ...s.SKILLS,
+          s.skill(
+            'redaction.feature-only',
+            'Feature only',
+            [
+              s.version('1.0', 'ACTIVE', {
+                activatedAt: new Date('2026-11-18T09:00:00Z'),
+                nature: 'feature',
+                releaseNotes: 'Only for the editor.',
+              }),
+            ],
+            { servedToAssistants: false }
+          ),
+        ],
+      });
+      const client = await asConsultant();
+
+      const { changes } = await call(client, WEEK);
+      const { tools } = await client.listTools();
+
+      expect(
+        changes.find((c) => c.id === 'redaction.feature-only').uri
+      ).toBeUndefined();
+      expect(tools.find((t) => t.name === LIST).description).toMatch(/fetchId/);
     });
 
     it('refuses a period that ends before it starts, or a date it cannot read', async () => {
@@ -548,6 +581,8 @@ describe('list_changes', () => {
         kind: 'expertise',
         id: 'deliverability.snds',
         audience: 'all',
+        // Written with the opening (ADR 0031).
+        pitch: 'Read the reputation of an IP address at Outlook.',
       });
       const { changes } = await call(client, {
         since: before,

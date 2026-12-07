@@ -21,6 +21,8 @@ const McpCallLogSchema = new Schema(
     // What a write sets, when it is a setting rather than content: which way
     // an audience went (ADR 0019). Never the content of a skill or a mailing.
     change: { type: String, default: null },
+    // The code of a refusal (ADR 0036), none for a call that succeeded.
+    code: { type: String, default: null },
     durationMs: { type: Number, default: 0 },
     outcome: {
       type: String,
@@ -34,6 +36,8 @@ const McpCallLogSchema = new Schema(
 );
 
 McpCallLogSchema.index({ _company: 1, createdAt: -1 });
+// The tool calls of every company over a period: the usage signals (ADR 0036).
+McpCallLogSchema.index({ method: 1, createdAt: -1 });
 // The group's log retention, as for the skill invocations: no scheduler.
 McpCallLogSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 

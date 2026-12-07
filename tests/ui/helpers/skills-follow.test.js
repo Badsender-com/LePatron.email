@@ -18,6 +18,7 @@ const {
   followLastKey,
   followLockKey,
   followOutcomes,
+  followRemovedKey,
   followStatusColor,
   followWroteNothing,
 } = require('~/helpers/skills-follow.js');
@@ -124,7 +125,13 @@ describe("a copy's follows of production", () => {
       },
     ]);
     expect(details.removed).toEqual([
-      { kind: 'expertise', id: 'old', version: null, key: 'expertise:old:' },
+      {
+        kind: 'expertise',
+        id: 'old',
+        version: null,
+        removal: 'item',
+        key: 'expertise:old:',
+      },
     ]);
     expect(details.kept).toEqual([
       { kind: 'expertise', id: 'brand', to: '/ai-expertise/brand' },
@@ -145,15 +152,23 @@ describe("a copy's follows of production", () => {
       removed: [
         { kind: 'skill', id: 'a', version: '3.0' },
         { kind: 'skill', id: 'a', version: '2.1' },
+        { kind: 'skill', id: 'a', version: '1.0', scope: 'version' },
         { kind: 'skill', id: 'b' },
       ],
     };
     expect(followOutcomes(report)).toEqual([
       { outcome: 'removedDrafts', count: 2 },
+      { outcome: 'removedVersions', count: 1 },
       { outcome: 'removed', count: 1 },
     ]);
-    const keys = followDetails(report).removed.map(({ key }) => key);
-    expect(new Set(keys).size).toBe(3);
+    const removed = followDetails(report).removed;
+    expect(new Set(removed.map(({ key }) => key)).size).toBe(4);
+    expect(removed.map(followRemovedKey)).toEqual([
+      'aiSkills.follow.removedDraft',
+      'aiSkills.follow.removedDraft',
+      'aiSkills.follow.removedVersion',
+      'aiSkills.follow.removedItem',
+    ]);
   });
 
   it('says a warning once, though its item stands in several lists', () => {
@@ -258,6 +273,7 @@ describe("a copy's follows of production", () => {
       'productionChanged',
       'removedLabel',
       'removedDraft',
+      'removedVersion',
       'removedItem',
       'missing_expertises',
       'succeeded',

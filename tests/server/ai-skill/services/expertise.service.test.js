@@ -30,6 +30,8 @@ function mockExpertiseDoc(overrides = {}) {
 
 // An expertise published: only one is ever opened to every company.
 const PUBLISHED = Object.freeze({
+  // Needed to open it to every company (ADR 0031).
+  pitch: 'Write subject lines that are read.',
   status: 'ACTIVE',
   activeVersion: { major: 1, minor: 0 },
   versions: [{ versionMajor: 1, versionMinor: 0, status: 'ACTIVE' }],

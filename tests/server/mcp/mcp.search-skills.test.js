@@ -164,17 +164,24 @@ describe('search covers the skills', () => {
       ).toEqual(BOTH);
     });
 
-    it.each([
-      ['a client', () => harness.connectAs(f.FRANK)],
-      ['the platform company', () => asPlatform()],
-    ])(
-      'never finds for %s a feature skill not marked for assistants',
-      async (_case, connect) => {
-        expect(
-          await finds(await connect(), 'rewrite', 'redaction.subject-rewrite')
-        ).toEqual(NEITHER);
-      }
-    );
+    it('never finds for a client a feature skill not marked for assistants', async () => {
+      expect(
+        await finds(
+          await harness.connectAs(f.FRANK),
+          'rewrite',
+          'redaction.subject-rewrite'
+        )
+      ).toEqual(NEITHER);
+    });
+
+    // Whoever manages the platform reads every feature skill by its id, with
+    // its skill contract (ADR 0037); search still finds only what an
+    // assistant runs.
+    it('never finds for the platform company a feature skill not marked for assistants, which it fetches', async () => {
+      expect(
+        await finds(await asPlatform(), 'rewrite', 'redaction.subject-rewrite')
+      ).toEqual({ found: false, read: true });
+    });
 
     it.each([
       ['a client', () => harness.connectAs(f.FRANK)],

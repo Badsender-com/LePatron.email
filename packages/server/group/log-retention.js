@@ -6,6 +6,7 @@ const {
   AISkillInvocations,
   McpCallLogs,
   McpFeedbacks,
+  McpUsageReports,
   McpRetexes,
   Groups,
 } = require('../common/models.common.js');
@@ -35,6 +36,7 @@ const LOGS = Object.freeze([
   { name: 'invocations', model: AISkillInvocations, dateField: 'startedAt' },
   { name: 'callLogs', model: McpCallLogs, dateField: 'createdAt' },
   { name: 'feedbacks', model: McpFeedbacks, dateField: 'createdAt' },
+  { name: 'usageReports', model: McpUsageReports, dateField: 'createdAt' },
   {
     name: 'retex',
     model: McpRetexes,

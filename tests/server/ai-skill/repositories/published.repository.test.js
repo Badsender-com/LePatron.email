@@ -11,6 +11,8 @@ const { createMcpStore } = require('../../../helpers/mcp-fake-models.js');
 const {
   published,
   findPublished,
+  findPublishedVersions,
+  findTestCases,
 } = require('../../../../packages/server/ai-skill/repositories/published.repository.js');
 
 const version = (versionMajor, status, extra = {}) => ({
@@ -118,5 +120,104 @@ describe('published.repository', () => {
         expect(found.version).not.toHaveProperty('testCases');
       }
     );
+  });
+
+  // The previous versions, for whoever may manage the platform (ADR 0031).
+  describe('findPublishedVersions', () => {
+    let LePatronSkills;
+
+    beforeEach(() => {
+      const store = createMcpStore();
+      store.seed({
+        skills: [
+          {
+            ...SKILL,
+            versions: [
+              version(1, 'ARCHIVED', { activatedAt: new Date('2026-10-01') }),
+              // Received by a follow or an import: published elsewhere.
+              version(2, 'ARCHIVED', { receivedAt: new Date('2026-10-02') }),
+              // Archived without ever being published.
+              version(3, 'ARCHIVED'),
+              version(4, 'ACTIVE', { activatedAt: new Date('2026-10-03') }),
+              version(5, 'DRAFT'),
+            ],
+            activeVersion: { major: 4, minor: 0 },
+          },
+        ],
+      });
+      ({ LePatronSkills } = store.models);
+    });
+
+    it('reads every version published, here or received, never a draft', async () => {
+      const versions = await findPublishedVersions(
+        LePatronSkills,
+        { skillId: SKILL.skillId },
+        ['systemPrompt']
+      );
+
+      expect(versions.map((v) => v.versionMajor)).toEqual([1, 2, 4]);
+      expect(versions[1]).toEqual({
+        versionMajor: 2,
+        versionMinor: 0,
+        status: 'ARCHIVED',
+        receivedAt: new Date('2026-10-02'),
+        systemPrompt: 'Prompt 2',
+      });
+    });
+
+    it('never reads the test cases, even when asked by name', async () => {
+      const versions = await findPublishedVersions(
+        LePatronSkills,
+        { skillId: SKILL.skillId },
+        ['testCases', 'testCases.input']
+      );
+
+      versions.forEach((v) => expect(v).not.toHaveProperty('testCases'));
+    });
+  });
+
+  // The one exception, for whoever manages the platform (ADR 0037).
+  describe('findTestCases', () => {
+    let LePatronSkills;
+
+    beforeEach(() => {
+      const store = createMcpStore();
+      store.seed({
+        skills: [
+          {
+            ...SKILL,
+            versions: [
+              version(1, 'ARCHIVED'),
+              version(2, 'ACTIVE', {
+                testCases: [{ name: 'two', input: { prompt: 'Two' } }],
+              }),
+              version(3, 'DRAFT', { testCases: undefined }),
+            ],
+          },
+        ],
+      });
+      ({ LePatronSkills } = store.models);
+    });
+
+    it('reads the test cases of the versions named, in their order', async () => {
+      const cases = await findTestCases(
+        LePatronSkills,
+        { skillId: SKILL.skillId },
+        ['2.0', '1.0', '3.0', '9.0']
+      );
+
+      expect(cases).toEqual([
+        [{ name: 'two', input: { prompt: 'Two' } }],
+        [{ name: 'a brief', input: { prompt: 'A long brief' } }],
+        [],
+        [],
+      ]);
+    });
+
+    it('reads none of a skill that does not exist', async () => {
+      expect(
+        await findTestCases(LePatronSkills, { skillId: 'nothing' }, ['1.0'])
+      ).toEqual([[]]);
+    });
   });
 });
