@@ -932,8 +932,11 @@ export default {
       'The assistant will only see this company. To read another one, connect it again.',
     groupHintSuperAdmin:
       'The assistant will only read the mailings of this company. To work in another one, connect it again.',
+    groupHintPlatform:
+      'The assistant will only read the mailings of this company. To work on a client\'s emails, choose its company.',
     superAdminHint:
       'As a super admin: your retex go to the platform company, whatever company you pick, and the assistant can read and dismiss those of every company. Writing skills and expertises is only offered on a connection to the platform company.',
+    platformGroup: '{group} (platform company)',
     pickGroup: 'Pick a company',
     footnote:
       'Valid for 90 days, revocable at any time from Connected applications. Once allowed, you will be sent back to {host}.',
