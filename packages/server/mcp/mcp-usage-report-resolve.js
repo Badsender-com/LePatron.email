@@ -2,11 +2,10 @@
 
 const { z } = require('zod');
 const { McpUsageReports } = require('../common/models.common.js');
-const { success } = require('./mcp-identity.js');
+const { success, forPlatformManager } = require('./mcp-identity.js');
 const { REFUSAL_CODES, failure } = require('./mcp-refusal-codes.js');
 const { SETTING } = require('./mcp-tool-grammar.js');
 const { isObjectIdString } = require('../utils/model.js');
-const { forConsultant } = require('./mcp-usage-report-read.js');
 
 /**
  * `resolve_usage_report` (ADR 0036): whoever manages the platform closes
@@ -19,6 +18,8 @@ const MAX_REPORTS = 100;
 const MAX_ID_LENGTH = 40;
 const MAX_NOTE_LENGTH = 500;
 
+const NOT_ALLOWED =
+  'Not allowed: the usage reports are closed by those who may manage the platform.';
 const REASON_REQUIRED =
   'A dismissal needs its reason, in note: why no change of the server will act on these reports.';
 
@@ -38,7 +39,7 @@ async function resolveUsageReports({ reportIds, outcome, note }, user) {
       'No open usage report among these: they do not exist, or are closed. list_usage_reports gives their reportId.'
     );
   }
-  await McpUsageReports.updateMany(
+  const closed = await McpUsageReports.updateMany(
     { _id: { $in: open.map((r) => r._id) }, status: 'open' },
     {
       $set: {
@@ -49,7 +50,8 @@ async function resolveUsageReports({ reportIds, outcome, note }, user) {
       },
     }
   );
-  return success({ resolved: open.length });
+  // The reports this call closed: another may have closed some meanwhile.
+  return success({ resolved: closed.modifiedCount ?? closed.nModified });
 }
 
 const RESOLVE_INPUT = z.object({
@@ -89,7 +91,7 @@ function registerUsageReportResolving(server) {
       outputSchema: RESOLVE_OUTPUT,
       annotations: SETTING,
     },
-    forConsultant(resolveUsageReports)
+    forPlatformManager(NOT_ALLOWED)(resolveUsageReports)
   );
 }
 
