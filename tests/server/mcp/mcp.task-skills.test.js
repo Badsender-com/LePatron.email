@@ -17,6 +17,11 @@ const models = require('../../../packages/server/common/models.common.js');
 const {
   buildOutputContract,
 } = require('../../../packages/server/ai-skill/schemas/output-contract.js');
+const {
+  LANGUAGE_RULE,
+  RETEX_RULE,
+} = require('../../../packages/server/mcp/mcp-guidance.js');
+const { ATTACHED } = require('../../../packages/server/mcp/mcp-skill-text.js');
 
 const REPORT = 'qc.read-sending-report';
 const TASK_SKILL = {
@@ -136,6 +141,40 @@ describe('task skills', () => {
       ]);
       expect(expertises[1].resource.text).toContain(
         'Keep the subject under 50 characters.'
+      );
+    });
+
+    // ADR 0034: the prompt, the resource and the installed skill say the same.
+    it('frames its prompt as its resource, the expertises still attached', async () => {
+      const { messages } = await client.getPrompt({ name: REPORT });
+      const [framed, ...attached] = messages.map((m) => m.content);
+
+      expect(framed.text.split('\n')[0]).toBe('# Read a sending report');
+      expect(framed.text).toContain(LANGUAGE_RULE);
+      expect(framed.text).toContain(`Skill \`${REPORT}\`. Version 1.0`);
+      expect(framed.text).toContain('Never guess a missing value.');
+      expect(framed.text).toContain(ATTACHED);
+      expect(framed.text.trim().endsWith(RETEX_RULE)).toBe(true);
+      expect(attached.map((content) => content.type)).toEqual([
+        'resource',
+        'resource',
+      ]);
+    });
+
+    it('says in its prompt what its resource says, but that the expertises are attached', async () => {
+      const { messages } = await client.getPrompt({ name: REPORT });
+      const { contents } = await client.readResource({
+        uri: `lepatron://skills/${REPORT}`,
+      });
+      // Where each expertise is found, whatever the address.
+      const unlinked = (text) =>
+        text.replace(/^- \S*?([\w-]+\.[\w-]+)(\.md)?$/gm, '- $1');
+
+      expect(
+        unlinked(messages[0].content.text.replace(`${ATTACHED}\n\n`, ''))
+      ).toBe(unlinked(contents[0].text));
+      expect(messages[0].content.text).toContain(
+        `${ATTACHED}\n\n- lepatron://expertises/deliverability.spam-words\n- lepatron://expertises/redaction.subject-line`
       );
     });
 

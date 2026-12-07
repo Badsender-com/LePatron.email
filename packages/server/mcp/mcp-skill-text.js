@@ -29,27 +29,55 @@ function changesLine(reader) {
  */
 const readerOf = ({ user }) => ({ consultant: isConsultant(user) });
 
+// What a prompt says of the expertises it attaches, after this text.
+const ATTACHED =
+  'Each is attached to this prompt, after this text, at the address below.';
+
+// A task skill's procedure; a feature skill's instructions, with the template
+// the prompt filled with the user's input when it is one.
+function bodyOf(version, filled) {
+  if (isTask(version)) return version.procedure;
+  return [
+    version.systemPrompt,
+    version.skillBody,
+    filled,
+    usesExpertise(version) && EXPERTISE_NOTICE,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+}
+
+// The expertises a task skill reads first, each where the reader finds it.
+function consumedSection(readableIds, linkOf, attached) {
+  if (!readableIds.length) return [];
+  return [
+    '',
+    '## Expertises to read first, in this order',
+    '',
+    ...(attached ? [ATTACHED, ''] : []),
+    ...readableIds.map((id) => `- ${linkOf(id)}`),
+  ];
+}
+
 // What an assistant reads of a skill: a task skill's procedure and the
 // expertises it consumes, a feature skill's instructions, framed (ADR 0034):
 // its pitch first, the language it is written in, its skillId and version,
-// and the retex it should report. An MCP prompt is only chosen by the user; a
-// resource lets the assistant pick a skill itself; an installed skill is
-// listed to its model. It lists only the consumed expertises the company may
-// read, as the prompt does, each where the reader finds it (`linkOf`).
+// and the retex it should report. The same in its MCP prompt, which only the
+// user chooses, its resource, which lets the assistant pick a skill itself,
+// and an installed skill, listed to its model. It lists only the consumed
+// expertises the company may read, each where the reader finds it
+// (`linkOf`): a prompt attaches them (`attached`), and fills a feature
+// skill's template with the user's input (`filled`).
 function asMarkdown(found, readableIds = [], options = {}) {
-  const { reader = {}, linkOf = expertises.uriOf, previous = false } = options;
+  const {
+    reader = {},
+    linkOf = expertises.uriOf,
+    previous = false,
+    attached = false,
+    filled,
+  } = options;
   const { doc, version } = found;
   const notice = draftNotice(found);
-  const body = isTask(version)
-    ? version.procedure
-    : [
-        version.systemPrompt,
-        version.skillBody,
-        usesExpertise(version) && EXPERTISE_NOTICE,
-      ]
-        .filter(Boolean)
-        .join('\n\n');
-  const consumed = readableIds.map((id) => `- ${linkOf(id)}`);
   return [
     ...(doc.pitch ? [doc.pitch, ''] : []),
     `# ${doc.title}`,
@@ -62,10 +90,8 @@ function asMarkdown(found, readableIds = [], options = {}) {
     )} ${changesLine(reader)}`,
     '',
     ...(notice ? [notice, ''] : []),
-    body,
-    ...(consumed.length
-      ? ['', '## Expertises to read first, in this order', '', ...consumed]
-      : []),
+    bodyOf(version, filled),
+    ...consumedSection(readableIds, linkOf, attached),
     ...sourcesSection(version),
     // A retex is reported on the version the user runs, never a previous one.
     ...(previous ? [] : ['', '---', '', RETEX_RULE]),
@@ -101,4 +127,10 @@ async function skillTextOf(found, group, drafts = false, options = {}) {
   return asMarkdown(found, readableIds, options);
 }
 
-module.exports = { skillTextOf, readableConsumed, readerOf, asMarkdown };
+module.exports = {
+  skillTextOf,
+  readableConsumed,
+  readerOf,
+  asMarkdown,
+  ATTACHED,
+};
