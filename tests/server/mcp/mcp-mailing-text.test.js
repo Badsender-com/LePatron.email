@@ -4,6 +4,7 @@
 // sanitised preview, on the shapes real email templates take.
 
 const {
+  htmlText,
   mailingText,
   variablesOf,
 } = require('../../../packages/server/mcp/mcp-mailing-text.js');
@@ -16,7 +17,8 @@ const PREHEADER_STYLE =
 
 const page = (body) =>
   `<html><head><style>p { color: red }</style></head><body>${body}</body></html>`;
-const textOf = (body, mailing = {}) => mailingText(mailing, page(body));
+const textOf = (body, mailing = {}) =>
+  mailingText(mailing, htmlText(page(body)));
 
 describe('mailing text', () => {
   describe('the preheader', () => {

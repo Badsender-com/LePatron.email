@@ -148,43 +148,45 @@ function textOfHtml(html) {
   return { preheader, body: blocks.join('\n\n') };
 }
 
-// The template's own preheader (`preheaderText` in its data), when it has one.
+// The template's own preheader (`preheaderText` in its data), when it holds
+// one: an empty field leaves the inbox showing what the HTML opens with.
 function declaredPreheader(mailing) {
   const declared = mailing.data && mailing.data.preheaderText;
-  return typeof declared === 'string' ? tidy(declared) : undefined;
+  return typeof declared === 'string' ? tidy(declared) : '';
 }
 
 /**
- * A mailing's preheader: the template's own field when it has one, else the
- * hidden text its HTML opens with; empty when there is none (#1803).
+ * A mailing's preheader, the text an inbox shows after the subject: the
+ * template's own field when it holds one, else the hidden text its HTML opens
+ * with; empty when there is none (#1803), null when the HTML was not read and
+ * the field holds nothing: what the inbox shows is then unknown.
  *
  * @param {{ data?: Object }} mailing
- * @param {string|null} html its sanitised preview
- * @returns {string}
+ * @param {{ preheader: string|null }|null} read its HTML read (`htmlText`),
+ *   null when it was not
+ * @returns {string|null}
  */
-function preheaderOf(mailing, html) {
+function preheaderOf(mailing, read) {
   const declared = declaredPreheader(mailing);
-  if (declared !== undefined) return declared;
-  return (html && textOfHtml(html).preheader) || '';
+  if (declared) return declared;
+  if (!read) return null;
+  return read.preheader || '';
 }
 
 /**
- * A mailing's text: its subject and preheader, then its body. The preheader
- * is the template's own field when it has one (`preheaderText` in its data),
- * read from the HTML otherwise.
+ * A mailing's text: its subject and preheader, then its body.
  *
  * @param {{ subject?: string|null, data?: Object }} mailing
- * @param {string} html its sanitised preview
+ * @param {{ preheader: string|null, body: string }} read its HTML read
+ *   (`htmlText`)
  * @returns {string}
  */
-function mailingText(mailing, html) {
-  const { preheader: shown, body } = textOfHtml(html);
-  const declared = declaredPreheader(mailing);
-  const preheader = declared !== undefined ? declared : shown;
+function mailingText(mailing, read) {
+  const preheader = preheaderOf(mailing, read);
   return [
     mailing.subject && `Subject: ${tidy(mailing.subject)}`,
     preheader && `Preheader: ${preheader}`,
-    body,
+    read.body,
   ]
     .filter(Boolean)
     .join('\n\n');
@@ -227,4 +229,10 @@ function variablesOf(mailing, html, tags) {
   ];
 }
 
-module.exports = { mailingText, preheaderOf, variablesOf, mailingContent };
+module.exports = {
+  htmlText: textOfHtml,
+  mailingText,
+  preheaderOf,
+  variablesOf,
+  mailingContent,
+};
