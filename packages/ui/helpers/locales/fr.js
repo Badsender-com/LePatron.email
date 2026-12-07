@@ -1196,7 +1196,7 @@ export default {
       readHint: 'Avec vos droits, exactement comme dans l\'application.',
       readOnly: 'Rien modifier, publier ni supprimer',
       readOnlyHint:
-        'Il peut seulement envoyer vos avis sur ce que LePatron vous a donné.',
+        'Il peut seulement envoyer vos avis sur ce que LePatron vous a donné, et signaler à LePatron comment ses outils ont fonctionné : il lui est demandé de n\'y mettre rien de votre conversation.',
     },
     registration: {
       dynamicTitle: 'Application non vérifiée',

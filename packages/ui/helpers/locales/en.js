@@ -913,7 +913,8 @@ export default {
       read: 'Read the expertises, the skills and your mailings',
       readHint: 'With your rights, exactly as in the app.',
       readOnly: 'Change, publish or delete nothing',
-      readOnlyHint: 'It can only send your feedback on what LePatron gave you.',
+      readOnlyHint:
+        'It can only send your feedback on what LePatron gave you, and report to LePatron how its tools worked: it is asked to leave your conversation out.',
     },
     registration: {
       dynamicTitle: 'Unverified application',
