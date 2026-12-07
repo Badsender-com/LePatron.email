@@ -105,6 +105,8 @@ The skills are published one at a time, without taking anything away: a deployme
 
 An action whose skill stops running while an editor is open answers « unavailable » (503 `TEXT_GENERATION_UNAVAILABLE`) until the email is opened again.
 
+A skill version that reads a new input field is published after the code that sends it: the publication refuses a template that reads a field the instance's schemas do not know (`SKILL_TEMPLATE_UNKNOWN_FIELDS`). For `userLanguage`, the language of the user's interface: deploy the code first, then publish the versions of `redaction.objet`, `redaction.pre-header` and `redaction.correction` that read it.
+
 ---
 
 ## Optional environment variables

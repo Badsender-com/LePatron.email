@@ -31,11 +31,13 @@ const expertiseArraySchema = z.array(
   })
 );
 
-// The language of the user's interface ('en', 'fr'): what a skill writes for
-// the user to read, an angle or a reason, is in this language; what it writes
-// into the email stays in the email's. Optional: a skill version may already
-// read it before the code sends it, and the other way round.
-const userLanguageSchema = z.string().min(2).max(35);
+// The languages of the interface. What a skill writes for the user to read,
+// an angle or a reason, is in the user's; what it writes into the email stays
+// in the email's. Optional: a skill version may already read it before the
+// code sends it, and the other way round. An enumeration: the value reaches
+// the prompt.
+const USER_LANGUAGES = Object.freeze(['fr', 'en']);
+const userLanguageSchema = z.enum(USER_LANGUAGES);
 
 // --- Generic demonstration schemas (used by the seed skill `generic.text`) ---
 
@@ -233,4 +235,5 @@ module.exports = {
   missingSchemaIds,
   expertiseArraySchema,
   FIELD_ROLES,
+  USER_LANGUAGES,
 };

@@ -369,6 +369,29 @@ describe('text generation: POST /api/text-generation/subject', () => {
       expect(invoke.mock.calls[0][0].input.userLanguage).toBe('en');
     });
 
+    // `lang` is a free string of the account: the skill's schema would refuse
+    // a value outside the interface's languages, and the user would be told
+    // the generation is unavailable.
+    it.each([
+      ['fr-FR', 'fr'],
+      [' EN ', 'en'],
+      ['de', undefined],
+      ['', undefined],
+      [null, undefined],
+      ['x'.repeat(40), undefined],
+    ])(
+      'gives the skill an account language of %j as %j',
+      async (lang, expected) => {
+        await request(makeApp({ user: { ...USER, lang } }))
+          .post('/api/text-generation/subject')
+          .send(body)
+          .expect(200);
+        const { input } = invoke.mock.calls[0][0];
+        expect(input.userLanguage).toBe(expected);
+        expect('userLanguage' in input).toBe(expected !== undefined);
+      }
+    );
+
     it('leaves out the optional fields the request does not carry', async () => {
       await request(makeApp())
         .post('/api/text-generation/subject')
