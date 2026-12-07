@@ -17,6 +17,7 @@ jest.doMock(
 
 const f = require('../../helpers/mcp-fixtures');
 const format = require('../../../packages/server/ai-skill/services/skills-follow.format');
+const FORMAT_2_ANSWER = require('../../helpers/fixtures/follow-format-2-prospect.json');
 
 // Every field of an item set, so that the answer carries all it can.
 const FULL_EXPERTISE = {
@@ -129,14 +130,45 @@ describe("production's answer to a copy", () => {
       format.FOLLOW_FORMAT,
       format.FOLLOW_FORMAT - 1,
     ]);
-    const { followFormat: _ours, ...older } = clone(answer);
 
-    expect(
-      format.readProductionAnswer({
-        ...older,
-        followFormat: format.FOLLOW_FORMAT - 1,
-      }).expertises
-    ).toHaveLength(1);
+    const read = format.readProductionAnswer(clone(FORMAT_2_ANSWER));
+
+    expect(read.rejected).toEqual([]);
+    expect(read.expertises).toHaveLength(1);
+  });
+
+  // An answer is read by its own format (ADR 0018, ADR 0019): a format 2
+  // answer knows no pitch, previous version, source nor author.
+  it.each([
+    ['a pitch', (item) => Object.assign(item, { pitch: 'What it is for.' })],
+    ['previous versions', (item) => Object.assign(item, { pastVersions: [] })],
+    [
+      'sources',
+      (item) =>
+        Object.assign(item.version, { sources: [{ url: 'https://a' }] }),
+    ],
+    [
+      'an author',
+      (item) => Object.assign(item.version, { authorName: 'Alice' }),
+    ],
+  ])('refuses an item of a format 2 answer that carries %s', (_case, add) => {
+    const older = clone(FORMAT_2_ANSWER);
+    add(older.expertises[0]);
+
+    const read = format.readProductionAnswer(older);
+
+    expect(read.expertises).toEqual([]);
+    expect(read.rejected).toEqual([
+      expect.objectContaining({ code: 'SKILLS_FOLLOW_ITEM_UNREADABLE' }),
+    ]);
+  });
+
+  it("no longer reads production's first answers, before the format had its number", () => {
+    const { followFormat: _ours, ...first } = clone(answer);
+
+    expect(() => format.readProductionAnswer({ ...first, format: 1 })).toThrow(
+      expect.objectContaining({ reason: 'unreadable' })
+    );
   });
 
   it('refuses an item carrying a field it does not know, alone', () => {

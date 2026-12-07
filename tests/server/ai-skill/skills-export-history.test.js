@@ -305,4 +305,22 @@ describe('the skills export carries the published versions', () => {
 
     expect(labels(prospect())).toEqual(['2.1 DRAFT']);
   });
+
+  // A file is read by its own format (ADR 0018): format 1 knows no pitch,
+  // previous version, source nor author, and leaves them out.
+  it('reads a file of the previous format by its own fields only', () => {
+    const older = clone(FORMAT_1_FILE);
+    const [item] = older.expertises;
+    item.pitch = PITCH;
+    item.pastVersions = [{ ...item.version, major: 1, minor: 0 }];
+    item.version.sources = [SOURCE];
+    item.version.authorName = 'Alice';
+
+    const [read] = readSkillsExport(older).expertises;
+
+    expect(read).not.toHaveProperty('pitch');
+    expect(read).not.toHaveProperty('pastVersions');
+    expect(read.version).not.toHaveProperty('sources');
+    expect(read.version).not.toHaveProperty('authorName');
+  });
 });

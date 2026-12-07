@@ -69,57 +69,69 @@ const withPastVersions = (item) =>
       .max(MAX_HISTORY)
       .optional(),
   });
-const EXPERTISE = withPastVersions(
-  z.object({
-    expertiseId: id,
-    title: z.string().min(1),
-    description: z.string().optional(),
-    category: z.enum(SkillCategoryValues),
-    scope: strings.optional(),
-    isTransversal: z.boolean().optional(),
-    appliesToEmailTypes: strings.optional(),
-    appliesToLanguages: strings.optional(),
-    version: version({
-      body: z.string().optional(),
-      examplesGood: strings.optional(),
-      examplesBad: strings.optional(),
-    }),
-  })
-);
-const SKILL = withPastVersions(
-  z.object({
-    skillId: id,
-    title: z.string().min(1),
-    description: z.string().optional(),
-    category: z.enum(SkillCategoryValues),
-    version: version({
-      // The version's, as every content of it (ADR 0013).
-      nature: z.enum(SkillNatureValues),
-      systemPrompt: z.string().optional(),
-      skillBody: z.string().optional(),
-      inputTemplate: z.string().optional(),
-      inputSchemaId: z.string().optional(),
-      outputSchemaId: z.string().optional(),
-      modelHints: z
-        .object({
-          temperature: z.number().optional(),
-          maxTokens: z.number().optional(),
-          topP: z.number().optional(),
-        })
-        .optional(),
-      testCases: z.array(TEST_CASE).optional(),
-      procedure: z.string().optional(),
-      // As the back office saves them: each named once, a bounded list.
-      consumedExpertiseIds: z
-        .array(id)
-        .max(MaxConsumedExpertises)
-        .refine((ids) => new Set(ids).size === ids.length, {
-          params: { reason: 'duplicate' },
-        })
-        .optional(),
-    }),
-  })
-);
+const EXPERTISE_FIELDS = z.object({
+  expertiseId: id,
+  title: z.string().min(1),
+  description: z.string().optional(),
+  category: z.enum(SkillCategoryValues),
+  scope: strings.optional(),
+  isTransversal: z.boolean().optional(),
+  appliesToEmailTypes: strings.optional(),
+  appliesToLanguages: strings.optional(),
+  version: version({
+    body: z.string().optional(),
+    examplesGood: strings.optional(),
+    examplesBad: strings.optional(),
+  }),
+});
+const SKILL_FIELDS = z.object({
+  skillId: id,
+  title: z.string().min(1),
+  description: z.string().optional(),
+  category: z.enum(SkillCategoryValues),
+  version: version({
+    // The version's, as every content of it (ADR 0013).
+    nature: z.enum(SkillNatureValues),
+    systemPrompt: z.string().optional(),
+    skillBody: z.string().optional(),
+    inputTemplate: z.string().optional(),
+    inputSchemaId: z.string().optional(),
+    outputSchemaId: z.string().optional(),
+    modelHints: z
+      .object({
+        temperature: z.number().optional(),
+        maxTokens: z.number().optional(),
+        topP: z.number().optional(),
+      })
+      .optional(),
+    testCases: z.array(TEST_CASE).optional(),
+    procedure: z.string().optional(),
+    // As the back office saves them: each named once, a bounded list.
+    consumedExpertiseIds: z
+      .array(id)
+      .max(MaxConsumedExpertises)
+      .refine((ids) => new Set(ids).size === ids.length, {
+        params: { reason: 'duplicate' },
+      })
+      .optional(),
+  }),
+});
+const EXPERTISE = withPastVersions(EXPERTISE_FIELDS);
+const SKILL = withPastVersions(SKILL_FIELDS);
+// Format 1, before ADR 0031: no pitch, no previous version, a version
+// without its sources nor its author's name. A file is read by its own
+// format (ADR 0018): the fields of a later one are left out.
+const asFormatOne = (item) =>
+  item.extend({
+    version: item.shape.version.omit({ sources: true, authorName: true }),
+  });
+const ITEMS_BY_FORMAT = {
+  1: {
+    expertise: asFormatOne(EXPERTISE_FIELDS),
+    skill: asFormatOne(SKILL_FIELDS),
+  },
+  2: { expertise: EXPERTISE, skill: SKILL },
+};
 // An item twice would be previewed twice, and its second import would fail.
 const once = (idField) => (items, ctx) => {
   const seen = new Set();
@@ -170,22 +182,27 @@ const pastVersionsInOrder = (items, ctx) => {
     }
   });
 };
-const FILE = z
-  .object({
-    format: z.union(READABLE_FORMATS.map((format) => z.literal(format))),
-    origin: z.string(),
-    exportedAt: z.string(),
-    exportedBy: z.string(),
-    expertises: z
-      .array(EXPERTISE)
-      .superRefine(once('expertiseId'))
-      .superRefine(pastVersionsInOrder),
-    skills: z
-      .array(SKILL)
-      .superRefine(once('skillId'))
-      .superRefine(pastVersionsInOrder),
-  })
-  .passthrough();
+const fileOf = (format) =>
+  z
+    .object({
+      format: z.literal(format),
+      origin: z.string(),
+      exportedAt: z.string(),
+      exportedBy: z.string(),
+      expertises: z
+        .array(ITEMS_BY_FORMAT[format].expertise)
+        .superRefine(once('expertiseId'))
+        .superRefine(pastVersionsInOrder),
+      skills: z
+        .array(ITEMS_BY_FORMAT[format].skill)
+        .superRefine(once('skillId'))
+        .superRefine(pastVersionsInOrder),
+    })
+    .passthrough();
+const FILES = Object.fromEntries(
+  READABLE_FORMATS.map((format) => [format, fileOf(format)])
+);
+const FILE = FILES[FORMAT];
 
 // Why a field is refused, as one of the few reasons the interface words,
 // each its error code; a refusal none of them names is SKILLS_EXPORT_INVALID.
@@ -232,7 +249,7 @@ function readSkillsExport(json) {
       expected: FORMAT,
     });
   }
-  const parsed = FILE.safeParse(json);
+  const parsed = FILES[json.format].safeParse(json);
   if (!parsed.success) {
     const [issue] = parsed.error.issues;
     const code =
@@ -268,6 +285,7 @@ module.exports = {
   readSkillsExport,
   misplacedPastVersion,
   VERSION_FIELDS,
-  // What a file holds of one item, for production's answer to a copy.
-  ITEM_SCHEMAS: { expertise: EXPERTISE, skill: SKILL },
+  // What a file holds of one item, by format, for production's answer to a
+  // copy.
+  ITEMS_BY_FORMAT,
 };

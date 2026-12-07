@@ -15,11 +15,10 @@
  * The answer has its own format number (`followFormat`), apart from the
  * skills export's file (ADR 0018). A copy reads its own format and the one
  * before it, so that a copy deployed ahead of production, as during a
- * walkthrough, still follows it. Production's first answers carried the
- * skills export's `format: 1` and no `followFormat`: they read as format 1,
- * which a copy no longer reads since format 3. A copy reading a format 2
- * answer follows the active version and the draft, and keeps the past
- * versions it holds.
+ * walkthrough, still follows it; production's first answers, before the
+ * format had its number, are no longer read. A format 2 answer is read by
+ * its own format: the active version and the draft, without pitch, sources
+ * nor author, and the copy keeps the past versions it holds.
  *
  * An item this copy cannot read is refused alone, with the field refused;
  * the others are followed. Only an answer whose envelope cannot be read is
@@ -31,7 +30,7 @@ const { MAX_PITCH_LENGTH } = require('../../../shared/ai-skill/constants.js');
 const ERROR_CODES = require('../../constant/error-codes.js');
 const { Audiences, AudienceValues } = require('../constant/skill-constants.js');
 const {
-  ITEM_SCHEMAS,
+  ITEMS_BY_FORMAT: FILE_ITEMS,
   misplacedPastVersion,
 } = require('./skills-export.format.js');
 const {
@@ -62,31 +61,43 @@ const KINDS = [
 // Bounded, like every list of an answer a copy reads.
 const MAX_PAST_VERSIONS = 500;
 
-function itemSchema(kind) {
-  const base = ITEM_SCHEMAS[kind];
+// Format 3 on (ADR 0031): the item's pitch, and the versions published
+// before the active one, without a skill's test cases.
+const addedInFormat3 = (base) => ({
+  pitch: z.string().max(MAX_PITCH_LENGTH).optional(),
+  pastVersions: z
+    .array(base.shape.pastVersions.unwrap().element.strict())
+    .max(MAX_PAST_VERSIONS)
+    .optional(),
+});
+
+// Each format reads the items of the file format of its time: format 3
+// those of file format 2, format 2 those of file format 1.
+function itemSchema(kind, format) {
+  const base = FILE_ITEMS[format - 1][kind];
   const version = base.shape.version.strict();
   const item = base.extend({
     status: z.enum(['active', 'draft', 'archived']),
     audience: z.enum(AudienceValues),
-    pitch: z.string().max(MAX_PITCH_LENGTH).optional(),
     version: version.optional(),
     draft: version.optional(),
-    // Format 3 on: the versions published before the active one, without
-    // a skill's test cases.
-    pastVersions: z
-      .array(base.shape.pastVersions.unwrap().element.strict())
-      .max(MAX_PAST_VERSIONS)
-      .optional(),
+    ...(format >= 3 && addedInFormat3(base)),
   });
   return (kind === 'skill'
     ? item.extend({ servedToAssistants: z.boolean() })
     : item
   ).strict();
 }
-const ITEMS = {
-  expertise: itemSchema('expertise'),
-  skill: itemSchema('skill'),
-};
+const ITEMS_BY_FORMAT = Object.fromEntries(
+  READABLE_FORMATS.map((format) => [
+    format,
+    {
+      expertise: itemSchema('expertise', format),
+      skill: itemSchema('skill', format),
+    },
+  ])
+);
+const ITEMS = ITEMS_BY_FORMAT[FOLLOW_FORMAT];
 
 const ENVELOPE = z
   .object({
@@ -162,12 +173,6 @@ async function exportForCopies({ origin = '', by = '' } = {}) {
 
 // ─── The copy's side ───────────────────────────────────────────────────────
 
-const formatOf = (json) => {
-  if (json.followFormat !== undefined) return json.followFormat;
-  // Production's first answers (#1424), before the format had its number.
-  return json.format === 1 ? 1 : undefined;
-};
-
 // An answer this copy cannot read at all, in a word the page translates
 // (`reason`), a code, and a sentence for the logs (`message`).
 const unreadable = (message) =>
@@ -178,7 +183,7 @@ const unreadable = (message) =>
 
 // Reads the items of one list, each on its own: an item refused is said,
 // with the field refused, and the others go on.
-function readItems({ kind, list, idField }, raws, rejected) {
+function readItems({ kind, list, idField }, raws, { format, rejected }) {
   const seen = new Set();
   const read = [];
   raws.forEach((raw, index) => {
@@ -190,7 +195,7 @@ function readItems({ kind, list, idField }, raws, rejected) {
         code: ERROR_CODES.SKILLS_FOLLOW_ITEM_UNREADABLE,
         field: [list, index, ...path].join('.'),
       });
-    const parsed = ITEMS[kind].safeParse(raw);
+    const parsed = ITEMS_BY_FORMAT[format][kind].safeParse(raw);
     const misplaced = parsed.success && misplacedPastVersion(parsed.data);
     if (!parsed.success) {
       refuse(parsed.error.issues[0].path);
@@ -216,7 +221,7 @@ function readItems({ kind, list, idField }, raws, rejected) {
  * @throws {Error} with `reason` and `code`, when the answer cannot be read
  */
 function readProductionAnswer(json) {
-  const format = json && formatOf(json);
+  const format = json && json.followFormat;
   if (!READABLE_FORMATS.includes(format)) {
     throw unreadable(
       `Production answered an unknown format (${format}); this copy reads formats ${READABLE_FORMATS.join(
@@ -237,7 +242,10 @@ function readProductionAnswer(json) {
   const rejected = [];
   const answer = { origin, exportedAt, exportedBy, rejected };
   KINDS.forEach((kind) => {
-    answer[kind.list] = readItems(kind, envelope.data[kind.list], rejected);
+    answer[kind.list] = readItems(kind, envelope.data[kind.list], {
+      format,
+      rejected,
+    });
   });
   return answer;
 }
