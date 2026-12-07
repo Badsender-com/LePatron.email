@@ -10,8 +10,10 @@
 
 const UNKNOWN_TOOL = 'unknown_tool';
 
-// The tools of each server, by name: the ids each declares.
+// The tools of each server, by name: the ids each declares, and what each
+// announces in `tools/list`.
 const servers = new WeakMap();
+const announced = new WeakMap();
 
 /**
  * Starts the registry of a server, which the call guard fills as its tools
@@ -23,7 +25,30 @@ const servers = new WeakMap();
 function trackTools(server) {
   const tools = new Map();
   servers.set(server, tools);
+  announced.set(server, new Map());
   return tools;
+}
+
+/**
+ * Keeps what a tool announces, its configuration as registered: what the
+ * server's version is a fingerprint of (mcp-server-version.js).
+ *
+ * @param {Object} server the McpServer
+ * @param {string} name
+ * @param {Object} config
+ */
+function announceTool(server, name, config) {
+  announced.get(server)?.set(name, config || {});
+}
+
+/**
+ * What the tools of a server announce, so far.
+ *
+ * @param {Object} server the McpServer
+ * @returns {Map<string, Object>} each tool's configuration, by name
+ */
+function toolConfigsOf(server) {
+  return announced.get(server) || new Map();
 }
 
 /**
@@ -48,4 +73,11 @@ function knownToolName(name, known) {
   return typeof name === 'string' && known.has(name) ? name : UNKNOWN_TOOL;
 }
 
-module.exports = { trackTools, toolNamesOf, knownToolName, UNKNOWN_TOOL };
+module.exports = {
+  trackTools,
+  announceTool,
+  toolNamesOf,
+  toolConfigsOf,
+  knownToolName,
+  UNKNOWN_TOOL,
+};

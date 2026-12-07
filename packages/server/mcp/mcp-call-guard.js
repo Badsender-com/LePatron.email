@@ -11,7 +11,7 @@ const { isObjectIdString } = require('../utils/model.js');
 const { admitCaller, admitCompany, refusalOf } = require('./mcp-rate-limit.js');
 const { identify } = require('./mcp-identity.js');
 const { recordCall, callStarted } = require('./mcp-call-log.js');
-const { trackTools } = require('./mcp-tool-registry.js');
+const { trackTools, announceTool } = require('./mcp-tool-registry.js');
 const {
   declaredIdsOf,
   whatWasAsked,
@@ -140,6 +140,7 @@ function guardCalls(server) {
   // eslint-disable-next-line no-param-reassign
   server.registerTool = (name, config, callback) => {
     declared.set(name, declaredIdsOf(config && config.inputSchema));
+    announceTool(server, name, config);
     return register(name, config, callback);
   };
 

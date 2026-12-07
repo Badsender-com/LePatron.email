@@ -37,7 +37,7 @@ const { registerListChanges } = require('./mcp-list-changes.js');
 const { registerInstalledSkills } = require('./mcp-installed-skills.js');
 const { USAGE_URI, USAGE_NAME } = require('./mcp-usage-skill.js');
 const { guardCalls } = require('./mcp-call-guard.js');
-const { toolNamesOf } = require('./mcp-tool-registry.js');
+const { toolNamesOf, toolConfigsOf } = require('./mcp-tool-registry.js');
 const { hasScope, isConsultant, WRITE_SCOPE } = require('./mcp-identity.js');
 const { siteOrigin } = require('../utils/site-origin.js');
 const {
@@ -49,8 +49,7 @@ const {
   USAGE_REPORT_RULE,
   AFTER_AGREEMENT_RULE,
 } = require('./mcp-guidance.js');
-
-const { SERVER_VERSION } = require('./mcp-server-version.js');
+const { serverVersionOf } = require('./mcp-server-version.js');
 
 const INSTRUCTIONS = [
   'LePatron is an email production platform.',
@@ -133,25 +132,35 @@ function createMcpServer({ authInfo } = {}) {
     authInfo,
     consultant: isConsultant(authInfo?.identity?.user),
     writer: hasScope(authInfo, WRITE_SCOPE),
+    version: versionOfServer(),
   });
 }
 
-// Every tool a server registers for someone, whoever calls: what the usage
-// signals count (ADR 0036), read once from a server that registers them all.
-let everyTool;
-function everyToolName() {
-  if (!everyTool) {
-    everyTool = toolNamesOf(buildServer({ consultant: true, writer: true }));
-  }
-  return everyTool;
+// A server that registers every tool, whoever calls: what the usage signals
+// count (ADR 0036), and what the server's version is a fingerprint of. Built
+// once, at the first connection.
+let fullServer;
+function everyTool() {
+  if (!fullServer) fullServer = buildServer({ consultant: true, writer: true });
+  return fullServer;
+}
+const everyToolName = () => toolNamesOf(everyTool());
+
+// The version is the same for every token: a client keeps one list per
+// server, whoever connects.
+let serverVersion;
+function versionOfServer() {
+  if (!serverVersion)
+    serverVersion = serverVersionOf(toolConfigsOf(everyTool()));
+  return serverVersion;
 }
 
-function buildServer({ authInfo, consultant, writer }) {
+function buildServer({ authInfo, consultant, writer, version = '' }) {
   const server = new McpServer(
     {
       name: 'lepatron',
       title: 'LePatron',
-      version: SERVER_VERSION,
+      version,
       description:
         'The email production platform: its expertises, its skills and your mailings.',
       websiteUrl: siteOrigin(),
@@ -218,4 +227,4 @@ function buildServer({ authInfo, consultant, writer }) {
   return server;
 }
 
-module.exports = { createMcpServer };
+module.exports = { createMcpServer, versionOfServer };
