@@ -29,6 +29,7 @@ const {
   VERSION_PATTERN,
 } = require('./mcp-previous-versions.js');
 const { READ_ONLY } = require('./mcp-tool-grammar.js');
+const { withoutTitle } = require('./mcp-own-title.js');
 const { ID } = require('./mcp-authoring.schemas.js');
 
 const NOT_FOUND =
@@ -36,8 +37,6 @@ const NOT_FOUND =
 const NOT_BEFORE =
   'from must be an earlier version than to: compare 1.1 to 2.1, not 2.1 to 1.1 nor a version to itself.';
 const HEADING = /^##\s+(.*)$/;
-// A text's title, which repeats the item's: no difference worth telling.
-const TITLE = /^#\s/;
 
 // Whether a version number comes before another: 1.10 after 1.9.
 function isBefore(from, to) {
@@ -59,12 +58,12 @@ function textOf(kind, version) {
 
 /**
  * The sections of a Markdown text, by their `##` heading, in order. The
- * text's `#` title is left out: it repeats the item's.
+ * title it opens on, when it is the item's, is left out: it repeats it.
  */
-function sectionsOf(text) {
+function sectionsOf(text, title) {
   const sections = new Map([['', []]]);
   let current = '';
-  String(text)
+  String(withoutTitle(text, title))
     .split('\n')
     .forEach((line) => {
       const heading = line.match(HEADING);
@@ -73,7 +72,7 @@ function sectionsOf(text) {
         if (!sections.has(current)) sections.set(current, []);
         return;
       }
-      if (line.trim() && !TITLE.test(line)) {
+      if (line.trim()) {
         sections.get(current).push(line.trim());
       }
     });
@@ -89,11 +88,11 @@ const missingFrom = (lines, others) => {
 /**
  * What changed between two texts, section by section: those added, removed,
  * or whose lines changed, with the lines gained and lost. Unchanged sections
- * are left out.
+ * are left out. The item's title is no difference worth telling.
  */
-function sectionDifference(fromText, toText) {
-  const before = sectionsOf(fromText);
-  const after = sectionsOf(toText);
+function sectionDifference(fromText, toText, title) {
+  const before = sectionsOf(fromText, title);
+  const after = sectionsOf(toText, title);
   const titles = [
     ...after.keys(),
     ...[...before.keys()].filter((title) => !after.has(title)),
@@ -134,7 +133,8 @@ async function compareVersions(identity, { kind, id, from, to }) {
     to: dated(newer),
     sections: sectionDifference(
       textOf(kind, older.version),
-      textOf(kind, newer.version)
+      textOf(kind, newer.version),
+      newer.doc.title
     ),
     releaseNotes: between.map((version) => ({
       version: versionLabel(version),

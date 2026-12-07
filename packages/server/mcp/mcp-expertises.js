@@ -13,6 +13,7 @@ const { withIdentity } = require('./mcp-identity.js');
 const { audienceFilter } = require('../ai-skill/services/audience.js');
 const { draftNotice } = require('./mcp-drafts.js');
 const { sourcesSection } = require('./mcp-sources.js');
+const { withoutTitle } = require('./mcp-own-title.js');
 
 const {
   lastModifiedOf,
@@ -107,7 +108,8 @@ function asMarkdown(found) {
     versionLine(version, draft),
     '',
     ...(notice ? [notice, ''] : []),
-    version.body,
+    // A body that opens on the expertise's title tells it once.
+    withoutTitle(version.body, doc.title),
     '',
     ...bulleted('Good examples', version.examplesGood),
     ...bulleted('Bad examples', version.examplesBad),

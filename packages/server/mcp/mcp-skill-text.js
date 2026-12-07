@@ -11,6 +11,7 @@ const { draftNotice } = require('./mcp-drafts.js');
 const { sourcesSection } = require('./mcp-sources.js');
 const { versionLine } = require('./mcp-catalog-dates.js');
 const { LANGUAGE_RULE, RETEX_RULE } = require('./mcp-guidance.js');
+const { withoutTitle } = require('./mcp-own-title.js');
 
 // Where an assistant learns what changed: list_changes for everyone, the
 // difference between two versions for whoever may read them (ADR 0031).
@@ -57,14 +58,6 @@ function consumedSection(readableIds, linkOf, attached) {
     ...(attached ? [ATTACHED, ''] : []),
     ...readableIds.map((id) => `- ${linkOf(id)}`),
   ];
-}
-
-// A text that opens on the item's own title, which the frame already gives:
-// told once.
-function withoutTitle(text, title) {
-  const [first, ...rest] = String(text || '').split('\n');
-  if (first.trim() !== `# ${title}`.trim()) return text;
-  return rest.join('\n').replace(/^\s*\n/, '');
 }
 
 // What an assistant reads of a skill: a task skill's procedure and the

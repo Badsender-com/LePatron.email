@@ -67,6 +67,28 @@ describe('expertises', () => {
       expect(contents[0].text).toMatch(/version 2\.1/i);
     });
 
+    // A body that opens on the expertise's title reads it once.
+    it('tells its title once, when the body opens on it', async () => {
+      const [subjectLines, ...others] = f.EXPERTISES;
+      const versions = subjectLines.versions.map((version) => ({
+        ...version,
+        body: `\n# Subject lines\n\n${version.body}`,
+      }));
+      harness.seed({
+        ...f.SEED,
+        expertises: [{ ...subjectLines, versions }, ...others],
+      });
+
+      const { contents } = await (
+        await harness.connectAs(f.FRANK)
+      ).readResource({ uri: SUBJECT_LINES });
+
+      expect(contents[0].text.match(/^# Subject lines$/gm)).toHaveLength(1);
+      expect(contents[0].text).toContain(
+        'Keep the subject under 50 characters.'
+      );
+    });
+
     it('carries the good and the bad examples', async () => {
       const { contents } = await client.readResource({ uri: SUBJECT_LINES });
 

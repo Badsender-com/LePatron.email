@@ -273,9 +273,45 @@ describe('previous versions', () => {
       expect(
         sectionDifference(
           '## [length] Length\n\nShort.',
-          '# Subject lines\n\n## [length] Length\n\nShort.'
+          '\n# Subject lines\n\n## [length] Length\n\nShort.',
+          'Subject lines'
         )
       ).toEqual([]);
+    });
+
+    // Only the item's own title opening the text repeats it.
+    it('tells a # line changed in the middle of a text', () => {
+      expect(
+        sectionDifference(
+          '# Subject lines\n\nShort.\n\n# Contraintes\n\nNo emoji.',
+          '# Subject lines\n\nShort.\n\n# Règles\n\nNo emoji.',
+          'Subject lines'
+        )
+      ).toEqual([
+        {
+          title: '',
+          change: 'changed',
+          gained: ['# Règles'],
+          lost: ['# Contraintes'],
+        },
+      ]);
+    });
+
+    it('tells a title that is not the item’s', () => {
+      expect(
+        sectionDifference(
+          'Short.',
+          '# Another title\n\nShort.',
+          'Subject lines'
+        )
+      ).toEqual([
+        {
+          title: '',
+          change: 'changed',
+          gained: ['# Another title'],
+          lost: [],
+        },
+      ]);
     });
 
     it('compares through a connection to a client company too', async () => {
