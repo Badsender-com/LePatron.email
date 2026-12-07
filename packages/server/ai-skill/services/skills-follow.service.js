@@ -48,7 +48,12 @@ const asRead = (idField, read) => ({
 // rules (an expertise derives its sections), on the condition that it was
 // not written since. The fields production no longer has are unset, and
 // the audience history is added to.
-async function writeIfUnchanged(kind, doc, read, { fields, unset, history }) {
+async function writeIfUnchanged(
+  kind,
+  doc,
+  read,
+  { fields, unset, audienceHistory }
+) {
   const { idField } = ENTITIES[kind];
   Object.assign(doc, fields);
   unset.forEach((field) => {
@@ -61,8 +66,8 @@ async function writeIfUnchanged(kind, doc, read, { fields, unset, history }) {
     update.$unset = Object.fromEntries(unset.map((field) => [field, '']));
   }
   // Added to, never written over (audience-history.js).
-  if (history && history.length) {
-    update.$push = { audienceHistory: { $each: history } };
+  if (audienceHistory && audienceHistory.length) {
+    update.$push = { audienceHistory: { $each: audienceHistory } };
   }
   const written = await modelOf(kind).findOneAndUpdate(
     asRead(idField, read),

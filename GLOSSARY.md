@@ -209,6 +209,11 @@ The open draft of a skill or an expertise: its latest version newer than the act
 _UI_: Brouillon
 _Avoid_: Pending version, unpublished version
 
+**Previous version**:
+A version of a skill or an expertise published before its active one, on this instance or on the one it came from, and kept archived. Only whoever may manage the platform reads it or compares it with another; the follow of a copy and the skills export carry it without its test cases. One received by a follow or an import is dated by its arrival, as received, and is told as no publication. The code calls them `pastVersions`.
+_UI_: Version précédente
+_Avoid_: History (the audience history is another thing), old version, archive
+
 **Drafts mode**:
 A connection's mode in which an assistant is served the draft version of every skill and expertise that has one, and those never published, so that whoever may manage the platform tries them before publishing. It ends after four hours and at every new connection.
 _Avoid_: Preview mode, test mode, sandbox
@@ -242,9 +247,9 @@ A company's own rules for its emails, such as its brand charter and its writing 
 _Avoid_: Client expertise, brand skill
 
 **Skills export**:
-A file that carries the active version of chosen skills and expertises from one LePatron instance to another, where each arrives as a draft to publish.
+A file that carries the published versions of chosen skills and expertises from one LePatron instance to another, where the active one of each arrives as a draft to publish and the previous versions as archived.
 _UI_: Export de skills
-_Avoid_: Backup (it holds no history), sync (nothing happens on its own), package
+_Avoid_: Backup (it holds no draft, no audience, no retex), sync (nothing happens on its own), package
 
 **Copy**:
 A LePatron instance (staging, development) whose skills and expertises follow production's, which is their only source. An item that came from production follows it in everything, its versions, audience and state, unless it is kept on the copy. What the copy wrote itself is never lost: the follow leaves an item written on the copy alone as long as production has none with its identifier, and sets the copy's work aside in a new item rather than overwrite it.

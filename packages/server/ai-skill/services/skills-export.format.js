@@ -2,7 +2,7 @@
 
 /**
  * The format of a skills export (ADR 0018): what a file may hold, typed, and
- * how it is read. Format 2 carries an item's pitch and its published history,
+ * how it is read. Format 2 carries an item's pitch and its past versions,
  * each version with its sources and its author by name (ADR 0031); this
  * instance reads format 1 still, an older one refuses format 2.
  */
@@ -55,12 +55,12 @@ const version = (content) =>
   });
 // What every item adds to what it is (ADR 0031): its pitch, and the
 // versions published before its active one.
-const withHistory = (item) =>
+const withPastVersions = (item) =>
   item.extend({
     pitch: z.string().max(MAX_PITCH_LENGTH).optional(),
-    history: z.array(item.shape.version).max(MAX_HISTORY).optional(),
+    pastVersions: z.array(item.shape.version).max(MAX_HISTORY).optional(),
   });
-const EXPERTISE = withHistory(
+const EXPERTISE = withPastVersions(
   z.object({
     expertiseId: id,
     title: z.string().min(1),
@@ -77,7 +77,7 @@ const EXPERTISE = withHistory(
     }),
   })
 );
-const SKILL = withHistory(
+const SKILL = withPastVersions(
   z.object({
     skillId: id,
     title: z.string().min(1),

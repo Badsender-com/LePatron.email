@@ -232,7 +232,7 @@ describe('a copy following production', () => {
       await follow(EMPTY_COPY);
       const answer = answerWith(SUBJECT_LINES, (item) => {
         // The version replaced joins production's history (ADR 0031).
-        item.history = [...item.history, item.version];
+        item.pastVersions = [...item.pastVersions, item.version];
         item.version = { ...item.draft, changelog: 'Now active' };
         delete item.draft;
       });

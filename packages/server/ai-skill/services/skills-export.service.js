@@ -126,7 +126,7 @@ function itemOf(kind, doc, names) {
     ...identityOf(kind, doc),
     ...(doc.pitch && { pitch: doc.pitch }),
     version: versionFor(active),
-    history: pastVersionsOf(doc, active).map(versionFor),
+    pastVersions: pastVersionsOf(doc, active).map(versionFor),
   };
 }
 
@@ -139,8 +139,7 @@ function refusalOf(doc) {
   return null;
 }
 
-// What an export reads of an item: its fields and its active version, not
-// the history.
+// What an export reads of an item: its fields and its versions.
 function exportedFields(kind) {
   const { idField, fields } = ENTITIES[kind];
   const projection = { [idField]: 1, status: 1, activeVersion: 1 };

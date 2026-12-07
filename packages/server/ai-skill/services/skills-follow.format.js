@@ -6,7 +6,7 @@
  *
  * Every item, archived ones included, with its state, its audience, its
  * served-to-assistants mark, its pitch, its active version, its open draft
- * and, from format 3 on, its published history (ADR 0031): every version
+ * and, from format 3 on, its past versions (ADR 0031): every version
  * published before the active one, so a copy compares two versions as
  * production does. Each version carries its sources and its author by name;
  * no owner, no account, and no retex: those stay on production. An item
@@ -18,8 +18,8 @@
  * walkthrough, still follows it. Production's first answers carried the
  * skills export's `format: 1` and no `followFormat`: they read as format 1,
  * which a copy no longer reads since format 3. A copy reading a format 2
- * answer follows the active version and the draft, and keeps the history
- * it holds.
+ * answer follows the active version and the draft, and keeps the past
+ * versions it holds.
  *
  * An item this copy cannot read is refused alone, with the field refused;
  * the others are followed. Only an answer whose envelope cannot be read is
@@ -56,7 +56,7 @@ const KINDS = [
 // the item rather than lose the field without saying so; a field added to
 // what production answers changes FOLLOW_FORMAT.
 // Bounded, like every list of an answer a copy reads.
-const MAX_HISTORY = 500;
+const MAX_PAST_VERSIONS = 500;
 
 function itemSchema(kind) {
   const base = ITEM_SCHEMAS[kind];
@@ -68,7 +68,7 @@ function itemSchema(kind) {
     version: version.optional(),
     draft: version.optional(),
     // Format 3 on: the versions published before the active one.
-    history: z.array(version).max(MAX_HISTORY).optional(),
+    pastVersions: z.array(version).max(MAX_PAST_VERSIONS).optional(),
   });
   return (kind === 'skill'
     ? item.extend({ servedToAssistants: z.boolean() })
@@ -117,7 +117,7 @@ function itemForCopies(kind, doc, names = new Map()) {
   if (kind === 'skill') item.servedToAssistants = !!doc.servedToAssistants;
   if (active) item.version = versionFor(active);
   if (draft) item.draft = versionFor(draft);
-  item.history = pastVersionsOf(doc, active).map(versionFor);
+  item.pastVersions = pastVersionsOf(doc, active).map(versionFor);
   return item;
 }
 

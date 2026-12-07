@@ -5,12 +5,12 @@
  * (ADR 0019), worked out without writing.
  *
  * - An item that came from production follows it in everything: its active
- *   version, its open draft and, from format 3 on, its published history at
+ *   version, its open draft and, from format 3 on, its past versions at
  *   production's numbers (ADR 0031), its state, its audience, its
  *   served-to-assistants mark, its pitch and what it is. Each version a
  *   follow brings is marked (`followedAt`), dated by its arrival, its author
- *   kept by name. With a history, the versions a follow brought that
- *   production no longer holds are removed: the copy's history is
+ *   kept by name. With past versions, the versions a follow brought that
+ *   production no longer holds are removed: the copy's past versions are
  *   production's.
  * - What the copy wrote is never lost. A version the copy wrote, or
  *   received and then changed, leaves the item for a new item of the copy,
@@ -45,16 +45,18 @@ const isArchived = (status) => status === SkillStatuses.ARCHIVED;
  * with the follow. An item archived is archived before its audience moves,
  * and one published again after, so each reads as one change.
  *
- * @returns {{ history: Object[], archivedAt?: Date|null }}
+ * @returns {{ audienceHistory: Object[], archivedAt?: Date|null }}
  */
-function historyOf(doc, fields, now) {
-  if (!doc) return { history: [] };
+function audienceHistoryOf(doc, fields, now) {
+  if (!doc) return { audienceHistory: [] };
   const audience =
     doc.audience !== fields.audience
       ? [{ audience: fields.audience, at: now, _by: null }]
       : [];
   const archived = isArchived(fields.status);
-  if (isArchived(doc.status) === archived) return { history: audience };
+  if (isArchived(doc.status) === archived) {
+    return { audienceHistory: audience };
+  }
   const archiving = {
     audience: fields.audience,
     archived,
@@ -62,7 +64,9 @@ function historyOf(doc, fields, now) {
     _by: null,
   };
   return {
-    history: archived ? [archiving, ...audience] : [...audience, archiving],
+    audienceHistory: archived
+      ? [archiving, ...audience]
+      : [...audience, archiving],
     archivedAt: archived ? now : null,
   };
 }
@@ -152,10 +156,10 @@ const digestOf = (item) =>
   crypto.createHash('sha256').update(canonical(item)).digest('hex');
 
 // The versions production brings, with the status each arrives at: its
-// history first, the oldest first.
+// past versions first, the oldest first.
 const incomingOf = (item) =>
   [
-    ...(item.history || []).map((answered) => ({
+    ...(item.pastVersions || []).map((answered) => ({
       answered,
       status: SkillStatuses.ARCHIVED,
     })),
@@ -259,7 +263,7 @@ function signatureOf(kind, fields) {
  * @returns {Object} `outcome`: `kept` (with `reason` and
  *   `productionChanged`), `upToDate`, or `created` / `updated` with the
  *   `fields` to write, the entries to add to its audience history
- *   (`history`), the fields production no longer has (`unset`), the
+ *   (`audienceHistory`), the fields production no longer has (`unset`), the
  *   versions of the copy's own work that leave it (`moved`) and the numbers
  *   of the drafts removed (`removed`)
  */
@@ -285,8 +289,8 @@ function followedItem(kind, item, doc, now) {
     const brought = incomingOf(item).some(({ answered }) =>
       sameNumber(version, numberOf(answered))
     );
-    // Production's history, when it answers one, is the copy's.
-    const kept = version.status !== SkillStatuses.DRAFT && !item.history;
+    // Production's past versions, when it answers them, are the copy's.
+    const kept = version.status !== SkillStatuses.DRAFT && !item.pastVersions;
     if (brought || kept) return true;
     removed.push(versionLabel(version));
     return false;
@@ -331,7 +335,7 @@ function followedItem(kind, item, doc, now) {
   ) {
     return { outcome: 'upToDate' };
   }
-  const { history, archivedAt } = historyOf(doc, fields, now);
+  const { audienceHistory, archivedAt } = audienceHistoryOf(doc, fields, now);
   return {
     outcome: doc ? 'updated' : 'created',
     fields: {
@@ -339,7 +343,7 @@ function followedItem(kind, item, doc, now) {
       ...(archivedAt !== undefined && { archivedAt }),
       followedAt: now,
     },
-    history,
+    audienceHistory,
     unset,
     moved,
     removed,

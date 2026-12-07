@@ -51,8 +51,8 @@ const stored = ({ major, minor, ...content }) => ({
  * as this instance would take them: those it lacks are added, archived;
  * those it holds are kept as they are. Format 1 files carry none.
  */
-function pastVersionsOf(item, doc) {
-  const past = item.history || [];
+function pastVersionsToImport(item, doc) {
+  const past = item.pastVersions || [];
   const held = (v) => !!doc && !!findVersion(doc, v.major, v.minor);
   return {
     added: past.filter((v) => !held(v)),
@@ -165,7 +165,7 @@ async function previewOf(file) {
         });
       }
       if (warnings.length) preview.warnings = warnings;
-      const past = pastVersionsOf(item, doc);
+      const past = pastVersionsToImport(item, doc);
       if (
         ['new', 'update'].includes(preview.state) &&
         past.added.length + past.kept.length
@@ -205,10 +205,10 @@ const SERVICES = { expertise: expertiseService, skill: skillService };
 // version leaves nothing behind. Nothing opened to the outside, owned by the
 // person importing.
 function create(kind, item, userId) {
-  const { version, history = [], ...data } = item;
+  const { version, pastVersions = [], ...data } = item;
   const options = {
     initialVersion: stored(version),
-    pastVersions: history.map(stored),
+    pastVersions: pastVersions.map(stored),
   };
   const owned = { ...data, audience: Audiences.PLATFORM };
   return kind === 'skill'
@@ -299,7 +299,7 @@ async function importSkills(
             item.version,
             item.version,
             user.id,
-            { pastVersions: (item.history || []).map(stored) }
+            { pastVersions: (item.pastVersions || []).map(stored) }
           );
           report.updated.push(done);
         }
