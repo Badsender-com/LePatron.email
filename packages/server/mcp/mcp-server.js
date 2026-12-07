@@ -119,6 +119,12 @@ function createMcpServer({ authInfo } = {}) {
     },
     { instructions: instructionsFor(authInfo, consultant) }
   );
+  // The lists of resources and prompts change with the catalog, and with
+  // the drafts mode: a client that listens is told so (mcp-handler.js).
+  server.server.registerCapabilities({
+    prompts: { listChanged: true },
+    resources: { listChanged: true },
+  });
   // Before anything is registered: every handler is rate limited and logged.
   guardCalls(server);
   registerExpertiseResources(server);

@@ -48,11 +48,6 @@ const USE_DRAFTS_OUTPUT = z.object({
  * @param {import('@modelcontextprotocol/server').McpServer} server
  */
 function registerUseDrafts(server) {
-  // What the client lists changes with the mode: it is told so, and reloads.
-  server.server.registerCapabilities({
-    prompts: { listChanged: true },
-    resources: { listChanged: true },
-  });
   server.registerTool(
     'use_drafts',
     {

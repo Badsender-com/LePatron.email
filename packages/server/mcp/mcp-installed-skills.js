@@ -243,11 +243,6 @@ const source = {
  *   the endpoint resolved it: in the drafts mode, nothing is kept
  */
 function registerInstalledSkills(server, identity) {
-  // The lists change with the catalog: a client is told so (mcp-handler.js).
-  server.server.registerCapabilities({
-    prompts: { listChanged: true },
-    resources: { listChanged: true },
-  });
   new SkillsExtension({
     source,
     baseUri: BASE_URI,
