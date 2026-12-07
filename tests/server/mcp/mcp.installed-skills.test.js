@@ -866,7 +866,8 @@ describe('the usage skill', () => {
     // What the usage skill writes as code, a tool's name or an address.
     const coded = [...body.matchAll(/`([^`]+)`/g)].map(([, code]) => code);
     // Written as code in the usage skill, and no tool.
-    const NOT_TOOLS = [];
+    // A kind of usage report (ADR 0036).
+    const NOT_TOOLS = ['overall'];
     const named = coded.filter(
       (code) => /^[a-z]+(_[a-z]+)*$/.test(code) && !NOT_TOOLS.includes(code)
     );

@@ -1,5 +1,7 @@
 'use strict';
 
+const { REFUSAL_CODES } = require('./mcp-refusal-codes.js');
+
 // The user's confirmation (ADR 0035): when the client can show a form, the
 // server asks the person itself before it publishes, opens or reports, and
 // acts on their yes only. In the 2026 protocol the form rides the call: the
@@ -92,9 +94,12 @@ function holds(state, key, user) {
 
 // One refusal for an answer that does not belong to this call.
 const stateRefused = (tool) =>
-  createError(
-    400,
-    `This confirmation is not valid for this call, or has expired: call ${tool} again from its first step to ask the user again.`
+  Object.assign(
+    createError(
+      400,
+      `This confirmation is not valid for this call, or has expired: call ${tool} again from its first step to ask the user again.`
+    ),
+    { refusalCode: REFUSAL_CODES.INVALID_CONFIRMATION }
   );
 
 /**

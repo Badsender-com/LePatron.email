@@ -65,13 +65,16 @@ function failure(code, text, details) {
 }
 
 /**
- * The code of a service's refusal, after its status.
+ * The code of a service's refusal: the one it names (`refusalCode`), or
+ * the one of its status.
  *
  * @param {Error} error a refusal (`isRefusal`)
  * @returns {string}
  */
 function codeOfStatus(error) {
-  return CODE_OF_STATUS[error.status] || REFUSAL_CODES.UNCODED;
+  return (
+    error.refusalCode || CODE_OF_STATUS[error.status] || REFUSAL_CODES.UNCODED
+  );
 }
 
 /**
