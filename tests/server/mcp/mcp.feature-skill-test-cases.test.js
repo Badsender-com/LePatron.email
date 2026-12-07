@@ -69,9 +69,9 @@ describe('writing a feature skill’s test cases from an assistant', () => {
 
     expect(answer).toMatchObject({ version: '1.1', status: 'draft' });
     expect(answer.text).toMatch(/2 test cases/);
-    expect(draft).toMatch(/#### today’s call/);
-    expect(draft).toMatch(/#### with a context/);
-    expect(active).toMatch(/#### a missing accent/);
+    expect(draft).toMatch(/Name: \W*today’s call/);
+    expect(draft).toMatch(/Name: \W*with a context/);
+    expect(active).toMatch(/Name: \W*a missing accent/);
     expect(active).not.toMatch(/today’s call/);
   });
 
