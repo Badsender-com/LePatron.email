@@ -593,6 +593,21 @@ describe('the skills export', () => {
       });
     });
 
+    // The usage skill's name stays the code's (ADR 0038): announced as
+    // blocked, never as new.
+    it.each(['using-lepatron', 'using_lepatron'])(
+      'blocks a skill named %s, which names the usage skill',
+      async (skillId) => {
+        store.seed(EMPTY_TARGET);
+        file.skills.find((s) => s.skillId === WRITE_SUBJECT).skillId = skillId;
+
+        expect(itemOf(await previewImport(file), skillId)).toMatchObject({
+          state: 'blocked',
+          reason: 'reserved_name',
+        });
+      }
+    );
+
     it('blocks what is archived here', async () => {
       store.seed({
         ...EMPTY_TARGET,
@@ -656,6 +671,26 @@ describe('the skills export', () => {
         },
         { user: ALICE }
       );
+
+    it('skips a skill named as the usage skill, and stores nothing of it', async () => {
+      file.skills.find((s) => s.skillId === WRITE_SUBJECT).skillId =
+        'using.lepatron';
+
+      const report = await importSkills(
+        file,
+        { skillIds: ['using.lepatron', SUBJECT_IDEAS] },
+        { user: ALICE }
+      );
+
+      expect(report.skipped).toEqual([
+        expect.objectContaining({
+          id: 'using.lepatron',
+          reason: 'reserved_name',
+        }),
+      ]);
+      expect(skillOf('using.lepatron')).toBeUndefined();
+      expect(report.created.map(({ id }) => id)).toEqual([SUBJECT_IDEAS]);
+    });
 
     it('creates a new item with its version as a draft, at the source number', async () => {
       await importAll();

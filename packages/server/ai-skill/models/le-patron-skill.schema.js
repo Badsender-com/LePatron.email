@@ -4,6 +4,7 @@ const { Schema } = require('mongoose');
 const createError = require('http-errors');
 const { ObjectId, Mixed } = Schema.Types;
 const { UserModel } = require('../../constant/model.names.js');
+const ERROR_CODES = require('../../constant/error-codes.js');
 const { GuardRecordSchema } = require('./guard-record.schema.js');
 const { UsageChangeSchema } = require('./usage-change.schema.js');
 const { hasSchema } = require('../schemas');
@@ -16,6 +17,7 @@ const {
   SkillNatureValues,
   SkillIdRegex,
   MaxSkillIdLength,
+  isReservedSkillId,
 } = require('../constant/skill-constants.js');
 const { newItemAudience } = require('../services/audience.js');
 const { followFields } = require('./follow-fields.js');
@@ -118,6 +120,12 @@ const LePatronSkillSchema = new Schema(
       unique: true,
       maxlength: MaxSkillIdLength,
       match: [SkillIdRegex, 'skillId must match ^[a-z0-9._-]+$'],
+      // The usage skill's name, whichever way a skill comes in: created,
+      // imported, followed or copied (ADR 0038).
+      validate: {
+        validator: (skillId) => !isReservedSkillId(skillId),
+        message: ERROR_CODES.SKILL_ID_RESERVED,
+      },
     },
     title: { type: String, required: true },
     description: { type: String, default: '' },

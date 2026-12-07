@@ -140,6 +140,10 @@ function codeOf(err) {
   if (err && Object.values(ERROR_CODES).includes(err.message)) {
     return err.message;
   }
+  // The model's refusal of a name only the code may hold (ADR 0038).
+  if (err?.errors?.skillId?.message === ERROR_CODES.SKILL_ID_RESERVED) {
+    return ERROR_CODES.SKILL_ID_RESERVED;
+  }
   if (err && (err.status === 400 || err.name === 'ValidationError')) {
     return ERROR_CODES.SKILLS_FOLLOW_ITEM_INVALID;
   }

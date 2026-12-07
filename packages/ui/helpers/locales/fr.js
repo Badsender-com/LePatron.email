@@ -1788,6 +1788,7 @@ export default {
       archived: 'Archivé ici.',
       version_exists: 'Cette version existe déjà ici, sans être la version active.',
       missing_schema: 'Son schéma n\'existe pas sur cette instance : elle n\'est pas à jour.',
+      reserved_name: 'Son identifiant est réservé : il nomme le Skill qui explique comment utiliser LePatron, livré avec son code.',
       not_in_file: 'Absent du fichier importé.',
     },
     warnings: {

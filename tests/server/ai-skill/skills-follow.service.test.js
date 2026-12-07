@@ -24,7 +24,9 @@ jest.doMock('../../../packages/server/utils/logger.js', () => ({
   debug: jest.fn(),
 }));
 
+const mongoose = require('mongoose');
 const f = require('../../helpers/mcp-fixtures');
+const LePatronSkillSchema = require('../../../packages/server/ai-skill/models/le-patron-skill.schema');
 const {
   exportForCopies,
 } = require('../../../packages/server/ai-skill/services/skills-follow.format');
@@ -908,6 +910,43 @@ describe('a copy following production', () => {
       expect(expertiseOf(SPAM_WORDS)).toBeUndefined();
       expect(expertiseOf(SUBJECT_LINES)).toBeDefined();
     });
+  });
+
+  // Whatever production holds, the usage skill's name stays the code's
+  // (ADR 0038): the model refuses it, and the follow says so by its code.
+  it('refuses a skill named as the usage skill, and follows the rest', async () => {
+    const Validated = mongoose.model(
+      '__FollowedSkill',
+      LePatronSkillSchema.clone()
+    );
+    const answer = clone(production);
+    answer.skills.push({
+      ...clone(answer.skills[0]),
+      skillId: 'using_lepatron',
+    });
+    store.seed(EMPTY_COPY);
+    const { create } = store.models.LePatronSkills;
+    store.models.LePatronSkills.create = async (record) => {
+      await new Validated(record).validate(['skillId']);
+      return create(record);
+    };
+
+    let report;
+    try {
+      report = await followAgain(answer);
+    } finally {
+      store.models.LePatronSkills.create = create;
+    }
+
+    expect(report.failed).toEqual([
+      expect.objectContaining({
+        kind: 'skill',
+        id: 'using_lepatron',
+        code: 'SKILL_ID_RESERVED',
+      }),
+    ]);
+    expect(skillOf('using_lepatron')).toBeUndefined();
+    expect(skillOf(SUBJECT_IDEAS)).toBeDefined();
   });
 
   describe("production's answer", () => {

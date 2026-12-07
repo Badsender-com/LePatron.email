@@ -13,6 +13,7 @@ const {
   SkillStatuses,
   SkillNatures,
   Audiences,
+  isReservedSkillId,
 } = require('../constant/skill-constants.js');
 const {
   compareVersions,
@@ -54,6 +55,10 @@ function lacksSchema(kind, item) {
 
 // What an import would do with one item of the file, against this instance.
 function stateOf(kind, item, doc) {
+  // The usage skill's name, which no skill of the catalog holds (ADR 0038).
+  if (kind === 'skill' && isReservedSkillId(item.skillId)) {
+    return { state: 'blocked', reason: 'reserved_name' };
+  }
   if (doc && doc.status === SkillStatuses.ARCHIVED) {
     return { state: 'blocked', reason: 'archived' };
   }

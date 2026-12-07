@@ -41,6 +41,26 @@ describe('LePatronSkill model', () => {
     await expect(skill.validate()).rejects.toThrow(/skillId/);
   });
 
+  // The usage skill's name (ADR 0038), however a skill comes in: created,
+  // imported, followed or copied. A dot or an underscore reads as a hyphen
+  // once the skill is installed.
+  it.each(['using-lepatron', 'using_lepatron', 'using.lepatron'])(
+    'refuses the skillId %s, which names the usage skill',
+    async (skillId) => {
+      const error = await buildSkill({ skillId })
+        .validate()
+        .catch((err) => err);
+
+      expect(error.errors.skillId.message).toBe('SKILL_ID_RESERVED');
+    }
+  );
+
+  it('takes a skillId that only starts like the usage skill', async () => {
+    await expect(
+      buildSkill({ skillId: 'using-lepatron.notes' }).validate()
+    ).resolves.toBeUndefined();
+  });
+
   it('rejects unknown inputSchemaId on a published version', async () => {
     const skill = buildSkill({}, { inputSchemaId: 'nope', status: 'ACTIVE' });
     await expect(skill.validate()).rejects.toThrow(/inputSchemaId/);
