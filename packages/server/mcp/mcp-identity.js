@@ -37,14 +37,8 @@ function hasScope(authInfo, scope) {
   return (authInfo?.scopes || []).includes(scope);
 }
 
-/**
- * Whether the connection is to the platform company, the one the skills and
- * expertises are written for (ADR 0019): what writing them asks, and what
- * reading a skill's test cases asks (ADR 0037).
- *
- * @param {Object} [group] the company the token is bound to, with `isPlatform`
- * @returns {boolean}
- */
+// Whether the connection is to the platform company, the one skills are
+// written for (ADR 0019): writing them and reading their test cases ask it.
 const isPlatformConnection = (group) => group?.isPlatform === true;
 
 /**
