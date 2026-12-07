@@ -3,10 +3,10 @@
 const asyncHandler = require('express-async-handler');
 const { omit } = require('lodash');
 
-const taxonomyService = require('./taxonomy.service.js');
-const taxonomyDefaultsService = require('./taxonomy-defaults.service.js');
-const { pickSeedLang } = require('./default-email-types.js');
-const { TaxonomyTypes } = require('../constant/taxonomy-type.js');
+const taxonomyService = require('../services/taxonomy.service.js');
+const taxonomyDefaultsService = require('../services/taxonomy-defaults.service.js');
+const { pickSeedLang } = require('../services/default-email-types.js');
+const { TaxonomyTypes } = require('../../constant/taxonomy-type.js');
 
 module.exports = {
   listTaxonomyItems: asyncHandler(listTaxonomyItems),
@@ -149,6 +149,8 @@ async function listTaxonomyItemsForGroup(req, res) {
  * @apiParam (Body) {String} [canonicalType] mapping onto the AI skills vocabulary
  * @apiParam (Body) {Boolean} [isActive]
  * @apiParam (Body) {Number} [order]
+ * @apiParam (Body) {String} [code] the normalised code, from the list of the
+ *   dimension's role (ADR-0023); refused on a dimension without a role
  *
  * @apiUse taxonomyItem
  */
@@ -172,6 +174,8 @@ async function createTaxonomyItem(req, res) {
  * @apiGroup TaxonomyItems
  *
  * @apiParam {String} itemId
+ * @apiParam (Body) {String} [code] the normalised code, from the list of the
+ *   dimension's role (ADR-0023); null clears it
  *
  * @apiDescription Partial update: a field the payload does not mention is left
  *   untouched. `type` and the owning company are not editable — moving an item

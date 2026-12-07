@@ -323,8 +323,9 @@ async function userCanEditMailing(user, mailing) {
 // and the source location (real fields plus their aliases/virtuals, since the
 // copy is built from a plain object). `plannedSendDate` is here because it
 // belongs to one campaign — a copy silently carrying yesterday's send date is a
-// planning bug nobody would look for. `subject` and `_emailType` are absent on
-// purpose: they describe the email and follow the copy.
+// planning bug nobody would look for. `subject`, `_emailType` and
+// `_taxonomyItems` are absent on purpose: they describe the email and follow the
+// copy.
 const MAILING_COPY_OMITTED_FIELDS = Object.freeze([
   '_id',
   'id',
@@ -1381,6 +1382,12 @@ async function copyMailing(mailingId, destination, user) {
  * @param {Object} params.user - User performing the action
  * @param {string} params.newName - Name for the new mailing
  * @param {Object} params.translatedData - Translated Mosaico data to use
+ * @param {Function} [params.languageValuesOf] the company dimension values the
+ *   copy carries in place of the source's, read from the source as loaded here
+ *   rather than as the caller found it, which may predate an edit, and the
+ *   copy's content once it follows them:
+ *   `(source, data) => Promise<{taxonomyItemIds, data}>`, either left out to
+ *   keep it as it is
  * @returns {Object} The newly created mailing
  */
 async function duplicateWithTranslatedData({
@@ -1390,6 +1397,7 @@ async function duplicateWithTranslatedData({
   translatedData,
   workspaceId,
   folderId,
+  languageValuesOf,
 }) {
   // Group-scoped load: prevent a group admin from duplicating+translating a
   // mailing of another group by id (cross-tenant IDOR).
@@ -1424,6 +1432,17 @@ async function duplicateWithTranslatedData({
   if (translatedData) {
     copy.data = keepBlockInformationFields(translatedData);
   }
+
+  // The language value of the target, in place of the source's (ADR-0023).
+  // None left, the copy stores no empty list (mailing.schema.js).
+  const { taxonomyItemIds, data } = languageValuesOf
+    ? await languageValuesOf(source, copy.data)
+    : {};
+  if (Array.isArray(taxonomyItemIds)) {
+    copy._taxonomyItems =
+      taxonomyItemIds.length > 0 ? taxonomyItemIds : undefined;
+  }
+  if (data) copy.data = data;
 
   // Set user info
   if (user.id) {
