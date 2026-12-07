@@ -67,6 +67,7 @@ const DRAFT_FIELDS = {
     'title',
     'description',
     'pitch',
+    'servedToAssistants',
     ...DATING_FIELDS,
   ],
   version: VERSION_FIELDS,

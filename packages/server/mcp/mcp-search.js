@@ -12,6 +12,7 @@ const { mailingOf, asPlainText } = require('./mcp-mailing-read.js');
 const expertises = require('./mcp-expertises.js');
 const {
   servedSkills,
+  isServed,
   uriOf: skillUriOf,
   SKILL_KIND,
 } = require('./mcp-skill-catalog.js');
@@ -118,16 +119,22 @@ async function search({ user, group, drafts }, { query }) {
   return success({ results });
 }
 
+// Where an item is read again: its resource, or for a feature skill not
+// served to assistants, which has none (ADR 0037), the id fetch reads it by.
+function urlOf(kind, { doc, version }) {
+  if (kind === 'expertise') return expertises.uriOf(doc.expertiseId);
+  return isServed({ doc, version })
+    ? skillUriOf(doc.skillId)
+    : `${SKILL_KIND}:${doc.skillId}`;
+}
+
 // An expertise or a skill as a document, at the version found.
 async function catalogDocumentOf(id, kind, found, text, group, options) {
   return {
     id,
     title: found.doc.title,
     text,
-    url:
-      kind === 'expertise'
-        ? expertises.uriOf(found.doc.expertiseId)
-        : skillUriOf(found.doc.skillId),
+    url: urlOf(kind, found),
     metadata: await catalogMetadata(kind, found, group, options),
   };
 }
