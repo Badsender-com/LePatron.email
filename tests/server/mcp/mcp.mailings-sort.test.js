@@ -10,6 +10,7 @@
 
 const harness = require('../../helpers/mcp-harness');
 const f = require('../../helpers/mcp-fixtures');
+const MailingSchema = require('../../../packages/server/mailing/mailing.schema.js');
 
 const list = async (userId, args = {}) => {
   const client = await harness.connectAs(userId);
@@ -76,14 +77,57 @@ describe('sorting the mailings', () => {
   });
 
   it('combines with the filters: the last mailing of an author', async () => {
-    const answer = await list(f.FRANK, {
+    // Wren's other mailing: updated last, created before Black Friday 2025.
+    harness.update('mailings', f.M_DRAFT_PAST, {
+      _user: f.WREN,
+      author: 'Wren',
+      createdAt: f.daysFrom(-10),
+      updatedAt: f.daysFrom(1),
+    });
+
+    const created = await list(f.FRANK, {
       sort: 'created',
       author: 'wren',
       pageSize: 1,
     });
+    const updated = await list(f.FRANK, { author: 'wren', pageSize: 1 });
 
-    expect(answer.mailings).toHaveLength(1);
-    expect(answer.mailings[0].author).toBe('Wren');
+    expect(idsOf(created)).toEqual([f.M_NEWSLETTER]);
+    expect(idsOf(updated)).toEqual([f.M_DRAFT_PAST]);
+  });
+
+  it('combines with a part of the name, both ways', async () => {
+    const newest = await list(f.FRANK, {
+      sort: 'created',
+      name: 'black friday',
+    });
+    const oldest = await list(f.FRANK, {
+      sort: 'created',
+      name: 'black friday',
+      oldestFirst: true,
+    });
+
+    expect(idsOf(newest)).toEqual([f.M_NEWSLETTER, f.M_ARCHIVED]);
+    expect(idsOf(oldest)).toEqual([f.M_ARCHIVED, f.M_NEWSLETTER]);
+  });
+
+  // A company's mailings, in a folder or a workspace, read in creation order
+  // from an index, as they are in update order.
+  it('has an index for each sort, by folder and by workspace', () => {
+    const indexes = MailingSchema.indexes().map(([keys]) => keys);
+
+    ['updatedAt', 'createdAt'].forEach((date) => {
+      expect(indexes).toContainEqual({
+        _company: 1,
+        _parentFolder: 1,
+        [date]: -1,
+      });
+      expect(indexes).toContainEqual({
+        _company: 1,
+        _workspace: 1,
+        [date]: -1,
+      });
+    });
   });
 
   it('never gives a mailing the user may not read, however recent', async () => {
