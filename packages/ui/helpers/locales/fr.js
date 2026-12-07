@@ -2199,6 +2199,8 @@ export default {
         'Une skill de tâche n\'a pas de cas de test : aucune fonctionnalité ne l\'appelle.',
       SKILL_TEST_CASE_INVALID:
         'Un cas de test est incomplet : chaque cas a besoin d\'un nom et d\'une entrée.',
+      SKILL_TEST_CASE_INPUT_NOT_OBJECT:
+        'L\'entrée d\'un cas de test est un objet de champs nommés, ceux que déclare le schéma d\'entrée de la skill.',
       SKILL_PUBLICATION_GUARD_REQUIRED:
         'Une fonctionnalité utilise cette version : vérifiez-la avant de la publier.',
       SKILL_PUBLICATION_KIND_INVALID:

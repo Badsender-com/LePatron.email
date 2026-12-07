@@ -268,7 +268,9 @@ describe('the skills export', () => {
                 versions: skill.versions.map((v) => ({
                   ...v,
                   modelHints: { temperature: null, maxTokens: 300 },
-                  testCases: [{ name: 'Brief', input: 'Sale', notes: null }],
+                  testCases: [
+                    { name: 'Brief', input: { prompt: 'Sale' }, notes: null },
+                  ],
                 })),
               }
             : skill
@@ -382,6 +384,14 @@ describe('the skills export', () => {
         })
       ).toMatchObject({
         message: 'SKILLS_EXPORT_FIELD_MISSING',
+        field: 'skills.0.version.testCases.0.input',
+      });
+      expect(
+        broken((c) => {
+          c.skills[0].version.testCases = [{ name: 'A text', input: 'Sale' }];
+        })
+      ).toMatchObject({
+        message: 'SKILLS_EXPORT_FIELD_WRONG_TYPE',
         field: 'skills.0.version.testCases.0.input',
       });
       expect(

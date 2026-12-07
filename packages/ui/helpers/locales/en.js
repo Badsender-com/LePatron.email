@@ -2169,6 +2169,8 @@ export default {
         'A task skill has no test case: no feature calls it.',
       SKILL_TEST_CASE_INVALID:
         'A test case is incomplete: each case needs a name and an input.',
+      SKILL_TEST_CASE_INPUT_NOT_OBJECT:
+        'A test case\'s input is an object of named fields, as the skill\'s input schema declares them.',
       SKILL_PUBLICATION_GUARD_REQUIRED:
         'A feature uses this version: check it before publishing it.',
       SKILL_PUBLICATION_KIND_INVALID:

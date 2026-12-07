@@ -294,6 +294,8 @@ module.exports = {
   SKILLS_COPY_ID_TAKEN: 'SKILLS_COPY_ID_TAKEN',
   // A test case without a name or an input (ADR 0019).
   SKILL_TEST_CASE_INVALID: 'SKILL_TEST_CASE_INVALID',
+  // A test case whose input is not an object of named fields.
+  SKILL_TEST_CASE_INPUT_NOT_OBJECT: 'SKILL_TEST_CASE_INPUT_NOT_OBJECT',
   // A task skill's version holds no test case: no feature calls it.
   SKILL_TEST_CASES_ON_TASK: 'SKILL_TEST_CASES_ON_TASK',
   // Archiving a skill a feature calls is confirmed first, with the `usedBy`.
