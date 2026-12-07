@@ -229,8 +229,9 @@ async function publishVersion(params, user) {
 /**
  * What a skill's publication warns of, past its opening (ADR 0013): the
  * expertises the version published consumes that are not published, or kept
- * to the platform company while the skill is open to every company. Read once
- * published: a failure to read them is logged, and warns of nothing.
+ * to the platform company while the skill is open to every company. Read
+ * before a publication, to tell what it would warn of, and once published: a
+ * failure to read them is logged, and warns of nothing.
  *
  * @param {{ kind, id, version: { major, minor } }} target
  * @param {Object} doc the item as published
