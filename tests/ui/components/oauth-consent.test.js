@@ -19,6 +19,9 @@ const {
 
 const FILE = 'packages/ui/routes/oauth/consent/_uid.vue';
 
+// Stand-ins for Vuetify's components, not components of the app.
+/* eslint-disable vue/one-component-per-file */
+
 // What Vuetify's checkbox does: its `change` carries the new value.
 Vue.component('VCheckbox', {
   props: { inputValue: Boolean },
@@ -35,10 +38,26 @@ Vue.component('VCheckbox', {
   },
 });
 
+// What Vuetify's select shows: the text of each item it offers.
+Vue.component('VSelect', {
+  props: {
+    items: { type: Array, default: () => [] },
+    itemText: { type: String, default: 'text' },
+  },
+  render(h) {
+    return h(
+      'ul',
+      { class: 'v-select-stub' },
+      this.items.map((item) => h('li', item[this.itemText]))
+    );
+  },
+});
+
 const interaction = (scopes) => ({
   client: { name: 'Claude', registration: 'metadataDocument', host: 'a.dev' },
   account: { name: 'Ada', email: 'ada@example.com' },
   groups: [{ id: 'g1', name: 'Company A' }],
+  defaultGroupId: 'g1',
   // Drafting is offered on the platform company only (ADR 0019).
   writableGroupIds: scopes.includes('skills:write') ? ['g1'] : [],
   scopes,
@@ -174,27 +193,74 @@ describe('the consent of a super admin', () => {
     }
   );
 
+  // A super admin's choice: a client's company, and the platform company,
+  // which the server starts them on and names.
+  const platformChoice = (scopes, defaultGroupId = 'g2') => ({
+    ...interaction(scopes),
+    groups: [
+      { id: 'g1', name: 'Company A' },
+      { id: 'g2', name: 'Badsender' },
+    ],
+    defaultGroupId,
+    platformGroupId: 'g2',
+    writableGroupIds: scopes.includes('skills:write') ? ['g2'] : [],
+  });
+  const mountChoice = (scopes, defaultGroupId) =>
+    mountConsent(scopes, {
+      $get: jest.fn().mockResolvedValue(platformChoice(scopes, defaultGroupId)),
+      role: ROLES.SUPER_ADMIN,
+    });
+  const groupHint = (vm) =>
+    vm.$el.querySelector('.bs-oauth-consent__group-hint').textContent.trim();
+
   // The platform company is picked for a super admin; another company stays
-  // one choice away. With no company picked for them, the user chooses.
+  // one choice away. With no company picked for them, or one the list does
+  // not offer, the user chooses.
   it.each([
     ['the company the server picks', 'g2', 'g2'],
     ['no company when the server picks none', null, null],
+    ['no company when the server picks one absent from the list', 'g9', null],
   ])('starts a choice of companies on %s', async (_case, picked, expected) => {
-    const choice = {
-      ...interaction(['mcp:read']),
-      groups: [
-        { id: 'g1', name: 'Company A' },
-        { id: 'g2', name: 'The platform' },
-      ],
-      defaultGroupId: picked,
-    };
-    const { vm } = mountConsent(['mcp:read'], {
-      $get: jest.fn().mockResolvedValue(choice),
-      role: ROLES.SUPER_ADMIN,
-    });
+    const { vm } = mountChoice(['mcp:read'], picked);
     await settle(vm);
 
     expect(vm.groupId).toBe(expected);
+  });
+
+  it('names the company it starts on, and leaves writing unticked', async () => {
+    const { vm } = mountChoice(['mcp:read', 'skills:write']);
+    await settle(vm);
+
+    expect(allowButton(vm).textContent).toContain(
+      'oauthConsent.allowIn | Badsender'
+    );
+    expect(
+      vm.$el.querySelector('.v-checkbox-stub').getAttribute('aria-checked')
+    ).toBe('false');
+  });
+
+  it('marks the platform company in the list, and says how to pick a client', async () => {
+    const { vm } = mountChoice(['mcp:read']);
+    await settle(vm);
+
+    const items = [...vm.$el.querySelectorAll('.v-select-stub li')].map(
+      (li) => li.textContent
+    );
+    expect(items).toEqual([
+      'Company A',
+      'oauthConsent.platformGroup | Badsender',
+    ]);
+    expect(groupHint(vm)).toBe('oauthConsent.groupHintPlatform');
+  });
+
+  it('keeps the hint of a super admin once a client company is picked', async () => {
+    const { vm } = mountChoice(['mcp:read']);
+    await settle(vm);
+
+    vm.groupId = 'g1';
+    await settle(vm);
+
+    expect(groupHint(vm)).toBe('oauthConsent.groupHintSuperAdmin');
   });
 
   it.each([
@@ -210,6 +276,8 @@ describe('the consent of a super admin', () => {
     ],
   ])('says it in %s, naming the platform company', (_l, messages, name) => {
     expect(messages.oauthConsent.superAdminHint).toMatch(name);
+    expect(messages.oauthConsent.platformGroup).toMatch(name);
+    expect(messages.oauthConsent.platformGroup).toContain('{group}');
   });
 });
 
