@@ -68,7 +68,8 @@ const usageDocument = (id) => ({
   title: USAGE_RESOURCE.title,
   text: files['SKILL.md'],
   url: USAGE_URI,
-  metadata: {},
+  // No version, no publication: it changes with the code.
+  metadata: { shipsWithCode: true, publication: 'none' },
 });
 
 /**

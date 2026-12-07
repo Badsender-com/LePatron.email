@@ -170,6 +170,10 @@ describe('the usage skill everywhere, and writing after agreement', () => {
           .contents[0].text;
 
         expect(document.title).toBe('Using LePatron');
+        expect(document.metadata).toEqual({
+          shipsWithCode: true,
+          publication: 'none',
+        });
         expect(document.text).toBe(resource);
         expect(document.text).toContain('# Using LePatron');
       }
@@ -184,6 +188,18 @@ describe('the usage skill everywhere, and writing after agreement', () => {
 
       expect(document.text).toContain('# Using LePatron');
       expect(document.text).not.toContain('A stored procedure');
+    });
+
+    it('says where to read it, in the instructions and in fetch', async () => {
+      const client = await harness.connectAs(f.FRANK);
+      const descriptions = await descriptionsOf(client);
+
+      expect(client.getInstructions()).toContain(
+        `read ${USAGE_URI}, or fetch ${USAGE_ID},`
+      );
+      expect(descriptions.fetch).toMatch(
+        /skill:using-lepatron is the usage skill, which ships with LePatron's code: it has no version and no publication/
+      );
     });
 
     it('reads no version of the usage skill, which ships with the code', async () => {

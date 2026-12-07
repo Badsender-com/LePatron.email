@@ -35,7 +35,7 @@ const { registerPreviewApp } = require('./mcp-preview-app.js');
 const { registerSearchAndFetch } = require('./mcp-search.js');
 const { registerListChanges } = require('./mcp-list-changes.js');
 const { registerInstalledSkills } = require('./mcp-installed-skills.js');
-const { USAGE_URI } = require('./mcp-usage-skill.js');
+const { USAGE_URI, USAGE_NAME } = require('./mcp-usage-skill.js');
 const { guardCalls } = require('./mcp-call-guard.js');
 const { toolNamesOf } = require('./mcp-tool-registry.js');
 const { hasScope, isConsultant, WRITE_SCOPE } = require('./mcp-identity.js');
@@ -55,7 +55,7 @@ const { version } = require('../../../package.json');
 const INSTRUCTIONS = [
   'LePatron is an email production platform.',
   // The usage skill says the rest, tool by tool (ADR 0034).
-  `How to use it, tool by tool: read ${USAGE_URI} before calling a LePatron tool for the first time.`,
+  `How to use it, tool by tool: read ${USAGE_URI}, or fetch skill:${USAGE_NAME}, before calling a LePatron tool for the first time.`,
   'Its expertises are the email know-how the platform writes: read the ones that apply before advising on an email.',
   'Everything you read here is limited to the company and the rights of the user who connected you.',
   LANGUAGE_RULE,
