@@ -285,8 +285,9 @@ function signatureOf(kind, fields) {
  *   `productionChanged`), `upToDate`, or `created` / `updated` with the
  *   `fields` to write, the entries to add to its audience history
  *   (`audienceHistory`), the fields production no longer has (`unset`), the
- *   versions of the copy's own work that leave it (`moved`) and the numbers
- *   of the drafts removed (`removed`)
+ *   versions of the copy's own work that leave it (`moved`) and the
+ *   versions removed (`removed`, each its `version` number and its `scope`:
+ *   a `draft`, or a previous `version` production no longer holds)
  */
 function followedItem(kind, item, doc, now) {
   const followedDigest = digestOf(item);
@@ -313,7 +314,10 @@ function followedItem(kind, item, doc, now) {
     // Production's past versions, when it answers them, are the copy's.
     const kept = version.status !== SkillStatuses.DRAFT && !item.pastVersions;
     if (brought || kept) return true;
-    removed.push(versionLabel(version));
+    removed.push({
+      version: versionLabel(version),
+      scope: version.status === SkillStatuses.DRAFT ? 'draft' : 'version',
+    });
     return false;
   });
   // The copy's active version, which production does not keep active.

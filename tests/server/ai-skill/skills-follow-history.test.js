@@ -166,6 +166,36 @@ describe('the follow carries the published versions', () => {
     ]);
   });
 
+  it('removes a previous version production no longer holds, and says it is no draft', async () => {
+    await follow(EMPTY_COPY);
+    const without = clone(production);
+    const item = without.expertises.find((e) => e.expertiseId === h.PROSPECT);
+    item.pastVersions = item.pastVersions.filter((v) => v.major !== 1);
+
+    const report = await followProduction({
+      fetchExport: async () => clone(without),
+      actor: ALICE,
+    });
+
+    expect(labels(prospect())).toEqual([
+      '2.0 ARCHIVED',
+      '2.1 ACTIVE',
+      '3.0 DRAFT',
+    ]);
+    expect(report.removed).toEqual([
+      expect.objectContaining({
+        id: h.PROSPECT,
+        version: '1.0',
+        scope: 'version',
+      }),
+      expect.objectContaining({
+        id: h.PROSPECT,
+        version: '1.1',
+        scope: 'version',
+      }),
+    ]);
+  });
+
   it('dates the active version as published by the follow, the previous ones as received', async () => {
     const before = Date.now();
     await follow(EMPTY_COPY);

@@ -1844,6 +1844,8 @@ export default {
         moved:
           '{count} travail de la copie mis de côté | {count} travaux de la copie mis de côté',
         removedDrafts: '{count} brouillon supprimé | {count} brouillons supprimés',
+        removedVersions:
+          '{count} version retirée | {count} versions retirées',
         removed: '{count} élément supprimé | {count} éléments supprimés',
         upToDate: '{count} élément déjà à jour | {count} éléments déjà à jour',
         kept:
@@ -1856,6 +1858,7 @@ export default {
       productionChanged: 'la production a changé',
       removedLabel: 'Supprimés : la production ne les a plus',
       removedDraft: 'brouillon {version} de « {id} » supprimé',
+      removedVersion: 'version {version} de « {id} » retirée',
       removedItem: '« {id} » supprimé',
       warningsLabel: 'À vérifier',
       warnings: {

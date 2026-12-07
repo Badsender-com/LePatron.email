@@ -1816,6 +1816,8 @@ export default {
         moved:
           '{count} piece of the copy\'s work set aside | {count} pieces of the copy\'s work set aside',
         removedDrafts: '{count} draft removed | {count} drafts removed',
+        removedVersions:
+          '{count} version withdrawn | {count} versions withdrawn',
         removed: '{count} item removed | {count} items removed',
         upToDate: '{count} item already up to date | {count} items already up to date',
         kept: '{count} item kept on this copy | {count} items kept on this copy',
@@ -1827,6 +1829,7 @@ export default {
       productionChanged: 'production changed',
       removedLabel: 'Removed: production no longer has them',
       removedDraft: 'draft {version} of "{id}" removed',
+      removedVersion: 'version {version} of "{id}" withdrawn',
       removedItem: '"{id}" removed',
       warningsLabel: 'To check',
       warnings: {

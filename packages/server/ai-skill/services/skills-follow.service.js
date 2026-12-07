@@ -157,7 +157,8 @@ const emptyReport = () => ({
 
 // What one item did, into the report. An item's warnings are said once,
 // with its outcome; a removal says whether it is a draft (`scope: 'draft'`,
-// with its `version`) or the whole item (`scope: 'item'`).
+// with its `version`), a previous version (`scope: 'version'`, with its
+// `version`) or the whole item (`scope: 'item'`).
 function report(into, entry, result) {
   const { outcome, reason, productionChanged, copyId } = result;
   if (outcome === 'kept') {
@@ -175,8 +176,8 @@ function report(into, entry, result) {
     into[outcome].push(entry);
   }
   if (copyId) into.moved.push({ ...item, copyId });
-  (result.removed || []).forEach((version) =>
-    into.removed.push({ ...item, version, scope: 'draft' })
+  (result.removed || []).forEach((removal) =>
+    into.removed.push({ ...item, ...removal })
   );
 }
 

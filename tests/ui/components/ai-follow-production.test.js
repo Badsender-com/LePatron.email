@@ -300,6 +300,8 @@ describe('the follow of production on a copy', () => {
       { kind: 'skill', id: 'redaction', version: '3.0' },
       { kind: 'skill', id: 'redaction', version: '2.1' },
       { ...SHARED, version: '2.1' },
+      // A previous version production no longer holds (ADR 0031).
+      { kind: 'expertise', id: 'tone', version: '1.0', scope: 'version' },
       { kind: 'expertise', id: 'old' },
     ],
     failed: [],
@@ -312,9 +314,10 @@ describe('the follow of production on a copy', () => {
         'brouillon 3.0 de « redaction » supprimé',
         'brouillon 2.1 de « redaction » supprimé',
         'brouillon 2.1 de « qc.review » supprimé',
+        'version 1.0 de « tone » retirée',
         '« old » supprimé',
       ],
-      ['3 brouillons supprimés', '1 élément supprimé'],
+      ['3 brouillons supprimés', '1 version retirée', '1 élément supprimé'],
     ],
     [
       'en',
@@ -322,12 +325,13 @@ describe('the follow of production on a copy', () => {
         'draft 3.0 of "redaction" removed',
         'draft 2.1 of "redaction" removed',
         'draft 2.1 of "qc.review" removed',
+        'version 1.0 of "tone" withdrawn',
         '"old" removed',
       ],
-      ['3 drafts removed', '1 item removed'],
+      ['3 drafts removed', '1 version withdrawn', '1 item removed'],
     ],
   ])(
-    'tells in %s a removed draft from a removed item, and counts them apart',
+    'tells in %s a removed draft and a withdrawn previous version from a removed item, and counts them apart',
     async (locale, removed, counts) => {
       jest.spyOn(console, 'error').mockImplementation(() => {});
       const { vm } = mountFollow({
@@ -339,6 +343,7 @@ describe('the follow of production on a copy', () => {
       expect(texts(vm, '.bs-ai-follow__removed')).toEqual(removed);
       expect([
         text(vm.$el.querySelector('.bs-ai-follow__outcome--removedDrafts')),
+        text(vm.$el.querySelector('.bs-ai-follow__outcome--removedVersions')),
         text(vm.$el.querySelector('.bs-ai-follow__outcome--removed')),
       ]).toEqual(counts);
       // Vue says so of a key met twice in a list.
