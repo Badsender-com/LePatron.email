@@ -10,7 +10,10 @@
  */
 
 const { z } = require('zod');
-const { versionLabel } = require('../ai-skill/services/version-helpers.js');
+const {
+  versionLabel,
+  parseVersionParam,
+} = require('../ai-skill/services/version-helpers.js');
 const { releaseNoteOf } = require('../ai-skill/services/release-texts.js');
 const {
   withIdentity,
@@ -26,10 +29,23 @@ const {
   VERSION_PATTERN,
 } = require('./mcp-previous-versions.js');
 const { READ_ONLY } = require('./mcp-tool-grammar.js');
+const { ID } = require('./mcp-authoring.schemas.js');
 
 const NOT_FOUND =
   'Not found: no such skill, expertise or version, or this user may not read it.';
+const NOT_BEFORE =
+  'from must be an earlier version than to: compare 1.1 to 2.1, not 2.1 to 1.1 nor a version to itself.';
 const HEADING = /^##\s+(.*)$/;
+
+// Whether a version number comes before another: 1.10 after 1.9.
+function isBefore(from, to) {
+  const older = parseVersionParam(from);
+  const newer = parseVersionParam(to);
+  return (
+    older.major < newer.major ||
+    (older.major === newer.major && older.minor < newer.minor)
+  );
+}
 
 // The text a version is written in: an expertise's body, a task skill's
 // procedure, a feature skill's instructions.
@@ -97,6 +113,7 @@ const dated = ({ version }) => ({
 
 async function compareVersions(identity, { kind, id, from, to }) {
   if (!isConsultant(identity.user)) return failure(NOT_FOUND);
+  if (!isBefore(from, to)) return failure(NOT_BEFORE);
   const [older, newer] = await Promise.all([
     versionByNumber(kind, id, from, identity),
     versionByNumber(kind, id, to, identity),
@@ -127,11 +144,10 @@ const INPUT = z.object({
   kind: z
     .enum(['expertise', 'skill'])
     .describe('What the id names: expertise or skill.'),
-  id: z
-    .string()
-    .max(200)
-    .describe('The expertiseId or the skillId, without its kind.'),
-  from: VERSION.describe('The version to compare from, such as 1.1.'),
+  id: ID.describe('The expertiseId or the skillId, without its kind.'),
+  from: VERSION.describe(
+    'The version to compare from, such as 1.1: earlier than to.'
+  ),
   to: VERSION.describe('The version to compare to, such as 2.1.'),
 });
 const DATED = z.object({
@@ -164,7 +180,7 @@ function registerCompareVersions(server) {
     {
       title: 'Compare two versions',
       description:
-        'Compares two published versions of a skill or an expertise, for whoever manages the platform: the sections added, removed or changed, each with the lines gained and lost, and the release note of every version after the first up to the second, in order. Unchanged sections are left out. Summarise the difference for the user from it; the texts are in French.',
+        'Compares two published versions of a skill or an expertise, for whoever manages the platform: the sections added, removed or changed, each with the lines gained and lost, and the release note of every version after the first up to the second, in order. Unchanged sections are left out. The comparison is per section and by lines: a line moved inside its section or written twice is not shown, and two sections with the same title are compared as one. from must come before to. Summarise the difference for the user from it; the texts are in French.',
       inputSchema: INPUT,
       outputSchema: OUTPUT,
       annotations: READ_ONLY,

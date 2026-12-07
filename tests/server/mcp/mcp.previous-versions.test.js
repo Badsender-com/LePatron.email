@@ -13,6 +13,9 @@
 const harness = require('../../helpers/mcp-harness');
 const f = require('../../helpers/mcp-fixtures');
 const h = require('../../helpers/mcp-version-history-seed');
+const {
+  MaxSkillIdLength,
+} = require('../../../packages/server/ai-skill/constant/skill-constants');
 
 const call = async (client, name, args) =>
   harness.answerOf(await client.callTool({ name, arguments: args }));
@@ -221,11 +224,25 @@ describe('previous versions', () => {
       ]);
     });
 
-    it('answers no difference between a version and itself', async () => {
-      const answer = await compare(await asConsultant(), '2.1', '2.1');
+    it.each([
+      ['a version and itself', '2.1', '2.1'],
+      ['a version and an earlier one', '2.1', '1.1'],
+      ['by their numbers, not their text', '1.10', '1.9'],
+    ])(
+      'refuses to compare %s, saying which comes first',
+      async (_case, from, to) => {
+        const answer = await compare(await asConsultant(), from, to);
 
-      expect(answer.sections).toEqual([]);
-      expect(answer.releaseNotes).toEqual([]);
+        expect(answer.error).toMatch(/from must be an earlier version than to/);
+      }
+    );
+
+    it('says it compares by section and by lines', async () => {
+      const { tools } = await (await asConsultant()).listTools();
+      const tool = tools.find((t) => t.name === 'compare_versions');
+
+      expect(tool.description).toMatch(/per section and by lines/);
+      expect(tool.inputSchema.properties.id.maxLength).toBe(MaxSkillIdLength);
     });
 
     it('compares through a connection to a client company too', async () => {
@@ -241,7 +258,7 @@ describe('previous versions', () => {
       const client = await asConsultant();
 
       expect((await compare(client, '2.1', '3.0')).error).toMatch(/not found/i);
-      expect((await compare(client, '9.9', '2.1')).error).toMatch(/not found/i);
+      expect((await compare(client, '0.9', '2.1')).error).toMatch(/not found/i);
     });
   });
 });

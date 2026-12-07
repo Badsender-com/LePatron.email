@@ -75,14 +75,13 @@ const byNumber = (a, b) =>
   a.versionMajor - b.versionMajor || a.versionMinor - b.versionMinor;
 
 /**
- * The published versions of an item after one up to another, in order, for
+ * The published versions of an item after one up to a later one, in order, for
  * whoever manages the platform: what a comparison explains with their
  * release notes. The item must be one the connected company reads.
  *
  * @returns {Promise<Array<Object>>} the stored versions, the oldest first
  */
-async function versionsBetween(kind, id, from, to) {
-  const [older, newer] = [from, to].sort(byNumber);
+async function versionsBetween(kind, id, older, newer) {
   return (await publishedVersions(KINDS[kind], id))
     .filter((v) => byNumber(v, older) > 0 && byNumber(v, newer) <= 0)
     .sort(byNumber);
