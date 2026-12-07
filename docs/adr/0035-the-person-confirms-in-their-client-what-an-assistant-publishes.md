@@ -25,7 +25,7 @@ The MCP elicitation lets the server ask the person itself: the client shows a fo
 
 **A no changes nothing, and is kept where it matters.** A person who answers no, declines or cancels the form is answered: nothing published, opened or sent. The tool does not ask again by itself. A no to a publication is recorded in the history of its publication check, as the back office records a cancel; the draft stays as it is, and publishing it later needs a new check. A retex refused is answered as not kept for lack of approval.
 
-**What would refuse the retex comes first.** A super admin reports a retex without a form, as soon as it occurs (ADR 0021). For another user, the company's permission and its daily cap of retex are checked before the form: the person is never asked to approve a retex that would be refused anyway. The forms a connection may bring up are capped, so a model cannot flood the person with them. A retex kept records how it was approved (`approvedVia`): in a form, or by the assistant's `approvedByUser`.
+**What would refuse the retex comes first.** A super admin reports a retex without a form, as soon as it occurs (ADR 0021). For another user, the company's permission and its daily cap of retex are checked before the form: the person is never asked to approve a retex that would be refused anyway. The forms a connection may bring up are capped, 20 an hour, so a model cannot flood the person with them. A retex kept records how it was approved (`approvedVia`): in a form, or by the assistant's `approvedByUser`.
 
 **MCP exposure: now.** The epic is about MCP alone. It adds no tool, no capability and no scope: it makes the confirmations the server already takes the person's own.
 

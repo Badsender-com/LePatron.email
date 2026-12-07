@@ -108,7 +108,7 @@ When your assistant can show the forms of an MCP server (elicitation, in the 202
 
 The text the assistant wrote, such as the release note, comes before what LePatron checked, shown as written by the assistant, on one line and shortened when it is long: read it in full in the conversation.
 
-The form is written in the language of your LePatron account, as the e-mails LePatron sends you (English by default), whatever the language of your conversation. The release note stays in French, as the skills are. It asks you to choose between yes and no (for instance "Yes, publish" and "No"); only an explicit yes publishes or opens:
+The form is written in the language of your LePatron account, as the e-mails LePatron sends you (English by default), whatever the language of your conversation. The release note stays in French, as the skills are. It asks you to choose between yes and no ("Yes, publish" or "Yes, open", and "No"); only an explicit yes publishes or opens:
 
 - **yes:** LePatron publishes, or changes the audience;
 - **no, or the form closed:** nothing is published or changed, and the tool asks you nothing more. A no to a publication is kept in the history of its check, as a cancel in the back office is; the draft stays as it is, and publishing it later takes a new check.

@@ -108,7 +108,7 @@ Quand votre assistant sait afficher les formulaires d'un serveur MCP (l'élicita
 
 Le texte écrit par l'assistant, comme la note de version, vient avant ce que LePatron a vérifié, présenté comme écrit par l'assistant, sur une ligne et raccourci s'il est long : lisez-le en entier dans la conversation.
 
-Le formulaire est écrit dans la langue de votre compte LePatron, comme les e-mails que LePatron vous envoie (en anglais par défaut), quelle que soit la langue de votre conversation. La note de version reste en français, comme les skills. Il vous demande de choisir entre oui et non (par exemple « Oui, publier » et « Non ») ; seul un oui explicite publie ou ouvre :
+Le formulaire est écrit dans la langue de votre compte LePatron, comme les e-mails que LePatron vous envoie (en anglais par défaut), quelle que soit la langue de votre conversation. La note de version reste en français, comme les skills. Il vous demande de choisir entre oui et non (« Oui, publier » ou « Oui, ouvrir », et « Non ») ; seul un oui explicite publie ou ouvre :
 
 - **oui :** LePatron publie, ou change l'audience ;
 - **non, ou formulaire fermé :** rien n'est publié ni changé, et l'outil ne vous redemande rien. Un non à une publication est gardé dans l'historique de sa vérification, comme une annulation dans le back-office ; le brouillon reste tel quel, et le publier plus tard demande une nouvelle vérification.
