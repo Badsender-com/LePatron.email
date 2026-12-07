@@ -3,6 +3,7 @@
 const { createMcpHandler } = require('@modelcontextprotocol/server');
 const { createMcpServer } = require('./mcp-server.js');
 const { onCatalogChanged } = require('../ai-skill/services/catalog-events.js');
+const { boundListens, MAX_STREAMS } = require('./mcp-listen-streams.js');
 
 /**
  * The MCP endpoint's handler (ADR 0012): a fresh server per request, built
@@ -12,7 +13,8 @@ const { onCatalogChanged } = require('../ai-skill/services/catalog-events.js');
  *
  * When the catalog of skills and expertises changes, the clients that listen
  * are told that the lists of resources and prompts changed, and read them
- * again (ADR 0034). Closing the handler stops it.
+ * again (ADR 0034). The streams they listen on are bounded
+ * (mcp-listen-streams.js). Closing the handler stops it.
  *
  * @param {Object} [options] what `createMcpHandler` takes besides the
  *   server's factory, such as `onerror`
@@ -21,8 +23,9 @@ const { onCatalogChanged } = require('../ai-skill/services/catalog-events.js');
 function createLePatronMcpHandler(options = {}) {
   const handler = createMcpHandler(
     ({ authInfo }) => createMcpServer({ authInfo }),
-    options
+    { maxSubscriptions: MAX_STREAMS, ...options }
   );
+  handler.fetch = boundListens(handler.fetch);
   const stop = onCatalogChanged(() => {
     handler.notify.resourcesChanged();
     handler.notify.promptsChanged();
