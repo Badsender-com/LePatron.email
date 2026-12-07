@@ -13,9 +13,9 @@ const fs = require('fs');
 const path = require('path');
 const { skillEntry } = require('@modelcontextprotocol/server/ext/skills');
 const { withGuidance } = require('./mcp-guidance.js');
+const { BASE_URI } = require('./mcp-installed-skills-uri.js');
 
 const USAGE_NAME = 'using-lepatron';
-const BASE_URI = 'skill://lepatron/';
 const USAGE_URI = `${BASE_URI}${USAGE_NAME}/SKILL.md`;
 
 // The rules it shares with the server's instructions and the skills are
@@ -52,5 +52,4 @@ module.exports = {
   USAGE_NAME,
   USAGE_URI,
   USAGE_RESOURCE,
-  BASE_URI,
 };

@@ -29,8 +29,8 @@ const {
   usageSkill,
   USAGE_NAME,
   USAGE_RESOURCE,
-  BASE_URI,
 } = require('./mcp-usage-skill.js');
+const { BASE_URI } = require('./mcp-installed-skills-uri.js');
 
 const HOUR = 3600 * 1000;
 const MARKDOWN = 'text/markdown';
@@ -78,7 +78,7 @@ function skillMarkdown(name, doc, body) {
  * name, the first one stays and the other is logged; a skillId that gives no
  * name is logged too.
  */
-async function namedSkills({ group, drafts }) {
+async function installableNames({ group, drafts }) {
   // Its name is the usage skill's.
   const byName = new Map([[USAGE_NAME, null]]);
   (await servedSkills(group, drafts)).forEach(({ doc }) => {
@@ -157,7 +157,7 @@ function pathOf(uri) {
 
 async function skillNamed(name, identity) {
   if (name === USAGE_NAME) return usageSkill();
-  const skillId = (await namedSkills(identity)).get(name);
+  const skillId = (await installableNames(identity)).get(name);
   if (!skillId) return null;
   const files = await filesOf(name, skillId, identity);
   return files && { files, entry: await entryOf(name, files) };
@@ -166,7 +166,7 @@ async function skillNamed(name, identity) {
 const source = {
   list: withIdentity(async (identity) => {
     const entries = await Promise.all(
-      [...(await namedSkills(identity))].map(async ([name, skillId]) => {
+      [...(await installableNames(identity))].map(async ([name, skillId]) => {
         const files = await filesOf(name, skillId, identity);
         return files && entryOf(name, files);
       })
@@ -218,4 +218,4 @@ function registerInstalledSkills(server, identity) {
   }).attach(server);
 }
 
-module.exports = { registerInstalledSkills, skillNameOf, BASE_URI };
+module.exports = { registerInstalledSkills, skillNameOf };
