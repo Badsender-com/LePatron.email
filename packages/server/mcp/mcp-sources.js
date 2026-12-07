@@ -16,9 +16,19 @@ const sourcesOf = (version) =>
     isReference: Boolean(isReference),
   }));
 
+// A source holds on one line of the list, its title and address read as
+// such whatever they hold: the brackets of a title are escaped, the
+// parentheses of an address encoded as a browser reads them.
+const oneLine = (text) => String(text).replace(/[\r\n]+/g, ' ');
+const linkText = (title) => oneLine(title).replace(/[\\[\]]/g, '\\$&');
+const linkTarget = (url) =>
+  oneLine(url).replace(/\(/g, '%28').replace(/\)/g, '%29');
+
 function sourceLine({ url, title, author, date, isReference }) {
-  const named = title ? `[${title}](${url})` : url;
-  const facts = [author, date].filter(Boolean).join(', ');
+  const named = title
+    ? `[${linkText(title)}](${linkTarget(url)})`
+    : linkTarget(url);
+  const facts = [author, date].filter(Boolean).map(oneLine).join(', ');
   return `- ${named}${facts ? `, ${facts}` : ''}${
     isReference ? ' (reference)' : ''
   }`;
