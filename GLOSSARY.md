@@ -243,8 +243,8 @@ _UI_: Nouveauté
 _Avoid_: News, update, event
 
 **Installed skill**:
-A task skill, or a feature skill served to assistants, as a client that serves the MCP Skills extension installs it: listed to its model by its description, with the expertises it consumes beside it, and updated when the skill changes. The same skill, in the same words, as the prompt and the resource that serve it to the other clients.
-_UI_: Skill installé
+A task skill, or a feature skill served to assistants, as a client that serves the MCP Skills extension installs it: listed to its model by its description, with the expertises it consumes beside it, and updated when the skill changes. The installed skill, the resource and the prompt serve one framed text, in the same words: the pitch, the line on the language to apply it in, the version line, the text and its sources, the line asking for a retex. A task skill's prompt alone attaches the full text of the expertises it consumes; the resource and the installed skill point to them.
+_UI_: Skill installée
 _Avoid_: Plugin, downloaded skill, synced skill
 
 **Usage skill**:
