@@ -103,15 +103,19 @@ L'outil suit les mêmes règles que le back-office :
 
 Quand votre assistant sait afficher les formulaires d'un serveur MCP (l'élicitation, dans la version 2026 du protocole), c'est LePatron qui vous demande votre accord, et non plus l'assistant :
 
-- **pour publier :** au second appel de `publish_draft`, un formulaire donne la version, les cas de test rejoués et combien sont en échec, ce dont la publication avertit, et la note de version ;
-- **pour ouvrir ou fermer :** au second appel de `set_audience`, un formulaire donne la version que les entreprises liront et ce que le changement laisse derrière lui.
+- **pour publier :** au second appel de `publish_draft`, un formulaire donne la version, combien de cas de test ont été rejoués, combien sont en échec et combien diffèrent (un écart vous avertit, il ne bloque pas), ce dont la publication avertit, en phrases, l'accroche que toutes les entreprises liront, et la note de version ;
+- **pour ouvrir ou fermer :** au second appel de `set_audience`, un formulaire donne la version que les entreprises liront, les expertises ouvertes avec la skill (elles s'appliquent aussitôt dans l'éditeur de toutes les entreprises), l'accroche que toutes les entreprises liront, et ce que le changement laisse derrière lui. Pour une skill déjà ouverte dont seules des expertises s'ouvrent, le formulaire le dit avec ses propres mots.
 
-Le formulaire est écrit dans la langue de votre compte LePatron, en français ou en anglais, quelle que soit la langue de votre conversation. La note de version reste en français, comme les skills. Il pose une seule question, oui ou non :
+Le texte écrit par l'assistant, comme la note de version, vient avant ce que LePatron a vérifié, présenté comme écrit par l'assistant, sur une ligne et raccourci s'il est long : lisez-le en entier dans la conversation.
+
+Le formulaire est écrit dans la langue de votre compte LePatron, comme les e-mails que LePatron vous envoie (en anglais par défaut), quelle que soit la langue de votre conversation. La note de version reste en français, comme les skills. Il vous demande de choisir entre oui et non (par exemple « Oui, publier » et « Non ») ; seul un oui explicite publie ou ouvre :
 
 - **oui :** LePatron publie, ou change l'audience ;
-- **non, ou formulaire fermé :** rien n'est publié ni changé, et l'outil ne vous redemande rien.
+- **non, ou formulaire fermé :** rien n'est publié ni changé, et l'outil ne vous redemande rien. Un non à une publication est gardé dans l'historique de sa vérification, comme une annulation dans le back-office ; le brouillon reste tel quel, et le publier plus tard demande une nouvelle vérification.
 
-Avec un tel assistant, la clé de confirmation ne suffit plus : c'est votre réponse qui publie ou ouvre, pas l'assistant. L'assistant continue de vous montrer chaque cas de test avant et après dans la conversation. Un assistant qui ne sait pas afficher ces formulaires confirme avec la clé, comme décrit plus haut.
+Avec un tel assistant, la clé de confirmation ne suffit plus : c'est votre réponse qui publie ou ouvre, pas l'assistant. Votre réponse compte toujours : un non reste un non, même si l'assistant rappelle l'outil avec la clé. L'assistant continue de vous montrer chaque cas de test avant et après dans la conversation. Un assistant qui ne sait pas afficher ces formulaires confirme avec la clé, comme décrit plus haut.
+
+Cette garantie tient pour un assistant qui vous montre bien le formulaire : LePatron ne peut pas vérifier ce que votre application affiche. Connectez une application que vous connaissez.
 
 ## Pourquoi l'assistant vous demande confirmation
 
