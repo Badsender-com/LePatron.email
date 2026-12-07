@@ -25,7 +25,10 @@ const {
   openTaskSkillsConsuming,
 } = require('../ai-skill/services/audience-opening.js');
 const source = require('../ai-skill/services/skills-source-client.js');
-const { hasPitch } = require('../ai-skill/services/item-pitch.js');
+const {
+  checkedPitch,
+  assertPitchToOpen,
+} = require('../ai-skill/services/item-pitch.js');
 const ERROR_CODES = require('../constant/error-codes.js');
 const logger = require('../utils/logger.js');
 const { keyOf, claimsOf, isExpired } = require('./mcp-confirmation.js');
@@ -88,17 +91,7 @@ async function changeOf({ kind, id, audience, openExpertiseIds, pitch }) {
       `"${id}" was never published: publish a version before opening it.`
     );
   }
-  // An item opens with its pitch: the one given, or its own (ADR 0031).
-  if (
-    opening &&
-    doc.audience !== Audiences.ALL &&
-    !hasPitch({ pitch: pitch ?? doc.pitch })
-  ) {
-    throw createError(
-      409,
-      `"${id}" has no pitch: give one (pitch), the sentence that tells a person what it is for, to open it to every company.`
-    );
-  }
+  if (opening) assertPitched(doc, pitch, id);
   if (openExpertiseIds !== undefined && (kind !== 'skill' || !opening)) {
     throw createError(
       400,
@@ -112,6 +105,24 @@ async function changeOf({ kind, id, audience, openExpertiseIds, pitch }) {
         )
       : [];
   return { doc, active, opening, toOpen: [...toOpen].sort(byCodeUnit) };
+}
+
+// An item opens with its pitch: the one given, or its own (ADR 0031),
+// checked as the back office checks it, the refusal said to the assistant.
+function assertPitched(doc, pitch, id) {
+  const written = pitch === undefined ? doc.pitch : checkedPitch(pitch);
+  try {
+    assertPitchToOpen(
+      { audience: doc.audience, pitch: written },
+      Audiences.ALL
+    );
+  } catch (err) {
+    if (err?.message !== ERROR_CODES.SKILL_OPEN_WITHOUT_PITCH) throw err;
+    throw createError(
+      409,
+      `"${id}" has no pitch: give one (pitch), the sentence that tells a person what it is for, to open it to every company.`
+    );
+  }
 }
 
 // The expertises chosen to open with a skill that have no pitch, said.
