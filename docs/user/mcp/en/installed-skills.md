@@ -26,7 +26,8 @@ An assistant that does not install the skills of an MCP server reads the same sk
 
 - as **commands** (MCP prompts) that you pick: a task skill's command also attaches the full text of the expertises it consumes;
 - as **resources** the assistant reads when it finds them with `find_skills`: like the installed skill, the resource points to its expertises, which the assistant reads when it needs them;
-- the usage skill is listed among the resources.
+- the usage skill is listed among the resources;
+- a client that reads neither the resources nor the server's instructions reads the usage skill with `fetch skill:using-lepatron`, which the tools an assistant calls first point to.
 
 ## Reference
 

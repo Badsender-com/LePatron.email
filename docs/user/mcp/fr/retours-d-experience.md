@@ -32,7 +32,7 @@ Sans l'un des deux, rien n'est envoyé, et l'assistant vous dit pourquoi. Si l'e
 
 ## Pour l'équipe de l'entreprise plateforme
 
-Votre assistant envoie vos retours d'expérience au fil du travail, sans vous demander à chaque fois, quelle que soit l'entreprise choisie à la connexion. Il lit aussi les retours de toutes les entreprises, et peut en écarter, quelle que soit cette entreprise. Seul le brouillon qui cite des retours demande une connexion à l'entreprise plateforme avec le droit d'écriture (voir [Publier depuis un assistant](./publier-depuis-un-assistant.md)) : c'est une écriture de skill.
+Votre assistant envoie vos retours d'expérience au fil du travail, sans vous demander à chaque fois, et vous le dit en une ligne, quelle que soit l'entreprise choisie à la connexion. Il lit aussi les retours de toutes les entreprises, quelle que soit cette entreprise, et n'en écarte un qu'une fois votre accord donné dans la conversation. Seul le brouillon qui cite des retours demande une connexion à l'entreprise plateforme avec le droit d'écriture (voir [Publier depuis un assistant](./publier-depuis-un-assistant.md)) : c'est une écriture de skill.
 
 ### Quelle entreprise choisir à la connexion
 
@@ -45,7 +45,7 @@ L'écran de connexion propose à un super admin toutes les entreprises qui ont l
 
 1. Vous contredisez une recommandation, ou vous apportez ce qui manquait : l'assistant enregistre le retour d'expérience.
 2. LePatron lui répond les retours d'expérience ouverts sur le même passage (ou, pour un complément sans expertise, sur la même catégorie, et la même partie de l'email quand les deux en nomment une), quelle que soit l'entreprise.
-3. **Deux retours qui vont dans le même sens suffisent** : l'assistant vous propose aussitôt l'évolution, sous forme de brouillon qui les cite. Pour un complément qu'aucune expertise ne couvre, il propose une nouvelle expertise.
+3. **Deux retours qui vont dans le même sens suffisent** : l'assistant vous propose l'évolution, et l'écrit en brouillon qui les cite une fois votre accord donné. Pour un complément qu'aucune expertise ne couvre, il propose une nouvelle expertise.
 4. Vous ajustez, le garde-fou rejoue les cas de test s'il y en a, puis vous publiez.
 5. Les retours cités passent à **« Pris en compte »** avec la version publiée, nommée par sa skill ou son expertise (un retour sur une skill peut être pris en compte par une expertise), que vous la publiiez depuis l'assistant ou depuis le back-office. Ils gardent la date de leur prise en compte (`addressedAt`) : celle de la publication de la version, la même pour tous les retours qu'elle a pris en compte, et celle que `list_changes` donne à ce changement ([Suivre les nouveautés](./nouveautes.md)). Si le brouillon est supprimé avant, ils restent ouverts.
 

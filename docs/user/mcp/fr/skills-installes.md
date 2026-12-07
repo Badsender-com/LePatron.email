@@ -26,7 +26,8 @@ Un assistant qui n'installe pas les skills d'un serveur MCP lit les mêmes skill
 
 - comme **commandes** (les _prompts_ MCP) que vous choisissez : la commande d'une skill de tâche joint en plus le texte complet des expertises qu'elle consomme ;
 - comme **ressources** que l'assistant lit quand il les trouve avec `find_skills` : comme la skill installée, la ressource renvoie à ses expertises, que l'assistant lit au besoin ;
-- la skill d'usage est listée parmi les ressources.
+- la skill d'usage est listée parmi les ressources ;
+- un client qui ne lit ni les ressources ni les instructions du serveur lit la skill d'usage avec `fetch skill:using-lepatron`, vers laquelle pointent les outils qu'un assistant appelle en premier.
 
 ## Référence
 

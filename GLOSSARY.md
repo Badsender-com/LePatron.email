@@ -253,7 +253,7 @@ _UI_: Skill installée
 _Avoid_: Plugin, downloaded skill, synced skill
 
 **Usage skill**:
-The skill that tells an assistant how to use LePatron: which tool does what, in which order, and when to report a retex. Written with the code and changed with it, it is no skill of the catalog: no one publishes it and every company is served it.
+The skill that tells an assistant how to use LePatron: which tool does what, in which order, and when to report a retex. Written with the code and changed with it, it is no skill of the catalog: no one publishes it and every company is served it: as an installed skill, as a resource, and through `fetch skill:using-lepatron`, which the tools an assistant calls first point to, for the clients that read neither the resources nor the server's instructions. It has no version. Its name is reserved: no skill of the catalog holds `using-lepatron`, nor a skillId that gives that name once installed (`using_lepatron`, `using.lepatron`).
 _UI_: Skill d'usage
 _Avoid_: User guide (the user documentation is for people), system prompt, instructions (the server's instructions are a few lines that point to it)
 
@@ -329,6 +329,11 @@ _Avoid_: Token (an access token opens a connection), password, code
 **User's confirmation**:
 The answer a person gives themselves, yes or no, in a form their assistant's client shows them, before a publication, an opening, or a retex of anyone but a super admin is sent: its words written by LePatron, in the language of their account. Only an explicit yes publishes, opens or sends; an answer to a form always counts, and the confirmation key, or the assistant's approval of a retex, serves only when no form was shown. It holds for a client that shows the form: LePatron cannot check that a client declaring forms shows them to a person. For a retex, it is the user's approval given in a form.
 _Avoid_: Consent (the consent opens a connection), confirmation key
+
+**Agreement in the conversation**:
+The yes a person gives their assistant in the conversation before it creates or changes a draft, or closes what others reported (a retex dismissed, a usage report resolved): the assistant offers it first, and writes only after the yes. No parameter carries it and no form asks it, so nothing proves it: a draft reaches no company until a person publishes it, and what is closed stays readable. Not the user's confirmation, given in a form or by the confirmation key before a publication or an opening; not a retex's approval, which a user who is not a super admin gives before their retex is sent. Reporting needs none: the assistant reports, and tells the person in one line.
+_UI_: Accord dans la conversation
+_Avoid_: Confirmation (a form or a key), approval (a retex's), consent (opens a connection)
 
 **Feedback**:
 A rating and a comment a user sends from a connected application about what LePatron gave them. Both reach the platform company whatever the retex; it is kept for the company's log retention.

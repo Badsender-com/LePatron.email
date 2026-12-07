@@ -32,7 +32,7 @@ Without either, nothing is sent, and the assistant tells you why. If the company
 
 ## For the platform company's team
 
-Your assistant sends your retex as you work, without asking each time, whatever company you picked when connecting. It also reads the retex of every company, and may dismiss them, whatever that company. Only the draft that cites retex needs a connection to the platform company with the write permission (see [Publish from an assistant](./publish-from-an-assistant.md)): it writes a skill.
+Your assistant sends your retex as you work, without asking each time, and tells you in one line, whatever company you picked when connecting. It also reads the retex of every company, whatever that company, and dismisses one only once you agreed to it in the conversation. Only the draft that cites retex needs a connection to the platform company with the write permission (see [Publish from an assistant](./publish-from-an-assistant.md)): it writes a skill.
 
 ### Which company to pick when connecting
 
@@ -45,7 +45,7 @@ The connection screen offers a super admin every company that has the MCP module
 
 1. You contradict a recommendation, or bring what was missing: the assistant records the retex.
 2. LePatron answers the open retex on the same passage (or, for a complement about no expertise, on the same category, and the same part of the email when both name one), whatever the company.
-3. **Two retex pointing the same way are enough**: the assistant proposes the change at once, as a draft citing them. For a complement no expertise covers, it proposes a new expertise.
+3. **Two retex pointing the same way are enough**: the assistant offers you the change, and writes it as a draft citing them once you agreed. For a complement no expertise covers, it offers a new expertise.
 4. You adjust, the guard replays the test cases if there are any, then you publish.
 5. The retex cited become **addressed** with the published version, named by its skill or expertise (a retex on a skill may be addressed by an expertise), whether you publish from the assistant or from the back office. They keep the date they were addressed (`addressedAt`): the publication date of the version, the same for every retex it addressed, and the date `list_changes` gives that change ([Following what is new](./catalog-changes.md)). If the draft is deleted before, they stay open.
 

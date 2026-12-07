@@ -26,6 +26,8 @@ Without the box, these tools do not show in the assistant.
 | `create_expertise`         | creates an expertise, as a draft                                      |
 | `create_task_skill`        | creates a task skill, as a draft                                      |
 
+The assistant asks first, then writes: it offers the draft ("two retex converge: shall I draft the change?") and calls these tools only once you agreed in the conversation. No form asks it: a draft reaches no company until a person publishes it.
+
 A draft is read by the platform company's team only. LePatron's users and the companies' assistants always read the published version.
 
 ## Trying a draft

@@ -5,6 +5,7 @@
 - Epic: #1757
 - Amends: ADR 0012 (the server serves the Skills extension beside its prompts and resources), ADR 0013 (a task skill is also a skill a client installs)
 - Amends: ADR 0031 (the pitch opens the skill's body, and is its description when it has none; the sources stay in the body, not a file of the skill; in the drafts mode, the drafts are served, not the active version)
+- Amended by ADR 0038 (the usage skill is also read through `fetch skill:using-lepatron`, which the entry tools' descriptions point to; its name is reserved to it)
 
 A LePatron skill reaches an assistant today as a prompt and as a resource. The person must know it exists, open it by its name, and read it again when it changes: an assistant never picks it up by itself. The MCP Skills extension (`io.modelcontextprotocol/skills`) lets a server serve skills that the client installs, lists to its model by their description, and updates when the server says they changed. Claude and Claude Code serve it in public beta since November 2026: on by default for the Pro, Max and Ultra plans, once an admin turns it on for the Team plan. And an assistant reading LePatron for the first time does not know how its tools fit together: which one finds a skill, which one reads a mailing, when to report a retex.
 

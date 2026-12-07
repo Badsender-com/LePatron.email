@@ -26,6 +26,8 @@ Sans la case, ces outils n'apparaissent pas dans l'assistant.
 | `create_expertise`         | crée une expertise, en brouillon                                                  |
 | `create_task_skill`        | crée une skill de tâche, en brouillon                                             |
 
+L'assistant demande d'abord, puis écrit : il vous propose le brouillon (« deux retours convergent : je rédige l'évolution ? ») et n'appelle ces outils qu'une fois votre accord donné dans la conversation. Aucun formulaire ne le demande : un brouillon n'atteint aucune entreprise tant qu'une personne ne l'a pas publié.
+
 Un brouillon n'est lu que par l'équipe de l'entreprise plateforme. Les utilisateurs de LePatron et les assistants des entreprises lisent toujours la version publiée.
 
 ## Essayer un brouillon

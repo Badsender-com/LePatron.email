@@ -5,6 +5,7 @@
 - Epic: #1472
 - Amends: ADR 0012 (the retex), ADR 0014 (a draft cites the retex it addresses), ADR 0019 (a publication closes them)
 - Amended by ADR 0035 (a client that shows a form asks the user's approval of a retex itself; the assistant asks only the other clients)
+- Amended by ADR 0038 (when two retex converge, the assistant offers the change and drafts it only once the person agreed in the conversation; a super admin's own retex are still reported without asking, told in one line)
 
 The skills and expertises improve every day from the work of the platform company's consultants, who are all super admins and experts of what they write. ADR 0012 gave the assistants a way to report back: a feedback, and its retex, a summary of the session kept with the company's permission and the user's consent. A summary says everything and nothing: sent at every feedback it would flood the base, and no one can tell which passage it is about, nor whether two of them say the same thing. The improvement loop needs the opposite: a precise lesson, tied to a passage, that can be matched with another one.
 
