@@ -7,8 +7,10 @@
 // #1662, amending ADR 0019): its number, content, release note, sources and
 // pitch, so that a copy compares two versions as production does. The author
 // travels as a name; the retex a version addressed stay behind. Every version
-// received is dated by its arrival, and the copy is told of the item once per
-// follow. One store stands for both instances, as in the follow's own tests.
+// received is dated by its arrival: the active one as published, the previous
+// ones as received only, so the copy is told of the item once, never of a
+// previous version. One store stands for both instances, as in the follow's
+// own tests.
 
 const { createMcpStore } = require('../../helpers/mcp-fake-models');
 
@@ -164,14 +166,18 @@ describe('the follow carries the published versions', () => {
     ]);
   });
 
-  it('dates every version received by the follow that brought it', async () => {
+  it('dates the active version as published by the follow, the previous ones as received', async () => {
     const before = Date.now();
     await follow(EMPTY_COPY);
 
-    const published = prospect().versions.filter((v) => v.status !== 'DRAFT');
-    const dates = published.map((v) => time(v.activatedAt));
-    expect(new Set(dates).size).toBe(1);
-    expect(dates[0]).toBeGreaterThanOrEqual(before);
+    const active = versionOf(prospect(), '2.1');
+    const previous = prospect().versions.filter((v) => v.status === 'ARCHIVED');
+    expect(time(active.activatedAt)).toBeGreaterThanOrEqual(before);
+    expect(active.receivedAt).toBeUndefined();
+    previous.forEach((v) => {
+      expect(v.activatedAt).toBeFalsy();
+      expect(time(v.receivedAt)).toBe(time(active.activatedAt));
+    });
   });
 
   it('is told once per item by the catalog changes of the copy', async () => {

@@ -49,8 +49,8 @@ function createImportWriter({ model, idField, getDoc, cloneVersionContent }) {
 
   /**
    * A version published before the active one on the instance a skills
-   * export comes from (ADR 0031): archived here, dated by the import, its
-   * author by name.
+   * export comes from (ADR 0031): archived here, dated as received by the
+   * import, never as a publication here, its author by name.
    */
   function importedPast(version, now = new Date()) {
     return {
@@ -63,7 +63,7 @@ function createImportWriter({ model, idField, getDoc, cloneVersionContent }) {
       ...(version.authorName && { authorName: version.authorName }),
       createdAt: now,
       updatedAt: now,
-      activatedAt: now,
+      receivedAt: now,
     };
   }
 

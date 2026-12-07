@@ -86,6 +86,10 @@ const SkillVersionSchema = new Schema(
     updatedAt: { type: Date, default: Date.now },
     updatedBy: { type: ObjectId, ref: UserModel },
     activatedAt: { type: Date, default: null },
+    // When it arrived here as a version published elsewhere, by a follow
+    // or an import (ADR 0031): received, not published here, so no catalog
+    // change tells of it.
+    receivedAt: { type: Date },
     // When a follow of production brought it (ADR 0019): unset on a version
     // written on this instance.
     followedAt: { type: Date },

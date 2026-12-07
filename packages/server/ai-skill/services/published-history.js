@@ -9,8 +9,11 @@
  */
 
 const { Users } = require('../../common/models.common.js');
-const { SkillStatuses } = require('../constant/skill-constants.js');
-const { compareVersions, findVersion } = require('./version-helpers.js');
+const {
+  compareVersions,
+  findVersion,
+  wasPublished,
+} = require('./version-helpers.js');
 
 /**
  * The versions published before the active one, the oldest first.
@@ -21,12 +24,7 @@ const { compareVersions, findVersion } = require('./version-helpers.js');
  */
 const pastVersionsOf = (doc, active) =>
   (doc.versions || [])
-    .filter(
-      (v) =>
-        v !== active &&
-        v.status === SkillStatuses.ARCHIVED &&
-        Boolean(v.activatedAt)
-    )
+    .filter((v) => v !== active && wasPublished(v))
     .sort(compareVersions);
 
 /**

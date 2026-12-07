@@ -199,7 +199,9 @@ function leaves(kind, version, item, { localActive }) {
 
 // Production's version, written over the copy's one of the same number, or
 // added, marked as followed. Its creation on the copy is kept; its author is
-// production's, by name. A published version is dated by its arrival.
+// production's, by name. The active version is dated as published by its
+// arrival, as the item arrives with it; a previous version as received only
+// (ADR 0031), which no catalog change tells of.
 function place(kind, versions, incoming, now) {
   const { answered, status } = incoming;
   const number = numberOf(answered);
@@ -220,8 +222,11 @@ function place(kind, versions, incoming, now) {
   };
   delete version.createdBy;
   if (answered.authorName) version.authorName = answered.authorName;
-  if (status !== SkillStatuses.DRAFT && (!previous || !previous.activatedAt)) {
+  const dated = previous && (previous.activatedAt || previous.receivedAt);
+  if (status === SkillStatuses.ACTIVE && !(previous && previous.activatedAt)) {
     version.activatedAt = at;
+  } else if (status === SkillStatuses.ARCHIVED && !dated) {
+    version.receivedAt = at;
   }
   if (index === -1) versions.push(version);
   else versions.splice(index, 1, version);

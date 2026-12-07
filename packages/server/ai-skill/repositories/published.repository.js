@@ -2,20 +2,23 @@
 
 /**
  * What leaves LePatron of a skill or an expertise (ADR 0012, ADR 0013): the
- * active version of an active item. Drafts and archives never do, nor an item
+ * active version of an active item, and, for whoever may manage the
+ * platform, its previous versions (ADR 0031). Drafts never do, nor an item
  * without an active version. One definition, read by the MCP server.
  *
  * A published item is read in one query that keeps its active version alone,
- * with the fields the caller names: never the history of its versions, never
- * a skill's test cases. An aggregation, since a find projection cannot both
- * keep one element of `versions` and leave out some of its fields on MongoDB
- * 3.4, the oldest version LePatron supports.
+ * with the fields the caller names. An aggregation, since a find projection
+ * cannot both keep one element of `versions` and leave out some of its
+ * fields on MongoDB 3.4, the oldest version LePatron supports. Its previous
+ * versions are read apart (`findPublishedVersions`), by whoever checked that
+ * the reader may read them. Never a skill's test cases.
  */
 
 const { SkillStatuses } = require('../constant/skill-constants.js');
 const {
   findActiveVersion,
   openDraftOf,
+  wasPublished,
 } = require('../services/version-helpers.js');
 
 // What `published` reads, whatever the caller asks for.
@@ -28,7 +31,8 @@ const VERSION_FIELDS = [
   'activatedAt',
 ];
 // What never leaves, whatever the caller asks for: a skill's test cases carry
-// the briefs its authors tried, and the whole history of its versions.
+// the briefs its authors tried; the versions are read one by one, as the
+// caller names them.
 const NEVER_READ = new Set(['testCases', 'versions']);
 const readable = (names) =>
   names.filter((name) => !NEVER_READ.has(name.split('.')[0]));
@@ -133,4 +137,32 @@ async function findServed(Model, filter, fields, { drafts = false } = {}) {
   return [...items.values()].map(tried).filter(Boolean);
 }
 
-module.exports = { published, findPublished, findServed };
+/**
+ * Every version an item published, the active one and its previous
+ * versions, with the fields the caller names: what whoever may manage the
+ * platform reads by its number (ADR 0031). Never a draft, never a skill's
+ * test cases.
+ *
+ * @param {Model} Model `LePatronSkills` or `Expertises`
+ * @param {Object} filter which item
+ * @param {string[]} fields the fields read of each version
+ * @returns {Promise<Object[]>} the versions, as stored
+ */
+async function findPublishedVersions(Model, filter, fields) {
+  const doc = await Model.findOne(
+    filter,
+    // When it was received too, which says a previous version was published.
+    included(
+      [...VERSION_FIELDS, 'receivedAt', ...readable(fields)],
+      'versions.'
+    )
+  ).lean();
+  return ((doc && doc.versions) || []).filter(wasPublished);
+}
+
+module.exports = {
+  published,
+  findPublished,
+  findServed,
+  findPublishedVersions,
+};

@@ -11,12 +11,14 @@
  */
 
 const { Expertises, LePatronSkills } = require('../common/models.common.js');
-const { SkillStatuses } = require('../ai-skill/constant/skill-constants.js');
 const { versionLabel } = require('../ai-skill/services/version-helpers.js');
 const {
   releaseNoteOf,
   changeLogOf,
 } = require('../ai-skill/services/release-texts.js');
+const {
+  findPublishedVersions,
+} = require('../ai-skill/repositories/published.repository.js');
 const { isConsultant } = require('./mcp-identity.js');
 const { seenBy } = require('./mcp-catalog-dates.js');
 const { readableExpertise } = require('./mcp-expertises.js');
@@ -25,13 +27,10 @@ const { servedSkill } = require('./mcp-skill-catalog.js');
 /** A version number as an assistant writes it: `2.1`. */
 const VERSION_PATTERN = /^\d{1,4}\.\d{1,4}$/;
 
-// What a version read by its number keeps: what an assistant reads of it,
-// never a skill's test cases.
+// What a version read by its number keeps: what an assistant reads of it.
+// The repository adds its number, status and dates, and never reads a
+// skill's test cases.
 const VERSION_FIELDS = [
-  'versionMajor',
-  'versionMinor',
-  'status',
-  'activatedAt',
   'updatedAt',
   'releaseNotes',
   'changelog',
@@ -61,19 +60,10 @@ const KINDS = {
   },
 };
 
-// Published, then replaced or still in use: never a draft, nor a version
-// archived without ever being published.
-const isPublished = (version) =>
-  version.status === SkillStatuses.ACTIVE ||
-  (version.status === SkillStatuses.ARCHIVED && Boolean(version.activatedAt));
-
-async function publishedVersions({ Model, idField }, id) {
-  const projection = Object.fromEntries(
-    VERSION_FIELDS.map((field) => [`versions.${field}`, 1])
-  );
-  const doc = await Model.findOne({ [idField]: String(id) }, projection).lean();
-  return (doc?.versions || []).filter(isPublished);
-}
+// Published, then replaced or still in use, here or where it was received
+// from: never a draft, nor a version archived without ever being published.
+const publishedVersions = ({ Model, idField }, id) =>
+  findPublishedVersions(Model, { [idField]: String(id) }, VERSION_FIELDS);
 
 async function storedVersion(read, id, label) {
   return (await publishedVersions(read, id)).find(

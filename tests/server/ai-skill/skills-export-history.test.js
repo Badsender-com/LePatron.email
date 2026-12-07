@@ -175,14 +175,15 @@ describe('the skills export carries the published versions', () => {
     ]);
   });
 
-  it('dates the versions it adds by the import', async () => {
+  it('dates the versions it adds as received by the import, never as published here', async () => {
     const before = Date.now();
     await importInto(EMPTY_TARGET);
 
     const archived = prospect().versions.filter((v) => v.status === 'ARCHIVED');
-    archived.forEach((v) =>
-      expect(new Date(v.activatedAt).getTime()).toBeGreaterThanOrEqual(before)
-    );
+    archived.forEach((v) => {
+      expect(new Date(v.receivedAt).getTime()).toBeGreaterThanOrEqual(before);
+      expect(v.activatedAt).toBeFalsy();
+    });
   });
 
   // A real file of format 1, before the history: the active version only.
