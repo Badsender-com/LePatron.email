@@ -18,7 +18,7 @@ const {
 } = require('@modelcontextprotocol/server/ext/skills');
 const logger = require('../utils/logger.js');
 const { withIdentity } = require('./mcp-identity.js');
-const { servedSkills, servedSkill } = require('./mcp-skill-catalog.js');
+const { servedSkills } = require('./mcp-skill-catalog.js');
 const {
   asMarkdown,
   readableConsumed,
@@ -74,51 +74,82 @@ function skillMarkdown(name, doc, body) {
 }
 
 /**
- * The skills served to who calls, by name. Of two skillIds giving the same
- * name, the first one stays and the other is logged; a skillId that gives no
- * name is logged too.
+ * The skills served, by the name a client lists them with. Of two skillIds
+ * giving the same name, the first one stays and the other is logged; a
+ * skillId that gives no name is logged too.
+ *
+ * @param {Object[]} served the served skills, by their skillId
+ * @returns {Map<string, Object>}
  */
-async function installableNames({ group, drafts }) {
+function installableNames(served) {
   // Its name is the usage skill's.
   const byName = new Map([[USAGE_NAME, null]]);
-  (await servedSkills(group, drafts)).forEach(({ doc }) => {
-    const name = skillNameOf(doc.skillId);
+  served.forEach((found) => {
+    const { skillId } = found.doc;
+    const name = skillNameOf(skillId);
     if (!name) {
       logger.warn(
-        `[mcp] the skill "${doc.skillId}" gives no skill name a client takes: it is not served as an installed skill.`
+        `[mcp] the skill "${skillId}" gives no skill name a client takes: it is not served as an installed skill.`
       );
     } else if (byName.has(name)) {
       const first = byName.get(name);
       logger.warn(
         `[mcp] ${
-          first ? `the skill "${first}"` : 'the usage skill'
-        } and the skill "${
-          doc.skillId
-        }" both give the skill name "${name}": only the first is served as an installed skill.`
+          first ? `the skill "${first.doc.skillId}"` : 'the usage skill'
+        } and the skill "${skillId}" both give the skill name "${name}": only the first is served as an installed skill.`
       );
     } else {
-      byName.set(name, doc.skillId);
+      byName.set(name, found);
     }
   });
   byName.delete(USAGE_NAME);
   return byName;
 }
 
+/**
+ * The skill served under a name, read to be run, or null: only the skillIds
+ * that give this name are read, and of two, the first stays, as in the list.
+ */
+async function installableSkill(name, { group, drafts }) {
+  if (skillNameOf(name) !== name) return null;
+  // A name holds letters, digits and hyphens: each hyphen was a hyphen, a dot
+  // or an underscore of the skillId.
+  const skillId = new RegExp(`^${name.split('-').join('[-._]')}$`);
+  const served = await servedSkills(group, drafts, { content: true, skillId });
+  return served.find(({ doc }) => skillNameOf(doc.skillId) === name) || null;
+}
+
+/**
+ * The expertises each served skill consumes, among those the company may
+ * read, in its order: read in one query for all of them.
+ *
+ * @returns {Promise<Function>} a served skill's consumed expertises
+ */
+async function consumedByEach(served, { group, drafts }) {
+  const idsOf = ({ version }) => [
+    ...new Set((version.consumedExpertiseIds || []).map(String)),
+  ];
+  const readable = await expertises.consumedExpertises(
+    served.flatMap(idsOf),
+    group,
+    { content: true, drafts }
+  );
+  const byId = new Map(readable.map((found) => [found.doc.expertiseId, found]));
+  return (found) =>
+    idsOf(found)
+      .map((id) => byId.get(id))
+      .filter(Boolean);
+}
+
 // Where a skill finds an expertise it consumes: in its own directory.
 const referenceOf = (expertiseId) => `references/${expertiseId}.md`;
 
 /**
- * The files of a skill, by their path in its directory, or null when it is
- * no longer served to who calls: its `SKILL.md`, and each expertise it
- * consumes that the company may read, as its resource serves it.
+ * The files of a skill, by their path in its directory: its `SKILL.md`, and
+ * each expertise it consumes that the company may read, as its resource
+ * serves it.
  */
-async function filesOf(name, skillId, identity) {
-  const { group, drafts } = identity;
-  const found = await servedSkill(skillId, group, drafts);
-  if (!found) return null;
-  const consumed = await readableConsumed(found, group, drafts, {
-    content: true,
-  });
+function filesOf(name, found, consumed, identity) {
   const body = asMarkdown(
     found,
     consumed.map(({ doc }) => doc.expertiseId),
@@ -157,19 +188,29 @@ function pathOf(uri) {
 
 async function skillNamed(name, identity) {
   if (name === USAGE_NAME) return usageSkill();
-  const skillId = (await installableNames(identity)).get(name);
-  if (!skillId) return null;
-  const files = await filesOf(name, skillId, identity);
-  return files && { files, entry: await entryOf(name, files) };
+  const found = await installableSkill(name, identity);
+  if (!found) return null;
+  const consumed = await readableConsumed(
+    found,
+    identity.group,
+    identity.drafts,
+    {
+      content: true,
+    }
+  );
+  const files = filesOf(name, found, consumed, identity);
+  return { files, entry: await entryOf(name, files) };
 }
 
 const source = {
   list: withIdentity(async (identity) => {
+    const { group, drafts } = identity;
+    const served = await servedSkills(group, drafts, { content: true });
+    const consumedBy = await consumedByEach(served, identity);
     const entries = await Promise.all(
-      [...(await installableNames(identity))].map(async ([name, skillId]) => {
-        const files = await filesOf(name, skillId, identity);
-        return files && entryOf(name, files);
-      })
+      [...installableNames(served)].map(([name, found]) =>
+        entryOf(name, filesOf(name, found, consumedBy(found), identity))
+      )
     );
     return {
       skills: [(await usageSkill()).entry, ...entries.filter(Boolean)],

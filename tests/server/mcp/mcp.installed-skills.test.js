@@ -19,6 +19,8 @@ const { ProtocolErrorCode } = require('@modelcontextprotocol/client');
 const logger = require('../../../packages/server/utils/logger.js');
 const { SCOPES } = require('../../../packages/server/mcp/mcp-identity.js');
 const guidance = require('../../../packages/server/mcp/mcp-guidance.js');
+// The stand-ins the harness put in place of the models.
+const models = require('../../../packages/server/common/models.common.js');
 
 const HOUR = 3600 * 1000;
 const WRITE = ['mcp:read', 'skills:write'];
@@ -240,6 +242,49 @@ describe('skills served as installable skills', () => {
           /qc\.alpha[\s\S]*qc-alpha|qc-alpha[\s\S]*qc\.alpha/
         )
       );
+    });
+
+    it('reads the catalog once, and the expertises of every skill in one query', async () => {
+      seed({ skills: [UNDERSCORED, ALPHA_DOTTED] });
+      const client = await asFrank();
+      const skillReads = jest.spyOn(models.LePatronSkills, 'aggregate');
+      const expertiseReads = jest.spyOn(models.Expertises, 'aggregate');
+
+      const listing = await listOf(client);
+
+      expect(namesOf(listing).length).toBeGreaterThan(4);
+      expect(skillReads).toHaveBeenCalledTimes(1);
+      expect(expertiseReads).toHaveBeenCalledTimes(1);
+      skillReads.mockRestore();
+      expertiseReads.mockRestore();
+    });
+
+    it('reads only the skill a client asks for, by its name', async () => {
+      seed();
+      const client = await asFrank();
+      const skillReads = jest.spyOn(models.LePatronSkills, 'aggregate');
+
+      const { skill } = await new SkillsClient(client).get(REPORT_URI);
+
+      expect(skill.frontmatter.name).toBe(REPORT_NAME);
+      expect(skillReads).toHaveBeenCalledTimes(1);
+      expect(skillReads.mock.calls[0][0][0].$match.skillId).toEqual(
+        expect.any(RegExp)
+      );
+      skillReads.mockRestore();
+    });
+
+    it('answers a name as the list does, of two skillIds that give it', async () => {
+      seed({ skills: [ALPHA_DOTTED, ALPHA_HYPHENATED] });
+      const client = await asFrank();
+
+      const listed = entryOf(await listOf(client), 'qc-alpha');
+      const { skill: asked } = await new SkillsClient(client).get(
+        'skill://lepatron/qc-alpha/SKILL.md'
+      );
+
+      expect(asked.frontmatter).toEqual(listed.frontmatter);
+      expect(digestOf(asked, asked.uri)).toBe(digestOf(listed, listed.uri));
     });
 
     it('is private to the connection, and kept an hour', async () => {

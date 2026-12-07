@@ -67,16 +67,19 @@ const isServed = ({ doc, version }) =>
 
 /**
  * The skills a company is served, at their active version, or in drafts mode
- * at their open draft (#1385).
+ * at their open draft (#1385), by their skillId.
  *
  * @param {Object} group
  * @param {boolean} [drafts]
+ * @param {{ content?: boolean, skillId?: RegExp }} [options] whether each
+ *   is read to be run, not only listed; which skillIds, all by default
  */
-async function servedSkills(group, drafts = false) {
+async function servedSkills(group, drafts = false, options = {}) {
+  const { content = false, skillId } = options;
   const found = await findServed(
     LePatronSkills,
-    audienceFilter(group),
-    LISTED,
+    { ...(skillId && { skillId }), ...audienceFilter(group) },
+    content ? READ : LISTED,
     { drafts }
   );
   return found
