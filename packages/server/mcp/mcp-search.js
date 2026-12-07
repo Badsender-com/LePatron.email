@@ -141,7 +141,9 @@ async function catalogDocumentOf(id, kind, found, text, group, options) {
 
 async function versionDocumentOf(id, kind, key, version, identity) {
   const catalogKind = kind === EXPERTISE_KIND ? 'expertise' : 'skill';
-  const found = await versionByNumber(catalogKind, key, version, identity);
+  const found = await versionByNumber(catalogKind, key, version, identity, {
+    managed: true,
+  });
   if (!found) return null;
   const document = await catalogDocumentOf(
     id,

@@ -4,7 +4,9 @@
  * A resource per version of an expertise and of a skill (ADR 0031, epic
  * #1662), for a client that reads resources rather than calling `fetch`.
  * Not listed: an assistant reaches a version by its number. The rules are
- * those of `fetch` with a version (mcp-previous-versions.js).
+ * those of `fetch` with a version (mcp-previous-versions.js), what is served
+ * aside: a resource never opens a feature skill not marked for assistants,
+ * nor a draft, which only `fetch` reads (ADR 0037).
  */
 
 const {
@@ -54,7 +56,7 @@ function registerVersionResources(server) {
       {
         title,
         description:
-          'One version by its number, such as 2.1. Previous versions are read only by whoever manages the platform; anyone else reads the active version alone.',
+          'One version by its number, such as 2.1, of an item served to assistants. Previous versions are read only by whoever manages the platform; anyone else reads the active version alone. A draft, and a feature skill not marked for assistants, are read through fetch.',
         mimeType: 'text/markdown',
       },
       withIdentity(async (identity, uri, variables) => {

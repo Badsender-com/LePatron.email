@@ -38,6 +38,9 @@ const {
   CONTRACT,
 } = require('./mcp-contract-difference.js');
 
+// Read to be managed (ADR 0037): every feature skill, and the open draft.
+const MANAGED = { managed: true };
+
 const NOT_FOUND =
   'Not found: no such skill, expertise or version, or this user may not read it.';
 const NOT_BEFORE =
@@ -188,8 +191,8 @@ async function compareVersions(identity, args) {
   if (refusal) return refusal;
   const toLabel = to === ACTIVE ? await activeLabelOf(kind, id, identity) : to;
   const [older, newer] = await Promise.all([
-    versionByNumber(kind, id, from, identity),
-    toLabel && versionByNumber(kind, id, toLabel, identity),
+    versionByNumber(kind, id, from, identity, MANAGED),
+    toLabel && versionByNumber(kind, id, toLabel, identity, MANAGED),
   ]);
   if (!older || !newer) {
     return notFound(identity, { kind, id, from, to }, [older, newer]);

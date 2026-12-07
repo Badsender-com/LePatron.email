@@ -78,9 +78,12 @@ const KINDS = {
   skill: {
     Model: LePatronSkills,
     idField: 'skillId',
-    // Whoever manages the platform reads every feature skill (ADR 0037).
-    current: (id, group, user) =>
-      isConsultant(user) ? managedSkill(id, group) : servedSkill(id, group),
+    // Whoever manages the platform reads every feature skill, through fetch
+    // and compare_versions only (ADR 0037): anywhere else, what is served.
+    current: (id, group, user, managed) =>
+      managed && isConsultant(user)
+        ? managedSkill(id, group)
+        : servedSkill(id, group),
   },
 };
 
@@ -116,18 +119,24 @@ async function versionsBetween(kind, id, older, newer) {
  *
  * @param {'skill'|'expertise'} kind
  * @param {string} id the item's id
- * @param {string} label the version's number, `2.1`
+ * @param {string} label the version's number, `2.1`, or `draft`
  * @param {{ user: Object, group: Object }} identity
- * @returns {Promise<{ doc, version, draft: false, previous: boolean }|null>}
+ * @param {{ managed?: boolean }} [options] whether it is read to be managed,
+ *   by `fetch` and `compare_versions` alone (ADR 0037): whoever manages the
+ *   platform then reads every feature skill and the open draft. A resource
+ *   reads what is served, never a draft.
+ * @returns {Promise<{ doc, version, draft: boolean, previous: boolean }|null>}
  *   the version dated as the connected company sees it, previous when it is
  *   not the active one
  */
-async function versionByNumber(kind, id, label, { user, group }) {
-  if (label === DRAFT) return openDraft(kind, id, { user, group });
+async function versionByNumber(kind, id, label, identity, options = {}) {
+  const { managed = false } = options;
+  const { user, group } = identity;
+  if (label === DRAFT) return managed ? openDraft(kind, id, identity) : null;
   if (!VERSION_PATTERN.test(String(label))) return null;
   const read = KINDS[kind];
   // The item must be one the connected company reads, in its active version.
-  const current = await read.current(id, group, user);
+  const current = await read.current(id, group, user, managed);
   if (!current) return null;
   const active = versionLabel(current.version) === label;
   if (!active && !isConsultant(user)) return null;
@@ -161,13 +170,13 @@ async function openDraft(kind, id, { user, group }) {
 }
 
 /**
- * The number of an item's active version, as the user may read the item, or
- * null.
+ * The number of an item's active version, as `compare_versions` reads the
+ * item (managed, ADR 0037), or null.
  *
  * @returns {Promise<string|null>}
  */
 async function activeLabelOf(kind, id, { user, group }) {
-  const current = await KINDS[kind].current(id, group, user);
+  const current = await KINDS[kind].current(id, group, user, true);
   return current ? versionLabel(current.version) : null;
 }
 
@@ -195,8 +204,9 @@ async function draftLabelOf(kind, id) {
 
 /**
  * The published versions of an item the connected company reads, the oldest
- * first, or null when it reads no such item: what a refusal names, for an
- * assistant to pick an existing version rather than guess.
+ * first, or null when it reads no such item: what a refusal of `fetch` or
+ * `compare_versions` names (managed, ADR 0037), for an assistant to pick an
+ * existing version rather than guess.
  *
  * @param {'skill'|'expertise'} kind
  * @param {string} id
@@ -205,7 +215,7 @@ async function draftLabelOf(kind, id) {
  */
 async function publishedLabelsOf(kind, id, group, user) {
   const read = KINDS[kind];
-  if (!(await read.current(id, group, user))) return null;
+  if (!(await read.current(id, group, user, true))) return null;
   return (await publishedVersions(read, id)).sort(byNumber).map(versionLabel);
 }
 

@@ -44,7 +44,10 @@ const NOT_A_SUPER_ADMIN = [
   ['a regular user', f.FRANK],
   ['a company admin', f.ERIN],
   ['a technical admin', f.TESS],
+  ['a writer', f.WREN],
+  ['a reviewer', f.REX],
 ];
+const EVERY_ROLE = [['a super admin', f.ALICE], ...NOT_A_SUPER_ADMIN];
 const NEVER_RUN = /read it to change it, never run it yourself/i;
 
 describe('reading a feature skill', () => {
@@ -69,6 +72,29 @@ describe('reading a feature skill', () => {
         ).toBe(`Resource not found: lepatron://skills/${k.SUBJECT_LINES}`);
       }
     );
+
+    it.each(EVERY_ROLE)(
+      'answers %s the version resources of a feature skill not marked for assistants as not found',
+      async (_case, userId) => {
+        const client = await harness.connectAs(userId);
+
+        for (const version of ['1.1', '1.0', 'draft']) {
+          const uri = `lepatron://skills/${k.SUBJECT_LINES}/versions/${version}`;
+          // eslint-disable-next-line no-await-in-loop
+          expect(await readError(client, uri)).toBe(
+            `Resource not found: ${uri}`
+          );
+        }
+      }
+    );
+
+    it('never serves a draft through a version resource, a task skill’s included', async () => {
+      const uri = `lepatron://expertises/${h.PROSPECT}/versions/draft`;
+
+      expect(await readError(await asConsultant(), uri)).toBe(
+        `Resource not found: ${uri}`
+      );
+    });
 
     it.each(NOT_A_SUPER_ADMIN)(
       'serves %s a feature skill marked for assistants as today: its prompt and body, no contract',
