@@ -166,12 +166,43 @@ describe('writing a feature skill’s test cases from an assistant', () => {
     });
   });
 
-  it('is refused to whoever does not manage the platform', async () => {
-    const client = await harness.connectAs(f.FRANK, { scopes: WRITE });
+  // Every role, as a right is tested (AGENTS.md): only whoever manages the
+  // platform, connected to the platform company with the write scope, writes.
+  it.each([
+    ['a company admin', f.ERIN],
+    ['a tech admin', f.TESS],
+    ['a regular user', f.FRANK],
+    ['a writer', f.WREN],
+    ['a reviewer', f.REX],
+  ])('is refused to %s, and writes nothing', async (_role, userId) => {
+    const client = await harness.connectAs(userId, { scopes: WRITE });
 
     const answer = await propose(client, { testCases: TWO_CASES });
 
     expect(answer.error).toMatch(/not allowed/i);
+    expect(storedVersions().map((v) => v.status)).toEqual(['ACTIVE']);
+  });
+
+  it('is refused to a super admin connected to a client company, and writes nothing', async () => {
+    const client = await harness.connectAs(f.ALICE, {
+      group: f.CLIENT_GROUP,
+      scopes: WRITE,
+    });
+
+    const answer = await propose(client, { testCases: TWO_CASES });
+
+    expect(answer.error).toMatch(/not allowed/i);
+    expect(storedVersions().map((v) => v.status)).toEqual(['ACTIVE']);
+  });
+
+  it('is refused to a super admin without the skills:write scope, and writes nothing', async () => {
+    const client = await harness.connectAs(f.ALICE, {
+      group: f.PLATFORM_GROUP,
+    });
+
+    await expect(propose(client, { testCases: TWO_CASES })).rejects.toThrow(
+      /Tool propose_skill_change not found/
+    );
     expect(storedVersions().map((v) => v.status)).toEqual(['ACTIVE']);
   });
 

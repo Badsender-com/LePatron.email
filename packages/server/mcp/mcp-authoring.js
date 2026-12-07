@@ -33,15 +33,18 @@ const { answerOrForm } = require('./mcp-user-confirmation.js');
 const {
   assertWritableCases,
   caseLines,
+  testCasesDiff,
   TEST_CASES_NOTICE,
 } = require('./mcp-test-cases.js');
 
-// What an assistant writes of each, and the fields its difference shows.
+// What an assistant writes of each, the fields its difference shows line by
+// line, and what it shows otherwise.
 const ENTITIES = {
   expertise: {
     service: expertiseService,
     idField: 'expertiseId',
     fields: ['body', 'examplesGood', 'examplesBad'],
+    otherDiff: () => '',
   },
   skill: {
     service: skillService,
@@ -53,13 +56,16 @@ const ENTITIES = {
       'skillBody',
       'inputTemplate',
     ],
+    otherDiff: testCasesDiff,
   },
 };
 
 // What a write answers: the version written, and its difference with the
 // active version, for the person to read before publishing.
 function answerOf(entity, doc, draft, retexIds) {
-  const { idField, fields } = ENTITIES[entity];
+  const { idField, fields, otherDiff } = ENTITIES[entity];
+  const active = findActiveVersion(doc);
+  const other = otherDiff(active, draft);
   return {
     answer: {
       [idField]: doc[idField],
@@ -70,8 +76,8 @@ function answerOf(entity, doc, draft, retexIds) {
       // The retex the draft addresses, closed when it is published (ADR 0021).
       addressesRetex: (retexIds || []).map(String),
     },
-    diff: draftDiff(findActiveVersion(doc), draft, fields),
-    differs: differs(findActiveVersion(doc), draft, fields),
+    diff: [draftDiff(active, draft, fields), other].filter(Boolean).join('\n'),
+    differs: differs(active, draft, fields) || Boolean(other),
   };
 }
 

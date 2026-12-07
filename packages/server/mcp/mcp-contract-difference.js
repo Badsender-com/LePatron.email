@@ -258,6 +258,7 @@ const CONTRACT = z.object({
 
 module.exports = {
   contractDifference,
+  testCaseDifference,
   schemaFieldDifference,
   missingFrom,
   CONTRACT,
