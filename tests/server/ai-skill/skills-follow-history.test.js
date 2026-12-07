@@ -236,6 +236,25 @@ describe('the follow carries the published versions', () => {
     expect(versionOf(skillOf(), '1.0').testCases || []).toEqual([]);
   });
 
+  it('refuses an item whose previous versions are repeated or not before its version, and follows the others', async () => {
+    const answer = clone(production);
+    const [item] = answer.expertises.filter(
+      (e) => e.expertiseId === h.PROSPECT
+    );
+    item.pastVersions.push({ ...item.version });
+
+    const report = await follow(EMPTY_COPY, answer);
+
+    expect(report.failed).toContainEqual(
+      expect.objectContaining({
+        id: h.PROSPECT,
+        field: expect.stringMatching(/\.pastVersions\.3$/),
+      })
+    );
+    expect(prospect()).toBeUndefined();
+    expect(report.created.length).toBeGreaterThan(0);
+  });
+
   it('refuses an item whose previous version carries test cases', async () => {
     const answer = clone(production);
     answer.expertises = [];

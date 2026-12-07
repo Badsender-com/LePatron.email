@@ -2098,6 +2098,8 @@ export default {
         'This file is not a readable skills export: the field "{field}" is empty or too small.',
       SKILLS_EXPORT_FIELD_DUPLICATE:
         'This file is not a readable skills export: the field "{field}" repeats an item already there.',
+      SKILLS_EXPORT_PAST_VERSION_NOT_BEFORE:
+        'This file is not a readable skills export: the previous version "{field}" is not older than its item\'s version.',
       SKILLS_SELECTION_INVALID:
         'The selection is not a list of ids: "{field}".',
       SKILLS_IMPORT_ARCHIVED:
@@ -2106,6 +2108,8 @@ export default {
         'A draft is open on {id}: publish or delete it, then import version {version} again.',
       SKILLS_IMPORT_VERSION_NOT_AHEAD:
         'Version {version} of {id} is not newer than the versions here: it was not imported.',
+      SKILLS_IMPORT_PAST_VERSION_NOT_BEFORE:
+        'A previous version of {id} is repeated or not older than version {version}: it was not imported.',
       SKILLS_IMPORT_CHANGED:
         '{id} changed during the import: import version {version} again.',
       SKILL_SCHEMA_NOT_IN_CODE:

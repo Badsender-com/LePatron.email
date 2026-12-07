@@ -80,6 +80,11 @@ describe.each(ENTITIES)('a draft at a given number — $label', (entity) => {
     versionMinor,
     status: 'ACTIVE',
   });
+  const past = (versionMajor, versionMinor) => ({
+    versionMajor,
+    versionMinor,
+    ...entity.content,
+  });
 
   it('creates a draft at the number given, with the content given', async () => {
     build({ versions: [active(1, 0)] });
@@ -126,6 +131,28 @@ describe.each(ENTITIES)('a draft at a given number — $label', (entity) => {
     await expect(
       service.createVersionAt('an-id', { major: 1, minor: 4 }, {}, USER_ID)
     ).rejects.toMatchObject({ status: 409 });
+  });
+
+  // The file is checked when it is read; the service holds whatever it is
+  // given to the same rule (ADR 0031).
+  it.each([
+    ['given twice', [past(1, 1), past(1, 1)]],
+    ['at the version imported', [past(2, 1)]],
+    ['past the version imported', [past(3, 0)]],
+  ])('refuses a previous version %s, writing nothing', async (_case, list) => {
+    build({ versions: [active(1, 0)] });
+
+    await expect(
+      service.createVersionAt('an-id', { major: 2, minor: 1 }, {}, USER_ID, {
+        pastVersions: list,
+      })
+    ).rejects.toMatchObject({
+      status: 400,
+      message: 'SKILLS_IMPORT_PAST_VERSION_NOT_BEFORE',
+      id: 'an-id',
+      version: '2.1',
+    });
+    expect(stored().versions).toHaveLength(1);
   });
 
   it('refuses while a draft is open', async () => {

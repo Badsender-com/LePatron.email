@@ -30,7 +30,10 @@ const { z } = require('zod');
 const { MAX_PITCH_LENGTH } = require('../../../shared/ai-skill/constants.js');
 const ERROR_CODES = require('../../constant/error-codes.js');
 const { Audiences, AudienceValues } = require('../constant/skill-constants.js');
-const { ITEM_SCHEMAS } = require('./skills-export.format.js');
+const {
+  ITEM_SCHEMAS,
+  misplacedPastVersion,
+} = require('./skills-export.format.js');
 const {
   identityOf,
   versionOfKind,
@@ -188,8 +191,11 @@ function readItems({ kind, list, idField }, raws, rejected) {
         field: [list, index, ...path].join('.'),
       });
     const parsed = ITEMS[kind].safeParse(raw);
+    const misplaced = parsed.success && misplacedPastVersion(parsed.data);
     if (!parsed.success) {
       refuse(parsed.error.issues[0].path);
+    } else if (misplaced) {
+      refuse(['pastVersions', misplaced.index]);
     } else if (seen.has(id)) {
       refuse([idField]);
     } else {

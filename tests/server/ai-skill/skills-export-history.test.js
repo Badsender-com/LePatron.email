@@ -223,6 +223,47 @@ describe('the skills export carries the published versions', () => {
     expect(versionOf(skill, '1.1').testCases).toEqual([BRIEF]);
   });
 
+  it.each([
+    ['repeated', (item) => item.pastVersions.push(item.pastVersions[0])],
+    [
+      'at the version of its item',
+      (item) => item.pastVersions.push({ ...item.version }),
+    ],
+    [
+      'past the version of its item',
+      (item) => item.pastVersions.push({ ...item.version, major: 9 }),
+    ],
+  ])(
+    'refuses the whole file when a previous version is %s',
+    (_case, change) => {
+      const broken = clone(file);
+      change(broken.expertises[0]);
+
+      expect(() => readSkillsExport(broken)).toThrow(
+        expect.objectContaining({
+          status: 400,
+          field: 'expertises.0.pastVersions.3',
+        })
+      );
+    }
+  );
+
+  it('words a previous version not before its item apart from a repeated one', () => {
+    const repeated = clone(file);
+    repeated.expertises[0].pastVersions.push(
+      repeated.expertises[0].pastVersions[0]
+    );
+    const ahead = clone(file);
+    ahead.expertises[0].pastVersions.push({ ...ahead.expertises[0].version });
+
+    expect(() => readSkillsExport(repeated)).toThrow(
+      'SKILLS_EXPORT_FIELD_DUPLICATE'
+    );
+    expect(() => readSkillsExport(ahead)).toThrow(
+      'SKILLS_EXPORT_PAST_VERSION_NOT_BEFORE'
+    );
+  });
+
   // A real file of format 1, before the history: the active version only.
   it('still imports a file of the previous format as before', async () => {
     await importInto(EMPTY_TARGET, FORMAT_1_FILE);

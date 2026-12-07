@@ -2129,6 +2129,8 @@ export default {
         'Ce fichier n\'est pas un export de skills lisible : le champ « {field} » est vide ou trop petit.',
       SKILLS_EXPORT_FIELD_DUPLICATE:
         'Ce fichier n\'est pas un export de skills lisible : le champ « {field} » répète un élément déjà présent.',
+      SKILLS_EXPORT_PAST_VERSION_NOT_BEFORE:
+        'Ce fichier n\'est pas un export de skills lisible : la version précédente « {field} » n\'est pas plus ancienne que la version de son élément.',
       SKILLS_SELECTION_INVALID:
         'La sélection n\'est pas une liste d\'identifiants : « {field} ».',
       SKILLS_IMPORT_ARCHIVED:
@@ -2137,6 +2139,8 @@ export default {
         'Un brouillon est ouvert sur {id} : publiez-le ou supprimez-le, puis importez de nouveau la version {version}.',
       SKILLS_IMPORT_VERSION_NOT_AHEAD:
         'La version {version} de {id} n\'est pas plus récente que celles d\'ici : elle n\'a pas été importée.',
+      SKILLS_IMPORT_PAST_VERSION_NOT_BEFORE:
+        'Une version précédente de {id} est répétée ou n\'est pas plus ancienne que la version {version} : elle n\'a pas été importée.',
       SKILLS_IMPORT_CHANGED:
         '{id} a été modifié pendant l\'import : importez de nouveau la version {version}.',
       SKILL_SCHEMA_NOT_IN_CODE:

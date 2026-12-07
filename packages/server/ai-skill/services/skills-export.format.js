@@ -134,14 +134,56 @@ const once = (idField) => (items, ctx) => {
     seen.add(item[idField]);
   });
 };
+const before = (a, b) =>
+  a.major < b.major || (a.major === b.major && a.minor < b.minor);
+
+/**
+ * Where an item's previous versions go wrong (ADR 0031): a number given
+ * twice, or one at or past the item's version.
+ *
+ * @param {Object} item as a file or the follow carries it
+ * @returns {{ index: number, reason: 'duplicate'|'not_before_version' }|null}
+ */
+function misplacedPastVersion(item) {
+  const seen = new Set();
+  const past = item.pastVersions || [];
+  for (let index = 0; index < past.length; index += 1) {
+    const { major, minor } = past[index];
+    const label = `${major}.${minor}`;
+    if (seen.has(label)) return { index, reason: 'duplicate' };
+    if (!item.version || !before(past[index], item.version)) {
+      return { index, reason: 'not_before_version' };
+    }
+    seen.add(label);
+  }
+  return null;
+}
+const pastVersionsInOrder = (items, ctx) => {
+  items.forEach((item, index) => {
+    const misplaced = misplacedPastVersion(item);
+    if (misplaced) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: [index, 'pastVersions', misplaced.index],
+        params: { reason: misplaced.reason },
+      });
+    }
+  });
+};
 const FILE = z
   .object({
     format: z.union(READABLE_FORMATS.map((format) => z.literal(format))),
     origin: z.string(),
     exportedAt: z.string(),
     exportedBy: z.string(),
-    expertises: z.array(EXPERTISE).superRefine(once('expertiseId')),
-    skills: z.array(SKILL).superRefine(once('skillId')),
+    expertises: z
+      .array(EXPERTISE)
+      .superRefine(once('expertiseId'))
+      .superRefine(pastVersionsInOrder),
+    skills: z
+      .array(SKILL)
+      .superRefine(once('skillId'))
+      .superRefine(pastVersionsInOrder),
   })
   .passthrough();
 
@@ -154,6 +196,7 @@ const REFUSALS = {
   too_big: ERROR_CODES.SKILLS_EXPORT_FIELD_TOO_BIG,
   too_small: ERROR_CODES.SKILLS_EXPORT_FIELD_TOO_SMALL,
   duplicate: ERROR_CODES.SKILLS_EXPORT_FIELD_DUPLICATE,
+  not_before_version: ERROR_CODES.SKILLS_EXPORT_PAST_VERSION_NOT_BEFORE,
 };
 
 const valueAt = (json, path) =>
@@ -223,6 +266,7 @@ module.exports = {
   SOURCE,
   FILE,
   readSkillsExport,
+  misplacedPastVersion,
   VERSION_FIELDS,
   // What a file holds of one item, for production's answer to a copy.
   ITEM_SCHEMAS: { expertise: EXPERTISE, skill: SKILL },

@@ -12,6 +12,7 @@ const createError = require('http-errors');
 const ERROR_CODES = require('../../constant/error-codes.js');
 const { SkillStatuses } = require('../constant/skill-constants.js');
 const {
+  compareVersions,
   findVersion,
   findActiveVersion,
   openDraftOf,
@@ -69,6 +70,23 @@ function createImportWriter({ model, idField, getDoc, cloneVersionContent }) {
     };
   }
 
+  // A previous version given twice, or at or past the version imported,
+  // would stand beside it or after it: refused whatever the file said.
+  function assertPastVersionsBefore(pastVersions, id, wanted) {
+    const seen = new Set();
+    pastVersions.forEach((past) => {
+      const label = versionLabel(past);
+      if (seen.has(label) || compareVersions(past, wanted) >= 0) {
+        throw createError(
+          400,
+          ERROR_CODES.SKILLS_IMPORT_PAST_VERSION_NOT_BEFORE,
+          { id, version: versionLabel(wanted) }
+        );
+      }
+      seen.add(label);
+    });
+  }
+
   // Why a draft cannot be written at `wanted` on the document, as read: it is
   // archived, a draft is open, which an import does not overwrite, or the
   // number is not ahead of the active version, or exists already.
@@ -103,8 +121,9 @@ function createImportWriter({ model, idField, getDoc, cloneVersionContent }) {
    * (versioned-draft.js), on the condition that the versions did not change
    * since they were read: of two drafts started at once, one is written.
    *
-   * @throws {HttpError} 404, 400 when the model refuses the version, or 409
-   *   with an ERROR_CODES `SKILLS_IMPORT_*`
+   * @throws {HttpError} 404, 400 when the model refuses the version or a
+   *   previous version is repeated or not before it, or 409 with an
+   *   ERROR_CODES `SKILLS_IMPORT_*`
    */
   async function createVersionAt(
     id,
@@ -114,6 +133,7 @@ function createImportWriter({ model, idField, getDoc, cloneVersionContent }) {
     { pastVersions = [] } = {}
   ) {
     const wanted = { versionMajor: major, versionMinor: minor };
+    assertPastVersionsBefore(pastVersions, id, wanted);
     const doc = await getDoc(id);
     assertDraftAt(doc, id, wanted);
     const read = (doc.versions || []).length;
