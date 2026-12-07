@@ -2095,7 +2095,7 @@ export default {
         'Seules les Expertises publiées que cette version consomme et qui sont réservées à l\'entreprise plateforme s\'ouvrent avec le Skill, et seulement quand le Skill s\'ouvre à toutes les entreprises.',
       SKILL_OPEN_WITHOUT_PITCH:
         'Écrivez l\'accroche de cet élément, et de chaque Expertise ouverte avec lui, avant de l\'ouvrir à toutes les entreprises : elle leur dit à quoi il sert.',
-      SKILL_PITCH_TOO_LONG: 'L\'accroche est limitée à 280 caractères.',
+      SKILL_PITCH_TOO_LONG: 'L\'accroche est limitée à {max} caractères.',
       SKILL_OPEN_ARCHIVED:
         'Cet élément est archivé : republiez une version avant de l\'ouvrir à toutes les entreprises.',
       SKILL_OPEN_NEVER_PUBLISHED:

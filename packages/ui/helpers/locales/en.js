@@ -2064,7 +2064,7 @@ export default {
         'Only the published expertises this version consumes that are kept to the platform company open with the skill, and only when the skill opens to all companies.',
       SKILL_OPEN_WITHOUT_PITCH:
         'Write the pitch of this item, and of each Expertise opened with it, before opening it to all companies: it tells them what it is for.',
-      SKILL_PITCH_TOO_LONG: 'The pitch is limited to 280 characters.',
+      SKILL_PITCH_TOO_LONG: 'The pitch is limited to {max} characters.',
       SKILL_OPEN_ARCHIVED:
         'This item is archived: publish a version again before opening it to all companies.',
       SKILL_OPEN_NEVER_PUBLISHED:
