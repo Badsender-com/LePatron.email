@@ -7,11 +7,7 @@ const {
 } = require('@modelcontextprotocol/server');
 const { withOpenRetex } = require('./mcp-retex-counts.js');
 const { withIdentity } = require('./mcp-identity.js');
-const {
-  skillTextOf,
-  readableConsumed,
-  readerOf,
-} = require('./mcp-skill-text.js');
+const { skillTextOf, readerOf } = require('./mcp-skill-text.js');
 const { versionLabel } = require('../ai-skill/services/version-helpers.js');
 const {
   uriOf,
@@ -206,7 +202,4 @@ module.exports = {
   registerSkillResources,
   registerFindSkills,
   readableSkill,
-  readableConsumed,
-  skillTextOf,
-  readerOf,
 };

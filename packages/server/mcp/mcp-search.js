@@ -18,7 +18,8 @@ const {
   uriOf: skillUriOf,
   SKILL_KIND,
 } = require('./mcp-skill-catalog.js');
-const { readableSkill, readerOf } = require('./mcp-skill-resources.js');
+const { readableSkill } = require('./mcp-skill-resources.js');
+const { readerOf } = require('./mcp-skill-text.js');
 const { versionTextOf } = require('./mcp-version-resources.js');
 const { versionByNumber, versionTexts } = require('./mcp-previous-versions.js');
 const { publishedAtOf } = require('./mcp-catalog-dates.js');

@@ -177,6 +177,9 @@ async function skillMd(client, name) {
   const listing = await listOf(client);
   return new SkillsClient(client).read(entryOf(listing, name));
 }
+// A SKILL.md, its references read as the resources they are.
+const asResourceLinks = (body) =>
+  body.replace(/references\/([^\s/]+)\.md/g, 'lepatron://expertises/$1');
 const call = async (client, name, args) =>
   harness.answerOf(await client.callTool({ name, arguments: args }));
 
@@ -316,10 +319,8 @@ describe('skills served as installable skills', () => {
       ).contents[0].text;
 
       expect(resource.trim().split('\n')[0]).toBe(REPORT_PITCH);
-      expect(resource).toMatch(/written in French/);
-      expect(resource).toContain(PUBLISHED_PROCEDURE);
-      expect(resource).toContain('report_retex');
-      expect(file.body).toContain(PUBLISHED_PROCEDURE);
+      // An expertise is a file of the skill, a resource of the server.
+      expect(asResourceLinks(file.body).trim()).toBe(resource.trim());
     });
 
     it('changes its digest when a new version is published', async () => {

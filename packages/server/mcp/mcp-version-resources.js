@@ -14,7 +14,7 @@ const {
 const { withIdentity } = require('./mcp-identity.js');
 const { versionByNumber } = require('./mcp-previous-versions.js');
 const expertises = require('./mcp-expertises.js');
-const { skillTextOf, readerOf } = require('./mcp-skill-resources.js');
+const { skillTextOf, readerOf } = require('./mcp-skill-text.js');
 
 /**
  * The text of a version read by its number, as `fetch` and its resource
