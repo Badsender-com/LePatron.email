@@ -97,6 +97,29 @@ describe('the changelog of a draft proposed to again', () => {
     expect(draftChangelog()).toBe('Premier ajout\nSecond ajout');
   });
 
+  // Only the draft's whole text, then a new line, is its text sent back: a
+  // changelog that starts with the same words is a new one.
+  it('adds a changelog that only starts with the draft’s words', async () => {
+    const client = await asAuthor();
+    await propose(client, { skillBody: 'One.', changelog: 'Ajoute un cas' });
+
+    await propose(client, {
+      skillBody: 'Two.',
+      changelog: 'Ajoute un cas en anglais',
+    });
+
+    expect(draftChangelog()).toBe('Ajoute un cas\nAjoute un cas en anglais');
+  });
+
+  it('keeps the draft’s text once when the assistant sends it back alone', async () => {
+    const client = await asAuthor();
+    await propose(client, { skillBody: 'One.', changelog: 'Ajoute un cas' });
+
+    await propose(client, { skillBody: 'Two.', changelog: 'Ajoute un cas' });
+
+    expect(draftChangelog()).toBe('Ajoute un cas');
+  });
+
   it('says in the tool’s description that the changelog is added', async () => {
     const { tools } = await (await asAuthor()).listTools();
     const described = [

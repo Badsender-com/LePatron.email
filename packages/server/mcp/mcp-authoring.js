@@ -9,14 +9,14 @@ const {
   versionLabel: label,
 } = require('../ai-skill/services/version-helpers.js');
 const { SkillNatures } = require('../ai-skill/constant/skill-constants.js');
-const { writtenChangeLog } = require('../../shared/ai-skill/release-texts.js');
 const { withIdentity, mayWrite } = require('./mcp-identity.js');
 const { isRefusal, refused } = require('./mcp-service-refusals.js');
 const { REFUSAL_CODES, failure } = require('./mcp-refusal-codes.js');
 const { draftDiff, differs } = require('./mcp-draft-diff.js');
 const { drafted } = require('./mcp-drafted.js');
+const { changelogAfter } = require('./mcp-draft-changelog.js');
+const { ANSWER } = require('./mcp-drafted.js');
 const {
-  ANSWER,
   PROPOSE_EXPERTISE_INPUT,
   PROPOSE_SKILL_INPUT,
   CREATE_EXPERTISE_INPUT,
@@ -79,27 +79,6 @@ function answerOf(entity, doc, draft, retexIds) {
     diff: [draftDiff(active, draft, fields), other].filter(Boolean).join('\n'),
     differs: differs(active, draft, fields) || Boolean(other),
   };
-}
-
-// The changelog of a draft a proposal writes into: the draft's own, then the
-// proposal's, so that what a person or an earlier proposal wrote stays. The
-// generic sentence an older minor draft got says nothing, and counts as
-// empty (ADR 0031). Bounded, so a draft proposed to again and again stays
-// readable. An assistant that sends back the draft's text with its own
-// addition gets it once.
-const MAX_DRAFT_CHANGELOG = 10000;
-
-function changelogAfter(version, changelog) {
-  const before = writtenChangeLog(version.changelog).trim();
-  const resent = before && changelog.trim().startsWith(before);
-  const after = before && !resent ? `${before}\n${changelog}` : changelog;
-  if (after.length > MAX_DRAFT_CHANGELOG) {
-    throw createError(
-      400,
-      `The changelog of this draft would exceed ${MAX_DRAFT_CHANGELOG} characters: ask a person to shorten it in the back office before proposing more.`
-    );
-  }
-  return after;
 }
 
 // The open draft, or a new one the versioning service starts, written on the

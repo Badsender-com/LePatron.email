@@ -10,7 +10,7 @@ const {
   SkillIdRegex,
   MaxConsumedExpertises,
 } = require('../ai-skill/constant/skill-constants.js');
-const { addressesRetex, addressedRetex } = require('./mcp-authoring-retex.js');
+const { addressesRetex } = require('./mcp-authoring-retex.js');
 const {
   untitledHeadingsOf,
 } = require('../ai-skill/services/expertise-parser.service.js');
@@ -25,6 +25,7 @@ const {
   isOneLine,
 } = require('../ai-skill/models/version-source.rules.js');
 const { testCases } = require('./mcp-test-cases.js');
+const { changelog, proposedChangelog } = require('./mcp-draft-changelog.js');
 
 const MAX_ID_LENGTH = 100;
 const MAX_TITLE_LENGTH = 200;
@@ -32,7 +33,6 @@ const MAX_DESCRIPTION_LENGTH = 1000;
 const MAX_TEXT_LENGTH = 50000;
 const MAX_EXAMPLES = 50;
 const MAX_EXAMPLE_LENGTH = 2000;
-const MAX_CHANGELOG_LENGTH = 2000;
 const MAX_SCOPES = 20;
 const MAX_SCOPE_LENGTH = 50;
 
@@ -64,30 +64,6 @@ const EXAMPLES = z.array(z.string().max(MAX_EXAMPLE_LENGTH)).max(MAX_EXAMPLES);
 const CONSUMED = z
   .array(z.string().regex(SkillIdRegex).max(MAX_ID_LENGTH))
   .max(MaxConsumedExpertises);
-const changelog = z
-  .string()
-  .min(1, 'A changelog is required')
-  .max(MAX_CHANGELOG_LENGTH)
-  .describe('What changes and why, in a sentence or two, in French.');
-// A proposal adds its changelog to the open draft's.
-const proposedChangelog = changelog.describe(
-  "What changes and why, in a sentence or two, in French. Added to the draft's changelog: give only what this change adds."
-);
-
-const ANSWER = z.object({
-  expertiseId: z.string().optional(),
-  skillId: z.string().optional(),
-  version: z.string(),
-  status: z.enum(['draft']),
-  audience: z.string().optional(),
-  addressesRetex: addressedRetex,
-  message: z
-    .string()
-    .describe('What was written, and its difference with the active version.'),
-  notes: z
-    .array(z.string())
-    .describe('What the tool adds, such as warnings on the test cases.'),
-});
 const major = z
   .boolean()
   .optional()
@@ -303,7 +279,6 @@ module.exports = {
   ID,
   PITCH,
   PITCH_MEANING,
-  ANSWER,
   PROPOSE_EXPERTISE_INPUT,
   PROPOSE_SKILL_INPUT,
   CREATE_EXPERTISE_INPUT,

@@ -5,7 +5,25 @@
 // cases written. Both in the text and in the structured answer: a client may
 // show the model only the structured answer of a tool with an output schema.
 
+const { z } = require('zod');
 const { Audiences } = require('../ai-skill/constant/skill-constants.js');
+const { addressedRetex } = require('./mcp-authoring-retex.js');
+
+// The structured answer of every writing tool of a draft.
+const ANSWER = z.object({
+  expertiseId: z.string().optional(),
+  skillId: z.string().optional(),
+  version: z.string(),
+  status: z.enum(['draft']),
+  audience: z.string().optional(),
+  addressesRetex: addressedRetex,
+  message: z
+    .string()
+    .describe('What was written, and its difference with the active version.'),
+  notes: z
+    .array(z.string())
+    .describe('What the tool adds, such as warnings on the test cases.'),
+});
 
 // What the person reads of the difference: the diff, or why there is none.
 function differenceSaid(diff, changed) {
@@ -33,4 +51,4 @@ function drafted({ answer, diff, differs: changed, notes = [] }) {
   };
 }
 
-module.exports = { drafted };
+module.exports = { drafted, ANSWER };
