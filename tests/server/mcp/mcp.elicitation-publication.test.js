@@ -7,8 +7,9 @@
 // 0035, epic #1770). A client that declares the form elicitation, in the
 // 2026 protocol, shows the person a form the server wrote, in the language
 // of their LePatron account, and the server publishes only on their yes: the
-// confirmation key no longer does it alone. Any other client confirms with
-// the key, as before.
+// confirmation key no longer does it alone. Their no is kept with the
+// version, as the back office keeps a cancellation. Any other client
+// confirms with the key, as before.
 
 const harness = require('../../helpers/mcp-harness');
 const f = require('../../helpers/mcp-fixtures');
@@ -259,10 +260,11 @@ describe('the publication confirmed in a form (ADR 0035)', () => {
       ['declines', DECLINE],
       ['cancels', CANCEL],
     ])(
-      'publishes nothing, and asks no more, when the person %s',
+      'publishes nothing, asks no more, and keeps the cancellation when the person %s',
       async (_case, answer) => {
         const client = await e.asAuthor(answer);
         const { confirmation } = await e.call(client, PUBLISH, DRAFT);
+        const before = { ...draft(), guardHistory: undefined };
 
         const result = await e.call(client, PUBLISH, {
           ...DRAFT,
@@ -272,7 +274,16 @@ describe('the publication confirmed in a form (ADR 0035)', () => {
         expect(result).toMatchObject({ published: false, confirmed: false });
         expect(client.forms).toHaveLength(1);
         expect(published()).toEqual(STILL_PUBLISHED);
-        expect(draft().status).toBe('DRAFT');
+        expect(draft()).toMatchObject({
+          status: 'DRAFT',
+          body: before.body,
+          guardHistory: [
+            expect.objectContaining({
+              decision: 'cancelled',
+              application: 'test-client',
+            }),
+          ],
+        });
       }
     );
 
@@ -345,7 +356,7 @@ describe('the publication confirmed in a form (ADR 0035)', () => {
       expect(published()).toEqual(STILL_PUBLISHED);
     });
 
-    it('answers a no given more than an hour after the check as a no', async () => {
+    it('answers a no given more than an hour after the check as a no, and keeps nothing of it', async () => {
       const client = await e.asAuthor(YES, { manual: true });
       const { asked, again } = await askedBy(client);
 
@@ -357,6 +368,7 @@ describe('the publication confirmed in a form (ADR 0035)', () => {
         published: false,
         confirmed: false,
       });
+      expect(draft().guardHistory || []).toEqual([]);
     });
 
     // The publication check runs on the server (ADR 0019): read again, it

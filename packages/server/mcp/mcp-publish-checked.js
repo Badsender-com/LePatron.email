@@ -2,7 +2,8 @@
 
 // The second step of publish_draft (ADR 0019): publishing on the key of the
 // check, through the back office's own publication. For a client that can
-// show a form, on the person's yes in it (ADR 0035).
+// show a form, on the person's yes in it (ADR 0035); their no is kept with
+// the version, as the back office keeps a cancellation.
 
 const createError = require('http-errors');
 const publication = require('../ai-skill/services/skills-publication.service.js');
@@ -11,6 +12,7 @@ const { readGuardKey, isoOf } = require('../ai-skill/services/guard-key.js');
 const {
   versionLabel: label,
 } = require('../ai-skill/services/version-helpers.js');
+const { isRefusal } = require('./mcp-identity.js');
 const { textsOf, termsOf } = require('./mcp-publication-texts.js');
 const { draftFor } = require('./mcp-publication-draft.js');
 const confirm = require('./mcp-user-confirmation.js');
@@ -64,6 +66,20 @@ function confirmationOf(args, checked, { user, ctx }) {
   });
 }
 
+// A no is kept with the version, as the back office keeps a cancellation
+// (ADR 0019): on a key and a form that still hold, never in the way of the
+// answer.
+async function recordNo(args, target, { user, application }) {
+  try {
+    await publication.cancelPublication(
+      { ...target, guardKey: args.confirmation, application },
+      user
+    );
+  } catch (err) {
+    if (!isRefusal(err)) throw err;
+  }
+}
+
 async function publishChecked(args, user, application, ctx) {
   const checked = await draftFor(args);
   const { draft, target } = checked;
@@ -76,6 +92,9 @@ async function publishChecked(args, user, application, ctx) {
   if (confirmation.asking) return confirmation.asking;
   const version = label(draft);
   if (!confirmation.confirmed) {
+    if (confirmation.stateHolds) {
+      await recordNo(args, target, { user, application });
+    }
     return { id: target.id, version, published: false, confirmed: false };
   }
   const ran = confirmation.verified;
