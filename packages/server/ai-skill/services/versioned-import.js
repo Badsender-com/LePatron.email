@@ -50,14 +50,16 @@ function createImportWriter({ model, idField, getDoc, cloneVersionContent }) {
   /**
    * A version published before the active one on the instance a skills
    * export comes from (ADR 0031): archived here, dated as received by the
-   * import, never as a publication here, its author by name.
+   * import, never as a publication here, its author by name. Without a
+   * skill's test cases, which only the active version carries.
    */
   function importedPast(version, now = new Date()) {
+    const { testCases: _staying, ...content } = cloneVersionContent(version);
     return {
       versionMajor: version.versionMajor,
       versionMinor: version.versionMinor,
       status: SkillStatuses.ARCHIVED,
-      ...cloneVersionContent(version),
+      ...content,
       changelog: version.changelog || '',
       releaseNotes: version.releaseNotes || '',
       ...(version.authorName && { authorName: version.authorName }),

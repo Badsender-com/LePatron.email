@@ -53,12 +53,21 @@ const version = (content) =>
     authorName: z.string().optional(),
     ...content,
   });
+// A previous version, as a version without a skill's test cases, which
+// only the active version carries (ADR 0031).
+const pastVersionOf = (versionSchema) =>
+  versionSchema.shape.testCases
+    ? versionSchema.omit({ testCases: true })
+    : versionSchema;
 // What every item adds to what it is (ADR 0031): its pitch, and the
 // versions published before its active one.
 const withPastVersions = (item) =>
   item.extend({
     pitch: z.string().max(MAX_PITCH_LENGTH).optional(),
-    pastVersions: z.array(item.shape.version).max(MAX_HISTORY).optional(),
+    pastVersions: z
+      .array(pastVersionOf(item.shape.version))
+      .max(MAX_HISTORY)
+      .optional(),
   });
 const EXPERTISE = withPastVersions(
   z.object({

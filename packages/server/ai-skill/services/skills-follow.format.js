@@ -34,6 +34,7 @@ const { ITEM_SCHEMAS } = require('./skills-export.format.js');
 const {
   identityOf,
   versionOfKind,
+  pastVersionOfKind,
   everyItem,
   byId,
 } = require('./skills-export.service.js');
@@ -67,8 +68,12 @@ function itemSchema(kind) {
     pitch: z.string().max(MAX_PITCH_LENGTH).optional(),
     version: version.optional(),
     draft: version.optional(),
-    // Format 3 on: the versions published before the active one.
-    pastVersions: z.array(version).max(MAX_PAST_VERSIONS).optional(),
+    // Format 3 on: the versions published before the active one, without
+    // a skill's test cases.
+    pastVersions: z
+      .array(base.shape.pastVersions.unwrap().element.strict())
+      .max(MAX_PAST_VERSIONS)
+      .optional(),
   });
   return (kind === 'skill'
     ? item.extend({ servedToAssistants: z.boolean() })
@@ -104,8 +109,8 @@ function itemForCopies(kind, doc, names = new Map()) {
   const active = findActiveVersion(doc);
   const draft = openDraftOf(doc);
   if (!active && !draft) return null;
-  const versionFor = (version) => ({
-    ...versionOfKind(kind, version),
+  const versionFor = (version, of = versionOfKind) => ({
+    ...of(kind, version),
     ...authorOf(version, names),
   });
   const item = {
@@ -117,7 +122,9 @@ function itemForCopies(kind, doc, names = new Map()) {
   if (kind === 'skill') item.servedToAssistants = !!doc.servedToAssistants;
   if (active) item.version = versionFor(active);
   if (draft) item.draft = versionFor(draft);
-  item.pastVersions = pastVersionsOf(doc, active).map(versionFor);
+  item.pastVersions = pastVersionsOf(doc, active).map((version) =>
+    versionFor(version, pastVersionOfKind)
+  );
   return item;
 }
 

@@ -186,6 +186,43 @@ describe('the skills export carries the published versions', () => {
     });
   });
 
+  it('carries the test cases of the active version only, and stores the past ones without', async () => {
+    const BRIEF = { name: 'A brief', input: { brief: 'Sale' } };
+    const tested = {
+      ...h.PROSPECT_SKILL,
+      versions: h.PROSPECT_SKILL.versions.map((v) => ({
+        ...v,
+        testCases: [BRIEF],
+      })),
+    };
+    store.seed({ ...h.SEED, expertises: [], skills: [tested] });
+    const exported = clone(
+      await exportSkills(
+        { skillIds: [h.PROSPECT_MAIL] },
+        { user: ALICE, origin: ORIGIN }
+      )
+    );
+    const [item] = exported.skills;
+
+    expect(item.version.testCases).toEqual([BRIEF]);
+    expect(item.pastVersions).toHaveLength(1);
+    expect(item.pastVersions[0]).not.toHaveProperty('testCases');
+
+    // A file written by hand that carries them anyway: they stay out.
+    item.pastVersions[0].testCases = [BRIEF];
+    store.seed(EMPTY_TARGET);
+    await importSkills(
+      readSkillsExport(exported),
+      { skillIds: [h.PROSPECT_MAIL] },
+      { user: ALICE }
+    );
+    const skill = store
+      .stored('skills')
+      .find((s) => s.skillId === h.PROSPECT_MAIL);
+    expect(versionOf(skill, '1.0').testCases || []).toEqual([]);
+    expect(versionOf(skill, '1.1').testCases).toEqual([BRIEF]);
+  });
+
   // A real file of format 1, before the history: the active version only.
   it('still imports a file of the previous format as before', async () => {
     await importInto(EMPTY_TARGET, FORMAT_1_FILE);

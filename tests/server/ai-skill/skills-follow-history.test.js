@@ -197,6 +197,57 @@ describe('the follow carries the published versions', () => {
     ]);
   });
 
+  it('carries the test cases of the active version only, and keeps them on a version it held', async () => {
+    const BRIEF = { name: 'A brief', input: { brief: 'Sale' } };
+    const tested = (skill) => ({
+      ...skill,
+      versions: skill.versions.map((v) => ({ ...v, testCases: [BRIEF] })),
+    });
+    const skillOf = () =>
+      store.stored('skills').find((s) => s.skillId === h.PROSPECT_MAIL);
+    // Production published 1.1 since the copy last followed it at 1.0.
+    store.seed({
+      ...h.SEED,
+      skills: [
+        tested({
+          ...h.PROSPECT_SKILL,
+          activeVersion: { major: 1, minor: 0 },
+          versions: [{ ...h.PROSPECT_SKILL.versions[0], status: 'ACTIVE' }],
+        }),
+      ],
+    });
+    const older = clone(await exportForCopies());
+    store.seed({ ...h.SEED, skills: [tested(h.PROSPECT_SKILL)] });
+    const answer = clone(await exportForCopies());
+    const [item] = answer.skills;
+    expect(item.version.testCases).toEqual([BRIEF]);
+    expect(item.pastVersions[0]).not.toHaveProperty('testCases');
+
+    await follow(EMPTY_COPY, older);
+    await followProduction({
+      fetchExport: async () => clone(answer),
+      actor: ALICE,
+    });
+    expect(labels(skillOf())).toEqual(['1.0 ARCHIVED', '1.1 ACTIVE']);
+    expect(versionOf(skillOf(), '1.0').testCases).toEqual([BRIEF]);
+
+    // A copy that never held 1.0 receives it without.
+    await follow(EMPTY_COPY, answer);
+    expect(versionOf(skillOf(), '1.0').testCases || []).toEqual([]);
+  });
+
+  it('refuses an item whose previous version carries test cases', async () => {
+    const answer = clone(production);
+    answer.expertises = [];
+    store.seed({ ...h.SEED, skills: [h.PROSPECT_SKILL] });
+    answer.skills = clone(await exportForCopies()).skills;
+    answer.skills[0].pastVersions[0].testCases = [];
+
+    const report = await follow(EMPTY_COPY, answer);
+
+    expect(report.failed.map((entry) => entry.id)).toContain(h.PROSPECT_MAIL);
+  });
+
   // A real answer of format 2, before the history: the active version and
   // the draft only.
   it('still follows the active version from an answer of the previous format', async () => {

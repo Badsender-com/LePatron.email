@@ -114,19 +114,25 @@ function identityOf(kind, doc) {
 const versionOfKind = (kind, version) =>
   versionOf(version, ENTITIES[kind].contentFields);
 
+// A previous version as a file or the follow carries it (ADR 0031): without
+// a skill's test cases, which only the active version carries, as before.
+const pastVersionOfKind = (kind, version) => {
+  const { testCases: _staying, ...past } = versionOfKind(kind, version);
+  return past;
+};
+
 // An item as the file carries it (ADR 0031): its pitch, its active version
 // and the versions published before it, each with its author by name.
 function itemOf(kind, doc, names) {
   const active = findActiveVersion(doc);
-  const versionFor = (version) => ({
-    ...versionOfKind(kind, version),
-    ...authorOf(version, names),
-  });
   return {
     ...identityOf(kind, doc),
     ...(doc.pitch && { pitch: doc.pitch }),
-    version: versionFor(active),
-    pastVersions: pastVersionsOf(doc, active).map(versionFor),
+    version: { ...versionOfKind(kind, active), ...authorOf(active, names) },
+    pastVersions: pastVersionsOf(doc, active).map((version) => ({
+      ...pastVersionOfKind(kind, version),
+      ...authorOf(version, names),
+    })),
   };
 }
 
@@ -250,6 +256,7 @@ module.exports = {
   contentOf,
   identityOf,
   versionOfKind,
+  pastVersionOfKind,
   everyItem,
   byId,
   readSkillsExport,

@@ -96,14 +96,25 @@ const numberOf = ({ major, minor }) => ({
 const sameNumber = (a, b) => compareVersions(a, b) === 0;
 
 // What a version says, its release notes and sources included, whatever
-// its form: as stored, or as production answered it.
-const releasedContentOf = (kind, version) => ({
-  ...contentOf(version, ENTITIES[kind].contentFields),
-  changelog: version.changelog || '',
-  releaseNotes: version.releaseNotes || '',
-});
-const sameContent = (kind, a, b) =>
-  isDeepStrictEqual(releasedContentOf(kind, a), releasedContentOf(kind, b));
+// its form: as stored, or as production answered it. A previous version
+// travels without a skill's test cases (ADR 0031): compared as one, a
+// version is compared without them.
+function releasedContentOf(kind, version, { past = false } = {}) {
+  const content = {
+    ...contentOf(version, ENTITIES[kind].contentFields),
+    changelog: version.changelog || '',
+    releaseNotes: version.releaseNotes || '',
+  };
+  if (past) delete content.testCases;
+  return content;
+}
+const sameContent = (kind, a, b, options) =>
+  isDeepStrictEqual(
+    releasedContentOf(kind, a, options),
+    releasedContentOf(kind, b, options)
+  );
+// How production's version is compared, as it arrives.
+const asArriving = (status) => ({ past: status === SkillStatuses.ARCHIVED });
 
 const time = (date) => (date ? new Date(date).getTime() : 0);
 
@@ -173,7 +184,7 @@ const alreadyFollowed = (kind, stored, { answered, status }) =>
   !!stored &&
   !isCopyWork(stored) &&
   stored.status === status &&
-  sameContent(kind, stored, answered);
+  sameContent(kind, stored, answered, asArriving(status));
 
 // Whether a version the copy wrote leaves the item: when production would
 // write over it, or leave it behind. One the copy published, which
@@ -184,7 +195,12 @@ function leaves(kind, version, item, { localActive }) {
   );
   if (incoming) {
     return (
-      !sameContent(kind, version, incoming.answered) ||
+      !sameContent(
+        kind,
+        version,
+        incoming.answered,
+        asArriving(incoming.status)
+      ) ||
       (version.status !== SkillStatuses.DRAFT &&
         incoming.status === SkillStatuses.DRAFT)
     );
