@@ -3,62 +3,57 @@
 /**
  * A feature skill as whoever manages the platform reads it (ADR 0037): its
  * text framed as for any reader, opening on what it is for, then its skill
- * contract, what a change of code touches: the input template, the input
- * schema as this instance's code declares it, the output contract and the
- * model parameters of the call, its test cases, and the draft there is.
- *
- * The test cases carry the briefs their authors tried: the reading of
- * published skills never loads them (published.repository.js), and this one
- * reads them for whoever manages the platform alone.
+ * contract, what a change of code touches: the features that call it, the
+ * input template, the input schema as this instance's code declares it, the
+ * output contract and the model parameters of the call, its test cases
+ * (mcp-skill-test-cases.js), and the draft there is.
  */
 
-const { LePatronSkills } = require('../common/models.common.js');
-const {
-  findTestCases,
-} = require('../ai-skill/repositories/published.repository.js');
 const { describeSchema } = require('../ai-skill/schemas/describe-schema.js');
 const {
   buildOutputJsonSchema,
 } = require('../ai-skill/schemas/output-contract.js');
 const { versionLabel } = require('../ai-skill/services/version-helpers.js');
+const { featuresUsing } = require('../ai-skill/services/feature-use.js');
+const {
+  validateTemplateCoherence,
+} = require('../ai-skill/services/template-coherence.js');
 const { skillTextOf, PURPOSES } = require('./mcp-skill-text.js');
 const { MODEL_HINTS } = require('./mcp-skill-catalog.js');
 const { draftLabelOf } = require('./mcp-previous-versions.js');
+const { testCaseLines, fenced } = require('./mcp-skill-test-cases.js');
 
 const NEVER_RUN =
   'A feature skill: a LePatron feature calls it with the input template below and checks its output against the contract. Read it to change it, never run it yourself.';
 
-const fenced = (text, lang = '') => [`\`\`\`${lang}`, text, '```'].join('\n');
+// What publishing a version of a skill a feature calls does first (ADR 0019).
+const REPLAYED =
+  'Publishing a version of it replays its test cases first, each shown before and after: a failure warns, it does not block.';
 
-// What one value of a test case may take of the text read: a longer one is
-// cut, and says so.
-const MAX_CASE_VALUE = 4000;
-
-function caseValue(value) {
-  const json = JSON.stringify(value, null, 2);
-  if (json.length <= MAX_CASE_VALUE) return fenced(json, 'json');
-  return `${fenced(
-    json.slice(0, MAX_CASE_VALUE),
-    'json'
-  )}\n(cut at ${MAX_CASE_VALUE} characters of ${json.length})`;
+// The features of this instance's code that call the skill (ADR 0019).
+function calledByLines(doc) {
+  const features = featuresUsing('skill', doc);
+  if (!features.length) return ["No feature of this instance's code calls it."];
+  return [
+    ...features.map(
+      ({ featureType, description }) => `- ${featureType}: ${description}`
+    ),
+    '',
+    REPLAYED,
+  ];
 }
 
-function testCaseLines(testCases = []) {
-  if (!testCases.length) return ['No test case.'];
-  return testCases.flatMap(({ name, input, expectedOutput, notes }) => [
-    `#### ${name}`,
-    '',
-    'Input:',
-    caseValue(input),
-    ...(expectedOutput === undefined
-      ? []
-      : ['', 'Expected output:', caseValue(expectedOutput)]),
-    ...(notes ? ['', `Notes: ${notes}`] : []),
-    '',
-  ]);
+// The fields the template cites that the schema does not declare: the
+// publication refuses them (SKILL_TEMPLATE_UNKNOWN_FIELDS), the reading tells
+// them first, by the same check.
+function undeclaredLines(template, schemaId) {
+  return validateTemplateCoherence(template, schemaId).unknownFields.map(
+    (name) =>
+      `\`${name}\` is cited by the template but not declared by this instance's code: publishing waits for the code that declares it.`
+  );
 }
 
-function inputSchemaLines(schemaId) {
+function inputSchemaLines(schemaId, template) {
   if (!schemaId) return ['No input schema.'];
   const described = describeSchema(schemaId);
   if (!described) {
@@ -76,6 +71,7 @@ function inputSchemaLines(schemaId) {
     ...(described.hasExpertiseField
       ? ['- expertise (optional): the expertises the feature applies']
       : []),
+    ...undeclaredLines(template, schemaId),
   ];
 }
 
@@ -95,16 +91,6 @@ function modelHintLines(hints = {}) {
   return lines.length ? lines : ['The defaults of the model.'];
 }
 
-// The open draft of a skill, by its number, and the test cases of the
-// version read.
-async function storedPartsOf(skillId, label) {
-  const [draft, [testCases]] = await Promise.all([
-    draftLabelOf('skill', skillId),
-    findTestCases(LePatronSkills, { skillId: String(skillId) }, [label]),
-  ]);
-  return { draft, testCases };
-}
-
 // Which version was read, and the draft there is.
 function readLine(label, isDraft, draft) {
   if (isDraft) {
@@ -117,15 +103,21 @@ function readLine(label, isDraft, draft) {
 
 /**
  * @param {{ doc, version, draft }} found a feature skill at the version read
+ * @param {Object} group the connected company
  * @returns {Promise<string>} its skill contract, in Markdown
  */
-async function contractSection({ doc, version, draft: isDraft }) {
-  const { draft, testCases } = await storedPartsOf(
-    doc.skillId,
-    versionLabel(version)
-  );
+async function contractSection({ doc, version, draft: isDraft }, group) {
+  const label = versionLabel(version);
+  const [draft, testCases] = await Promise.all([
+    draftLabelOf('skill', doc.skillId),
+    testCaseLines(doc.skillId, label, version, group),
+  ]);
   return [
     '## Skill contract',
+    '',
+    '### Called by',
+    '',
+    ...calledByLines(doc),
     '',
     '### Input template',
     '',
@@ -133,7 +125,7 @@ async function contractSection({ doc, version, draft: isDraft }) {
     '',
     '### Input schema',
     '',
-    ...inputSchemaLines(version.inputSchemaId),
+    ...inputSchemaLines(version.inputSchemaId, version.inputTemplate),
     '',
     '### Output contract',
     '',
@@ -145,8 +137,8 @@ async function contractSection({ doc, version, draft: isDraft }) {
     '',
     '### Test cases',
     '',
-    ...testCaseLines(testCases),
-    readLine(versionLabel(version), isDraft, draft),
+    ...testCases,
+    readLine(label, isDraft, draft),
   ].join('\n');
 }
 
@@ -165,7 +157,13 @@ async function contractTextOf(found, identity, reader) {
     previous: Boolean(found.previous),
     purpose: PURPOSES.CHANGE,
   });
-  return [NEVER_RUN, '', text, '', await contractSection(found)].join('\n');
+  return [
+    NEVER_RUN,
+    '',
+    text,
+    '',
+    await contractSection(found, identity.group),
+  ].join('\n');
 }
 
 module.exports = { contractTextOf, NEVER_RUN };

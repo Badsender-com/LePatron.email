@@ -203,7 +203,12 @@ async function compareVersions(identity, args) {
   const between = await versionsBetween(kind, id, older.version, newer.version);
   const contract =
     kind === 'skill' &&
-    (await contractDifference(id, older.version, newer.version));
+    (await contractDifference(
+      id,
+      older.version,
+      newer.version,
+      identity.group
+    ));
   return success({
     kind,
     id,
@@ -271,7 +276,7 @@ const OUTPUT = z.object({
     z.object({ version: z.string(), releaseNotes: z.string().nullable() })
   ),
   contract: CONTRACT.optional().describe(
-    "For a feature skill: what changed in its skill contract, each part left out when unchanged. The input template's lines gained and lost; the input and output schemas, whether this instance's code declares each, and the fields gained, lost, turned required or optional; the model parameters; the test cases added, removed or changed by name, duplicateNames listing names two cases share, matched in order; the nature."
+    "For a feature skill: what changed in its skill contract, each part left out when unchanged. The input template's lines gained and lost; the input and output schemas, whether this instance's code declares each, and the fields gained, lost, turned required or optional; the model parameters; the test cases added, removed or changed by name, duplicateNames listing names two cases share, matched in order, compared through a connection to the platform company only and left out when a version was received without them; undeclaredFields, the fields the newer template cites that this instance's code does not declare, which publishing refuses; the nature."
   ),
 });
 

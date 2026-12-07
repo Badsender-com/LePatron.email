@@ -38,6 +38,16 @@ function hasScope(authInfo, scope) {
 }
 
 /**
+ * Whether the connection is to the platform company, the one the skills and
+ * expertises are written for (ADR 0019): what writing them asks, and what
+ * reading a skill's test cases asks (ADR 0037).
+ *
+ * @param {Object} [group] the company the token is bound to, with `isPlatform`
+ * @returns {boolean}
+ */
+const isPlatformConnection = (group) => group?.isPlatform === true;
+
+/**
  * Whether who calls may write skills and expertises, asked again on every
  * call, whatever the token says: the token was granted the write scope, the
  * user may still manage the platform (ADR 0014), and the connection is to
@@ -53,7 +63,7 @@ function mayWrite(user, group, authInfo) {
   return (
     hasScope(authInfo, WRITE_SCOPE) &&
     permissions.can(user, CAPABILITIES.PLATFORM_MANAGE) &&
-    group?.isPlatform === true
+    isPlatformConnection(group)
   );
 }
 
@@ -282,6 +292,7 @@ module.exports = {
   withIdentity,
   hasScope,
   mayWrite,
+  isPlatformConnection,
   isConsultant,
   forPlatformManager,
   success,

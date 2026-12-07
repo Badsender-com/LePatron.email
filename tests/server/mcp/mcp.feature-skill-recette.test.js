@@ -115,6 +115,8 @@ const NAMED_DRAFT = (label) =>
     )}, not published\\.\\*\\* Read with version draft: the users of LePatron do not read it\\.`
   );
 
+const UNDECLARED_LINE = /`userLanguage` is cited by the template but not declared by this instance's code: publishing waits for the code that declares it\./;
+
 describe('the test of ADR 0037 on a deployed instance', () => {
   beforeEach(() => harness.seed(SEED));
   afterEach(() => harness.disconnect());
@@ -183,6 +185,41 @@ describe('the test of ADR 0037 on a deployed instance', () => {
       expect(text).toMatch(
         /\*\*Draft 1\.1, not published\.\*\* Served because the drafts mode is on/
       );
+    });
+  });
+
+  describe('a field the template cites and the code does not declare', () => {
+    it('is named under the input schema of the text', async () => {
+      const text = await fetchText(await asConsultant(), PREHEADER, 'draft');
+
+      expect(text).toMatch(UNDECLARED_LINE);
+    });
+
+    it('is named by compare_versions on the version compared to', async () => {
+      const answer = await call(await asConsultant(), 'compare_versions', {
+        kind: 'skill',
+        id: PREHEADER,
+        from: 'active',
+        to: 'draft',
+      });
+
+      expect(answer.contract.undeclaredFields).toEqual(['userLanguage']);
+    });
+
+    it('is not told when the schema declares every field cited', async () => {
+      const client = await asConsultant();
+
+      const text = await fetchText(client, PREHEADER);
+      const answer = await call(client, 'compare_versions', {
+        kind: 'skill',
+        id: k.SUBJECT_LINES,
+        from: '1.0',
+        to: '1.1',
+      });
+
+      expect(text).not.toMatch(/cited by the template but not declared/);
+      expect(answer.contract).toBeDefined();
+      expect(answer.contract.undeclaredFields).toBeUndefined();
     });
   });
 });

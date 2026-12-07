@@ -16,7 +16,11 @@ const {
 } = require('../ai-skill/repositories/published.repository.js');
 const { getSchema } = require('../ai-skill/schemas/index.js');
 const { versionLabel } = require('../ai-skill/services/version-helpers.js');
+const {
+  validateTemplateCoherence,
+} = require('../ai-skill/services/template-coherence.js');
 const { natureOf, MODEL_HINTS } = require('./mcp-skill-catalog.js');
+const { withoutTestCases } = require('./mcp-skill-test-cases.js');
 
 const isRequired = (field) => !field.safeParse(undefined).success;
 const shapeOf = (schema) => (schema instanceof z.ZodObject ? schema.shape : {});
@@ -127,6 +131,31 @@ function testCaseDifference(from = [], to = []) {
   };
 }
 
+// The fields the newer version's template cites that this instance's code
+// does not declare, by the check of the publication: it waits for a
+// deployment.
+function undeclaredOf({ inputTemplate, inputSchemaId }) {
+  const { unknownFields } = validateTemplateCoherence(
+    inputTemplate,
+    inputSchemaId
+  );
+  return unknownFields.length ? unknownFields : null;
+}
+
+// What changed in the test cases, when both versions' are read: through a
+// connection to the platform company, of versions that came with them.
+async function testCasesPart(skillId, older, newer, group) {
+  if ([older, newer].some((version) => withoutTestCases(version, group))) {
+    return null;
+  }
+  const [fromCases, toCases] = await findTestCases(
+    LePatronSkills,
+    { skillId: String(skillId) },
+    [versionLabel(older), versionLabel(newer)]
+  );
+  return testCaseDifference(fromCases, toCases);
+}
+
 /**
  * What changed in the skill contract between two versions of a skill, or
  * null when neither is a feature skill's version.
@@ -134,16 +163,13 @@ function testCaseDifference(from = [], to = []) {
  * @param {string} skillId
  * @param {Object} older a stored version
  * @param {Object} newer a stored version
+ * @param {Object} group the connected company: the test cases are compared
+ *   through a connection to the platform company only
  * @returns {Promise<Object|null>}
  */
-async function contractDifference(skillId, older, newer) {
+async function contractDifference(skillId, older, newer, group) {
   const natures = [natureOf(older), natureOf(newer)];
   if (!natures.includes('feature')) return null;
-  const [fromCases, toCases] = await findTestCases(
-    LePatronSkills,
-    { skillId: String(skillId) },
-    [versionLabel(older), versionLabel(newer)]
-  );
   const parts = {
     nature:
       natures[0] === natures[1] ? null : { from: natures[0], to: natures[1] },
@@ -151,7 +177,8 @@ async function contractDifference(skillId, older, newer) {
     inputSchema: schemaDifference(older.inputSchemaId, newer.inputSchemaId),
     outputSchema: schemaDifference(older.outputSchemaId, newer.outputSchemaId),
     modelHints: hintDifference(older.modelHints, newer.modelHints),
-    testCases: testCaseDifference(fromCases, toCases),
+    testCases: await testCasesPart(skillId, older, newer, group),
+    undeclaredFields: undeclaredOf(newer),
   };
   return Object.fromEntries(
     Object.entries(parts).filter(([, value]) => value !== null)
@@ -200,6 +227,7 @@ const CONTRACT = z.object({
       duplicateNames: z.array(z.string()).optional(),
     })
     .optional(),
+  undeclaredFields: z.array(z.string()).optional(),
 });
 
 module.exports = { contractDifference, schemaFieldDifference, CONTRACT };
