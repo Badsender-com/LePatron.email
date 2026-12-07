@@ -391,7 +391,8 @@ describe('the skills export', () => {
           c.skills[0].version.testCases = [{ name: 'A text', input: 'Sale' }];
         })
       ).toMatchObject({
-        message: 'SKILLS_EXPORT_FIELD_WRONG_TYPE',
+        // In the back office's words: an input is an object of named fields.
+        message: 'SKILL_TEST_CASE_INPUT_NOT_OBJECT',
         field: 'skills.0.version.testCases.0.input',
       });
       expect(

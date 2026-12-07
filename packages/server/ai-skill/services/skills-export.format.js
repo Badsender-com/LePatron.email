@@ -249,6 +249,13 @@ function reasonOf(issue, json) {
   }
 }
 
+// A test case's input that is not an object of named fields: refused as the
+// back office refuses it, in the same words, whatever way the case came in.
+const isTestCaseInput = (path, reason) =>
+  reason === 'wrong_type' &&
+  path[path.length - 1] === 'input' &&
+  path[path.length - 3] === 'testCases';
+
 /**
  * A skills export read from its JSON, or a 400 saying why it cannot be: an
  * unknown format (SKILLS_EXPORT_FORMAT_UNKNOWN), or a content that fails
@@ -265,8 +272,10 @@ function readSkillsExport(json) {
   const parsed = FILES[json.format].safeParse(json);
   if (!parsed.success) {
     const [issue] = parsed.error.issues;
-    const code =
-      REFUSALS[reasonOf(issue, json)] || ERROR_CODES.SKILLS_EXPORT_INVALID;
+    const reason = reasonOf(issue, json);
+    const code = isTestCaseInput(issue.path, reason)
+      ? ERROR_CODES.SKILL_TEST_CASE_INPUT_NOT_OBJECT
+      : REFUSALS[reason] || ERROR_CODES.SKILLS_EXPORT_INVALID;
     throw createError(400, code, { field: issue.path.join('.') });
   }
   return parsed.data;
