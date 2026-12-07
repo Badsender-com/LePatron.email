@@ -184,10 +184,11 @@ const source = {
   read: withIdentity(async (identity, uri) => {
     const asked = pathOf(uri);
     const skill = asked && (await skillNamed(asked.name, identity));
-    const text = skill && skill.files[asked.path];
-    return text === undefined || !skill
-      ? undefined
-      : { text, mimeType: MARKDOWN };
+    // Its own files only: a path every object inherits (`constructor`) is
+    // no file of a skill.
+    return skill && Object.hasOwn(skill.files, asked.path)
+      ? { text: skill.files[asked.path], mimeType: MARKDOWN }
+      : undefined;
   }),
   // The usage skill, for the clients without the Skills extension.
   listResources: withIdentity(async () => [USAGE_RESOURCE]),

@@ -15,6 +15,7 @@
 const harness = require('../../helpers/mcp-harness');
 const f = require('../../helpers/mcp-fixtures');
 const { SkillsClient } = require('@modelcontextprotocol/client/ext/skills');
+const { ProtocolErrorCode } = require('@modelcontextprotocol/client');
 const logger = require('../../../packages/server/utils/logger.js');
 const { SCOPES } = require('../../../packages/server/mcp/mcp-identity.js');
 const guidance = require('../../../packages/server/mcp/mcp-guidance.js');
@@ -357,6 +358,27 @@ describe('skills served as installable skills', () => {
           'skill://lepatron/qc-platform-only/SKILL.md'
         )
       ).rejects.toThrow();
+    });
+
+    // A path every object inherits is no file of a skill. The SDK answers a
+    // resource not found with InvalidParams and its URI (ResourceNotFoundError).
+    it.each([
+      [REPORT_NAME, 'constructor'],
+      [REPORT_NAME, '__proto__'],
+      [REPORT_NAME, 'toString'],
+      ['using-lepatron', 'constructor'],
+      ['using-lepatron', '__proto__'],
+      ['using-lepatron', 'toString'],
+    ])('answers %s/%s as a resource not found', async (name, path) => {
+      seed();
+      const client = await asFrank();
+
+      await expect(
+        client.readResource({ uri: `skill://lepatron/${name}/${path}` })
+      ).rejects.toMatchObject({
+        code: ProtocolErrorCode.InvalidParams,
+        message: expect.stringMatching(/Resource not found/),
+      });
     });
 
     it('stops serving a skill once it is withdrawn from the company, even installed', async () => {
