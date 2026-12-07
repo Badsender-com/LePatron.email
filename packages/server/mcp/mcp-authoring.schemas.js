@@ -11,6 +11,9 @@ const {
   MaxConsumedExpertises,
 } = require('../ai-skill/constant/skill-constants.js');
 const { addressesRetex, addressedRetex } = require('./mcp-authoring-retex.js');
+const {
+  untitledHeadingsOf,
+} = require('../ai-skill/services/expertise-parser.service.js');
 const { MAX_KEY_LENGTH } = require('./mcp-confirmation.js');
 const { MAX_PITCH_LENGTH } = require('../../shared/ai-skill/constants.js');
 const {
@@ -40,18 +43,22 @@ const TEXT = z.string().max(MAX_TEXT_LENGTH);
 // An expertise's body: every level-2 heading names its section, which a
 // retex points to. The back office only warns of one that does not; an
 // assistant is told, as for an id that is not a slug.
-const UNTITLED_SECTION = /^\s*##\s+(?!\[[^\]]+\])(.*)$/gm;
-const BODY = TEXT.superRefine((body, ctx) => {
-  const untitled = [...body.matchAll(UNTITLED_SECTION)].map((m) => m[1]);
-  if (untitled.length) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: `Every level-2 heading starts with its section id, "## [section-id] Title": these have none: ${untitled
-        .map((title) => `"${title.trim()}"`)
-        .join(', ')}.`,
-    });
-  }
-});
+// The headings are read as the expertise's sections are, once the text is
+// known to be within its length.
+const BODY = z
+  .string()
+  .max(MAX_TEXT_LENGTH, { abort: true })
+  .superRefine((body, ctx) => {
+    const untitled = untitledHeadingsOf(body);
+    if (untitled.length) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `Every level-2 heading starts with its section id, "## [section-id] Title": these have none: ${untitled
+          .map((title) => `"${title}"`)
+          .join(', ')}.`,
+      });
+    }
+  });
 const EXAMPLES = z.array(z.string().max(MAX_EXAMPLE_LENGTH)).max(MAX_EXAMPLES);
 const CONSUMED = z
   .array(z.string().regex(SkillIdRegex).max(MAX_ID_LENGTH))

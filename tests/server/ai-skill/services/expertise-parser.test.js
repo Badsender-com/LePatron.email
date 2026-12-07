@@ -2,6 +2,7 @@
 
 const {
   parseSections,
+  untitledHeadingsOf,
 } = require('../../../../packages/server/ai-skill/services/expertise-parser.service');
 
 describe('expertise-parser', () => {
@@ -71,5 +72,20 @@ describe('expertise-parser', () => {
     const md = '# [h1] X\n### [h3] Y\n## [h2] Z';
     const { sections } = parseSections(md);
     expect(sections).toEqual([{ id: 'h2', title: 'Z', position: 0 }]);
+  });
+
+  it('reads a lone ## as an empty heading, not the line after it', () => {
+    const md = '## [ok] Good one\n##\nSome text\n  ## Indented';
+
+    expect(untitledHeadingsOf(md)).toEqual(['', 'Indented']);
+    expect(parseSections(md).warnings).toHaveLength(2);
+  });
+
+  it('reads many blank lines in bounded time', () => {
+    const md = `${' \n'.repeat(100 * 1000)}## Late`;
+    const started = performance.now();
+
+    expect(untitledHeadingsOf(md)).toEqual(['Late']);
+    expect(performance.now() - started).toBeLessThan(200);
   });
 });

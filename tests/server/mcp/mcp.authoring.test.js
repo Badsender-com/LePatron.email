@@ -10,6 +10,9 @@
 
 const harness = require('../../helpers/mcp-harness');
 const f = require('../../helpers/mcp-fixtures');
+const {
+  PROPOSE_EXPERTISE_INPUT,
+} = require('../../../packages/server/mcp/mcp-authoring.schemas.js');
 
 const WRITE = ['mcp:read', 'skills:write'];
 const AUTHORING_TOOLS = [
@@ -19,6 +22,8 @@ const AUTHORING_TOOLS = [
   'propose_skill_change',
 ];
 const SUBJECT_LINES = 'redaction.subject-line';
+// Reading the longest body an author may send stays well under this.
+const BOUND_MS = 200;
 const NEW_BODY =
   '## [length] Length\n\nKeep the subject under 45 characters.\n\n## [tone] Tone\n\nOne promise, no shouting.';
 
@@ -679,6 +684,44 @@ describe('authoring', () => {
       expect(
         harness.stored('expertises').map((expertise) => expertise.expertiseId)
       ).not.toContain('design.button-contrast');
+    });
+
+    it('refuses a lone ## as an empty heading, and keeps the line after it', async () => {
+      const client = await asAuthor();
+
+      const proposed = await call(client, 'propose_expertise_change', {
+        expertiseId: SUBJECT_LINES,
+        body: '## [length] Length\n\n##\nUnder 45 characters.',
+        changelog: 'Shorter',
+      });
+
+      expect(proposed.error).toMatch(/these have none: ""\./);
+      expect(proposed.error).not.toMatch(/Under 45/);
+    });
+
+    describe('the body an author sends', () => {
+      const bodyIssues = (body) =>
+        PROPOSE_EXPERTISE_INPUT.safeParse({
+          expertiseId: SUBJECT_LINES,
+          body,
+          changelog: 'Shorter',
+        }).error?.issues || [];
+
+      it('is read in bounded time, however many blank lines it holds', () => {
+        const started = performance.now();
+
+        const issues = bodyIssues(`## [a] A${' \n'.repeat(24 * 1000)}## B`);
+
+        expect(issues).toHaveLength(1);
+        expect(performance.now() - started).toBeLessThan(BOUND_MS);
+      });
+
+      it('over its length, is refused for its length alone', () => {
+        const issues = bodyIssues(`## Untitled\n${'x'.repeat(50 * 1000)}`);
+
+        expect(issues).toHaveLength(1);
+        expect(issues[0].code).toBe('too_big');
+      });
     });
 
     const TASK_SKILL = {
