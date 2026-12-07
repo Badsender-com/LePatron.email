@@ -15,13 +15,8 @@ const {
   parseVersionParam,
 } = require('../ai-skill/services/version-helpers.js');
 const { releaseNoteOf } = require('../ai-skill/services/release-texts.js');
-const {
-  withIdentity,
-  success,
-  failure,
-  isConsultant,
-} = require('./mcp-identity.js');
-const { REFUSAL_CODES } = require('./mcp-refusal-codes.js');
+const { withIdentity, success, isConsultant } = require('./mcp-identity.js');
+const { REFUSAL_CODES, failure } = require('./mcp-refusal-codes.js');
 const { publishedAtOf } = require('./mcp-catalog-dates.js');
 const { isTask } = require('./mcp-skill-catalog.js');
 const {

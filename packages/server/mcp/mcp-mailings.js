@@ -8,8 +8,9 @@ const {
   searchMailings,
 } = require('../mailing/mailing-search.service.js');
 const { accessibleLocations } = require('../mailing/mailing-locations.js');
-const { withIdentity, failure, tooLongSearch } = require('./mcp-identity.js');
-const { REFUSAL_CODES } = require('./mcp-refusal-codes.js');
+const { withIdentity } = require('./mcp-identity.js');
+const { tooLongSearch } = require('./mcp-service-refusals.js');
+const { REFUSAL_CODES, failure } = require('./mcp-refusal-codes.js');
 const { READ_ONLY } = require('./mcp-tool-grammar.js');
 const {
   MAILING_STATUSES,

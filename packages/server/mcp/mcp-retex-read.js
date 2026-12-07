@@ -15,8 +15,8 @@ const {
 const {
   SkillCategoryValues,
 } = require('../ai-skill/constant/skill-constants.js');
-const { withIdentity, isConsultant, failure } = require('./mcp-identity.js');
-const { REFUSAL_CODES } = require('./mcp-refusal-codes.js');
+const { forPlatformManager } = require('./mcp-identity.js');
+const { REFUSAL_CODES, failure } = require('./mcp-refusal-codes.js');
 const { READ_ONLY, SETTING } = require('./mcp-tool-grammar.js');
 const { isObjectIdString } = require('../utils/model.js');
 const { closeRetex } = require('./mcp-retex-status.js');
@@ -123,14 +123,8 @@ async function exists({ kind, id }) {
   return Boolean(await Model.exists({ [idField]: asText(id) }));
 }
 
-// Runs a handler for whoever may read the retex, checked again on every call.
-function forCurator(handler) {
-  return withIdentity(async ({ user }, args) => {
-    if (!isConsultant(user))
-      return failure(REFUSAL_CODES.NOT_ALLOWED, NOT_ALLOWED);
-    return handler(args, user);
-  });
-}
+// For whoever may read the retex, checked again on every call.
+const forCurator = forPlatformManager(NOT_ALLOWED);
 
 const LIST_INPUT = z.object({
   about: z

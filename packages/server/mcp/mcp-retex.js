@@ -11,14 +11,8 @@ const { versionLabel } = require('../ai-skill/services/version-helpers.js');
 const {
   SkillCategoryValues,
 } = require('../ai-skill/constant/skill-constants.js');
-const {
-  withIdentity,
-  isConsultant,
-  isRefusal,
-  failure,
-  refused,
-} = require('./mcp-identity.js');
-const { REFUSAL_CODES } = require('./mcp-refusal-codes.js');
+const { withIdentity, isConsultant } = require('./mcp-identity.js');
+const { isRefusal, refused } = require('./mcp-service-refusals.js');
 const { ADDITIVE } = require('./mcp-tool-grammar.js');
 const { pageOf } = require('./mcp-retex-read.js');
 const {
@@ -123,15 +117,9 @@ async function stored(record) {
 
 async function reportRetex(identity, args, ctx) {
   const { approvedByUser, ...retex } = args;
-  let about;
-  try {
-    about = await checkedAbout(retex, identity);
-  } catch (err) {
-    const code = /^Not found/.test(err.message)
-      ? REFUSAL_CODES.NOT_FOUND
-      : REFUSAL_CODES.INVALID_ARGUMENTS;
-    return failure(code, err.message);
-  }
+  // What the checks refuse is answered by `answeringRefusals`; anything
+  // else is a failure of the server.
+  const about = await checkedAbout(retex, identity);
 
   const consultant = isConsultant(identity.user);
   const refusal = await refusalOf(identity, consultant);

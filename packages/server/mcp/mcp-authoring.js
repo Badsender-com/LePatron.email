@@ -13,14 +13,9 @@ const {
   SkillNatures,
 } = require('../ai-skill/constant/skill-constants.js');
 const { writtenChangeLog } = require('../../shared/ai-skill/release-texts.js');
-const {
-  withIdentity,
-  mayWrite,
-  isRefusal,
-  failure,
-  refused,
-} = require('./mcp-identity.js');
-const { REFUSAL_CODES } = require('./mcp-refusal-codes.js');
+const { withIdentity, mayWrite } = require('./mcp-identity.js');
+const { isRefusal, refused } = require('./mcp-service-refusals.js');
+const { REFUSAL_CODES, failure } = require('./mcp-refusal-codes.js');
 const { draftDiff, differs } = require('./mcp-draft-diff.js');
 const {
   ANSWER,

@@ -12,7 +12,8 @@ const { readGuardKey, isoOf } = require('../ai-skill/services/guard-key.js');
 const {
   versionLabel: label,
 } = require('../ai-skill/services/version-helpers.js');
-const { isRefusal } = require('./mcp-identity.js');
+const { isRefusal } = require('./mcp-service-refusals.js');
+const { REFUSAL_CODES } = require('./mcp-refusal-codes.js');
 const { textsOf, termsOf } = require('./mcp-publication-texts.js');
 const { draftFor } = require('./mcp-publication-draft.js');
 const confirm = require('./mcp-user-confirmation.js');
@@ -31,7 +32,9 @@ function checkedKey(key, { draft, target }, user, texts) {
   try {
     ran = readGuardKey(key, target, user);
   } catch (err) {
-    throw createError(400, KEY_REFUSED);
+    throw createError(400, KEY_REFUSED, {
+      refusalCode: REFUSAL_CODES.INVALID_CONFIRMATION,
+    });
   }
   if (ran.updatedAt !== isoOf(draft.updatedAt)) {
     throw createError(409, DRAFT_CHANGED);

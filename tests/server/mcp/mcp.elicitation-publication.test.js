@@ -344,6 +344,25 @@ describe('the publication confirmed in a form (ADR 0035)', () => {
       expect(published()).toEqual(STILL_PUBLISHED);
     });
 
+    // Its code is a label: never carried as data the assistant would parse.
+    it('ends the refusal of a state with its code, and nothing else', async () => {
+      const client = await e.asAuthor(YES, { manual: true });
+      const { asked, again } = await askedBy(client);
+
+      const result = await e.answered(
+        client,
+        PUBLISH,
+        again,
+        `${asked.requestState}x`
+      );
+
+      const { error } = harness.answerOf(result);
+      expect(error).toMatch(
+        /expired: call publish_draft again.* Code: INVALID_CONFIRMATION\.$/
+      );
+      expect(error).not.toMatch(/[{}]/);
+    });
+
     it('refuses a yes given more than an hour after the check', async () => {
       const client = await e.asAuthor(YES, { manual: true });
       const { asked, again } = await askedBy(client);

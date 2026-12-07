@@ -15,8 +15,8 @@ const {
   PREVIEW_CACHE_MAX_ENTRY,
 } = require('../mailing/mailing.service.js');
 const { Mailings } = require('../common/models.common.js');
-const { withIdentity, failure } = require('./mcp-identity.js');
-const { REFUSAL_CODES } = require('./mcp-refusal-codes.js');
+const { withIdentity } = require('./mcp-identity.js');
+const { REFUSAL_CODES, failure } = require('./mcp-refusal-codes.js');
 const { approvedMailingIds } = require('./mcp-mailing-status.js');
 const {
   mailingText,

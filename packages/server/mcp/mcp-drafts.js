@@ -4,8 +4,8 @@ const { z } = require('zod');
 const { versionLabel } = require('../ai-skill/services/version-helpers.js');
 const permissions = require('../account/permissions.js');
 const { CAPABILITIES } = require('../../shared/access/roles.js');
-const { withIdentity, success, failure } = require('./mcp-identity.js');
-const { REFUSAL_CODES } = require('./mcp-refusal-codes.js');
+const { withIdentity, success } = require('./mcp-identity.js');
+const { REFUSAL_CODES, failure } = require('./mcp-refusal-codes.js');
 const { setDraftsMode } = require('./mcp-connections.js');
 const { SETTING } = require('./mcp-tool-grammar.js');
 

@@ -6,11 +6,14 @@
 
 const { z } = require('zod');
 const createError = require('http-errors');
-const ERROR_CODES = require('../constant/error-codes.js');
 const { notOpen } = require('./mcp-retex-status.js');
+const { REFUSAL_CODES } = require('./mcp-refusal-codes.js');
 
 const MAX_ID_LENGTH = 100;
 const MAX_CITED_RETEX = 50;
+
+const NOT_OPEN =
+  'A draft cites only open retex: these are closed, or do not exist. Cite only open retex, as list_retex gives them.';
 
 // The argument every writing tool takes.
 const addressesRetex = z
@@ -32,9 +35,9 @@ async function assertCitable(retexIds) {
   if (!retexIds || !retexIds.length) return;
   const refused = await notOpen(retexIds);
   if (refused.length) {
-    throw createError(422, ERROR_CODES.MCP_RETEX_NOT_OPEN, {
+    throw createError(422, NOT_OPEN, {
       retexIds: refused,
-      hint: 'Cite only open retex, as list_retex gives them.',
+      refusalCode: REFUSAL_CODES.RETEX_NOT_OPEN,
     });
   }
 }

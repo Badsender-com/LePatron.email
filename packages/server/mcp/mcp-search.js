@@ -5,13 +5,9 @@ const { findMailingsByWords } = require('../mailing/mailing-search.service.js');
 const { siteOrigin } = require('../utils/site-origin.js');
 const { versionLabel } = require('../ai-skill/services/version-helpers.js');
 const { containingRegExp } = require('../utils/text-search.js');
-const {
-  withIdentity,
-  success,
-  failure,
-  tooLongSearch,
-} = require('./mcp-identity.js');
-const { REFUSAL_CODES } = require('./mcp-refusal-codes.js');
+const { withIdentity, success } = require('./mcp-identity.js');
+const { tooLongSearch } = require('./mcp-service-refusals.js');
+const { REFUSAL_CODES, failure } = require('./mcp-refusal-codes.js');
 const { mailingOf, asPlainText } = require('./mcp-mailing-read.js');
 const expertises = require('./mcp-expertises.js');
 const {

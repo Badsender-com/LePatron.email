@@ -9,6 +9,10 @@ const {
   versionLabel: label,
 } = require('../ai-skill/services/version-helpers.js');
 const { keyOf, claimsOf, isExpired } = require('./mcp-confirmation.js');
+const { REFUSAL_CODES } = require('./mcp-refusal-codes.js');
+
+// A key refused or expired: one code, whichever (ADR 0036).
+const AS_CONFIRMATION = { refusalCode: REFUSAL_CODES.INVALID_CONFIRMATION };
 
 const PURPOSE = 'mcp-audience';
 
@@ -50,13 +54,15 @@ function assertKey(key, expected) {
   if (!sameChange) {
     throw createError(
       400,
-      'This confirmation key was not given for this change: call set_audience without one to check it first.'
+      'This confirmation key was not given for this change: call set_audience without one to check it first.',
+      AS_CONFIRMATION
     );
   }
   if (isExpired(claims)) {
     throw createError(
       409,
-      'This confirmation key has expired: call set_audience without one to check the change again.'
+      'This confirmation key has expired: call set_audience without one to check the change again.',
+      AS_CONFIRMATION
     );
   }
   if (

@@ -16,12 +16,8 @@ const {
   AudienceValues,
 } = require('../ai-skill/constant/skill-constants.js');
 const { readsEveryAudience } = require('../ai-skill/services/audience.js');
-const {
-  withIdentity,
-  success,
-  failure,
-  isConsultant,
-} = require('./mcp-identity.js');
+const { withIdentity, success, isConsultant } = require('./mcp-identity.js');
+const { failure } = require('./mcp-refusal-codes.js');
 const { changesOf, publications } = require('./mcp-catalog-changes.js');
 const {
   uriOf: skillUriOf,
