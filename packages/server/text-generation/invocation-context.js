@@ -14,6 +14,7 @@ const { resourceGroupIdOf } = require('../account/request-scope.js');
 const manifest = require('./skill-manifest.js');
 const { qualitySettingsOf } = require('./proposal-settings.js');
 const { billedGroupIdOf } = require('./billed-company.js');
+const { USER_LANGUAGES } = require('../ai-skill/schemas/index.js');
 const {
   PROVIDER_ERROR_CODES,
 } = require('../integration-providers/provider-error.js');
@@ -33,6 +34,22 @@ const compact = (object) =>
   Object.fromEntries(
     Object.entries(object).filter(([, value]) => value !== undefined)
   );
+
+/**
+ * The language of the user's interface, as the skills read it. `lang` is a
+ * free string of the account: `fr-FR` is French, and a language the
+ * interface does not speak, or none, is left out, so the skill writes in the
+ * email's rather than refuse the request.
+ *
+ * @param {Object} user
+ * @returns {'fr'|'en'|undefined}
+ */
+function userLanguageOf(user) {
+  const lang = user?.lang;
+  const base =
+    typeof lang === 'string' ? lang.trim().toLowerCase().split(/[-_]/)[0] : '';
+  return USER_LANGUAGES.includes(base) ? base : undefined;
+}
 
 /**
  * The group of the request is the company billed (billed-company.js), whoever
@@ -180,6 +197,7 @@ module.exports = {
   readRequest,
   prepare,
   compact,
+  userLanguageOf,
   toSkillExpertise,
   toConsumed,
   toHttpError,

@@ -363,6 +363,21 @@ describe('spelling correction: POST /api/text-generation/corrections', () => {
       );
       expect(call.input).toEqual({ fields: FIELDS, expertise: [] });
     });
+
+    // The corrected text stays in the language of the email; the reason the
+    // panel shows the user, in the language of the interface.
+    it('gives the skill the language of the user, for the reasons it shows', async () => {
+      await post(body, makeApp({ user: { ...USER, lang: 'en' } }));
+      expect(invoke.mock.calls[0][0].input.userLanguage).toBe('en');
+    });
+
+    it('leaves out an account language the interface does not speak', async () => {
+      await post(body, makeApp({ user: { ...USER, lang: '' } }));
+      await post(body, makeApp({ user: { ...USER, lang: 'de' } }));
+      invoke.mock.calls.forEach(([call]) =>
+        expect(call.input).not.toHaveProperty('userLanguage')
+      );
+    });
   });
 
   it('leaves out the transversal writing expertise: correcting is not rewriting', async () => {
