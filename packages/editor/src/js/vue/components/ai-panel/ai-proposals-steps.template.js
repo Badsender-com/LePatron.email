@@ -18,8 +18,8 @@ const facts = `
 
 // The name of a proposal and its angle, as a pill (RadioCard of the design
 // system).
-const head = (textAttrs) => `
-              <span class="ai-panel__head">
+const head = (textAttrs, headAttrs = '') => `
+              <span ${headAttrs} class="ai-panel__head">
                 <span ${textAttrs} class="ai-panel__text">{{ proposal.text }}</span>
                 <span class="ai-panel__angle">{{ proposal.angle }}</span>
               </span>`;
@@ -76,16 +76,18 @@ module.exports = `
       <p v-if="state.dropped" class="ai-panel__hint">{{ t('text-generation-dropped', { count: state.dropped }) }}</p>
       <p v-if="state.repeated" class="ai-panel__hint">{{ t('text-generation-repeated', { count: state.repeated }) }}</p>
 
-      <!-- The RadioCard of the design system: the whole card is the label. -->
+      <!-- The RadioCard of the design system: the whole card is the label, to
+           click on. Its name is the proposal and its angle, its facts describe
+           it: the label alone would read the facts twice. -->
       <div v-if="canApply" class="ai-panel__proposals" role="radiogroup" aria-labelledby="ai-panel-proposals">
         <label v-for="(proposal, index) in state.proposals" :key="proposal.text"
                class="ai-panel__proposal ai-panel__proposal--choice"
                :class="{ 'ai-panel__proposal--picked': state.selectedIndex === index }">
           <input type="radio" name="ai-panel-proposal" :value="index"
                  :ref="state.selectedIndex === index ? 'picked' : undefined"
-                 :checked="state.selectedIndex === index" :aria-describedby="'ai-panel-meta-' + index"
-                 @change="session.select(index)" />
-          <span class="ai-panel__card">${head('')}
+                 :checked="state.selectedIndex === index" :aria-labelledby="'ai-panel-name-' + index"
+                 :aria-describedby="'ai-panel-meta-' + index" @change="session.select(index)" />
+          <span class="ai-panel__card">${head('', `:id="'ai-panel-name-' + index"`)}
             <span :id="'ai-panel-meta-' + index" class="ai-panel__meta">${facts}
             </span>
           </span>

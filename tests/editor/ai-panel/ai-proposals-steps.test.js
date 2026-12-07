@@ -269,6 +269,54 @@ describe('ai panel: the steps of a proposals action, rendered', () => {
     });
   });
 
+  // The RadioCard of the design system: the whole card is the label.
+  describe('the proposals, as radio cards', () => {
+    async function twoProposals() {
+      api.generate.mockResolvedValue(
+        answer([preheader('Les soldes'), preheader('Dernier jour')])
+      );
+      mount();
+      await steps.generate();
+      await Vue.nextTick();
+      return [...steps.$el.querySelectorAll('input[type="radio"]')];
+    }
+    const byIds = (ids) =>
+      ids
+        .split(' ')
+        .map((id) => document.getElementById(id).textContent)
+        .join(' ');
+
+    it('names a proposal by its text and its angle, and describes it by its facts once', async () => {
+      const [radio] = await twoProposals();
+
+      const name = byIds(radio.getAttribute('aria-labelledby'));
+      const description = byIds(radio.getAttribute('aria-describedby'));
+      const length = t('text-generation-length', { count: 10 });
+
+      expect(name).toContain('Les soldes');
+      expect(name).toContain('Angle');
+      expect(name).not.toContain(length);
+      expect(description).toContain(length);
+    });
+
+    it('picks a proposal by a click anywhere on its card', async () => {
+      const radios = await twoProposals();
+      const [, second] = steps.$el.querySelectorAll('.ai-panel__proposal');
+
+      second.querySelector('.ai-panel__text').click();
+      await Vue.nextTick();
+      expect(steps.session.state.selectedIndex).toBe(1);
+      expect(radios[1].checked).toBe(true);
+
+      steps.$el
+        .querySelectorAll('.ai-panel__proposal')[0]
+        .querySelector('.ai-panel__angle')
+        .click();
+      await Vue.nextTick();
+      expect(steps.session.state.selectedIndex).toBe(0);
+    });
+  });
+
   describe('asking for others', () => {
     it('announces the new proposals, in the singular for one, and moves the focus to them', async () => {
       api.generate.mockResolvedValue(answer([preheader('P1')]));
