@@ -12,9 +12,11 @@
 
 const fs = require('fs');
 const path = require('path');
+const createError = require('http-errors');
 const { skillEntry } = require('@modelcontextprotocol/server/ext/skills');
 const { withGuidance } = require('./mcp-guidance.js');
 const { BASE_URI } = require('./mcp-installed-skills-uri.js');
+const ERROR_CODES = require('../constant/error-codes.js');
 const {
   UsageSkillId: USAGE_NAME,
 } = require('../ai-skill/constant/skill-constants.js');
@@ -71,8 +73,23 @@ const usageDocument = (id) => ({
   metadata: {},
 });
 
+/**
+ * The refusal of a skill named as the usage skill, said to the assistant in
+ * a sentence it acts on; any other error is thrown again.
+ *
+ * @param {Error} err
+ */
+function toldOfReservedName(err) {
+  if (err?.message !== ERROR_CODES.SKILL_ID_RESERVED) throw err;
+  throw createError(
+    400,
+    `"${err.skillId}" is reserved: it names the usage skill, which ships with LePatron's code. Choose another skillId.`
+  );
+}
+
 module.exports = {
   usageSkill,
+  toldOfReservedName,
   usageDocument,
   USAGE_POINTER,
   AFTER_AGREEMENT,

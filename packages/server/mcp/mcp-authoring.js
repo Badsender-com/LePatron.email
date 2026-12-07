@@ -27,7 +27,7 @@ const {
   AUDIENCE_ANSWER,
 } = require('./mcp-authoring.schemas.js');
 const { ADDITIVE, OVERWRITING, SWITCHING } = require('./mcp-tool-grammar.js');
-const { AFTER_AGREEMENT } = require('./mcp-usage-skill.js');
+const { AFTER_AGREEMENT, toldOfReservedName } = require('./mcp-usage-skill.js');
 const { assertCitable, citeIn } = require('./mcp-authoring-retex.js');
 const { setAudience } = require('./mcp-audience.js');
 const { answerOrForm } = require('./mcp-user-confirmation.js');
@@ -176,7 +176,9 @@ async function createDraft(
   await assertCitable(addressesRetex);
   const created =
     entity === 'skill'
-      ? await service.createSkill(data, user.id, firstVersion)
+      ? await service
+          .createSkill(data, user.id, firstVersion)
+          .catch(toldOfReservedName)
       : await service.createExpertise(data, user.id, firstVersion);
   const [draft] = created.versions;
   const cited = await citeIn(

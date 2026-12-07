@@ -5,7 +5,7 @@ const { pick } = require('lodash');
 const { LePatronSkills } = require('../../common/models.common.js');
 const ERROR_CODES = require('../../constant/error-codes.js');
 const {
-  UsageSkillId,
+  isReservedSkillId,
   SkillStatuses,
   SkillNatures,
   Audiences,
@@ -150,11 +150,11 @@ async function createSkill(
   firstVersion = {},
   { initialVersion, pastVersions = [] } = {}
 ) {
-  if (data.skillId === UsageSkillId) {
-    throw createError(
-      400,
-      `skillId "${UsageSkillId}" is reserved: it names the usage skill, which is no skill of the catalog (ADR 0038).`
-    );
+  // Said before anything is read: the model refuses it too (ADR 0038).
+  if (isReservedSkillId(data.skillId)) {
+    throw createError(400, ERROR_CODES.SKILL_ID_RESERVED, {
+      skillId: data.skillId,
+    });
   }
   if (firstVersion.consumedExpertiseIds !== undefined) {
     await assertConsumedExpertises(firstVersion.consumedExpertiseIds);

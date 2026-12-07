@@ -218,6 +218,9 @@ module.exports = {
   SKILL_OPEN_WITHOUT_PITCH: 'SKILL_OPEN_WITHOUT_PITCH',
   // A pitch longer than MAX_PITCH_LENGTH (ADR 0031), with that `max`.
   SKILL_PITCH_TOO_LONG: 'SKILL_PITCH_TOO_LONG',
+  // A skill named as the usage skill, which ships with the code (ADR 0038),
+  // with that `skillId`.
+  SKILL_ID_RESERVED: 'SKILL_ID_RESERVED',
   // A feature skill still meant for the platform company, invoked on behalf
   // of a user of another company (ADR 0013).
   SKILL_NOT_AVAILABLE_TO_COMPANY: 'SKILL_NOT_AVAILABLE_TO_COMPANY',

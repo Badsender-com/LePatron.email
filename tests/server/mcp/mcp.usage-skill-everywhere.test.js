@@ -98,8 +98,11 @@ describe('the usage skill everywhere, and writing after agreement', () => {
         changelog: 'First draft',
       });
 
-      expect(answer.error).toMatch(/using-lepatron/);
-      expect(answer.error).toMatch(/reserved/i);
+      // A sentence the assistant acts on, not the code the back office
+      // translates.
+      expect(answer.error).toMatch(/"using-lepatron" is reserved/);
+      expect(answer.error).not.toMatch(/SKILL_ID_RESERVED/);
+      expect(answer.error).toMatch(/Code: INVALID_ARGUMENTS\.$/);
     });
   });
 

@@ -2066,6 +2066,8 @@ export default {
       SKILL_OPEN_WITHOUT_PITCH:
         'Write the pitch of this item, and of each Expertise opened with it, before opening it to all companies: it tells them what it is for.',
       SKILL_PITCH_TOO_LONG: 'The pitch is limited to {max} characters.',
+      SKILL_ID_RESERVED:
+        'This identifier is reserved: it names the skill that explains how to use LePatron, which ships with its code. Choose another one.',
       SKILL_OPEN_ARCHIVED:
         'This item is archived: publish a version again before opening it to all companies.',
       SKILL_OPEN_NEVER_PUBLISHED:

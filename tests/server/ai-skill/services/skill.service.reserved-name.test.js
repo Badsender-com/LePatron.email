@@ -17,22 +17,29 @@ const skillService = require('../../../../packages/server/ai-skill/services/skil
 const {
   LePatronSkills,
 } = require('../../../../packages/server/common/models.common');
+const ERROR_CODES = require('../../../../packages/server/constant/error-codes');
 
 beforeEach(() => jest.clearAllMocks());
 
-// Turned on by #1822 (fetch reads the usage skill, and its name is reserved)
 describe('the usage skill’s reserved name', () => {
-  it('refuses to create a skill named using-lepatron, and stores nothing', async () => {
-    LePatronSkills.findOne.mockReturnValue({
-      lean: jest.fn().mockResolvedValue(null),
-    });
+  it.each(['using-lepatron', 'using_lepatron', 'using.lepatron'])(
+    'refuses to create a skill named %s, and stores nothing',
+    async (skillId) => {
+      LePatronSkills.findOne.mockReturnValue({
+        lean: jest.fn().mockResolvedValue(null),
+      });
 
-    await expect(
-      skillService.createSkill(
-        { skillId: 'using-lepatron', title: 'Hidden', category: 'qc' },
-        '507f1f77bcf86cd799439101'
-      )
-    ).rejects.toMatchObject({ status: 400 });
-    expect(LePatronSkills.create).not.toHaveBeenCalled();
-  });
+      await expect(
+        skillService.createSkill(
+          { skillId, title: 'Hidden', category: 'qc' },
+          '507f1f77bcf86cd799439101'
+        )
+      ).rejects.toMatchObject({
+        status: 400,
+        message: ERROR_CODES.SKILL_ID_RESERVED,
+        skillId,
+      });
+      expect(LePatronSkills.create).not.toHaveBeenCalled();
+    }
+  );
 });

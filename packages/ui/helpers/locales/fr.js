@@ -2096,6 +2096,8 @@ export default {
       SKILL_OPEN_WITHOUT_PITCH:
         'Écrivez l\'accroche de cet élément, et de chaque Expertise ouverte avec lui, avant de l\'ouvrir à toutes les entreprises : elle leur dit à quoi il sert.',
       SKILL_PITCH_TOO_LONG: 'L\'accroche est limitée à {max} caractères.',
+      SKILL_ID_RESERVED:
+        'Cet identifiant est réservé : il nomme le Skill qui explique comment utiliser LePatron, livré avec son code. Choisissez-en un autre.',
       SKILL_OPEN_ARCHIVED:
         'Cet élément est archivé : republiez une version avant de l\'ouvrir à toutes les entreprises.',
       SKILL_OPEN_NEVER_PUBLISHED:
