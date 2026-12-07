@@ -7,7 +7,7 @@ const {
 } = require('@modelcontextprotocol/server');
 const { withOpenRetex } = require('./mcp-retex-counts.js');
 const { withIdentity } = require('./mcp-identity.js');
-const { skillTextOf, readerOf } = require('./mcp-skill-text.js');
+const { catalogTextOf } = require('./mcp-catalog-text.js');
 const { versionLabel } = require('../ai-skill/services/version-helpers.js');
 const {
   uriOf,
@@ -26,12 +26,20 @@ const { matchingSkills } = require('./mcp-skill-matching.js');
 /**
  * A skill the company is served, as Markdown, with the expertises to read
  * first among those it may read; null when it is not served to it. Read
- * through its resource, and through `fetch` (mcp-search.js).
+ * through its resource, and through `fetch` (mcp-search.js), in the drafts
+ * mode at its draft.
+ *
+ * @param {string} skillId
+ * @param {{ user: Object, group: Object, drafts?: boolean }} identity
  */
-async function readableSkill(skillId, group, drafts = false, reader = {}) {
+async function readableSkill(skillId, identity) {
+  const { group, drafts = false } = identity;
   const found = await servedSkill(skillId, group, drafts);
   if (!found) return null;
-  return { found, text: await skillTextOf(found, group, drafts, { reader }) };
+  return {
+    found,
+    text: await catalogTextOf('skill', found, identity, { drafts }),
+  };
 }
 
 function asResource({ doc, version, draft }) {
@@ -61,13 +69,7 @@ function registerSkillResources(server) {
       mimeType: 'text/markdown',
     },
     withIdentity(async (identity, uri, { skillId }) => {
-      const { group, drafts } = identity;
-      const read = await readableSkill(
-        skillId,
-        group,
-        drafts,
-        readerOf(identity)
-      );
+      const read = await readableSkill(skillId, identity);
       if (!read) throw new ResourceNotFoundError(uri.href);
       return {
         contents: [

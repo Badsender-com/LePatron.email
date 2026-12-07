@@ -156,7 +156,7 @@ const DRAFT = 'draft';
  * The open draft of an item, for whoever manages the platform (ADR 0037),
  * among the items the connected company may read, or null.
  *
- * @returns {Promise<{ doc, version, draft: true }|null>}
+ * @returns {Promise<{ doc, version, draft: true, named: true }|null>}
  */
 async function openDraft(kind, id, { user, group }) {
   if (!isConsultant(user)) return null;
@@ -167,7 +167,8 @@ async function openDraft(kind, id, { user, group }) {
     DRAFT_FIELDS,
     { drafts: true }
   );
-  return found?.draft ? seenBy(group)(found) : null;
+  // Read by its name, whatever the drafts mode: it says so (draftNotice).
+  return found?.draft ? { ...seenBy(group)(found), named: true } : null;
 }
 
 /**

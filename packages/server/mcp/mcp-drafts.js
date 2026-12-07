@@ -18,18 +18,23 @@ const DRAFTS_TTL = 4 * 3600 * 1000;
 // on and off, and says what is served from a draft.
 
 /**
- * What a content served from a draft says of itself, so a try is never taken
- * for the published word; nothing for a published one.
+ * What a content read from a draft says of itself, so a try is never taken
+ * for the published word, and how it came to be read: named by `fetch` with
+ * version draft (ADR 0037), or served by the drafts mode. Nothing for a
+ * published one.
  *
- * @param {{ version: Object, draft: boolean }} found
+ * @param {{ version: Object, draft: boolean, named?: boolean }} found
+ *   `named` when the draft was read by its name
  * @returns {string}
  */
-function draftNotice({ version, draft }) {
-  return draft
-    ? `**Draft ${versionLabel(
-        version
-      )}, not published.** Served because the drafts mode is on: the users of LePatron do not read it.`
-    : '';
+function draftNotice({ version, draft, named = false }) {
+  if (!draft) return '';
+  const how = named
+    ? 'Read with version draft'
+    : 'Served because the drafts mode is on';
+  return `**Draft ${versionLabel(
+    version
+  )}, not published.** ${how}: the users of LePatron do not read it.`;
 }
 
 const USE_DRAFTS_INPUT = z.object({

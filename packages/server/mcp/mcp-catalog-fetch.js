@@ -8,40 +8,30 @@
  * what exists.
  */
 
-const { isTask, managedSkill, SKILL_KIND } = require('./mcp-skill-catalog.js');
+const { managedSkill, SKILL_KIND } = require('./mcp-skill-catalog.js');
 const { readableSkill } = require('./mcp-skill-resources.js');
 const { readerOf } = require('./mcp-skill-text.js');
-const { versionTextOf } = require('./mcp-version-resources.js');
-const { contractTextOf } = require('./mcp-skill-contract.js');
+const { catalogTextOf } = require('./mcp-catalog-text.js');
 const {
   publishedLabelsOf,
   draftLabelOf,
 } = require('./mcp-previous-versions.js');
 const { EXPERTISE_KIND } = require('./mcp-expertises.js');
 
-// A skill at a version read by its number or as its draft: for whoever
-// manages the platform, a feature skill with its skill contract (ADR 0037).
-function versionSkillText(found, identity) {
-  const reader = readerOf(identity);
-  if (reader.consultant && !isTask(found.version)) {
-    return contractTextOf(found, identity.group, reader);
-  }
-  return versionTextOf('skill', found, identity.group, reader);
-}
-
 // A skill as the user reads it: served, or for whoever manages the platform
 // (ADR 0037) every feature skill, with its skill contract, outside the drafts
 // mode, which serves what an assistant runs.
 async function skillReadOf(key, identity) {
-  const reader = readerOf(identity);
   const { group, drafts } = identity;
-  if (!reader.consultant || drafts) {
-    return readableSkill(key, group, drafts, reader);
+  if (!readerOf(identity).consultant || drafts) {
+    return readableSkill(key, identity);
   }
   const found = await managedSkill(key, group);
   if (!found) return null;
-  if (isTask(found.version)) return readableSkill(key, group, false, reader);
-  return { found, text: await contractTextOf(found, group, reader) };
+  return {
+    found,
+    text: await catalogTextOf('skill', found, identity, { managed: true }),
+  };
 }
 
 const NOT_FOUND = 'Not found: no such document, or this user may not read it.';
@@ -71,4 +61,4 @@ async function notFoundText(id, identity, version) {
   }; draft: ${draft || 'none'}. A draft is read with version draft.`;
 }
 
-module.exports = { skillReadOf, versionSkillText, notFoundText, NOT_FOUND };
+module.exports = { skillReadOf, notFoundText, NOT_FOUND };

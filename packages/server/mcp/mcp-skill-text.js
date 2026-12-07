@@ -30,19 +30,36 @@ function changesLine(reader) {
  */
 const readerOf = ({ user }) => ({ consultant: isConsultant(user) });
 
+/**
+ * What a skill's text is read for (ADR 0037): to run it, as an assistant is
+ * served it, or to change it, a feature skill read by whoever manages the
+ * platform, which no assistant runs. Chosen in one place
+ * (mcp-catalog-text.js).
+ */
+const PURPOSES = Object.freeze({ RUN: 'run', CHANGE: 'change' });
+
+// What a feature skill read to change it says of its expertises: the feature
+// gives them, nothing is run here.
+const FEATURE_EXPERTISES =
+  'The feature that calls this skill gives the expertises it applies itself, in input.expertise.';
+
 // What a prompt says of the expertises it attaches, after this text.
 const ATTACHED =
   'Each is attached to this prompt, after this text, at the address below.';
 
 // A task skill's procedure; a feature skill's instructions, with the template
-// the prompt filled with the user's input when it is one.
-function bodyOf(version, filled) {
+// the prompt filled with the user's input when it is one, and where its
+// expertises come from: found by the assistant that runs it, given by the
+// feature that calls it.
+function bodyOf(version, filled, purpose) {
   if (isTask(version)) return version.procedure;
+  const expertiseLine =
+    purpose === PURPOSES.CHANGE ? FEATURE_EXPERTISES : EXPERTISE_NOTICE;
   return [
     version.systemPrompt,
     version.skillBody,
     filled,
-    usesExpertise(version) && EXPERTISE_NOTICE,
+    usesExpertise(version) && expertiseLine,
   ]
     .filter(Boolean)
     .join('\n\n');
@@ -68,15 +85,19 @@ function consumedSection(readableIds, linkOf, attached) {
 // and an installed skill, listed to its model. It lists only the consumed
 // expertises the company may read, each where the reader finds it
 // (`linkOf`): a prompt attaches them (`attached`), and fills a feature
-// skill's template with the user's input (`filled`).
+// skill's template with the user's input (`filled`). A retex is reported on
+// the version the user runs: never on a previous version (`previous`), nor
+// on a skill read to change it (`purpose`).
 function asMarkdown(found, readableIds = [], options = {}) {
   const {
     reader = {},
     linkOf = expertises.uriOf,
     previous = false,
+    purpose = PURPOSES.RUN,
     attached = false,
     filled,
   } = options;
+  const asksRetex = purpose === PURPOSES.RUN && !previous;
   const { doc, version } = found;
   const notice = draftNotice(found);
   return [
@@ -91,11 +112,10 @@ function asMarkdown(found, readableIds = [], options = {}) {
     )} ${changesLine(reader)}`,
     '',
     ...(notice ? [notice, ''] : []),
-    withoutTitle(bodyOf(version, filled), doc.title),
+    withoutTitle(bodyOf(version, filled, purpose), doc.title),
     ...consumedSection(readableIds, linkOf, attached),
     ...sourcesSection(version),
-    // A retex is reported on the version the user runs, never a previous one.
-    ...(previous ? [] : ['', '---', '', RETEX_RULE]),
+    ...(asksRetex ? ['', '---', '', RETEX_RULE] : []),
   ].join('\n');
 }
 
@@ -118,9 +138,10 @@ async function readableConsumed(found, group, drafts = false, options = {}) {
  * @param {Object} found the skill and its version
  * @param {Object} group the company that reads it
  * @param {boolean} [drafts]
- * @param {{ reader?: Object, linkOf?: Function, previous?: boolean }} [options]
- *   who reads it (`readerOf`), where each expertise is found, and whether it
- *   is a previous version, which asks for no retex
+ * @param {{ reader?: Object, linkOf?: Function, previous?: boolean, purpose?: string }} [options]
+ *   who reads it (`readerOf`), where each expertise is found, whether it is a
+ *   previous version, and what it is read for (`PURPOSES`), as `asMarkdown`
+ *   takes them
  */
 async function skillTextOf(found, group, drafts = false, options = {}) {
   const readable = await readableConsumed(found, group, drafts);
@@ -134,4 +155,5 @@ module.exports = {
   readerOf,
   asMarkdown,
   ATTACHED,
+  PURPOSES,
 };

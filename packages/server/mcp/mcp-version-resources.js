@@ -15,21 +15,7 @@ const {
 } = require('@modelcontextprotocol/server');
 const { withIdentity } = require('./mcp-identity.js');
 const { versionByNumber } = require('./mcp-previous-versions.js');
-const expertises = require('./mcp-expertises.js');
-const { skillTextOf, readerOf } = require('./mcp-skill-text.js');
-
-/**
- * The text of a version read by its number, as `fetch` and its resource
- * give it: an expertise as Markdown, a skill with what it reads. A previous
- * version asks for no retex: one reports on the version the user runs.
- */
-const versionTextOf = (kind, found, group, reader = {}) =>
-  kind === 'expertise'
-    ? expertises.asMarkdown(found)
-    : skillTextOf(found, group, false, {
-        reader,
-        previous: found.previous,
-      });
+const { catalogTextOf } = require('./mcp-catalog-text.js');
 
 const TEMPLATES = [
   {
@@ -72,12 +58,7 @@ function registerVersionResources(server) {
             {
               uri: uri.href,
               mimeType: 'text/markdown',
-              text: await versionTextOf(
-                kind,
-                found,
-                identity.group,
-                readerOf(identity)
-              ),
+              text: await catalogTextOf(kind, found, identity),
             },
           ],
         };
@@ -86,4 +67,4 @@ function registerVersionResources(server) {
   });
 }
 
-module.exports = { registerVersionResources, versionTextOf };
+module.exports = { registerVersionResources };

@@ -21,7 +21,7 @@ const {
   buildOutputJsonSchema,
 } = require('../ai-skill/schemas/output-contract.js');
 const { versionLabel } = require('../ai-skill/services/version-helpers.js');
-const { skillTextOf } = require('./mcp-skill-text.js');
+const { skillTextOf, PURPOSES } = require('./mcp-skill-text.js');
 const { MODEL_HINTS } = require('./mcp-skill-catalog.js');
 const { draftLabelOf } = require('./mcp-previous-versions.js');
 
@@ -151,15 +151,20 @@ async function contractSection({ doc, version, draft: isDraft }) {
 }
 
 /**
- * What whoever manages the platform reads of a feature skill: never run.
+ * What whoever manages the platform reads of a feature skill, to change it:
+ * never run. Chosen by `catalogTextOf` (mcp-catalog-text.js).
  *
- * @param {{ doc, version, draft }} found
- * @param {Object} group the connected company
+ * @param {{ doc, version, draft, previous? }} found
+ * @param {{ user: Object, group: Object }} identity
  * @param {Object} reader as `readerOf` gives it
  * @returns {Promise<string>}
  */
-async function contractTextOf(found, group, reader) {
-  const text = await skillTextOf(found, group, false, { reader });
+async function contractTextOf(found, identity, reader) {
+  const text = await skillTextOf(found, identity.group, false, {
+    reader,
+    previous: Boolean(found.previous),
+    purpose: PURPOSES.CHANGE,
+  });
   return [NEVER_RUN, '', text, '', await contractSection(found)].join('\n');
 }
 

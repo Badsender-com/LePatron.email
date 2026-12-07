@@ -15,14 +15,9 @@ const {
   uriOf: skillUriOf,
   SKILL_KIND,
 } = require('./mcp-skill-catalog.js');
-const { readerOf } = require('./mcp-skill-text.js');
-const { versionTextOf } = require('./mcp-version-resources.js');
+const { catalogTextOf } = require('./mcp-catalog-text.js');
 const { versionByNumber, versionTexts } = require('./mcp-previous-versions.js');
-const {
-  skillReadOf,
-  versionSkillText,
-  notFoundText,
-} = require('./mcp-catalog-fetch.js');
+const { skillReadOf, notFoundText } = require('./mcp-catalog-fetch.js');
 const { publishedAtOf } = require('./mcp-catalog-dates.js');
 const { sourcesOf } = require('./mcp-sources.js');
 const { publicationFor } = require('./mcp-publication-state.js');
@@ -123,8 +118,6 @@ async function search({ user, group, drafts }, { query }) {
   return success({ results });
 }
 
-// An expertise or a skill read back by its version number (ADR 0031), or
-// null when the user may not read that version.
 // An expertise or a skill as a document, at the version found.
 async function catalogDocumentOf(id, kind, found, text, group, options) {
   return {
@@ -139,6 +132,8 @@ async function catalogDocumentOf(id, kind, found, text, group, options) {
   };
 }
 
+// An expertise or a skill read back by its version number or as its draft
+// (ADR 0031, ADR 0037), or null when the user may not read that version.
 async function versionDocumentOf(id, kind, key, version, identity) {
   const catalogKind = kind === EXPERTISE_KIND ? 'expertise' : 'skill';
   const found = await versionByNumber(catalogKind, key, version, identity, {
@@ -149,14 +144,7 @@ async function versionDocumentOf(id, kind, key, version, identity) {
     id,
     catalogKind,
     found,
-    catalogKind === 'expertise'
-      ? await versionTextOf(
-          catalogKind,
-          found,
-          identity.group,
-          readerOf(identity)
-        )
-      : await versionSkillText(found, identity),
+    await catalogTextOf(catalogKind, found, identity, { managed: true }),
     identity.group,
     { previous: true }
   );
