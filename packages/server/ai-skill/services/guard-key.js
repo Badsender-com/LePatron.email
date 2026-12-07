@@ -29,11 +29,18 @@ const invalid = () =>
   createError(400, ERROR_CODES.SKILL_PUBLICATION_GUARD_INVALID);
 
 // A case fails when its new output is missing or breaks the contract.
-const failedCases = (cases) =>
-  cases.filter(
-    (c) =>
-      !c.after || c.after.error || (c.contract && c.contract.after === false)
-  ).length;
+const hasFailed = (c) =>
+  !c.after || c.after.error || (c.contract && c.contract.after === false);
+
+const outputOf = (side) => JSON.stringify(side.output);
+
+// A case differs when its new output, within the contract, is not the one
+// the active version gave: a version published for the first time has none.
+const differs = (c) =>
+  !hasFailed(c) &&
+  Boolean(c.before) &&
+  !c.before.error &&
+  outputOf(c.before) !== outputOf(c.after);
 
 /**
  * @param {Object} params
@@ -57,7 +64,8 @@ function issueGuardKey({ targets, guard, terms }, user) {
     at: Date.now(),
     guard: {
       cases: guard.cases.length,
-      failed: failedCases(guard.cases),
+      failed: guard.cases.filter(hasFailed).length,
+      differs: guard.cases.filter(differs).length,
       missing: guard.missing || [],
       notReplayed: guard.notReplayed || 0,
     },
@@ -74,7 +82,8 @@ function issueGuardKey({ targets, guard, terms }, user) {
  * @param {{ kind, id, version: { major, minor } }} target
  * @param {{ id: string }} user
  * @returns {{ updatedAt: string|null,
- *   guard: { cases: number, failed: number, missing: string[] },
+ *   guard: { cases: number, failed: number, differs: number,
+ *   missing: string[], notReplayed: number },
  *   terms?: string }}
  *   `updatedAt`: the version's, when the guard ran; `terms`: as issued
  * @throws {HttpError} 400 `SKILL_PUBLICATION_GUARD_INVALID`
