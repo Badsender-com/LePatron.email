@@ -60,6 +60,9 @@ const USAGE_POINTER = `Read the usage skill first: fetch skill:${USAGE_NAME}.`;
 const AFTER_AGREEMENT =
   'Call it only once the user agreed to it in the conversation: offer it first, and wait for a yes.';
 
+// What fetch answers to a version of it (ADR 0038).
+const USAGE_HAS_NO_VERSIONS = `The usage skill has no versions: it ships with LePatron's code. Fetch skill:${USAGE_NAME} without a version.`;
+
 /**
  * The usage skill as fetch reads it (ADR 0038): the text its resource serves.
  *
@@ -91,6 +94,7 @@ module.exports = {
   usageSkill,
   toldOfReservedName,
   usageDocument,
+  USAGE_HAS_NO_VERSIONS,
   USAGE_POINTER,
   AFTER_AGREEMENT,
   USAGE_NAME,

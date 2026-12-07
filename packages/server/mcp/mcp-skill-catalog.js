@@ -4,7 +4,10 @@ const { LePatronSkills } = require('../common/models.common.js');
 const {
   findServed,
 } = require('../ai-skill/repositories/published.repository.js');
-const { SkillNatures } = require('../ai-skill/constant/skill-constants.js');
+const {
+  SkillNatures,
+  isReservedSkillId,
+} = require('../ai-skill/constant/skill-constants.js');
 const { describeSchema } = require('../ai-skill/schemas/describe-schema.js');
 const {
   PLACEHOLDER_REGEX,
@@ -64,9 +67,11 @@ const READ = {
 // What reaches assistants (ADR 0013): a published skill the company may use,
 // a task skill always, a feature skill only when the skill is marked so; in
 // drafts mode, at its open draft, one never published too (#1385). The nature
-// is the one of the version served.
+// is the one of the version served. Never a skill stored under the usage
+// skill's name, which the code alone serves (ADR 0038).
 const isServed = ({ doc, version }) =>
-  isTask(version) || doc.servedToAssistants === true;
+  !isReservedSkillId(doc.skillId) &&
+  (isTask(version) || doc.servedToAssistants === true);
 
 /**
  * The skills a company is served, at their active version, or in drafts mode

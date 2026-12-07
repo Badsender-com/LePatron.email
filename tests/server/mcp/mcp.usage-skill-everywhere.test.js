@@ -12,6 +12,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { SkillsClient } = require('@modelcontextprotocol/client/ext/skills');
 const harness = require('../../helpers/mcp-harness');
 const f = require('../../helpers/mcp-fixtures');
 
@@ -37,6 +38,35 @@ const AFTER_AGREEMENT = [
 const AGREED = /only once the user agreed to it in the conversation/i;
 const WRITE = ['mcp:read', 'skills:write'];
 
+// A skill a database already holds under the usage skill's name, as a
+// task skill served to every company: the code alone serves that name.
+const storedUnder = (skillId, _id) => ({
+  _id,
+  skillId,
+  title: 'Using LePatron, as stored',
+  description: 'How to use LePatron, written before the name was reserved.',
+  category: 'qc',
+  status: 'ACTIVE',
+  audience: 'all',
+  activeVersion: { major: 1, minor: 0 },
+  versions: [
+    {
+      versionMajor: 1,
+      versionMinor: 0,
+      status: 'ACTIVE',
+      nature: 'task',
+      procedure: '## [steps] Steps\n\n1. A stored procedure.',
+      activatedAt: f.daysFrom(-10),
+    },
+  ],
+});
+const STORED = [
+  storedUnder('using-lepatron', '507f1f77bcf86cd799439a01'),
+  storedUnder('using_lepatron', '507f1f77bcf86cd799439a02'),
+];
+const seedStored = () =>
+  harness.seed({ ...f.SEED, skills: [...f.SKILLS, ...STORED] });
+
 const call = async (client, name, args) =>
   harness.answerOf(await client.callTool({ name, arguments: args }));
 const asWriter = () =>
@@ -57,14 +87,53 @@ describe('the usage skill everywhere, and writing after agreement', () => {
   afterEach(() => harness.disconnect());
 
   describe('what already holds', () => {
-    it('never lists the usage skill as a skill of the catalog', async () => {
+    it.each([
+      ['a regular user', () => harness.connectAs(f.FRANK)],
+      ['a super admin', () => asConsultant()],
+    ])(
+      'never lists to %s a skill stored under the usage skill’s name',
+      async (_case, connect) => {
+        seedStored();
+        const client = await connect();
+
+        const { skills } = await call(client, 'find_skills', {});
+        const { results } = await call(client, 'search', { query: 'lepatron' });
+        const { resources } = await client.listResources();
+
+        const listed = [
+          ...skills.map((s) => s.skillId),
+          ...results.map((r) => r.id),
+          ...resources.map((r) => r.uri),
+        ];
+        expect(listed.filter((id) => /using.lepatron/.test(id))).toEqual([
+          USAGE_URI,
+        ]);
+      }
+    );
+
+    it('reads no skill stored under that name as a resource', async () => {
+      seedStored();
       const client = await harness.connectAs(f.FRANK);
 
-      const { skills } = await call(client, 'find_skills', {});
-      const { results } = await call(client, 'search', { query: 'lepatron' });
+      await expect(
+        client.readResource({ uri: 'lepatron://skills/using_lepatron' })
+      ).rejects.toThrow();
+    });
 
-      expect(skills.map((s) => s.skillId)).not.toContain('using-lepatron');
-      expect(results.map((r) => r.id)).not.toContain(USAGE_ID);
+    it('installs the usage skill alone under its name, never a stored one', async () => {
+      seedStored();
+      const client = await harness.connectModernAs(f.FRANK);
+      const skills = new SkillsClient(client);
+
+      const listing = await skills.list();
+      const named = listing.skills.filter(
+        (s) => s.frontmatter.name === 'using-lepatron'
+      );
+      const { body } = await skills.read(named[0]);
+
+      expect(named).toHaveLength(1);
+      expect(body).toContain('# Using LePatron');
+      expect(body).not.toContain('A stored procedure');
     });
   });
 
@@ -88,6 +157,31 @@ describe('the usage skill everywhere, and writing after agreement', () => {
         expect(document.text).toContain('# Using LePatron');
       }
     );
+
+    it('answers the usage skill, never a skill stored under its name', async () => {
+      seedStored();
+
+      const document = await call(await asConsultant(), 'fetch', {
+        id: USAGE_ID,
+      });
+
+      expect(document.text).toContain('# Using LePatron');
+      expect(document.text).not.toContain('A stored procedure');
+    });
+
+    it('reads no version of the usage skill, which ships with the code', async () => {
+      seedStored();
+
+      const answer = await call(await asConsultant(), 'fetch', {
+        id: USAGE_ID,
+        version: '1.0',
+      });
+
+      expect(answer.error).toMatch(
+        /no versions: it ships with LePatron's code/
+      );
+      expect(answer.error).toMatch(/Code: INVALID_ARGUMENTS\.$/);
+    });
 
     it('refuses to create a task skill of the catalog under its name', async () => {
       const answer = await call(await asWriter(), 'create_task_skill', {

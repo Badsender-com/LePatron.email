@@ -26,6 +26,7 @@ const { MAILING_KIND } = require('./mcp-mailings.js');
 const { READ_ONLY } = require('./mcp-tool-grammar.js');
 const {
   usageDocument,
+  USAGE_HAS_NO_VERSIONS,
   USAGE_NAME,
   USAGE_POINTER,
 } = require('./mcp-usage-skill.js');
@@ -188,10 +189,6 @@ async function documentOf(id, identity, version) {
       }
     );
   }
-  // The usage skill, for everyone, in every client (ADR 0038).
-  if (kind === SKILL_KIND && key === USAGE_NAME && !version) {
-    return usageDocument(id);
-  }
   if ((kind === EXPERTISE_KIND || kind === SKILL_KIND) && key && version) {
     return versionDocumentOf(id, kind, key, version, identity);
   }
@@ -223,6 +220,13 @@ async function documentOf(id, identity, version) {
 }
 
 async function fetchDocument(identity, { id, version }) {
+  // The usage skill, for everyone, in every client (ADR 0038), never a skill
+  // stored under its name, at whatever version.
+  if (id === `${SKILL_KIND}:${USAGE_NAME}`) {
+    return version
+      ? failure(REFUSAL_CODES.INVALID_ARGUMENTS, USAGE_HAS_NO_VERSIONS)
+      : success(usageDocument(id));
+  }
   const document = await documentOf(id, identity, version);
   if (!document) {
     return failure(
