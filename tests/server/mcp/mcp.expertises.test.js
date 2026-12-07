@@ -251,7 +251,7 @@ describe('expertises', () => {
         }),
       ]);
       expect(result.content[1].text).toMatch(
-        /No expertise is written for "image"\. Those marked transversal apply to every part of the email/
+        /No expertise is written for "image"\. Those marked transversal apply to every part of the email, not to that part in particular\./
       );
     });
 

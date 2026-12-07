@@ -112,8 +112,9 @@ function searchOf(user, args, pageSize) {
   };
 }
 
-// A period that ends before it starts finds nothing: told, as list_changes
-// tells it, rather than answered as an empty list.
+// A period that ends before it starts, or at the instant it starts, finds
+// nothing: told, as list_changes tells it, rather than answered as an empty
+// list.
 const PERIODS = [
   ['createdAfter', 'createdBefore'],
   ['updatedAfter', 'updatedBefore'],
@@ -125,10 +126,13 @@ function backwardsPeriod(args) {
       args[before] &&
       Date.parse(args[after]) >= Date.parse(args[before])
   );
-  return (
-    backwards &&
-    `The period ends before it starts: ${backwards[0]} must come before ${backwards[1]}.`
-  );
+  if (!backwards) return undefined;
+  const [after, before] = backwards;
+  const empty =
+    Date.parse(args[after]) === Date.parse(args[before])
+      ? 'The period starts and ends at the same instant, which finds nothing'
+      : 'The period ends before it starts';
+  return `${empty}: ${after} must come before ${before}.`;
 }
 
 /**

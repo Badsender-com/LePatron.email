@@ -125,7 +125,7 @@ const CHANGE = z.object({
     .string()
     .optional()
     .describe(
-      'Its resource, when it may be read. None for an item archived, and, told to the platform company only, for a feature skill: LePatron features read it, assistants never do.'
+      'Its resource, when it may be read. None for an item archived or withdrawn from this company, and, told to the platform company only, for a feature skill: LePatron features read it, assistants never do.'
     ),
 });
 const OUTPUT = z.object({

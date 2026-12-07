@@ -103,8 +103,9 @@ function listed(scopes) {
 // Not an error: what was found stands, the note says how to find more, and
 // that a transversal expertise answered is not written for that scope.
 function noteOn(unmatched, inUse, found) {
+  const parts = unmatched.length > 1 ? 'those parts' : 'that part';
   const transversal = found.some((expertise) => expertise.transversal)
-    ? ' Those marked transversal apply to every part of the email, not to it in particular.'
+    ? ` Those marked transversal apply to every part of the email, not to ${parts} in particular.`
     : '';
   return `No expertise is written for ${quoted(
     unmatched

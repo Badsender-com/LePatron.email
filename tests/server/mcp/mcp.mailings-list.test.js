@@ -320,7 +320,7 @@ describe('mailings list and status', () => {
       ).toBe(100);
     });
 
-    it('refuses a period that ends before it starts', async () => {
+    it('refuses a period that ends before it starts, or as it starts', async () => {
       const created = await list(f.FRANK, {
         createdAfter: '2026-07-01T00:00:00Z',
         createdBefore: '2026-06-01T00:00:00Z',
@@ -333,8 +333,9 @@ describe('mailings list and status', () => {
       expect(created.error).toMatch(
         /createdAfter must come before createdBefore/
       );
+      expect(created.error).toMatch(/ends before it starts/);
       expect(updated.error).toMatch(
-        /updatedAfter must come before updatedBefore/
+        /starts and ends at the same instant, which finds nothing: updatedAfter must come before updatedBefore/
       );
     });
 
