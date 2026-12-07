@@ -17,6 +17,7 @@ const f = require('../../helpers/mcp-fixtures');
 const { SkillsClient } = require('@modelcontextprotocol/client/ext/skills');
 const logger = require('../../../packages/server/utils/logger.js');
 const { SCOPES } = require('../../../packages/server/mcp/mcp-identity.js');
+const guidance = require('../../../packages/server/mcp/mcp-guidance.js');
 
 const HOUR = 3600 * 1000;
 const WRITE = ['mcp:read', 'skills:write'];
@@ -658,6 +659,37 @@ describe('the usage skill', () => {
 
     expect(tools.length).toBeGreaterThan(10);
     tools.forEach(({ name }) => expect(file.body).toContain(`\`${name}\``));
+  });
+
+  // The rules are written once (mcp-guidance.js): the server's instructions,
+  // the usage skill and the frame of each skill say them in the same words.
+  it('says the rules as the server instructions and the skills say them', async () => {
+    seed();
+    const client = await asFrank();
+
+    const usage = await new SkillsClient(client).read(
+      entryOf(await listOf(client), 'using-lepatron')
+    );
+    const skill = await skillMd(client, REPORT_NAME);
+    const rules = [
+      guidance.LANGUAGE_RULE,
+      guidance.FRENCH_SEARCH_RULE,
+      guidance.CHANGES_RULE,
+      guidance.RETEX_RULE,
+      guidance.RETEX_APPROVAL_RULE,
+    ];
+
+    rules.forEach((rule) => {
+      expect(usage.body).toContain(rule);
+      expect(client.getInstructions()).toContain(rule);
+    });
+    expect(usage.body).not.toMatch(/\{\{/);
+    expect(skill.body).toContain(guidance.LANGUAGE_RULE);
+    expect(skill.body).toContain(guidance.RETEX_RULE);
+  });
+
+  it('refuses a rule no guidance names', () => {
+    expect(() => guidance.withGuidance('{{nowhere}}')).toThrow(/nowhere/);
   });
 
   it('is no skill of the catalog', async () => {

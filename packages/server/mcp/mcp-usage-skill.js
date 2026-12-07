@@ -5,19 +5,25 @@
  * with the code in `usage-skill.md`, in English, and changed with it. No skill
  * of the catalog: no one publishes it, and every company is served it, as an
  * installed skill and as a resource, which the server's instructions point
- * to. A test checks that it names every tool the server registers.
+ * to. A test checks that it names every tool the server registers, and no
+ * other.
  */
 
 const fs = require('fs');
 const path = require('path');
 const { skillEntry } = require('@modelcontextprotocol/server/ext/skills');
+const { withGuidance } = require('./mcp-guidance.js');
 
 const USAGE_NAME = 'using-lepatron';
 const BASE_URI = 'skill://lepatron/';
 const USAGE_URI = `${BASE_URI}${USAGE_NAME}/SKILL.md`;
 
+// The rules it shares with the server's instructions and the skills are
+// written once, in mcp-guidance.js, and placed at load.
 const files = {
-  'SKILL.md': fs.readFileSync(path.join(__dirname, 'usage-skill.md'), 'utf8'),
+  'SKILL.md': withGuidance(
+    fs.readFileSync(path.join(__dirname, 'usage-skill.md'), 'utf8')
+  ),
 };
 let entry;
 

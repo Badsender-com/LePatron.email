@@ -9,11 +9,11 @@ LePatron is an email production platform. Through this server you read its exper
 
 ## Language
 
-The skills and expertises are written in French, whatever language the user speaks. Search them with French words. Apply them as they are, and always answer in the user's language, translating what you quote from them.
+{{language}} {{frenchSearch}}
 
 ## Doing a task with a skill
 
-1. Find the skill: `find_skills` with what the user wants to do, in French words, or without a query to list them all. Pick by the description, which says when to use each; show the user the pitch, which says what it is for.
+1. Find the skill: `find_skills` with what the user wants to do, or without a query to list them all. Pick by the description, which says when to use each; show the user the pitch, which says what it is for.
 2. Read it: an installed skill, or its resource URI (`lepatron://skills/<skillId>`). A task skill lists the expertises to read first: read them in that order.
 3. Follow it as written, on what the user provides.
 
@@ -30,11 +30,11 @@ The skills and expertises are written in French, whatever language the user spea
 
 ## What is new
 
-`list_changes` lists what changed in the skills and expertises, in a period: never guess a date or a reason. Each change gives its release note. Whoever manages the platform compares two versions with `compare_versions`.
+{{changes}} `list_changes` lists what changed in a period, each change with its release note. Whoever manages the platform compares two versions with `compare_versions`.
 
 ## Feedback and retex
 
-- When the user decides otherwise than a skill or an expertise recommends, or brings what one lacks, report it with `report_retex`: a divergence on its passage, or a complement, never a summary of the session. A user who is not a super admin approves each retex first.
+- `report_retex`: {{retex}} {{retexApproval}}
 - What the user says of LePatron itself goes to `submit_feedback`.
 
 ## Managing the platform

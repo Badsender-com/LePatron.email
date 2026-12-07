@@ -33,6 +33,13 @@ const { registerInstalledSkills } = require('./mcp-installed-skills.js');
 const { guardCalls } = require('./mcp-call-guard.js');
 const { hasScope, isConsultant, WRITE_SCOPE } = require('./mcp-identity.js');
 const { siteOrigin } = require('../utils/site-origin.js');
+const {
+  LANGUAGE_RULE,
+  FRENCH_SEARCH_RULE,
+  CHANGES_RULE,
+  RETEX_RULE,
+  RETEX_APPROVAL_RULE,
+} = require('./mcp-guidance.js');
 
 const { version } = require('../../../package.json');
 
@@ -42,21 +49,14 @@ const INSTRUCTIONS = [
   'How to use it, tool by tool: read skill://lepatron/using-lepatron/SKILL.md before calling a LePatron tool for the first time.',
   'Its expertises are the email know-how the platform writes: read the ones that apply before advising on an email.',
   'Everything you read here is limited to the company and the rights of the user who connected you.',
-  // The platform company writes in French, and keeps doing so: the
-  // assistant bridges.
-  'The skills and expertises are written in French, whatever language the user speaks.',
-  "Apply them as they are, and always answer in the user's language, translating what you quote from them.",
-  'To find a skill, search with French words, or list them all with find_skills and pick by their descriptions.',
+  LANGUAGE_RULE,
+  FRENCH_SEARCH_RULE,
   "The language of the email you work on may differ from the user's: an expertise may apply to emails in some languages only, so give find_applicable_expertises the language of the email.",
-  'To tell what is new in the skills and expertises, read list_changes: never guess a date or a reason.',
+  CHANGES_RULE,
 ].join(' ');
 
-// What starts the retex loop (ADR 0021), in every client: the method lives in
-// the platform's task skills, the server says when.
-const RETEX_INSTRUCTIONS = [
-  'When the user decides otherwise than a skill or an expertise recommends, or brings what one lacks, report it with report_retex: a divergence on its passage, or a complement, never a summary of the session.',
-  'A user who is not a super admin approves each retex first.',
-].join(' ');
+// The retex loop (ADR 0021), in every client.
+const RETEX_INSTRUCTIONS = [RETEX_RULE, RETEX_APPROVAL_RULE].join(' ');
 const CONSULTANT_INSTRUCTIONS = [
   'You may manage the platform: report your own divergences and complements as they occur, without asking.',
   'report_retex answers the open retex that may converge with yours, find_skills and find_applicable_expertises give the open retex of each, and list_retex reads them, whatever company you connected to.',

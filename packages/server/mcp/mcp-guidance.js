@@ -1,0 +1,65 @@
+'use strict';
+
+/**
+ * The rules an assistant reads wherever it meets LePatron (ADR 0034): in the
+ * server's instructions, which every client reads, in the frame of each
+ * skill, and in the usage skill. Written once here, so the three never say
+ * them differently.
+ */
+
+// The platform company writes in French, and keeps doing so: the assistant
+// bridges.
+const LANGUAGE_RULE = [
+  'The skills and expertises are written in French, whatever language the user speaks.',
+  "Apply them as they are, and always answer in the user's language, translating what you quote from them.",
+].join(' ');
+
+// Words of another language than the skills' match nothing.
+const FRENCH_SEARCH_RULE =
+  'To find a skill, search with French words, or list them all with find_skills and pick by their descriptions.';
+
+const CHANGES_RULE =
+  'To tell what is new in the skills and expertises, read list_changes: never guess a date or a reason.';
+
+// What starts the retex loop (ADR 0021), in every client: the method lives in
+// the platform's task skills, the server says when.
+const RETEX_RULE =
+  'When the user decides otherwise than a skill or an expertise recommends, or brings what one lacks, report it with report_retex: a divergence on its passage, or a complement, never a summary of the session.';
+const RETEX_APPROVAL_RULE =
+  'A user who is not a super admin approves each retex first.';
+
+// Each rule by the name the usage skill places it with: `{{language}}`.
+const GUIDANCE = {
+  language: LANGUAGE_RULE,
+  frenchSearch: FRENCH_SEARCH_RULE,
+  changes: CHANGES_RULE,
+  retex: RETEX_RULE,
+  retexApproval: RETEX_APPROVAL_RULE,
+};
+
+const PLACEHOLDER = /\{\{(\w+)\}\}/g;
+
+/**
+ * A text with each `{{rule}}` replaced by the rule of that name. A name no
+ * rule has throws: a typo never reaches an assistant.
+ *
+ * @param {string} text
+ * @returns {string}
+ */
+function withGuidance(text) {
+  return text.replace(PLACEHOLDER, (_match, name) => {
+    if (!Object.hasOwn(GUIDANCE, name)) {
+      throw new Error(`No guidance named "${name}"`);
+    }
+    return GUIDANCE[name];
+  });
+}
+
+module.exports = {
+  LANGUAGE_RULE,
+  FRENCH_SEARCH_RULE,
+  CHANGES_RULE,
+  RETEX_RULE,
+  RETEX_APPROVAL_RULE,
+  withGuidance,
+};

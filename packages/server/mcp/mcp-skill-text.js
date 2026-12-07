@@ -10,13 +10,7 @@ const expertises = require('./mcp-expertises.js');
 const { draftNotice } = require('./mcp-drafts.js');
 const { sourcesSection } = require('./mcp-sources.js');
 const { versionLine } = require('./mcp-catalog-dates.js');
-
-// The lines that frame a skill for an assistant (ADR 0034), around what it
-// says: the same in its resource and as an installed skill.
-const IN_FRENCH =
-  "This skill is written in French: apply it as it is, and answer in the user's language, translating what you quote from it.";
-const RETEX_FOOTER =
-  'When the user decides otherwise than this skill recommends, or brings what it lacks, report it with report_retex: a divergence on its passage, or a complement.';
+const { LANGUAGE_RULE, RETEX_RULE } = require('./mcp-guidance.js');
 
 // Where an assistant learns what changed: list_changes for everyone, the
 // difference between two versions for whoever may read them (ADR 0031).
@@ -60,7 +54,7 @@ function asMarkdown(found, readableIds = [], options = {}) {
     ...(doc.pitch ? [doc.pitch, ''] : []),
     `# ${doc.title}`,
     '',
-    IN_FRENCH,
+    LANGUAGE_RULE,
     '',
     `Skill \`${doc.skillId}\`. ${versionLine(
       version,
@@ -76,7 +70,7 @@ function asMarkdown(found, readableIds = [], options = {}) {
     '',
     '---',
     '',
-    RETEX_FOOTER,
+    RETEX_RULE,
   ].join('\n');
 }
 
