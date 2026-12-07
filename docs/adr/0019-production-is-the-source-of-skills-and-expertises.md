@@ -5,6 +5,7 @@
 - Epic: #1420, #1421, #1422
 - Amends: ADR 0013 (one doctrine, thin skills; an audience a copy receives; a feature skill drafted before its code), ADR 0014 (an assistant may publish and change an audience, in two steps), ADR 0018 (a copy follows production, which wins)
 - Amended by ADR 0031 (the audience keeps its history: which way it went, when, and who set it; the follow carries every published version)
+- Amended by ADR 0035 (a client that shows a form asks the person to confirm a publication or an opening; the confirmation key serves the other clients)
 
 Loading some sixty skills and expertises written outside LePatron, then moving them to a test instance, showed two blocks. Every imported item arrived as a draft to publish by hand, one by one. And the platform company's team, who want to improve their skills and expertises every day from an assistant, could only draft there, then go to the back office to publish. Behind both: no instance was the reference, and a skill that a feature uses was treated like any other, so the only safety was to change nothing.
 
@@ -46,7 +47,7 @@ A version is a draft, active, or archived, and an item may be archived too; the 
 
 With the `skills:write` scope (ADR 0014), an assistant used by whoever may manage the platform may now publish a draft and change an audience. Both go in two steps. The first call changes nothing: for a publication it runs the guard and answers the before and after; for an audience it answers what clients will read once it changes. Each answers a key for the change it describes. The second call, with that key, applies the change, and is refused if what was checked changed in between.
 
-**What the confirmation proves.** The second call comes from the model, not from a button: it proves that the change applied is the one that was described, not that a human read the description. Both tools are marked destructive (`destructiveHint`), which asks the client to have the person approve the call, but it is only a hint the client may ignore. The guard stays in front of every publication, the right to manage the platform is checked again at each call, and every publication and audience change is recorded with the user and the connected application. ADR 0014 kept publication and audience in the back office, in human hands; they are now also in the hands of whoever confirms in the conversation, with that limit said.
+**What the confirmation proves.** The second call comes from the model, not from a button: it proves that the change applied is the one that was described, not that a human read the description. Both tools are marked destructive (`destructiveHint`), which asks the client to have the person approve the call, but it is only a hint the client may ignore. The guard stays in front of every publication, the right to manage the platform is checked again at each call, and every publication and audience change is recorded with the user and the connected application. ADR 0014 kept publication and audience in the back office, in human hands; they are now also in the hands of whoever confirms in the conversation, with that limit said. ADR 0035 lifts it for a client that shows a form: there the person answers the server's form themselves, and the key alone publishes and opens nothing.
 
 ## What this changes in earlier decisions
 

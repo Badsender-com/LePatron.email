@@ -318,13 +318,12 @@ _UI_: Image relayée
 _Avoid_: Proxied image, cached image (the instance keeps it a few minutes only, to spare a second fetch)
 
 **Confirmation key**:
-What a two-step tool answers at its first call and takes back at the second, before a publication or an opening from an assistant: bound to what was checked, to the person and to an hour. The assistant sends it back; nothing proves the person agreed, unless the client asks them.
+What a two-step tool answers at its first call and takes back at the second, before a publication or an opening from an assistant: bound to what was checked, to the person and to an hour. The assistant sends it back; nothing proves the person agreed, unless the client asks them. A form carries a state of its own, never a key.
 _Avoid_: Token (an access token opens a connection), password, code
 
 **User's confirmation**:
-The answer a person gives themselves, in a form their assistant's client shows them, before a publication, an opening or a retex is sent: its words written by LePatron, in the language of their account. Required whenever the client can show such a form; the confirmation key alone serves only the clients that cannot.
-_UI_: Confirmation de l'utilisateur
-_Avoid_: Approval (an approval is a comment on a mailing), consent (the consent opens a connection), confirmation key
+The answer a person gives themselves, yes or no, in a form their assistant's client shows them, before a publication, an opening, or a retex of anyone but a super admin is sent: its words written by LePatron, in the language of their account. Only an explicit yes publishes, opens or sends; an answer to a form always counts, and the confirmation key, or the assistant's approval of a retex, serves only when no form was shown. It holds for a client that shows the form: LePatron cannot check that a client declaring forms shows them to a person. For a retex, it is the user's approval given in a form.
+_Avoid_: Consent (the consent opens a connection), confirmation key
 
 **Feedback**:
 A rating and a comment a user sends from a connected application about what LePatron gave them. Both reach the platform company whatever the retex; it is kept for the company's log retention.
