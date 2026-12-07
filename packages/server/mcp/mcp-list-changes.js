@@ -12,6 +12,7 @@ const { z } = require('zod');
 const { LePatronSkills, Expertises } = require('../common/models.common.js');
 const {
   SkillStatuses,
+  SkillNatures,
   Audiences,
   AudienceValues,
 } = require('../ai-skill/constant/skill-constants.js');
@@ -22,6 +23,7 @@ const { changesOf, publications } = require('./mcp-catalog-changes.js');
 const {
   uriOf: skillUriOf,
   isServed: isServedSkill,
+  natureOf,
 } = require('./mcp-skill-catalog.js');
 const { uriOf: expertiseUriOf } = require('./mcp-expertises.js');
 const { READ_ONLY } = require('./mcp-tool-grammar.js');
@@ -127,7 +129,7 @@ const CHANGE = z.object({
     .string()
     .optional()
     .describe(
-      'For a super admin, a feature skill without a resource: the id fetch reads it by, with its skill contract, to change it, never to run it.'
+      'For a super admin, a feature skill not marked for assistants, in the connected company’s catalog: the id fetch reads it by, with its skill contract, to change it, never to run it.'
     ),
 });
 const OUTPUT = z.object({
@@ -153,19 +155,28 @@ function servedToAssistants(doc) {
 const listedTo = (kind, doc, everyAudience) =>
   everyAudience || kind !== 'skill' || servedToAssistants(doc);
 
-// Whether whoever manages the platform reads a feature skill without a
-// resource by fetch (ADR 0037): one still published.
-const fetchedByConsultant = (kind, doc, reader) =>
-  reader.consultant &&
-  kind === 'skill' &&
+// Whether the connected company's catalog holds the item now.
+const inCatalog = (doc, everyAudience) =>
   doc.status === SkillStatuses.ACTIVE &&
-  !readable(kind, doc, reader.everyAudience);
+  (everyAudience || doc.audience === Audiences.ALL);
 
 // Whether a reader may read the item now, through its resource.
-function readable(kind, doc, everyAudience) {
-  if (doc.status !== SkillStatuses.ACTIVE) return false;
-  if (!everyAudience && doc.audience !== Audiences.ALL) return false;
-  return kind === 'expertise' || servedToAssistants(doc);
+const readable = (kind, doc, everyAudience) =>
+  inCatalog(doc, everyAudience) &&
+  (kind === 'expertise' || servedToAssistants(doc));
+
+// Whether whoever manages the platform reads the item by fetch alone (ADR
+// 0037): a feature skill, at the last version it published, not served to
+// assistants, in the connected company's catalog.
+function fetchedByConsultant(kind, doc, reader) {
+  if (!reader.consultant || kind !== 'skill') return false;
+  const [last] = publications(doc).slice(-1);
+  return (
+    Boolean(last) &&
+    natureOf(last) === SkillNatures.FEATURE &&
+    !servedToAssistants(doc) &&
+    inCatalog(doc, reader.everyAudience)
+  );
 }
 
 const SOURCES = [
