@@ -17,7 +17,11 @@ const {
 const { Mailings } = require('../common/models.common.js');
 const { withIdentity, failure } = require('./mcp-identity.js');
 const { approvedMailingIds } = require('./mcp-mailing-status.js');
-const { mailingText, variablesOf } = require('./mcp-mailing-text.js');
+const {
+  mailingText,
+  variablesOf,
+  mailingContent,
+} = require('./mcp-mailing-text.js');
 const { templateTagsOf } = require('./mcp-template-tags.js');
 const { MAILING, asItem, bareMailingId } = require('./mcp-mailings.js');
 const { READ_ONLY } = require('./mcp-tool-grammar.js');
@@ -118,6 +122,7 @@ async function readMailing(mailingId, { user }, format = 'text') {
     { ...mailing, approved }
   );
   const { html = null, previewKey, missing } = await contentOf(mailing);
+  const tags = html && templateTagsOf(mailingContent(mailing, html));
   const content =
     format === 'html'
       ? { html }
@@ -127,8 +132,8 @@ async function readMailing(mailingId, { user }, format = 'text') {
       ...facts,
       ...content,
       ...(missing && { contentMissing: missing }),
-      variables: html ? variablesOf(mailing, html) : [],
-      ...(html && templateOf(mailing, html)),
+      variables: html ? variablesOf(mailing, html, tags) : [],
+      ...(html && templateOf(tags)),
     },
     html,
     previewKey,
@@ -137,10 +142,7 @@ async function readMailing(mailingId, { user }, format = 'text') {
 
 // The code an ESP runs in the mailing, and its broken tags (Adobe Campaign),
 // each said only when there is some.
-function templateOf(mailing, html) {
-  const { codeBlocks, broken } = templateTagsOf(
-    `${mailing.subject || ''}\n${html}`
-  );
+function templateOf({ codeBlocks, broken }) {
   return {
     ...(codeBlocks && { templateCode: codeBlocks }),
     ...(broken.length && { brokenTags: broken }),
@@ -176,7 +178,7 @@ const GET_OUTPUT = MAILING.extend({
     .number()
     .optional()
     .describe(
-      'How many blocks of code the ESP runs when it sends (<% … %>): a condition or a loop decides what each recipient reads.'
+      'How many template tags the ESP runs when it sends, other than the variables: code (<% … %>, a condition or a loop decides what each recipient reads), directives (<%@ … %>) and printed expressions that are not a plain variable (<%= a ? b : c %>).'
     ),
   brokenTags: z
     .array(z.string())
@@ -192,7 +194,7 @@ function registerGetMailing(server) {
     {
       title: 'Read a mailing',
       description:
-        'Reads one mailing the user may read in LePatron: its facts and status, as list_mailings gives them, and its content. By default its text, in reading order: subject, preheader, headings after #, paragraphs, links as [label](href), images by their alternative text. With format html, its HTML instead, as the app previews it. Personalization variables ({{firstname}}, %%FIRSTNAME%%, [[firstname]], <%= recipient.firstName %>) are kept where they stand and listed in variables: never fill them in. Code the ESP runs (<% … %>) is counted in templateCode, and broken tags are listed in brokenTags: tell the user of those. A mailing without content (null) says why in contentMissing: never saved in the editor, or too large to read here.',
+        'Reads one mailing the user may read in LePatron: its facts and status, as list_mailings gives them, and its content. By default its text, in reading order: subject, preheader, headings after #, paragraphs, links as [label](href), images by their alternative text. With format html, its HTML instead, as the app previews it. Personalization variables ({{firstname}}, %%FIRSTNAME%%, [[firstname]], <%= recipient.firstName %>) are kept where they stand and listed in variables: never fill them in. Code the ESP runs (<% … %>, <%@ … %>, or <%= %> around anything but a variable) is counted in templateCode, and broken tags are listed in brokenTags: tell the user of those. A mailing without content (null) says why in contentMissing: never saved in the editor, or too large to read here.',
       inputSchema: GET_INPUT,
       outputSchema: GET_OUTPUT,
       annotations: READ_ONLY,

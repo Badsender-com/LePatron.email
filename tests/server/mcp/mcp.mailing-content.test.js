@@ -103,6 +103,26 @@ describe('mailing content', () => {
         expect(answer.brokenTags).toEqual(['<;%= delivery.label %>']);
       });
 
+      it.each([
+        ['left open', '<%= recipient.firstName </p>'],
+        ['closed by %</p>', '<%= recipient.firstName %</p>'],
+      ])(
+        'tells a tag %s, and still names the variables after it',
+        async (_, opening) => {
+          harness.update('mailings', f.M_NEWSLETTER, {
+            previewHtml: `<html><body><p>Bonjour ${opening}<p>Votre code <%= delivery.code %></p></body></html>`,
+          });
+
+          const answer = await getMailing(client, {
+            mailingId: f.M_NEWSLETTER,
+          });
+
+          expect(answer.brokenTags).toHaveLength(1);
+          expect(answer.brokenTags[0]).toMatch(/^<%= recipient\.firstName/);
+          expect(answer.variables).toEqual(['delivery.code']);
+        }
+      );
+
       it('says nothing of template code a mailing does not hold', async () => {
         harness.seed(f.SEED);
 

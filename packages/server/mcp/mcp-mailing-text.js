@@ -170,6 +170,11 @@ function mailingText(mailing, html) {
     .join('\n\n');
 }
 
+// What a mailing's variables and template tags are read in: its subject and
+// its HTML.
+const mailingContent = (mailing, html) =>
+  `${mailing.subject || ''}\n${html || ''}`;
+
 // The control words of a template language, not variables.
 const CONTROL = /^[#/^!>]|^else\b/;
 
@@ -183,10 +188,12 @@ const CONTROL = /^[#/^!>]|^else\b/;
  *
  * @param {{ subject?: string|null }} mailing
  * @param {string|null} html its sanitised preview
+ * @param {{ expressions: string[] }} [tags] its template tags, when they are
+ *   already read
  * @returns {string[]}
  */
-function variablesOf(mailing, html) {
-  const content = `${mailing.subject || ''}\n${html || ''}`;
+function variablesOf(mailing, html, tags) {
+  const content = mailingContent(mailing, html);
   const found = VARIABLE_NAME_PATTERNS.flatMap((pattern) => [
     ...content.matchAll(pattern),
   ])
@@ -195,9 +202,9 @@ function variablesOf(mailing, html) {
   return [
     ...new Set([
       ...found.filter((name) => name && !CONTROL.test(name)),
-      ...templateTagsOf(content).expressions,
+      ...(tags || templateTagsOf(content)).expressions,
     ]),
   ];
 }
 
-module.exports = { mailingText, variablesOf };
+module.exports = { mailingText, variablesOf, mailingContent };
