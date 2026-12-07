@@ -3,6 +3,7 @@
 const { Schema } = require('mongoose');
 const { ObjectId } = Schema.Types;
 const { UserModel, GroupModel } = require('../constant/model.names.js');
+const { READABLE_CODES } = require('./mcp-refusal-codes.js');
 
 // What a usage report can be about (ADR 0036).
 const USAGE_REPORT_KINDS = Object.freeze([
@@ -35,7 +36,10 @@ const McpUsageReportSchema = new Schema(
     // A tool of LePatron, or `none` for a tool that does not exist.
     tool: { type: String, required: true },
     kind: { type: String, enum: USAGE_REPORT_KINDS, required: true },
-    code: { type: String, default: null },
+    // The day it was sent, in UTC (YYYY-MM-DD): a tool and a kind once a
+    // day per connection.
+    day: { type: String, required: true },
+    code: { type: String, enum: [...READABLE_CODES, null], default: null },
     intent: { type: String, required: true },
     happened: { type: String, required: true },
     suggestion: { type: String, default: null },
@@ -50,6 +54,17 @@ const McpUsageReportSchema = new Schema(
 );
 
 McpUsageReportSchema.index({ createdAt: -1 });
+// A tool and a kind once a day per connection, whatever arrives at once.
+McpUsageReportSchema.index(
+  { connectionId: 1, tool: 1, kind: 1, day: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { connectionId: { $type: 'string' } },
+  }
+);
+// The reports of a connection, or of a user from an application.
+McpUsageReportSchema.index({ connectionId: 1, createdAt: -1 });
+McpUsageReportSchema.index({ _user: 1, clientId: 1, createdAt: -1 });
 // A company's reports: their retention re-stamped.
 McpUsageReportSchema.index({ _company: 1, createdAt: -1 });
 // The group's log retention, as for the call log: no scheduler.

@@ -46,6 +46,7 @@ module.exports = Object.freeze({
   McpCallLogModel: 'McpCallLog',
   // What an assistant reports of its own use (ADR 0036)
   McpUsageReportModel: 'McpUsageReport',
+  McpUsageReportCountModel: 'McpUsageReportCount',
   McpClientModel: 'McpClient',
   McpConnectionModel: 'McpConnection',
   // The retex loop (ADR 0021)

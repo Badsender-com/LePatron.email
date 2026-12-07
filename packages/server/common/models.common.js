@@ -38,6 +38,7 @@ const TaxonomyItemSchema = require('../taxonomy/taxonomy.schema.js');
 const SecurityEventSchema = require('../security-event/security-event.schema.js');
 const McpFeedbackSchema = require('../mcp/mcp-feedback.schema.js');
 const McpUsageReportSchema = require('../mcp/mcp-usage-report.schema.js');
+const McpUsageReportCountSchema = require('../mcp/mcp-usage-report-count.schema.js');
 const McpCallLogSchema = require('../mcp/mcp-call-log.schema.js');
 const McpClientSchema = require('../mcp/mcp-client.schema.js');
 const McpConnectionSchema = require('../mcp/mcp-connection.schema.js');
@@ -137,6 +138,10 @@ const McpUsageReports = mongoose.model(
   modelNames.McpUsageReportModel,
   McpUsageReportSchema
 );
+const McpUsageReportCounts = mongoose.model(
+  modelNames.McpUsageReportCountModel,
+  McpUsageReportCountSchema
+);
 const McpCallLogs = mongoose.model(
   modelNames.McpCallLogModel,
   McpCallLogSchema
@@ -183,6 +188,7 @@ module.exports = {
   SecurityEvents,
   McpFeedbacks,
   McpUsageReports,
+  McpUsageReportCounts,
   McpCallLogs,
   McpClients,
   McpConnections,
