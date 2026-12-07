@@ -147,7 +147,7 @@ function registerFindSkills(server) {
     'find_skills',
     {
       title: 'Find skills',
-      description: `Finds the skills whose identifier, title or description match what the user wants to do, ${MAX_FOUND_SKILLS} at most, those holding the most words of the query first, whatever their case and accents. They are written in French: search with French words. When nothing matches, or without a query, every skill is listed (matched is false then): pick by their descriptions, which say when to use each. Each gives its pitch too, one sentence telling the user what it is for: show the pitch to the user, not the description. Read the one that fits through its resource URI, then follow it.`,
+      description: `Finds the skills whose identifier, title or description match what the user wants to do, ${MAX_FOUND_SKILLS} at most, those holding the most meaningful words of the query first: the little words of French (le, un, n', est…) count for nothing, and a word matches the start of a word, whatever its case and accents. They are written in French: search with French words. When nothing matches, or without a query, every skill is listed (matched is false then): pick by their descriptions, which say when to use each. Each gives its pitch too, one sentence telling the user what it is for: show the pitch to the user, not the description. Read the one that fits through its resource URI, then follow it.`,
       inputSchema: FIND_INPUT,
       outputSchema: FIND_OUTPUT,
       annotations: READ_ONLY,

@@ -117,6 +117,12 @@ describe('find_skills with a sentence', () => {
       "Corriger l'orthographe",
       'Relire un email.'
     ),
+    skill(
+      '507f1f77bcf86cd799439954',
+      'strategie.coeur-de-cible',
+      'Viser le cœur de cible',
+      'Choisir à qui parler en premier.'
+    ),
   ];
   let client;
   beforeEach(async () => {
@@ -157,5 +163,31 @@ describe('find_skills with a sentence', () => {
 
     expect(matched).toBe(false);
     expect(ids).toHaveLength(SKILLS.length);
+  });
+
+  // An elided letter or a short word is in nearly every text.
+  it.each(["n'importe quoi", 'il est', "c'est tout"])(
+    'lists every skill for "%s", which says nothing of a task',
+    async (query) => {
+      const { matched, ids } = await idsFor(query);
+
+      expect(matched).toBe(false);
+      expect(ids).toHaveLength(SKILLS.length);
+    }
+  );
+
+  it('matches a word at the start of a word, never in its middle', async () => {
+    expect(await idsFor('objet')).toEqual({
+      matched: true,
+      ids: ['redaction.objets'],
+    });
+    expect((await idsFor('mail')).matched).toBe(false);
+  });
+
+  it('reads a ligature as its letters', async () => {
+    expect((await idsFor('coeur')).ids).toEqual(['strategie.coeur-de-cible']);
+    expect((await idsFor('cœur de cible')).ids).toEqual([
+      'strategie.coeur-de-cible',
+    ]);
   });
 });

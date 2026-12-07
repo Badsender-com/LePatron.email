@@ -258,7 +258,7 @@ function registerSearchAndFetch(server) {
     'search',
     {
       title: 'Search LePatron',
-      description: `Searches the mailings the user may read, by words of their name, subject, tags or email type (not their content), the expertises, by words of their title or section headings, and the skills, by words of their id, title or description. Every word must match, whatever its case and accents; a word may be a part of a longer one. Search the expertises and the skills with the words of their language. At most ${MAX_MAILINGS} mailings are returned, the most recently updated first: narrow the words to find an older one. Read a result with fetch.`,
+      description: `Searches the mailings the user may read, by words of their name, subject, tags or email type (not their content), the expertises, by words of their title or section headings, and the skills, by words of their id, title or description. Every word must match, whatever its case and accents; a word may be a part of a longer one. find_skills reads a sentence instead: it ranks the skills by its meaningful words. Search the expertises and the skills with the words of their language. At most ${MAX_MAILINGS} mailings are returned, the most recently updated first: narrow the words to find an older one. Read a result with fetch.`,
       inputSchema: SEARCH_INPUT,
       outputSchema: SEARCH_OUTPUT,
       annotations: READ_ONLY,

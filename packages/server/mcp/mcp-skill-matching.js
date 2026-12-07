@@ -3,24 +3,27 @@
 // How find_skills matches a query: by its meaningful words, whatever their
 // case and accents, the skills that hold the most of them first. An
 // assistant searches with a sentence ("rédiger un objet"): the little words
-// of French match everything or nothing, so they count for nothing.
+// of French match everything or nothing, so they count for nothing. A word
+// matches the start of a word of the skill ("objet" finds "objets"), never
+// its middle ("il" is not found in "email").
 
-const COMBINING = new RegExp(
-  `[${String.fromCharCode(0x300)}-${String.fromCharCode(0x36f)}]`,
-  'g'
-);
+const { bare: withoutAccents } = require('../utils/text-search.js');
 
-// The words of French that say nothing of a task.
+// The words of French that say nothing of a task, the elided ones (c', n',
+// s'…) included. Listed rather than every short word left out: two letters
+// may name a task here, as qc or ia do.
 const STOP_WORDS = new Set(
   (
-    'a au aux avec ce ces cet cette d dans de des du en et je j l la le les ' +
-    'leur leurs ma mes mon ne nos notre nous on ou par pas pour qu que qui sa ' +
-    'se ses son sur ta tes ton un une vos votre vous y'
+    'a ai as au aux avec c ca car ce ces cet cette d dans de des donc du ' +
+    'elle elles en es est et etc il ils j je l la le les leur leurs m ma ' +
+    'mais me mes moi mon n ne ni nos notre nous on ont ou par pas peu plus ' +
+    'pour qu que quel quelle quoi qui s sa se ses si son sont sur t ta te ' +
+    'tes toi ton tout tous tu un une vos votre vous y'
   ).split(' ')
 );
 
-const bare = (text) =>
-  String(text).normalize('NFD').replace(COMBINING, '').toLowerCase();
+const bare = (text) => withoutAccents(text).toLowerCase();
+const WORD_SEPARATOR = /[^a-z0-9]+/;
 
 /**
  * The meaningful words of a query: lower case, without accents, without the
@@ -31,8 +34,7 @@ const bare = (text) =>
  */
 function wordsOf(query) {
   return bare(query)
-    .split(/[\s'’]+/)
-    .map((word) => word.replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, ''))
+    .split(WORD_SEPARATOR)
     .filter((word) => word && !STOP_WORDS.has(word));
 }
 
@@ -53,8 +55,10 @@ function matchingSkills(served, query) {
       const { doc } = entry;
       const haystack = bare(
         `${doc.skillId} ${doc.title} ${doc.description || ''}`
-      );
-      const score = words.filter((word) => haystack.includes(word)).length;
+      ).split(WORD_SEPARATOR);
+      const score = words.filter((word) =>
+        haystack.some((candidate) => candidate.startsWith(word))
+      ).length;
       return { entry, index, score };
     })
     .filter(({ score }) => score > 0)

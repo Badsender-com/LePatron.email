@@ -1,6 +1,7 @@
 'use strict';
 
 const {
+  bare,
   containing,
   containingRegExp,
 } = require('../../../packages/server/utils/text-search.js');
@@ -15,6 +16,9 @@ describe('text search', () => {
     ['(c++)', 'Learn (c++) today', true],
     ['.*', 'anything', false],
     ['soldes', 'Sales', false],
+    ['coeur', 'Cœur de cible', true],
+    ['Œuvre', 'oeuvre', true],
+    ['ex aequo', 'Ex æquo', true],
   ])('finds "%s" in "%s": %s', (text, name, found) => {
     expect(containingRegExp(text).test(name)).toBe(found);
   });
@@ -24,5 +28,9 @@ describe('text search', () => {
 
     expect(condition.$options).toBe('i');
     expect(new RegExp(condition.$regex, 'i').test('Noël')).toBe(true);
+  });
+
+  it('takes the accents and the ligatures off a text, its case kept', () => {
+    expect(bare('Cœur ÉTÉ æ')).toBe('Coeur ETE ae');
   });
 });
