@@ -218,59 +218,6 @@
       &:focus { outline: none; }
     }
 
-    &__proposals {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    &__proposal {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      padding: 10px 12px;
-      border: 1px solid var(--gray-200);
-      border-radius: @qc-radius-card;
-
-      &--picked {
-        border-color: var(--accent);
-        box-shadow: 0 0 0 1px var(--accent);
-      }
-    }
-
-    &__choice {
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-      cursor: pointer;
-
-      // Materialize hides native radios behind its own pseudo-elements; the
-      // panel uses the native control, visible and keyboard-reachable.
-      input[type='radio'] {
-        position: static;
-        opacity: 1;
-        pointer-events: auto;
-        accent-color: var(--accent);
-      }
-    }
-
-    // Selectable: the copy fallback asks the user to select it by hand, and
-    // the editor otherwise switches selection off everywhere.
-    &__text {
-      font-weight: 600;
-      color: var(--gray-900);
-      user-select: text;
-      -webkit-user-select: text;
-    }
-
-    &__facts li {
-      line-height: 1.5;
-    }
-
-    &__copy {
-      align-self: flex-start;
-    }
-
     &__buttons {
       display: flex;
       flex-wrap: wrap;

@@ -1,0 +1,131 @@
+////////
+// AI PANEL — the proposals of a text generation, as the design system's
+// RadioCard. The rest of the panel is in badsender-ai-panel.less, under the
+// same scope.
+////////
+
+#toolai .ai-panel {
+  // The legend of the proposals (RadioCard of the design system): micro,
+  // uppercase, grey. A paragraph, not a <legend>: the panel moves the focus
+  // to it when new proposals come.
+  &__legend {
+    margin: 4px 0 0;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--gray-600);
+
+    &:focus { outline: none; }
+  }
+
+  &__proposals {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  // RadioCard: a 1px border, the accent and its tint once picked.
+  &__proposal {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 0;
+    padding: 14px 16px;
+    border: 1px solid var(--gray-300);
+    border-radius: @qc-radius-card;
+    background: var(--white);
+    transition: border-color 0.15s, background-color 0.15s;
+
+    &--picked {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 6%, var(--white));
+    }
+
+    // Materialize hides native radios behind its own pseudo-elements; the
+    // panel uses the native control, visible and keyboard-reachable.
+    input[type='radio'] {
+      position: static;
+      flex: none;
+      width: 18px;
+      height: 18px;
+      margin: 1px 0 0;
+      opacity: 1;
+      pointer-events: auto;
+      accent-color: var(--accent);
+      cursor: pointer;
+
+      // The card carries the focus ring.
+      &:focus { outline: none; }
+    }
+  }
+
+  // A card the user picks, not the copy fallback.
+  &__proposal--choice {
+    cursor: pointer;
+
+    &:hover:not(.ai-panel__proposal--picked) { border-color: var(--gray-400); }
+
+    // The ring of the keyboard only: a click focuses the radio too. The copy
+    // fallback leaves it to its button.
+    &:has(:focus-visible) {
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+    }
+  }
+
+  &__card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 8px;
+  }
+
+  // Selectable: the copy fallback asks the user to select it by hand, and
+  // the editor otherwise switches selection off everywhere.
+  &__text {
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--gray-900);
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  // darken3: with the default accent, darken1 reads 3.2:1 and darken2 4.4:1
+  // on the pill's tint, under the 4.5:1 of small text (WCAG AA).
+  &__angle {
+    padding: 1px 8px;
+    border-radius: @qc-radius-pill;
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    color: var(--v-accent-darken3, var(--accent));
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.6;
+    white-space: nowrap;
+  }
+
+  // The facts on one caption line, apart by a middle dot.
+  &__facts {
+    color: var(--gray-600);
+    line-height: 1.5;
+  }
+
+  &__fact + .ai-panel__fact::before {
+    content: ' · ';
+  }
+
+  &__copy {
+    align-self: flex-start;
+    margin-top: 4px;
+  }
+}
