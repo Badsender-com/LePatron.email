@@ -68,7 +68,7 @@ A usage report is meant to be about LePatron's tools, never about your work:
 - only the LePatron team reads it, to fix its tools; your company sees none;
 - it is removed at the end of your company's log retention, as the call log is, and with the company if it is deleted.
 
-An assistant sends five reports an hour at most, and the same problem on the same tool once every 24 hours. The number of reports a day is also capped for each user and each company.
+An assistant sends five reports an hour at most, and the same kind of problem on the same tool once a day. Each user sends twenty a day at most, and each company fifty.
 
 ## See and revoke your connected applications
 

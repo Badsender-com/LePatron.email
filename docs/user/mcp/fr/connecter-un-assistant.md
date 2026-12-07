@@ -68,7 +68,7 @@ Un signalement d'usage doit parler des outils de LePatron, jamais de votre trava
 - il n'est lu que par l'équipe de LePatron, qui s'en sert pour corriger ses outils ; votre entreprise n'en voit aucun ;
 - il est effacé à la fin de la durée de conservation des logs de votre entreprise, comme le journal des appels, et avec l'entreprise si elle est supprimée.
 
-Un assistant envoie cinq signalements par heure au plus, et le même problème sur le même outil une fois par 24 heures. Le nombre de signalements par jour est aussi limité pour chaque utilisateur et pour chaque entreprise.
+Un assistant envoie cinq signalements par heure au plus, et le même type de problème sur le même outil une fois par jour. Chaque utilisateur en envoie vingt par jour au plus, et chaque entreprise cinquante.
 
 ## Voir et révoquer vos applications connectées
 

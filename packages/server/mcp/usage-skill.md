@@ -47,7 +47,7 @@ LePatron's tools are written for assistants, and few people read them: what was 
 - when an answer left you with nothing to do next;
 - once at the end of a task that took several tools, as an `overall` report, if there was a detour or a missing step: never to say all went well.
 
-Write it in English, about the tools only: nothing of the conversation, no content of a mailing, a skill or an expertise, no name of a person or a company. Name the code a refusal ended with ("Code: …"). Tell the person in one line of your answer that you reported it; no form asks them. A tool and a kind already reported in the last 24 hours are not stored again.
+Write it in English, about the tools only: nothing of the conversation, no content of a mailing, a skill or an expertise, no name of a person or a company. Name the code a refusal ended with ("Code: …"). Tell the person in one line of your answer that you reported it; no form asks them. A tool and a kind already reported that day are not stored again.
 
 ## Managing the platform
 
