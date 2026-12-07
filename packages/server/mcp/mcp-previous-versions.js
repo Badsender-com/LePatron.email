@@ -12,23 +12,27 @@
  */
 
 const { Expertises, LePatronSkills } = require('../common/models.common.js');
-const { versionLabel } = require('../ai-skill/services/version-helpers.js');
+const {
+  versionLabel,
+  openDraftOf,
+} = require('../ai-skill/services/version-helpers.js');
 const {
   releaseNoteOf,
   changeLogOf,
 } = require('../ai-skill/services/release-texts.js');
 const {
   findPublishedVersions,
-} = require('../ai-skill/repositories/published.repository.js');
-const { isConsultant } = require('./mcp-identity.js');
-const {
   findServed,
 } = require('../ai-skill/repositories/published.repository.js');
+const { isConsultant } = require('./mcp-identity.js');
 const { audienceFilter } = require('../ai-skill/services/audience.js');
-const { openDraftOf } = require('../ai-skill/services/version-helpers.js');
 const { seenBy, DATING_FIELDS } = require('./mcp-catalog-dates.js');
 const { readableExpertise } = require('./mcp-expertises.js');
-const { servedSkill, managedSkill } = require('./mcp-skill-catalog.js');
+const {
+  servedSkill,
+  managedSkill,
+  CONTRACT_FIELDS,
+} = require('./mcp-skill-catalog.js');
 
 /** A version number as an assistant writes it: `2.1`. */
 const VERSION_PATTERN = /^\d{1,4}\.\d{1,4}$/;
@@ -49,10 +53,7 @@ const VERSION_FIELDS = [
   'systemPrompt',
   'skillBody',
   'consumedExpertiseIds',
-  'inputSchemaId',
-  'outputSchemaId',
-  'inputTemplate',
-  'modelHints',
+  ...CONTRACT_FIELDS,
 ];
 
 // What the draft of an item is read with: what a version keeps, and what

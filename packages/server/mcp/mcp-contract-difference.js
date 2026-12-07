@@ -11,11 +11,12 @@
 
 const { z } = require('zod');
 const { LePatronSkills } = require('../common/models.common.js');
+const {
+  findTestCases,
+} = require('../ai-skill/repositories/published.repository.js');
 const { getSchema } = require('../ai-skill/schemas/index.js');
 const { versionLabel } = require('../ai-skill/services/version-helpers.js');
-const { natureOf } = require('./mcp-skill-catalog.js');
-
-const MODEL_HINTS = ['temperature', 'maxTokens', 'topP'];
+const { natureOf, MODEL_HINTS } = require('./mcp-skill-catalog.js');
 
 const isRequired = (field) => !field.safeParse(undefined).success;
 const shapeOf = (schema) => (schema instanceof z.ZodObject ? schema.shape : {});
@@ -126,22 +127,6 @@ function testCaseDifference(from = [], to = []) {
   };
 }
 
-// The test cases of two versions of a skill, by their numbers.
-async function testCasesOf(skillId, labels) {
-  const doc = await LePatronSkills.findOne(
-    { skillId: String(skillId) },
-    {
-      'versions.versionMajor': 1,
-      'versions.versionMinor': 1,
-      'versions.testCases': 1,
-    }
-  ).lean();
-  return labels.map(
-    (label) =>
-      doc?.versions.find((v) => versionLabel(v) === label)?.testCases || []
-  );
-}
-
 /**
  * What changed in the skill contract between two versions of a skill, or
  * null when neither is a feature skill's version.
@@ -154,10 +139,11 @@ async function testCasesOf(skillId, labels) {
 async function contractDifference(skillId, older, newer) {
   const natures = [natureOf(older), natureOf(newer)];
   if (!natures.includes('feature')) return null;
-  const [fromCases, toCases] = await testCasesOf(skillId, [
-    versionLabel(older),
-    versionLabel(newer),
-  ]);
+  const [fromCases, toCases] = await findTestCases(
+    LePatronSkills,
+    { skillId: String(skillId) },
+    [versionLabel(older), versionLabel(newer)]
+  );
   const parts = {
     nature:
       natures[0] === natures[1] ? null : { from: natures[0], to: natures[1] },

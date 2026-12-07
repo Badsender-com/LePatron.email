@@ -13,20 +13,20 @@
  */
 
 const { LePatronSkills } = require('../common/models.common.js');
+const {
+  findTestCases,
+} = require('../ai-skill/repositories/published.repository.js');
 const { describeSchema } = require('../ai-skill/schemas/describe-schema.js');
 const {
   buildOutputJsonSchema,
 } = require('../ai-skill/schemas/output-contract.js');
-const {
-  versionLabel,
-  openDraftOf,
-} = require('../ai-skill/services/version-helpers.js');
+const { versionLabel } = require('../ai-skill/services/version-helpers.js');
 const { skillTextOf } = require('./mcp-skill-text.js');
+const { MODEL_HINTS } = require('./mcp-skill-catalog.js');
+const { draftLabelOf } = require('./mcp-previous-versions.js');
 
 const NEVER_RUN =
   'A feature skill: a LePatron feature calls it with the input template below and checks its output against the contract. Read it to change it, never run it yourself.';
-
-const MODEL_HINTS = ['temperature', 'maxTokens', 'topP'];
 
 const fenced = (text, lang = '') => [`\`\`\`${lang}`, text, '```'].join('\n');
 
@@ -98,23 +98,11 @@ function modelHintLines(hints = {}) {
 // The open draft of a skill, by its number, and the test cases of the
 // version read.
 async function storedPartsOf(skillId, label) {
-  const doc = await LePatronSkills.findOne(
-    { skillId: String(skillId) },
-    {
-      activeVersion: 1,
-      'versions.versionMajor': 1,
-      'versions.versionMinor': 1,
-      'versions.status': 1,
-      'versions.testCases': 1,
-    }
-  ).lean();
-  if (!doc) return { draft: null, testCases: [] };
-  const draft = openDraftOf(doc);
-  const read = doc.versions.find((v) => versionLabel(v) === label);
-  return {
-    draft: draft ? versionLabel(draft) : null,
-    testCases: read?.testCases || [],
-  };
+  const [draft, [testCases]] = await Promise.all([
+    draftLabelOf('skill', skillId),
+    findTestCases(LePatronSkills, { skillId: String(skillId) }, [label]),
+  ]);
+  return { draft, testCases };
 }
 
 // Which version was read, and the draft there is.

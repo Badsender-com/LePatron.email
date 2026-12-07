@@ -11,7 +11,9 @@
  * cannot both keep one element of `versions` and leave out some of its
  * fields on MongoDB 3.4, the oldest version LePatron supports. Its previous
  * versions are read apart (`findPublishedVersions`), by whoever checked that
- * the reader may read them. Never a skill's test cases.
+ * the reader may read them. Never a skill's test cases, but through
+ * `findTestCases`, the one exception, for whoever manages the platform (ADR
+ * 0037).
  */
 
 const { SkillStatuses } = require('../constant/skill-constants.js');
@@ -19,6 +21,7 @@ const {
   findActiveVersion,
   openDraftOf,
   wasPublished,
+  versionLabel,
 } = require('../services/version-helpers.js');
 
 // What `published` reads, whatever the caller asks for.
@@ -31,8 +34,8 @@ const VERSION_FIELDS = [
   'activatedAt',
 ];
 // What never leaves, whatever the caller asks for: a skill's test cases carry
-// the briefs its authors tried; the versions are read one by one, as the
-// caller names them.
+// the briefs its authors tried, read by `findTestCases` alone; the versions
+// are read one by one, as the caller names them.
 const NEVER_READ = new Set(['testCases', 'versions']);
 const readable = (names) =>
   names.filter((name) => !NEVER_READ.has(name.split('.')[0]));
@@ -160,7 +163,34 @@ async function findPublishedVersions(Model, filter, fields) {
   return ((doc && doc.versions) || []).filter(wasPublished);
 }
 
+/**
+ * The test cases of a skill's versions, by their numbers: the one exception
+ * to what never leaves (`NEVER_READ`), for whoever manages the platform, who
+ * reads a feature skill to change it (ADR 0037). The caller checks who reads,
+ * through which connection, and that the skill is one the connected company
+ * reads.
+ *
+ * @param {Model} Model `LePatronSkills`
+ * @param {Object} filter which skill; plain values only
+ * @param {string[]} labels the versions' numbers, `2.1`
+ * @returns {Promise<Array<Object[]>>} each version's test cases, in the order
+ *   of `labels`, none for a version that has none or does not exist
+ */
+async function findTestCases(Model, filter, labels) {
+  const doc = await Model.findOne(
+    filter,
+    included(['versionMajor', 'versionMinor', 'testCases'], 'versions.')
+  ).lean();
+  const versions = (doc && doc.versions) || [];
+  return labels.map(
+    (label) =>
+      versions.find((version) => versionLabel(version) === label)?.testCases ||
+      []
+  );
+}
+
 module.exports = {
+  findTestCases,
   published,
   findPublished,
   findServed,

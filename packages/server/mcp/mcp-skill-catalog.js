@@ -10,6 +10,9 @@ const {
   PLACEHOLDER_REGEX,
 } = require('../ai-skill/services/prompt-builder.service.js');
 const { audienceFilter } = require('../ai-skill/services/audience.js');
+const {
+  ModelHintsSchema,
+} = require('../ai-skill/models/le-patron-skill.schema.js');
 const { seenBy, DATING_FIELDS } = require('./mcp-catalog-dates.js');
 
 // The expertise a feature skill applies is composed by the feature that calls
@@ -113,11 +116,27 @@ async function servedSkill(skillId, group, drafts = false) {
   return found && isServed(found) ? seenBy(group)(found) : null;
 }
 
+/**
+ * What a feature skill's version holds of its skill contract (ADR 0037),
+ * beside its test cases, which are read apart (`findTestCases`): what a
+ * change of code touches. Read whole by whoever manages the platform, and
+ * with every version read by its number.
+ */
+const CONTRACT_FIELDS = [
+  'inputTemplate',
+  'inputSchemaId',
+  'outputSchemaId',
+  'modelHints',
+];
+
+/** The model parameters a version may set, as the model declares them. */
+const MODEL_HINTS = Object.keys(ModelHintsSchema.paths);
+
 // What whoever manages the platform reads of a skill (ADR 0037): what is
 // served, and the rest of a feature skill's contract.
 const MANAGED = {
   doc: READ.doc,
-  version: [...READ.version, 'outputSchemaId', 'modelHints'],
+  version: [...new Set([...READ.version, ...CONTRACT_FIELDS])],
 };
 
 /**
@@ -253,4 +272,6 @@ module.exports = {
   isSent,
   usesExpertise,
   EXPERTISE_NOTICE,
+  CONTRACT_FIELDS,
+  MODEL_HINTS,
 };

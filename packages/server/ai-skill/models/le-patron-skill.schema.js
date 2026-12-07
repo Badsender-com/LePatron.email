@@ -224,3 +224,4 @@ LePatronSkillSchema.pre('validate', function preValidate(next) {
 
 module.exports = LePatronSkillSchema;
 module.exports.INPUT_PLACEHOLDER_REGEX = INPUT_PLACEHOLDER_REGEX;
+module.exports.ModelHintsSchema = ModelHintsSchema;
