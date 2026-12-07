@@ -20,6 +20,7 @@ const {
 const { newItemAudience } = require('../services/audience.js');
 const { followFields } = require('./follow-fields.js');
 const { versionSourcesField } = require('./version-source.schema.js');
+const { pitchField } = require('./pitch-field.js');
 const { audienceHistoryFields } = require('./audience-change.schema.js');
 
 const INPUT_PLACEHOLDER_REGEX = /\{\{\s*input\b[^}]*\}\}/;
@@ -120,10 +121,7 @@ const LePatronSkillSchema = new Schema(
     },
     title: { type: String, required: true },
     description: { type: String, default: '' },
-    // What it is for, one sentence written for a person; required to open
-    // it to every company (ADR 0031). Not the description, which tells an
-    // assistant when to use it.
-    pitch: { type: String, default: '' },
+    ...pitchField,
     category: {
       type: String,
       enum: SkillCategoryValues,

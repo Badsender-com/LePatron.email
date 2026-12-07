@@ -162,4 +162,21 @@ describe('LePatronSkill model', () => {
     const skill = buildSkill();
     expect(skill.status).toBe('DRAFT');
   });
+
+  // The pitch: one sentence for a person, as it is written (ADR 0031).
+  it('keeps a pitch trimmed, and refuses one too long', async () => {
+    const {
+      MAX_PITCH_LENGTH,
+    } = require('../../../../packages/shared/ai-skill/constants');
+    const skill = buildSkill({ pitch: '  What it is for.  ' });
+    await expect(skill.validate()).resolves.toBeUndefined();
+    expect(skill.pitch).toBe('What it is for.');
+
+    await expect(
+      buildSkill({ pitch: 'x'.repeat(MAX_PITCH_LENGTH) }).validate()
+    ).resolves.toBeUndefined();
+    await expect(
+      buildSkill({ pitch: 'x'.repeat(MAX_PITCH_LENGTH + 1) }).validate()
+    ).rejects.toThrow(/pitch/);
+  });
 });

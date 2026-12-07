@@ -91,4 +91,21 @@ describe('Expertise model', () => {
     await expect(exp.validate()).resolves.toBeUndefined();
     expect(exp.versions[0].sections.length).toBe(0);
   });
+
+  // The pitch: one sentence for a person, as it is written (ADR 0031).
+  it('keeps a pitch trimmed, and refuses one too long', async () => {
+    const {
+      MAX_PITCH_LENGTH,
+    } = require('../../../../packages/shared/ai-skill/constants');
+    const exp = buildExpertise({ pitch: '  What it is for.  ' });
+    await expect(exp.validate()).resolves.toBeUndefined();
+    expect(exp.pitch).toBe('What it is for.');
+
+    await expect(
+      buildExpertise({ pitch: 'x'.repeat(MAX_PITCH_LENGTH) }).validate()
+    ).resolves.toBeUndefined();
+    await expect(
+      buildExpertise({ pitch: 'x'.repeat(MAX_PITCH_LENGTH + 1) }).validate()
+    ).rejects.toThrow(/pitch/);
+  });
 });
