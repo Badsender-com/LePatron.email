@@ -729,6 +729,39 @@ describe('the usage skill', () => {
     tools.forEach(({ name }) => expect(file.body).toContain(`\`${name}\``));
   });
 
+  // A tool renamed or removed from the server, and left in the usage skill,
+  // fails here.
+  it('names no tool the server does not register, and no resource it does not serve', async () => {
+    seed();
+    const client = await harness.connectModernAs(f.ALICE, {
+      group: f.PLATFORM_GROUP,
+      scopes: SCOPES,
+      grantId: GRANT,
+    });
+
+    const registered = (await client.listTools()).tools.map((t) => t.name);
+    const templates = (await client.listResourceTemplates()).resourceTemplates
+      .map((t) => t.uriTemplate)
+      // The usage skill writes a variable `<skillId>`, a template `{skillId}`.
+      .map((template) => template.replace(/\{(\w+)\}/g, '<$1>'));
+    const { body } = await new SkillsClient(client).read(
+      entryOf(await listOf(client), 'using-lepatron')
+    );
+    // What the usage skill writes as code, a tool's name or an address.
+    const coded = [...body.matchAll(/`([^`]+)`/g)].map(([, code]) => code);
+    // Written as code in the usage skill, and no tool.
+    const NOT_TOOLS = [];
+    const named = coded.filter(
+      (code) => /^[a-z]+(_[a-z]+)*$/.test(code) && !NOT_TOOLS.includes(code)
+    );
+    const addresses = coded.filter((code) => code.startsWith('lepatron://'));
+
+    expect(named.length).toBeGreaterThan(10);
+    named.forEach((name) => expect(registered).toContain(name));
+    expect(addresses.length).toBeGreaterThan(0);
+    addresses.forEach((address) => expect(templates).toContain(address));
+  });
+
   // The rules are written once (mcp-guidance.js): the server's instructions,
   // the usage skill and the frame of each skill say them in the same words.
   it('says the rules as the server instructions and the skills say them', async () => {
