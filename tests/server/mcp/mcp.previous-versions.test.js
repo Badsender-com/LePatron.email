@@ -81,6 +81,22 @@ describe('previous versions', () => {
       expect(skill).toContain('Version 1.0, published on 2026-10-05 (UTC).');
     });
 
+    // A retex is reported on the version the user runs.
+    it('asks for no retex in a previous version of a skill, as the active one does', async () => {
+      const client = await asConsultant();
+      const skillVersion = (version) =>
+        versionUri('skills', h.PROSPECT_MAIL, version);
+      const fetched = (version) =>
+        call(client, 'fetch', { id: `skill:${h.PROSPECT_MAIL}`, version });
+
+      expect(await read(client, skillVersion('1.0'))).not.toContain(
+        'report_retex'
+      );
+      expect((await fetched('1.0')).text).not.toContain('report_retex');
+      expect(await read(client, skillVersion('1.1'))).toContain('report_retex');
+      expect((await fetched('1.1')).text).toContain('report_retex');
+    });
+
     it('is read even when it was published before the item was opened', async () => {
       const document = await fetchVersion(await asConsultant(), '1.0');
 

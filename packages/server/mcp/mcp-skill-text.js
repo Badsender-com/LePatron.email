@@ -37,7 +37,7 @@ const readerOf = ({ user }) => ({ consultant: isConsultant(user) });
 // listed to its model. It lists only the consumed expertises the company may
 // read, as the prompt does, each where the reader finds it (`linkOf`).
 function asMarkdown(found, readableIds = [], options = {}) {
-  const { reader = {}, linkOf = expertises.uriOf } = options;
+  const { reader = {}, linkOf = expertises.uriOf, previous = false } = options;
   const { doc, version } = found;
   const notice = draftNotice(found);
   const body = isTask(version)
@@ -67,10 +67,8 @@ function asMarkdown(found, readableIds = [], options = {}) {
       ? ['', '## Expertises to read first, in this order', '', ...consumed]
       : []),
     ...sourcesSection(version),
-    '',
-    '---',
-    '',
-    RETEX_RULE,
+    // A retex is reported on the version the user runs, never a previous one.
+    ...(previous ? [] : ['', '---', '', RETEX_RULE]),
   ].join('\n');
 }
 
@@ -93,8 +91,9 @@ async function readableConsumed(found, group, drafts = false, options = {}) {
  * @param {Object} found the skill and its version
  * @param {Object} group the company that reads it
  * @param {boolean} [drafts]
- * @param {{ reader?: Object, linkOf?: Function }} [options] who reads it
- *   (`readerOf`), and where each expertise is found
+ * @param {{ reader?: Object, linkOf?: Function, previous?: boolean }} [options]
+ *   who reads it (`readerOf`), where each expertise is found, and whether it
+ *   is a previous version, which asks for no retex
  */
 async function skillTextOf(found, group, drafts = false, options = {}) {
   const readable = await readableConsumed(found, group, drafts);

@@ -18,12 +18,16 @@ const { skillTextOf, readerOf } = require('./mcp-skill-text.js');
 
 /**
  * The text of a version read by its number, as `fetch` and its resource
- * give it: an expertise as Markdown, a skill with what it reads.
+ * give it: an expertise as Markdown, a skill with what it reads. A previous
+ * version asks for no retex: one reports on the version the user runs.
  */
 const versionTextOf = (kind, found, group, reader = {}) =>
   kind === 'expertise'
     ? expertises.asMarkdown(found)
-    : skillTextOf(found, group, false, { reader });
+    : skillTextOf(found, group, false, {
+        reader,
+        previous: found.previous,
+      });
 
 const TEMPLATES = [
   {

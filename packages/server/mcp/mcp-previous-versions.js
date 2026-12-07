@@ -94,8 +94,9 @@ async function versionsBetween(kind, id, older, newer) {
  * @param {string} id the item's id
  * @param {string} label the version's number, `2.1`
  * @param {{ user: Object, group: Object }} identity
- * @returns {Promise<{ doc, version, draft: false }|null>} the version dated
- *   as the connected company sees it
+ * @returns {Promise<{ doc, version, draft: false, previous: boolean }|null>}
+ *   the version dated as the connected company sees it, previous when it is
+ *   not the active one
  */
 async function versionByNumber(kind, id, label, { user, group }) {
   if (!VERSION_PATTERN.test(String(label))) return null;
@@ -107,7 +108,10 @@ async function versionByNumber(kind, id, label, { user, group }) {
   if (!active && !isConsultant(user)) return null;
   const version = await storedVersion(read, id, label);
   if (!version) return null;
-  return seenBy(group)({ doc: current.doc, version, draft: false });
+  return {
+    ...seenBy(group)({ doc: current.doc, version, draft: false }),
+    previous: !active,
+  };
 }
 
 /**
