@@ -13,6 +13,7 @@ const {
   MS_PER_MINUTE,
   MS_PER_DAY,
   listed,
+  asConsultant,
 } = require('../../helpers/mcp-usage-report-fixtures');
 
 // Refusals and retries counted from the call log (#1791)
@@ -119,6 +120,112 @@ describe('list_usage_reports, what the call log shows', () => {
       tool: 'fetch',
       code: 'NOT_FOUND',
       count: 1,
+    });
+  });
+});
+
+// The signals stay bounded whatever the call log holds (ADR 0036): only the
+// tools the server registers are named, each count has a bounded number of
+// rows, and the calls read are capped, which the answer says.
+describe('list_usage_reports, signals bounded', () => {
+  afterEach(() => harness.disconnect());
+
+  const T0 = Date.now() - MS_PER_DAY;
+  const logAt = (n, fields) => ({
+    _user: f.FRANK,
+    _company: f.CLIENT_GROUP,
+    clientId: 'claude',
+    method: 'tools/call',
+    objectIds: [],
+    durationMs: 1,
+    outcome: 'error',
+    code: 'NOT_FOUND',
+    createdAt: new Date(T0 + n * 1000),
+    ...fields,
+  });
+  const seedLogs = (callLogs) => harness.seed({ ...f.SEED, callLogs });
+
+  it('counts every tool the server does not register as one unknown tool, never by its name, in bounded time', async () => {
+    const COUNT = 20000;
+    seedLogs(
+      Array.from({ length: COUNT }, (_, n) =>
+        logAt(n, { name: `invented_tool_${n}` })
+      )
+    );
+
+    const started = Date.now();
+    const answer = await listed();
+    const elapsed = Date.now() - started;
+
+    expect(answer.refusals).toEqual([
+      { tool: 'unknown_tool', code: 'NOT_FOUND', count: COUNT },
+    ]);
+    expect(answer.retries).toEqual([
+      { tool: 'unknown_tool', count: COUNT - 1 },
+    ]);
+    expect(JSON.stringify(answer)).not.toMatch(/invented_tool/);
+    expect(elapsed).toBeLessThan(5000);
+  });
+
+  it('caps the rows of the refusals', async () => {
+    const consultant = await asConsultant();
+    const { tools } = await consultant.listTools();
+    const codes = [
+      'NOT_FOUND',
+      'CONFLICT',
+      'INVALID_ARGUMENTS',
+      'NOT_ALLOWED',
+      'PERIOD_BACKWARDS',
+    ];
+    const logs = tools.flatMap((tool, t) =>
+      codes.map((code, c) =>
+        logAt(t * codes.length + c, { name: tool.name, code })
+      )
+    );
+    expect(logs.length).toBeGreaterThan(100);
+    seedLogs(logs);
+
+    expect((await listed()).refusals).toHaveLength(100);
+  });
+
+  it('counts the failures of the server apart from the refusals', async () => {
+    seedLogs([
+      logAt(0, { name: 'search', code: 'SERVER_ERROR' }),
+      logAt(1, { name: 'search', code: 'SERVER_ERROR' }),
+      logAt(2, { name: 'search', code: 'NOT_FOUND' }),
+    ]);
+
+    const { refusals, serverErrors } = await listed();
+
+    expect(serverErrors).toEqual([{ tool: 'search', count: 2 }]);
+    expect(refusals).toEqual([{ tool: 'search', code: 'NOT_FOUND', count: 1 }]);
+  });
+
+  it('says nothing was cut when every call of the period was read', async () => {
+    seedLogs([logAt(0, { name: 'search' })]);
+
+    const answer = await listed();
+
+    expect(answer).not.toHaveProperty('signalsTruncated');
+    expect(answer).not.toHaveProperty('countedSince');
+  });
+
+  it('says since when it counted, once the calls read reach their cap', async () => {
+    seedLogs([0, 1, 2, 3].map((n) => logAt(n, { name: 'search' })));
+    const {
+      usageSignals,
+    } = require('../../../packages/server/mcp/mcp-usage-signals.js');
+
+    const signals = await usageSignals(
+      { since: T0 - MS_PER_DAY, until: Date.now() },
+      ['search'],
+      { maxCalls: 3 }
+    );
+
+    expect(signals).toMatchObject({
+      signalsTruncated: true,
+      countedSince: new Date(T0 + 1000).toISOString(),
+      refusals: [{ tool: 'search', code: 'NOT_FOUND', count: 3 }],
     });
   });
 });

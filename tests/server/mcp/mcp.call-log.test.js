@@ -8,6 +8,8 @@
 // neither what LePatron answered nor what the user typed is kept. A log goes
 // at the end of the group's log retention.
 
+const fs = require('fs');
+const path = require('path');
 const harness = require('../../helpers/mcp-harness');
 const f = require('../../helpers/mcp-fixtures');
 
@@ -121,15 +123,19 @@ describe('call log', () => {
       expect(log.objectIds).toHaveLength(20);
     });
 
-    it('cuts the name of a tool and a resource at 500 characters', async () => {
-      const tool = await callTool(LONG, {});
+    it('keeps a tool the server does not register as unknown, never as it was named', async () => {
+      const tool = await callTool(`archive_${LONG}`, {});
+
+      expect(tool.name).toBe('unknown_tool');
+    });
+
+    it('cuts the address of a resource at 500 characters', async () => {
       const client = await harness.connectAs(f.FRANK);
       await client
         .readResource({ uri: `lepatron://${LONG}` })
         .catch(() => null);
-      const resource = (await logs())[1];
+      const [resource] = await logs();
 
-      expect(tool.name).toHaveLength(500);
       expect(resource.objectIds[0]).toHaveLength(500);
     });
   });
@@ -397,15 +403,60 @@ describe('the code of a refusal', () => {
     expect(answer.error).toMatch(/Code: NOT_FOUND\.$/);
   });
 
-  // `UNCODED` until a refusal is given its own: never a refusal without one.
-  it('logs every refusal with a code, UNCODED when it has none of its own', async () => {
+  // Every refusal a tool writes carries its own code (ADR 0036).
+  it('logs every refusal with a code of its own, never UNCODED', async () => {
     const client = await harness.connectAs(f.FRANK);
     await client.callTool({ name: 'fetch', arguments: { id: 'nothing:here' } });
     await client.callTool({
       name: 'list_mailings',
       arguments: { createdAfter: '2026-02-01', createdBefore: '2026-01-01' },
     });
+    await client.callTool({ name: 'submit_feedback', arguments: {} });
 
-    (await logs()).forEach((log) => expect(log.code).toMatch(/^[A-Z][A-Z_]+$/));
+    const codes = (await logs()).map((log) => log.code);
+    codes.forEach((code) => expect(code).toMatch(/^[A-Z][A-Z_]+$/));
+    expect(codes).not.toContain('UNCODED');
+  });
+
+  it('codes a failure of the server apart from the refusals', async () => {
+    const {
+      Expertises,
+    } = require('../../../packages/server/common/models.common.js');
+    const read = jest
+      .spyOn(Expertises, 'distinct')
+      .mockRejectedValue(new Error('lost the connection'));
+    const client = await harness.connectAs(f.FRANK);
+
+    await client.callTool({
+      name: 'find_applicable_expertises',
+      arguments: { scope: ['subject'], categories: ['redaction'] },
+    });
+    read.mockRestore();
+
+    expect((await logs())[0]).toMatchObject({
+      outcome: 'error',
+      code: 'SERVER_ERROR',
+    });
+  });
+
+  // The code is set where the refusal is written: none is left without one,
+  // and none is added without one. A site that must stay so is named here.
+  it('writes no refusal UNCODED in the server', () => {
+    // Each with the reason it names UNCODED, writing no refusal.
+    const ALLOWED_UNCODED_SITES = Object.freeze({
+      'mcp-usage-signals.js': 'reads the log: a code it does not know',
+    });
+    const dir = path.join(__dirname, '../../../packages/server/mcp');
+    const sites = fs
+      .readdirSync(dir)
+      .filter((file) => file.endsWith('.js'))
+      .filter((file) => file !== 'mcp-refusal-codes.js')
+      .filter((file) =>
+        /REFUSAL_CODES\.UNCODED|'UNCODED'/.test(
+          fs.readFileSync(path.join(dir, file), 'utf8')
+        )
+      );
+
+    expect(sites).toEqual(Object.keys(ALLOWED_UNCODED_SITES));
   });
 });

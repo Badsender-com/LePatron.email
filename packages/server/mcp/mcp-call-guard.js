@@ -1,9 +1,6 @@
 'use strict';
 
-const {
-  ProtocolError,
-  ProtocolErrorCode,
-} = require('@modelcontextprotocol/server');
+const { ProtocolError } = require('@modelcontextprotocol/server');
 const {
   REFUSAL_CODES,
   codeOfResult,
@@ -14,6 +11,7 @@ const { isObjectIdString } = require('../utils/model.js');
 const { admitCaller, admitCompany, refusalOf } = require('./mcp-rate-limit.js');
 const { identify } = require('./mcp-identity.js');
 const { recordCall, callStarted } = require('./mcp-call-log.js');
+const { trackTools } = require('./mcp-tool-registry.js');
 const {
   declaredIdsOf,
   whatWasAsked,
@@ -35,13 +33,13 @@ function outcomeOf(failed, refusal) {
 }
 
 // The code the log keeps of how a call ended (ADR 0036): the one its result
-// carries, the caller's refusal, or, for a handler that threw, its arguments
-// refused or no code of its own.
+// carries, the caller's refusal, or, for a handler that threw, the one its
+// message ends with.
 function codeOf(outcome, result, thrown) {
   if (outcome === 'ok') return null;
   if (outcome === 'refused') return REFUSAL_CODES.ACCESS_REFUSED;
   if (result) return codeOfResult(result);
-  return codeOfThrown(thrown, ProtocolErrorCode);
+  return codeOfThrown(thrown);
 }
 
 /**
@@ -127,19 +125,6 @@ function guarded(method, handler, declared) {
   };
 }
 
-// The tools of each server guarded, as registered.
-const registered = new WeakMap();
-
-/**
- * The names of the tools a server guarded registers, so far.
- *
- * @param {import('@modelcontextprotocol/server').McpServer} server
- * @returns {string[]}
- */
-function registeredToolNames(server) {
-  return [...(registered.get(server)?.keys() || [])];
-}
-
 /**
  * Guards every handler the server registers from now on. The SDK pinned in
  * package.json wraps each registered handler with `_wrapHandler`, its hook for
@@ -150,8 +135,7 @@ function registeredToolNames(server) {
  */
 function guardCalls(server) {
   // The ids each tool declares, as it is registered: the log keeps those.
-  const declared = new Map();
-  registered.set(server, declared);
+  const declared = trackTools(server);
   const register = server.registerTool.bind(server);
   // eslint-disable-next-line no-param-reassign
   server.registerTool = (name, config, callback) => {
@@ -170,4 +154,4 @@ function guardCalls(server) {
     );
 }
 
-module.exports = { guardCalls, registeredToolNames };
+module.exports = { guardCalls };

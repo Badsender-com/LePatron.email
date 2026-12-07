@@ -2,6 +2,7 @@
 
 const { z } = require('zod');
 const { AudienceValues } = require('../ai-skill/constant/skill-constants.js');
+const { knownToolName } = require('./mcp-tool-registry.js');
 
 // What the log keeps of what was asked: ids, never the rest of what was
 // typed, each bounded, and a few of them.
@@ -109,11 +110,12 @@ function changeIn(name, args) {
 
 // What a call asked for, as the log keeps it: the tool or the prompt, the
 // ids it was given, those its tool declares only, and the setting it sets.
+// A tool the server does not register is kept as unknown, never as typed.
 function whatWasAsked(method, params = {}, declared) {
   const name = cut(params.name, MAX_NAME_LENGTH);
   if (method === 'tools/call') {
     return {
-      name,
+      name: knownToolName(params.name, declared),
       objectIds: idsAlong(params.arguments, declared.get(params.name)),
       change: changeIn(params.name, params.arguments),
     };

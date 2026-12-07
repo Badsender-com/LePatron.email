@@ -37,6 +37,7 @@ const { registerListChanges } = require('./mcp-list-changes.js');
 const { registerInstalledSkills } = require('./mcp-installed-skills.js');
 const { USAGE_URI } = require('./mcp-usage-skill.js');
 const { guardCalls } = require('./mcp-call-guard.js');
+const { toolNamesOf } = require('./mcp-tool-registry.js');
 const { hasScope, isConsultant, WRITE_SCOPE } = require('./mcp-identity.js');
 const { siteOrigin } = require('../utils/site-origin.js');
 const {
@@ -62,8 +63,9 @@ const INSTRUCTIONS = [
   CHANGES_RULE,
 ].join(' ');
 
-// The retex loop (ADR 0021) and the usage reports (ADR 0036), in every client.
-const RETEX_INSTRUCTIONS = [
+// What an assistant reports back, in every client: the retex loop (ADR 0021)
+// and the usage reports (ADR 0036).
+const REPORTING_INSTRUCTIONS = [
   RETEX_RULE,
   RETEX_APPROVAL_RULE,
   USAGE_REPORT_RULE,
@@ -83,11 +85,11 @@ const READER_CONVERGENCE =
 // change for a token that may draft, which the consent grants on a connection
 // to the platform company only (ADR 0019). Every tool checks again.
 function instructionsFor(authInfo, consultant) {
-  if (!consultant) return [INSTRUCTIONS, RETEX_INSTRUCTIONS].join(' ');
+  if (!consultant) return [INSTRUCTIONS, REPORTING_INSTRUCTIONS].join(' ');
   const writer = hasScope(authInfo, WRITE_SCOPE);
   return [
     INSTRUCTIONS,
-    RETEX_INSTRUCTIONS,
+    REPORTING_INSTRUCTIONS,
     CONSULTANT_INSTRUCTIONS,
     writer ? WRITER_CONVERGENCE : READER_CONVERGENCE,
   ].join(' ');
@@ -111,7 +113,24 @@ function instructionsFor(authInfo, consultant) {
  * @returns {McpServer}
  */
 function createMcpServer({ authInfo } = {}) {
-  const consultant = isConsultant(authInfo?.identity?.user);
+  return buildServer({
+    authInfo,
+    consultant: isConsultant(authInfo?.identity?.user),
+    writer: hasScope(authInfo, WRITE_SCOPE),
+  });
+}
+
+// Every tool a server registers for someone, whoever calls: what the usage
+// signals count (ADR 0036), read once from a server that registers them all.
+let everyTool;
+function everyToolName() {
+  if (!everyTool) {
+    everyTool = toolNamesOf(buildServer({ consultant: true, writer: true }));
+  }
+  return everyTool;
+}
+
+function buildServer({ authInfo, consultant, writer }) {
   const server = new McpServer(
     {
       name: 'lepatron',
@@ -160,7 +179,7 @@ function createMcpServer({ authInfo } = {}) {
   registerListChanges(server);
   // Only for a token that may draft skills and expertises (ADR 0014): the
   // others never see the writing tools.
-  if (hasScope(authInfo, WRITE_SCOPE)) {
+  if (writer) {
     registerAuthoringTools(server);
     // Publishing a draft, in two calls (ADR 0019).
     registerPublicationTools(server);
@@ -177,7 +196,7 @@ function createMcpServer({ authInfo } = {}) {
   // What client assistants reported of their own use (ADR 0036), for whoever
   // manages the platform. Each call checks again.
   if (consultant) {
-    registerUsageReportReading(server);
+    registerUsageReportReading(server, everyToolName);
     registerUsageReportResolving(server);
   }
   return server;
