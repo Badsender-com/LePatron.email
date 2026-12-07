@@ -110,6 +110,11 @@ function createVersionedEntityService({
     'changelog',
     'releaseNotes',
   ];
+  // What the back office changes of a draft: its sources come from an
+  // assistant or an export, never from its form (ADR 0031).
+  const EDITED_VERSION_FIELDS = PATCHABLE_VERSION_FIELDS.filter(
+    (field) => field !== 'sources'
+  );
 
   // A minor draft on top of the active version. Its changelog and release
   // notes start empty, as a major's: every publication requires both (ADR
@@ -199,7 +204,7 @@ function createVersionedEntityService({
     const version = findVersion(doc, major, minor);
     assertDraft(version);
     const readAt = readAtOf(version, patch.updatedAt);
-    for (const key of PATCHABLE_VERSION_FIELDS) {
+    for (const key of EDITED_VERSION_FIELDS) {
       if (patch[key] !== undefined) version[key] = patch[key];
     }
     version.updatedBy = userId;
