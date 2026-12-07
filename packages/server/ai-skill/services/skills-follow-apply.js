@@ -36,6 +36,8 @@ const {
 } = require('./version-helpers.js');
 const { ENTITIES, contentOf } = require('./skills-export.service.js');
 const { SkillStatuses } = require('../constant/skill-constants.js');
+// The digests kept do not depend on the server's locale.
+const { byCodeUnit } = require('../../utils/array.js');
 
 const isArchived = (status) => status === SkillStatuses.ARCHIVED;
 
@@ -138,10 +140,6 @@ const isCopyWork = (version) =>
   !version.followedAt ||
   time(version.updatedAt) > time(version.followedAt) ||
   time(version.activatedAt) > time(version.followedAt);
-
-// Code-unit order, the one of `sort()` without a function: the digests kept
-// do not depend on the server's locale.
-const byCodeUnit = (a, b) => (a < b ? -1 : Number(a > b));
 
 // A JSON with its keys in order, whatever order an object holds them in.
 function canonical(value) {
