@@ -94,6 +94,9 @@ describe('previous versions', () => {
     it.each([
       ['a regular user', f.FRANK],
       ['a company admin', f.ERIN],
+      ['a company tech admin', f.TESS],
+      ['a writer', f.WREN],
+      ['a reviewer', f.REX],
     ])(
       'is answered to %s of a client as not found, as a version that does not exist',
       async (_case, userId) => {
@@ -103,12 +106,13 @@ describe('previous versions', () => {
         expect(published).toMatch(/not found/i);
         expect((await fetchVersion(client, '1.0')).error).toBe(published);
         expect((await fetchVersion(client, '9.9')).error).toBe(published);
-        // A resource names its address: what tells them apart is the address.
-        expect(
-          await readError(client, versionUri('expertises', h.PROSPECT, '2.0'))
-        ).toBe(
-          `Resource not found: ${versionUri('expertises', h.PROSPECT, '2.0')}`
-        );
+        // A resource names its address: the address alone tells them apart.
+        for (const version of ['2.0', '9.9']) {
+          const uri = versionUri('expertises', h.PROSPECT, version);
+          expect(await readError(client, uri)).toBe(
+            `Resource not found: ${uri}`
+          );
+        }
         expect(JSON.stringify(await fetchVersion(client, '2.0'))).not.toContain(
           'Under 50 characters.'
         );
@@ -168,6 +172,9 @@ describe('previous versions', () => {
     it.each([
       ['a regular user', f.FRANK],
       ['a company admin', f.ERIN],
+      ['a company tech admin', f.TESS],
+      ['a writer', f.WREN],
+      ['a reviewer', f.REX],
     ])('is not offered to %s of a client', async (_case, userId) => {
       expect(await toolNames(await harness.connectAs(userId))).not.toContain(
         'compare_versions'
