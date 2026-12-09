@@ -152,7 +152,13 @@ function shapeNode(layer) {
 function drawLayers(
   target,
   layers,
-  { interactive = false, onSelect, onBox, images = new Map() } = {}
+  {
+    interactive = false,
+    onSelect,
+    onBox,
+    onEditText = () => {},
+    images = new Map(),
+  } = {}
 ) {
   const nodes = {};
   const measured = {};
@@ -175,6 +181,10 @@ function drawLayers(
         // Not on `dragstart`: picking redraws, and a node that is redrawn
         // is a node that is no longer held. A drag picks the layer when it
         // ends, through `onBox`.
+        // a double click on a text is the way to its words, on the canvas
+        if (layer.type === 'text') {
+          node.on('dblclick dbltap', () => onEditText(layer.id));
+        }
         // shift, or ctrl or cmd, adds the layer to what is picked
         node.on('click tap', (event) => {
           const e = event.evt || {};
