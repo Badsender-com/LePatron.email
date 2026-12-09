@@ -13,6 +13,10 @@ const { createAngleLabel } = require('./canvas-angle');
 const { shadowAttrs } = require('./canvas-shadow');
 
 const OUTLINE = '#ffffff';
+// two clicks on a layer this close, in ms, are a double click
+const DOUBLE_CLICK = 450;
+// the last layer clicked, which outlives the drawing of the layers
+let lastClick = { id: null, time: 0 };
 // those of a picture: the corners, which keep its proportions
 const CORNERS = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
 // those of a shape, which is stretched as the user pleases
@@ -181,14 +185,22 @@ function drawLayers(
         // Not on `dragstart`: picking redraws, and a node that is redrawn
         // is a node that is no longer held. A drag picks the layer when it
         // ends, through `onBox`.
-        // a double click on a text is the way to its words, on the canvas
-        if (layer.type === 'text') {
-          node.on('dblclick dbltap', () => onEditText(layer.id));
-        }
         // shift, or ctrl or cmd, adds the layer to what is picked
         node.on('click tap', (event) => {
           const e = event.evt || {};
-          onSelect(layer.id, Boolean(e.shiftKey || e.ctrlKey || e.metaKey));
+          const extend = Boolean(e.shiftKey || e.ctrlKey || e.metaKey);
+          // A double click on a text is the way to its words. Konva's own
+          // needs both clicks on the same node, and picking a layer draws them
+          // again, so the clicks are told apart here, by the layer they are on.
+          const now = Date.now();
+          const again =
+            lastClick.id === layer.id && now - lastClick.time < DOUBLE_CLICK;
+          lastClick = { id: layer.id, time: again ? 0 : now };
+          if (again && layer.type === 'text' && !extend) {
+            onEditText(layer.id);
+            return;
+          }
+          onSelect(layer.id, extend);
         });
         node.on('dragend', () => {
           if (layer.type === 'text') {

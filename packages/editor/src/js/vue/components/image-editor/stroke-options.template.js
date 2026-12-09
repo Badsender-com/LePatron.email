@@ -3,7 +3,7 @@
 // An outline: its colour and its width in px, none with a width of 0. Bare Vue
 // with an inline template, like the editor (see editor.template.js).
 module.exports = `
-  <div class="image-editor__stroke" data-editor-stroke role="group" :aria-label="label">
+  <div class="image-editor__field image-editor__stroke" data-editor-stroke role="group" :aria-label="label">
     <span class="image-editor__field-label">{{ label }}</span>
     <color-field
       :value="color"
