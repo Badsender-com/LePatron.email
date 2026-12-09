@@ -12,7 +12,7 @@ const { normalizeColor } = require('./color');
 const ALIGNMENTS = ['left', 'center', 'right'];
 const VERTICAL_ALIGNMENTS = ['top', 'middle', 'bottom'];
 const MOVES = ['forward', 'backward', 'front', 'back'];
-const SHAPES = ['rectangle', 'ellipse'];
+const { SHAPE_TYPES: SHAPES } = require('./shape-geometry');
 // the style of a text, and how each part of it is made valid
 const STYLE = {
   fontSize: (value) => {
@@ -327,6 +327,11 @@ function layerActions({ transient, state, change }) {
 
     /** The same, an ellipse in the box. */
     addEllipse: (options) => addShape('ellipse', options),
+
+    /** The same, a line, an arrow or a star in the box. */
+    addLine: (options) => addShape('line', options),
+    addArrow: (options) => addShape('arrow', options),
+    addStar: (options) => addShape('star', options),
 
     // The colour of a shape, written #rrggbb
     setShapeColor(id, color) {

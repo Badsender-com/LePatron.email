@@ -4,6 +4,15 @@ const { brandColors } = require('../../../image-editor/brand');
 
 // A shape starts this size, in shares of the image, in the middle of it
 const SHARE_OF_IMAGE = { width: 0.4, height: 0.25 };
+const LINE_THICKNESS = 6;
+const ARROW_SHARE_OF_HEIGHT = 0.15;
+const ADDERS = {
+  rectangle: 'addRectangle',
+  ellipse: 'addEllipse',
+  line: 'addLine',
+  arrow: 'addArrow',
+  star: 'addStar',
+};
 // when the company has no brand colour to give
 const FIRST_COLOR = '#3b82f6';
 
@@ -13,9 +22,22 @@ const FIRST_COLOR = '#3b82f6';
 module.exports = {
   addShape(type) {
     const { width, height } = this.size;
-    const shapeWidth = Math.max(Math.round(width * SHARE_OF_IMAGE.width), 1);
-    const shapeHeight = Math.max(Math.round(height * SHARE_OF_IMAGE.height), 1);
-    const add = type === 'ellipse' ? 'addEllipse' : 'addRectangle';
+    let shapeWidth = Math.max(Math.round(width * SHARE_OF_IMAGE.width), 1);
+    let shapeHeight = Math.max(
+      Math.round(
+        // a line is a thin bar, an arrow is not as high as a rectangle
+        type === 'line'
+          ? LINE_THICKNESS
+          : height * (type === 'arrow' ? ARROW_SHARE_OF_HEIGHT : SHARE_OF_IMAGE.height)
+      ),
+      1
+    );
+    // a star starts as high as it is wide, which is how it is meant to look
+    if (type === 'star') {
+      shapeWidth = Math.max(Math.round(Math.min(width * 0.3, height * 0.5)), 1);
+      shapeHeight = shapeWidth;
+    }
+    const add = ADDERS[type] || 'addRectangle';
     this.selectedId = this.session[add]({
       x: Math.round((width - shapeWidth) / 2),
       y: Math.round((height - shapeHeight) / 2),

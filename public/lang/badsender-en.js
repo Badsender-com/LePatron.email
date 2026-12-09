@@ -143,9 +143,12 @@ module.exports = {
   'editor-tool-shape': 'Shape',
   'editor-shape-rectangle': 'Rectangle',
   'editor-shape-ellipse': 'Ellipse',
+  'editor-shape-line': 'Line',
+  'editor-shape-arrow': 'Arrow',
+  'editor-shape-star': 'Star',
   'editor-shape-color': 'Shape colour',
   'editor-shape-hint':
-    'Add a rectangle or an ellipse. Once added, click it on the image to change it.',
+    'Add a shape. Once added, click it on the image to change it.',
   'editor-tool-image': 'Image',
   'editor-image-from-file': 'From your computer',
   'editor-image-from-gallery': 'From the gallery',
