@@ -136,9 +136,9 @@ function newImage(id, { source, label = '', x, y, width, height }) {
 }
 
 /**
- * A new shape: a rectangle or an ellipse of one colour, in a box.
+ * A new shape: a rectangle, an ellipse, a line, an arrow or a star of one colour, in a box.
  * @param {string} id
- * @param {'rectangle'|'ellipse'} type
+ * @param {'rectangle'|'ellipse'|'line'|'arrow'|'star'} type
  * @param {{x: number, y: number, width: number, height: number, color: string}} options
  */
 function newShape(id, type, { x, y, width, height, color }) {
@@ -156,7 +156,7 @@ function newShape(id, type, { x, y, width, height, color }) {
     shadow: null,
     stroke: null,
   };
-  // an ellipse has no corners to round
+  // only a rectangle has corners to round
   return type === 'rectangle' ? { ...shape, corners: corners.square() } : shape;
 }
 
