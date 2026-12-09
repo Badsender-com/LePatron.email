@@ -12,15 +12,16 @@ const queries = require('./activity.queries.js');
 // comment, a Paris month, or null when it holds none yet.
 async function firstMonthOf(companyId) {
   const dates = await Promise.all(
-    queries
-      .firstActivity(companyId)
-      .map(({ model, filter }) =>
-        model
-          .findOne(filter)
-          .sort({ createdAt: 1 })
-          .select({ createdAt: 1, _id: 0 })
-          .lean()
-      )
+    queries.firstActivity(companyId).map(({ model, filter }) =>
+      model
+        .findOne(filter)
+        .sort({ createdAt: 1 })
+        // No `_id: 0`: Mongoose 5 then reads the projection as an exclusion
+        // and adds the schema's unselected fields (an email's
+        // `libraryEntries: 0`), a mix MongoDB refuses.
+        .select({ createdAt: 1 })
+        .lean()
+    )
   );
   const oldest = dates
     .filter(Boolean)
