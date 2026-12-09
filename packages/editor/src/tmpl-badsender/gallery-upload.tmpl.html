@@ -32,9 +32,10 @@
       <image-editor-plugin />
     </div>
   </div>
+  <!-- Inside the frame of the upload zone, under it: it is about what is dropped there -->
+  <label class="img-editor-preference">
+    <input type="checkbox" data-bind="imageEditorOpensOnUpload: true">
+    <span data-bind="text: $root.t('editor-open-on-upload')">Open the editor on every image upload</span>
+  </label>
 </div>
-<label class="img-editor-preference">
-  <input type="checkbox" data-bind="imageEditorOpensOnUpload: true">
-  <span data-bind="text: $root.t('editor-open-on-upload')">Open the editor on every image upload</span>
-</label>
 <!-- /ko -->

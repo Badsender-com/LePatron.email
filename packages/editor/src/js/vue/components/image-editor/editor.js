@@ -123,9 +123,14 @@ module.exports = {
     });
     this.sync();
     document.addEventListener('keydown', this.onKeydown);
+    // the spinners of a number field, with Shift, go by 10 (see keyboard.js)
+    document.addEventListener('mousedown', this.onNumberMouseDown, true);
+    document.addEventListener('input', this.onNumberInput, true);
   },
   beforeDestroy() {
     document.removeEventListener('keydown', this.onKeydown);
+    document.removeEventListener('mousedown', this.onNumberMouseDown, true);
+    document.removeEventListener('input', this.onNumberInput, true);
     if (this.canvas) this.canvas.destroy();
   },
   methods: {
