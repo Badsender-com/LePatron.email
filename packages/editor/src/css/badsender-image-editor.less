@@ -946,7 +946,7 @@
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 12px;
   min-height: 32px;
   padding: 4px 20px;
@@ -954,19 +954,6 @@
   color: @gallery-text-muted;
   background-color: @gallery-surface-alt;
   border-bottom: 1px solid @gallery-border;
-}
-
-.image-editor__check {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  cursor: pointer;
-
-  input {
-    margin: 0;
-    accent-color: @gallery-accent;
-  }
 }
 
 // A button that reads as a link: a way out, not the main action
