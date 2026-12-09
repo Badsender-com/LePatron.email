@@ -72,6 +72,13 @@ module.exports = (opts) => {
       if (viewModel.isReadOnly()) return 'toolbox-readonly-all';
       return 'toolbox-readonly-' + area;
     };
+    // Why Save cannot save: the same three cases as the toolbox, any
+    // read-only member, not only a reviewer.
+    viewModel.saveReasonKey = function () {
+      if (viewModel.currentUserFailed()) return 'toolbox-rights-unavailable';
+      if (!viewModel.currentUser()) return 'toolbox-rights-loading';
+      return 'topbar-save-readonly';
+    };
 
     // Runs `callback` once the current user is known, at once if it already
     // is; never when it could not be loaded, since nothing is allowed then.

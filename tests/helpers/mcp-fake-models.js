@@ -511,6 +511,8 @@ function createMcpStore() {
     MailingSchema.statics.findForApiWithPagination;
   models.Comments.findApprovedMailingIds =
     CommentSchema.statics.findApprovedMailingIds;
+  models.Comments.countUnresolvedByMailings =
+    CommentSchema.statics.countUnresolvedByMailings;
   // What the listing reads the comments through (mailing.schema.js), in this
   // test file's own Mongoose.
   mongoose.models[CommentModel] = models.Comments;

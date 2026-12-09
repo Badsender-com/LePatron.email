@@ -45,6 +45,9 @@ const McpConnectionSchema = require('../mcp/mcp-connection.schema.js');
 const McpRetexSchema = require('../mcp/mcp-retex.schema.js');
 const SignInEventSchema = require('../activity/sign-in-event.schema.js');
 const RollupSchema = require('../activity/rollup.schema.js');
+const ShareLinkSchema = require('../share-link/share-link.schema.js');
+const { QualityBudgetSchema } = require('../mailing/quality-budget.schema.js');
+const AIUsageCounterSchema = require('../ai-usage/ai-usage-counter.schema.js');
 
 /// ///
 // EXPORTS
@@ -159,6 +162,15 @@ const SignInEvents = mongoose.model(
   SignInEventSchema
 );
 const Rollups = mongoose.model(modelNames.RollupModel, RollupSchema);
+const ShareLinks = mongoose.model(modelNames.ShareLinkModel, ShareLinkSchema);
+const QualityBudgets = mongoose.model(
+  modelNames.QualityBudgetModel,
+  QualityBudgetSchema
+);
+const AIUsageCounters = mongoose.model(
+  modelNames.AIUsageCounterModel,
+  AIUsageCounterSchema
+);
 
 module.exports = {
   mongoose,
@@ -178,6 +190,8 @@ module.exports = {
   Galleries,
   Tags,
   Comments,
+  ShareLinks,
+  QualityBudgets,
   Integrations,
   Dashboards,
   AIFeatureConfigs,
@@ -202,4 +216,5 @@ module.exports = {
   McpRetexes,
   SignInEvents,
   Rollups,
+  AIUsageCounters,
 };

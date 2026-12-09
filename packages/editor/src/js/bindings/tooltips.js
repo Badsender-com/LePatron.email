@@ -5,10 +5,28 @@ var $ = require('jquery');
 var kojqui = require('knockout-jqueryui');
 var console = require('console');
 
+var { quietTooltip } = require('./tooltip-quiet.js');
+
+// The options of one binding over the shared defaults, which it never changes.
+// `quiet: true`: the elements already say what their tooltip shows, a screen
+// reader should not hear it again (tooltip-quiet.js).
 var extendValueAccessor = function (valueAccessor, obj) {
   return function () {
-    ko.utils.extend(obj, valueAccessor());
-    return obj;
+    var value = ko.utils.extend({}, valueAccessor() || {});
+    var quiet = value.quiet;
+    delete value.quiet;
+    var result = ko.utils.extend(ko.utils.extend({}, obj), value);
+    if (quiet) {
+      result.open = function (event, ui) {
+        var widget = $(event.target).data('ui-tooltip');
+        quietTooltip(
+          event.target,
+          ui.tooltip.attr('id'),
+          widget && widget.liveRegion && widget.liveRegion[0]
+        );
+      };
+    }
+    return result;
   };
 };
 

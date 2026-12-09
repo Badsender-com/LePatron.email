@@ -53,4 +53,10 @@ module.exports = Object.freeze({
   McpRetexModel: 'McpRetex',
   SignInEventModel: 'SignInEvent',
   RollupModel: 'Rollup',
+  // Public preview links (quality drawer)
+  ShareLinkModel: 'ShareLink',
+  // Daily budgets of the paid quality lookups
+  QualityBudgetModel: 'QualityBudget',
+  // Rate limit of the AI features
+  AIUsageCounterModel: 'AIUsageCounter',
 });

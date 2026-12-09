@@ -159,6 +159,15 @@ const GroupSchema = Schema(
       type: Boolean,
       default: false,
     },
+    // The state and thresholds of the quality control's checks for this
+    // company (docs/adr/0009-quality-settings-per-group-and-template.md):
+    // `{ checks: { [checkId]: { state?, thresholds? } } }`, only what was set.
+    // Validated by sanitizeQualitySettings; nothing stored means the catalogue's
+    // defaults, the quality control as it always was. No migration needed.
+    qualitySettings: {
+      type: Schema.Types.Mixed,
+      default: undefined,
+    },
     // Module activation settings
     enableEmailBuilder: {
       type: Boolean,
@@ -189,6 +198,12 @@ const GroupSchema = Schema(
       type: Boolean,
       default: false,
     },
+    // Public preview links of the company's emails (share-link/). On by
+    // default: nothing changes for the companies that already share them.
+    enableShareLinks: {
+      type: Boolean,
+      default: true,
+    },
     // Platform group: an internal Badsender-owned group that holds the AI
     // engine used by the super-admin AI Playground (R&D / benchmark), instead
     // of borrowing a client group's integration. Excluded from client-facing
@@ -205,6 +220,9 @@ const GroupSchema = Schema(
       min: 7,
       max: 365,
     },
+    // Whether an AI invocation log keeps its content (the text sent, the
+    // instruction, the raw answer); its metadata is logged either way. Set by
+    // the company's tech admin from its AI features, or by a super admin.
     logSkillInvocationContent: {
       type: Boolean,
       default: true,

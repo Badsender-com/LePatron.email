@@ -59,6 +59,7 @@ describe('the current user of the editor', () => {
     expect(vm.canSave()).toBe(false);
     expect(vm.isReadOnly()).toBe(false);
     expect(vm.lockMessageKey('content')).toBe('toolbox-rights-loading');
+    expect(vm.saveReasonKey()).toBe('toolbox-rights-loading');
   });
 
   it('says the rights are unknown when they cannot be loaded', async () => {
@@ -68,6 +69,7 @@ describe('the current user of the editor', () => {
 
     expect(vm.userCan('mailing.edit-content')).toBe(false);
     expect(vm.lockMessageKey('structure')).toBe('toolbox-rights-unavailable');
+    expect(vm.saveReasonKey()).toBe('toolbox-rights-unavailable');
     expect(vm.showComments).not.toHaveBeenCalled();
   });
 
@@ -97,7 +99,17 @@ describe('the current user of the editor', () => {
     expect(vm.canSave()).toBe(false);
     expect(vm.isReadOnly()).toBe(true);
     expect(vm.lockMessageKey('content')).toBe('toolbox-readonly-all');
+    expect(vm.saveReasonKey()).toBe('topbar-save-readonly');
     expect(vm.showComments).toHaveBeenCalledWith(true);
+  });
+
+  // Not only a reviewer: a member who may only read where the email lives.
+  it('tells a member who may only read why Save cannot save', async () => {
+    const { vm, arrive } = load(userOf('regular_user'), { canWrite: false });
+    await arrive();
+
+    expect(vm.canSave()).toBe(false);
+    expect(vm.saveReasonKey()).toBe('topbar-save-readonly');
   });
 });
 
