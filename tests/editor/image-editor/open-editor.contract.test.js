@@ -778,19 +778,11 @@ describe('image editor contract — text and layers', () => {
     expect(layer.x + layer.width / 2).toBeCloseTo(600, 0);
   });
 
-  it('edits the outline and the lines of a text in the details of its layer, not in a second bar', async () => {
+  it('edits the lines of a text in its bar, which has no outline', async () => {
     await openText();
     await addText('A');
     expect($('[data-editor-second-level]')).toBeNull();
-    expect(
-      $('[data-editor-layer-details] [data-editor-stroke]')
-    ).not.toBeNull();
-
-    await typeInto('[data-editor-stroke-width]', '4');
-    expect(lastDrawn().layers[0].stroke).toEqual({
-      color: '#000000',
-      width: 4,
-    });
+    expect($('[data-editor-stroke]')).toBeNull();
 
     await typeInto('[data-editor-text-line-height]', '1.8');
     await typeInto('[data-editor-text-letter-spacing]', '3');
@@ -800,9 +792,6 @@ describe('image editor contract — text and layers', () => {
       letterSpacing: 3,
       underline: true,
     });
-
-    await typeInto('[data-editor-stroke-width]', '0');
-    expect(lastDrawn().layers[0].stroke).toBeNull();
   });
 
   it('keeps the lines of the words, which are typed in a field of several lines', async () => {
