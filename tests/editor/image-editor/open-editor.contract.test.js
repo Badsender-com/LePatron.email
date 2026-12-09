@@ -1851,6 +1851,39 @@ describe('image editor contract — opening on every upload', () => {
   });
 });
 
+describe('image editor contract — the colours of the brand', () => {
+  afterEach(() => {
+    document.documentElement.style.removeProperty('--v-primary-base');
+    document.documentElement.style.removeProperty('--v-accent-base');
+  });
+
+  it('adds a shape in the accent colour of the company, and a text in its main colour', async () => {
+    document.documentElement.style.setProperty('--v-primary-base', '#093040');
+    document.documentElement.style.setProperty('--v-accent-base', '#00acdc');
+    open();
+
+    await press('[data-editor-tool="shape"]');
+    await press('[data-editor-shape-add="rectangle"]');
+    await press('[data-editor-tool="text"]');
+    await press('[data-editor-text-add]');
+
+    expect(lastDrawn().layers[0].color).toBe('#00acdc');
+    expect(lastDrawn().layers[1].color).toBe('#093040');
+  });
+
+  it('keeps its own colours when the company has none', async () => {
+    open();
+
+    await press('[data-editor-tool="shape"]');
+    await press('[data-editor-shape-add="rectangle"]');
+    await press('[data-editor-tool="text"]');
+    await press('[data-editor-text-add]');
+
+    expect(lastDrawn().layers[0].color).toBe('#3b82f6');
+    expect(lastDrawn().layers[1].color).toBe('#000000');
+  });
+});
+
 describe('image editor contract — resize', () => {
   // Turned on by #1721 (resize, with the ratio locked by default)
   const WIDTH = '[data-editor-resize-width]';
