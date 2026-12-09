@@ -170,22 +170,6 @@ module.exports = `
         />
         <output class="image-editor__range-value">{{ Math.round((selected.opacity == null ? 1 : selected.opacity) * 100) }} %</output>
       </label>
-      <div v-if="selected.type === 'rectangle' || selected.type === 'ellipse'" class="image-editor__field">
-        <span class="image-editor__field-label">{{ messages.editor_shape_color }}</span>
-        <color-field
-          :value="selected.color"
-          :label="messages.editor_shape_color"
-          data-editor-shape-color
-          @input="shapeColorTo"
-        />
-      </div>
-      <stroke-options
-        v-if="selected.type === 'rectangle' || selected.type === 'ellipse'"
-        :layer="selected"
-        :label="messages.editor_stroke"
-        :messages="messages"
-        @stroke="(stroke, id) => $emit('stroke', stroke, id)"
-      />
       <button type="button" class="image-editor__secondary" data-editor-layer-duplicate @click="$emit('duplicate', selected.id)">
         <span class="lucide lucide-copy" aria-hidden="true"></span>
         {{ messages.editor_layer_duplicate }}

@@ -18,6 +18,20 @@ module.exports = `
       <span class="lucide lucide-circle" aria-hidden="true"></span>
       {{ messages.editor_shape_ellipse }}
     </button>
+    <color-field
+      v-if="layer"
+      :value="layer.color"
+      :label="messages.editor_shape_color"
+      data-editor-shape-color
+      @input="colorTo"
+    />
+    <stroke-options
+      v-if="layer"
+      :layer="layer"
+      :label="messages.editor_stroke"
+      :messages="messages"
+      @stroke="(stroke, id) => $emit('stroke', stroke, id)"
+    />
     <p v-if="!layer" class="image-editor__hint" data-editor-shape-hint>{{ messages.editor_shape_hint }}</p>
   </div>
 `;

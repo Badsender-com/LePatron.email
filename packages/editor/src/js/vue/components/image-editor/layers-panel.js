@@ -12,11 +12,7 @@ const template = require('./layers-panel.template.js');
  */
 module.exports = {
   template,
-  components: {
-    AngleControl,
-    ColorField: require('./color-field'),
-    StrokeOptions: require('./stroke-options'),
-  },
+  components: { AngleControl },
   props: {
     // from the back to the front, as the session has them
     layers: { type: Array, required: true },
@@ -41,7 +37,6 @@ module.exports = {
     },
   }),
   beforeDestroy() {
-    this.settleShapeColor();
     this.cancelDrag();
   },
   computed: {
@@ -58,20 +53,6 @@ module.exports = {
     },
   },
   methods: {
-    // A colour dragged through the picker is one colour chosen: the shape is
-    // given it when the user has stopped for a moment, with the id of the shape
-    shapeColorTo(color) {
-      this.pendingColor = { color, id: this.selected.id };
-      clearTimeout(this.colorTimer);
-      this.colorTimer = setTimeout(this.settleShapeColor, 300);
-    },
-    settleShapeColor() {
-      clearTimeout(this.colorTimer);
-      if (!this.pendingColor) return;
-      const { color, id } = this.pendingColor;
-      this.pendingColor = null;
-      this.$emit('shape-color', { color }, id);
-    },
     // A layer is dragged by its grip, with the pointer: the browsers' own drag
     // and drop does not start from a row that holds buttons (Firefox), and does
     // not exist on a touch screen
