@@ -198,9 +198,10 @@ function createCanvas({
       layer.destroyChildren();
       // What a crop took away is still in the source: only the frame shows
       layer.clip(extentOf(state));
-      // the frame is the limit of the saved image, not the crop being made
+      // the frame is the limit of the saved image, not the crop being made; the
+      // white line goes under the dark dash
       const area = extentOf(state);
-      limit.forEach((rect) => {
+      [...limit].reverse().forEach((rect) => {
         rect.setAttrs({ ...area, visible: !state.crop });
         rect.moveToBottom();
       });
