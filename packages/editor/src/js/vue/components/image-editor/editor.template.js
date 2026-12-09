@@ -19,7 +19,20 @@ module.exports = `
   >
     <div class="image-editor__layout">
       <header class="image-editor__bar">
-        <h2 class="image-editor__title">{{ messages.editor_title }}</h2>
+        <h2 class="image-editor__title">
+          <input
+            v-model="name"
+            type="text"
+            class="image-editor__title-input"
+            data-editor-name
+            maxlength="100"
+            :style="{ width: Math.max(name.length, 4) * 0.9 + 1.5 + 'ch' }"
+            spellcheck="false"
+            :aria-label="messages.editor_file_name"
+            :title="messages.editor_file_name"
+          />
+          <span class="image-editor__title-extension" data-editor-extension>{{ extension }}</span>
+        </h2>
 
         <div class="image-editor__history" role="group">
           <button

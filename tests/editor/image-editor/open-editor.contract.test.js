@@ -44,7 +44,7 @@ const ENTRY = '../../../packages/editor/src/js/bindings/image-editor';
 
 const MESSAGES = {
   editor_title: 'Retoucher l’image',
-  upload: 'Enregistrer comme nouveau fichier',
+  upload: 'Enregistrer',
   cancel: 'Annuler',
   editor_zoomin: 'Zoom avant',
   editor_zoomout: 'Zoom arrière',
@@ -96,6 +96,7 @@ const MESSAGES = {
   editor_corner_bottomRight: 'Bottom right corner',
   editor_corner_bottomLeft: 'Bottom left corner',
   editor_tool_shape: 'Shape',
+  editor_file_name: 'File name',
   editor_shape_rectangle: 'Rectangle',
   editor_shape_ellipse: 'Ellipse',
   editor_star_points: 'Points',
@@ -206,6 +207,12 @@ const typeInto = async (selector, value) => {
   $(selector).dispatchEvent(new Event('change', { bubbles: true }));
   await flush();
 };
+// a field the component follows as it is typed in, not when it is left
+const typeLive = async (selector, value) => {
+  $(selector).value = value;
+  $(selector).dispatchEvent(new Event('input', { bubbles: true }));
+  await flush();
+};
 const rotateRight = async () => {
   await press('[data-editor-tool="transform"]');
   await press('[data-editor-rotate-right]');
@@ -286,12 +293,27 @@ describe('image editor contract — save', () => {
     expect(abort).not.toHaveBeenCalled();
   });
 
-  it('names the save button as the caller asked, so an existing image says it saves a new file', () => {
-    open();
+  it('names the file after the image, as a field the user can change, and keeps the extension', async () => {
+    const { data } = open();
 
-    expect($('[data-editor-save]').textContent.trim()).toBe(
-      'Enregistrer comme nouveau fichier'
-    );
+    expect($('[data-editor-name]').value).toBe('photo (2)');
+    expect($('[data-editor-extension]').textContent).toBe('.jpg');
+
+    await typeLive('[data-editor-name]', 'bannière / été');
+    click('[data-editor-save]');
+    await flush();
+
+    expect(data.files[0].name).toBe('bannière  été.jpg');
+  });
+
+  it('keeps the name the image had when the field is emptied', async () => {
+    const { data } = open();
+
+    await typeLive('[data-editor-name]', '   ');
+    click('[data-editor-save]');
+    await flush();
+
+    expect(data.files[0].name).toBe('photo (2).jpg');
   });
 
   it('removes the editor from the page once it has saved', async () => {
