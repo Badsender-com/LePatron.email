@@ -16,7 +16,6 @@ const {
   TaxonomyItemModel,
 } = require('../constant/model.names');
 const logger = require('../utils/logger.js');
-const AIFeatureTypes = require('../constant/ai-feature-type');
 const { EmailTriggerValues } = require('../constant/email-trigger');
 const { resolveTrackingConfig } = require('../utils/resolve-tracking-config');
 const {
@@ -455,26 +454,8 @@ MailingSchema.statics.findForApiWithPagination = async function findForApiWithPa
   let approvedMailingIds = new Set();
   if (Comment) {
     approvedMailingIds = new Set(await Comment.findApprovedMailingIds(ids));
-    const commentCounts = await Comment.aggregate([
-      {
-        $match: {
-          _mailing: { $in: ids },
-          _parentComment: null,
-          resolved: false,
-          isDeleted: false,
-        },
-      },
-      {
-        $group: {
-          _id: '$_mailing',
-          count: { $sum: 1 },
-        },
-      },
-    ]);
-    commentCountsMap = commentCounts.reduce((acc, item) => {
-      acc[item._id.toString()] = item.count;
-      return acc;
-    }, {});
+    // Never a reply nor an approval (ADR 0020), as the editor counts them.
+    commentCountsMap = await Comment.countUnresolvedByMailings(ids);
   }
 
   // Strip previewHtml defensively: the projection above already omits it, but
@@ -645,21 +626,14 @@ MailingSchema.statics.findOneForMosaico = async function findOneForMosaico(
   const groupId = group._id;
   const templateId = mailing._wireframe._id;
 
-  // Check if translation feature is available for this group
-  // Lazy require to avoid circular dependency
+  // Which AI features the editor offers: each needs to be on, with an active
+  // integration. Lazy require to avoid a circular dependency.
   const aiFeatureService = require('../ai-feature/ai-feature.service');
-  const translationFeatureConfig = await aiFeatureService.getActiveFeatureWithIntegration(
-    {
-      groupId,
-      featureType: AIFeatureTypes.TRANSLATION,
-    }
-  );
-  const hasTranslationFeature = !!(
-    translationFeatureConfig &&
-    translationFeatureConfig.feature.isActive &&
-    translationFeatureConfig.integration &&
-    translationFeatureConfig.integration.isActive
-  );
+  const templateFlags = await aiFeatureService.getEditorFeatureFlags({
+    groupId,
+    group,
+  });
+  const { hasTranslationFeature } = templateFlags;
 
   // Editorial metadata for the editor's email-settings section, when the company
   // opted in. The policy — which company the typology list is scoped to, what to
@@ -679,6 +653,23 @@ MailingSchema.statics.findOneForMosaico = async function findOneForMosaico(
   // instead of offering a save the server refuses. Lazy require, as above.
   const mailingService = require('./mailing.service.js');
   const canWrite = await mailingService.userCanEditMailing(user, mailing);
+
+  // Text generation as the routes judge it, for the company billed, which may
+  // not be the template's: known before the editor starts so that every way
+  // into the AI actions is hidden at once (ADR 0020). Lazy require, as above.
+  const {
+    textGenerationForEditor,
+  } = require('../text-generation/billed-company.js');
+  const {
+    textGenerationSkills,
+    canUseTextGeneration,
+  } = await textGenerationForEditor({
+    user,
+    mailing,
+    templateGroup: group,
+    templateFlags,
+    canWrite,
+  });
 
   // Lazy require like the services above: share-link.service reaches
   // models.common, which reaches back here.
@@ -714,6 +705,12 @@ MailingSchema.statics.findOneForMosaico = async function findOneForMosaico(
       hasHtmlPreview: !!mailing.previewHtml,
       canWrite,
       hasTranslationFeature,
+      // The skills of text generation that run for the company billed: each
+      // action of the editor is offered only while the skill it calls is there.
+      textGenerationSkills,
+      // The AI actions of the editor, for this user on this email: their one
+      // condition in the editor.
+      canUseTextGeneration,
       // Drive palette visibility of the two synthetic blocks only — their
       // definitions are always injected client-side. Independent of each other.
       // Named after the descriptors' flags, which the editor reads them by.

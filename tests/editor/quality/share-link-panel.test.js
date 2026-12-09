@@ -4,6 +4,10 @@
 
 'use strict';
 
+// « Lien d'aperçu » in the quality drawer: the active links, those that
+// expire while the tab is shown, creating and turning links off. Copying is
+// in share-link-copy.test.js.
+
 jest.mock('axios', () => ({
   get: jest.fn(),
   post: jest.fn(),
@@ -13,65 +17,17 @@ jest.mock('axios', () => ({
 const axios = require('axios');
 const Vue = require('vue/dist/vue.common');
 const {
-  ShareLinkPanel,
-} = require('../../../packages/editor/src/js/vue/components/quality-drawer/share-link-panel.js');
+  URL,
+  flush,
+  settleByPromises,
+  mount,
+  setupShareLinks,
+} = require('./share-link-harness');
 
-Vue.config.productionTip = false;
-Vue.config.devtools = false;
+const fr = require('../../../public/lang/badsender-fr.js');
+const en = require('../../../public/lang/badsender-en.js');
 
-const URL = '/api/mailings/m1/share-links';
-const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
-
-// What the copy tests set on the page, put back after each one: a Clipboard
-// API left from a test, its mock emptied by resetAllMocks, made the next copy
-// call `undefined.then` (seen in the CI on 30/10/2026).
-const originalExecCommand = document.execCommand;
-let app = null;
-
-async function mount(url = URL, active = true) {
-  const vm = {
-    t: (key, params = {}) =>
-      Object.keys(params).reduce(
-        (text, name) => text.replace(`__${name}__`, params[name]),
-        key
-      ),
-    notifier: { error: jest.fn() },
-    // The limit comes with the address, from the server.
-    metadata: { url: { shareLinks: url }, shareLinks: { maxActive: 5 } },
-  };
-  document.body.innerHTML = '<div id="root"></div>';
-  app = new Vue({
-    render: (h) => h(ShareLinkPanel, { props: { vm, active } }),
-  }).$mount('#root');
-  await flush();
-  return { vm, el: app.$el };
-}
-
-beforeEach(() => {
-  jest.resetAllMocks();
-  axios.get.mockResolvedValue({
-    data: {
-      items: [
-        {
-          id: 'l1',
-          createdBy: 'Ana',
-          createdAt: '2026-09-29T15:20:00Z',
-          expiresAt: '2026-10-06T00:00:00Z',
-          url: 'https://app.test/share/old',
-        },
-      ],
-    },
-  });
-});
-
-afterEach(() => {
-  if (app) app.$destroy();
-  app = null;
-  document.body.innerHTML = '';
-  delete window.isSecureContext;
-  delete navigator.clipboard;
-  document.execCommand = originalExecCommand;
-});
+setupShareLinks();
 
 describe('ShareLinkPanel', () => {
   it('lists the active links, without any address', async () => {
@@ -87,12 +43,51 @@ describe('ShareLinkPanel', () => {
     expect(el.querySelector('.qc-share__created')).toBeNull();
   });
 
+  it('moves a link out of the active ones once it expires, the tab shown', async () => {
+    // Date and the half-minute clock are fake: flushed by promises alone.
+    jest.useFakeTimers('modern');
+    jest.setSystemTime(new Date('2030-01-01T12:00:00Z'));
+    axios.get.mockResolvedValue({
+      data: {
+        items: [
+          {
+            id: 'l1',
+            createdBy: 'Ana',
+            createdAt: '2029-12-25T12:00:00Z',
+            expiresAt: '2030-01-01T12:00:20Z',
+            url: 'https://app.test/share/old',
+          },
+        ],
+      },
+    });
+    const { el } = await mount(URL, true, { settle: settleByPromises });
+    const active = () => el.querySelector('[aria-label="Active links"]');
+    expect(active().querySelectorAll('.qc-share__item')).toHaveLength(1);
+
+    jest.advanceTimersByTime(30000);
+    await settleByPromises();
+    expect(active()).toBeNull();
+    const item = el.querySelector(
+      '[aria-label="quality-share-expired-links"] .qc-share__item'
+    );
+    expect(item.classList.contains('qc-share__item--expired')).toBe(true);
+    // Who made it is still said: « Créé le … par Ana, expiré depuis le … ».
+    expect(item.textContent).toMatch(/quality-share-expired-by/);
+    expect(item.querySelectorAll('button')).toHaveLength(0);
+    expect(el.querySelector('#qc-share-definitive')).toBeNull();
+  });
+
+  it('says who made an expired link, in both languages', () => {
+    expect(fr['quality-share-expired-by']).toMatch(/par __name__/);
+    expect(en['quality-share-expired-by']).toMatch(/by __name__/);
+  });
+
   it('creates a link for the chosen time and shows its address once', async () => {
     axios.post.mockResolvedValue({
       data: {
         id: 'l2',
         url: 'https://app.test/share/abc',
-        expiresAt: '2026-09-30T00:00:00Z',
+        expiresAt: '2099-09-30T00:00:00Z',
         createdBy: 'Ana',
       },
     });
@@ -122,6 +117,34 @@ describe('ShareLinkPanel', () => {
     expect(el.querySelectorAll('.qc-share__item')).toHaveLength(0);
   });
 
+  it('says each link turned off, a second one too', async () => {
+    axios.get.mockResolvedValue({
+      data: {
+        items: ['l1', 'l2'].map((id) => ({
+          id,
+          createdAt: '2099-09-29T15:20:00Z',
+          expiresAt: '2099-10-06T00:00:00Z',
+        })),
+      },
+    });
+    axios.delete.mockResolvedValue({});
+    const { el } = await mount();
+    const region = el.querySelector('[aria-live]');
+    const turnOff = () =>
+      el.querySelector('.qc-share__item .qc-link-button--danger').click();
+
+    turnOff();
+    await flush();
+    expect(region.textContent).toBe('quality-share-revoked');
+
+    turnOff();
+    await Vue.nextTick();
+    // Emptied first: the same words, said again, are heard again.
+    expect(region.textContent).toBe('');
+    await flush();
+    expect(region.textContent).toBe('quality-share-revoked');
+  });
+
   it('says why a link could not be created', async () => {
     axios.post.mockRejectedValue({
       response: { data: { message: 'SHARE_LINKS_LIMIT_REACHED' } },
@@ -147,84 +170,6 @@ describe('ShareLinkPanel', () => {
     const { el } = await mount();
     expect(el.querySelector('.qc-share__meta').textContent).toMatch(
       /until .*\d{1,2}:\d{2}/
-    );
-  });
-
-  it('copies an active link again', async () => {
-    Object.defineProperty(window, 'isSecureContext', {
-      value: true,
-      configurable: true,
-    });
-    const writeText = jest.fn(() => Promise.resolve());
-    Object.defineProperty(navigator, 'clipboard', {
-      value: { writeText },
-      configurable: true,
-    });
-    const { el } = await mount();
-    const copy = Array.from(
-      el.querySelectorAll('.qc-share__item button')
-    ).find((b) => /^Copy the link/.test(b.getAttribute('aria-label')));
-    copy.click();
-    await flush();
-    expect(writeText).toHaveBeenCalledWith('https://app.test/share/old');
-    expect(copy.textContent.trim()).toBe('quality-share-copied');
-  });
-
-  // The Clipboard API may refuse (permission, focus lost): the field is
-  // selected and copied the old way before giving up.
-  it('copies through the field when the Clipboard API refuses', async () => {
-    Object.defineProperty(window, 'isSecureContext', {
-      value: true,
-      configurable: true,
-    });
-    Object.defineProperty(navigator, 'clipboard', {
-      value: { writeText: jest.fn(() => Promise.reject(new Error('denied'))) },
-      configurable: true,
-    });
-    document.execCommand = jest.fn(() => true);
-    const { vm, el } = await mount();
-    const copy = Array.from(
-      el.querySelectorAll('.qc-share__item button')
-    ).find((b) => /^Copy the link/.test(b.getAttribute('aria-label')));
-    copy.click();
-    await flush();
-    expect(document.execCommand).toHaveBeenCalledWith('copy');
-    expect(copy.textContent.trim()).toBe('quality-share-copied');
-    expect(vm.notifier.error).not.toHaveBeenCalled();
-  });
-
-  it('gives the advice to select the link only where the link is on screen', async () => {
-    Object.defineProperty(window, 'isSecureContext', {
-      value: false,
-      configurable: true,
-    });
-    // No Clipboard API at all: only the field can copy, and it refuses.
-    Object.defineProperty(navigator, 'clipboard', {
-      value: undefined,
-      configurable: true,
-    });
-    document.execCommand = jest.fn(() => false);
-    axios.post.mockResolvedValue({
-      data: { id: 'l2', url: 'https://app.test/share/abc', copyable: true },
-    });
-    const { vm, el } = await mount();
-
-    // From the list: its field is hidden, nothing to select by hand.
-    Array.from(el.querySelectorAll('.qc-share__item button'))
-      .find((b) => /^Copy the link/.test(b.getAttribute('aria-label')))
-      .click();
-    await flush();
-    expect(vm.notifier.error).toHaveBeenLastCalledWith(
-      'The link could not be copied'
-    );
-
-    // From the block of the link just created: the field is on screen.
-    el.querySelector('.qc-share__create button').click();
-    await flush();
-    el.querySelector('.qc-share__created button').click();
-    await flush();
-    expect(vm.notifier.error).toHaveBeenLastCalledWith(
-      'Copy failed: select the link and copy it'
     );
   });
 

@@ -2,25 +2,30 @@ const Vue = require('vue/dist/vue.common');
 const { QualityDrawer } = require('./components/quality-drawer/quality-drawer');
 const { installQualityReview } = require('../ext/quality/quality-review');
 
+let app = null;
+
 module.exports = {
   viewModel(vm, ko) {
-    // Before bindings: the toolbar button and the panel bind to this state.
+    // Before bindings: the rail button and the panel bind to this state.
     installQualityReview(vm, ko);
   },
   init(vm) {
-    // The quality drawer and the comments panel share the right side of the
-    // editor: opening one closes the other.
-    if (vm.showComments) {
-      vm.showQuality.subscribe((isOpen) => isOpen && vm.showComments(false));
-      vm.showComments.subscribe((isOpen) => isOpen && vm.showQuality(false));
-    }
-
+    // Opening the drawer closes the comments, and the reverse: both are flags
+    // of the editor's one right panel (ext/right-panel.js).
     Vue.component('QualityDrawerPlugin', {
       components: { QualityDrawer },
       data: () => ({ viewModel: vm }),
       template: '<quality-drawer :vm="viewModel"></quality-drawer>',
     });
 
-    new Vue({ el: '#quality-drawer' });
+    app = new Vue({ el: '#quality-drawer' });
+  },
+  // Called by the template loader when the editor swaps templates: the drawer
+  // lets go of the view model it subscribed to.
+  dispose() {
+    if (app) {
+      app.$destroy();
+      app = null;
+    }
   },
 };

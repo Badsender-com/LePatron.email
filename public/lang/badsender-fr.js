@@ -2,7 +2,6 @@
 
 module.exports = {
   // edit title
-  'edit-title-double-click': 'Double-cliquer pour modifier',
   'edit-title-cancel': 'Annuler la modification',
   'edit-title-save': 'Enregistrer le nouveau nom',
   'edit-title-ajax-pending': 'Changement du nom…',
@@ -17,11 +16,10 @@ module.exports = {
   'save-message-error': "Une erreur est survenue lors de l'enregistrement :(",
 
   // gallery
-  'gallery-title': 'Galeries :',
-  'gallery-mailing': "SPÉCIFIQUE À L'EMAIL",
+  'gallery-mailing': 'Dans cet email',
   'gallery-mailing-loading': "Chargement de la galerie de l'email…",
   'gallery-mailing-empty': "La galerie de l'email est vide",
-  'gallery-template': 'COMMUN AU TEMPLATE',
+  'gallery-template': 'Galerie du template',
   'gallery-template-loading': 'Chargement de la galerie du template…',
   'gallery-template-empty': 'La galerie du template est vide',
   'gallery-remove-image': 'Supprimer __label__',
@@ -210,15 +208,7 @@ module.exports = {
     "Une erreur s'est produite lors de la communication avec l'API.",
 
   // test list
-  'send-test-success': 'Email envoyé avec succès',
   'send-test-error': "Erreur lors de l'envoi de l'email :(",
-  'placeholder-input-emails-test':
-    'Exemple : premieremail@test.com;secondemail@test.com',
-  'emails-test': 'Saisir un ou plusieurs emails',
-  'emails-invalid':
-    'Les adresses emails saisis sont invalides. Veuillez séparer les adresses emails par ";"',
-  'placeholder-emails-groups': 'Sélectionnez une liste',
-  'sending-test-mails': "Envoi de l'email de test…",
 
   // SaveBlockModal translations
   'title-save-block': 'Enregistrer le bloc',
@@ -236,13 +226,12 @@ module.exports = {
 
   // PersonalizedBlocksListComponent translations
   'personalized-blocks-fetch-error':
-    "Une erreur s'est produite lors de la récupération des blocs personnalisés.",
-  'personalized-blocks-loading': 'Chargement des blocs personnalisés...',
-  'personalized-blocks-empty':
-    'Aucun bloc personnalisé disponible pour ce template.',
+    "Une erreur s'est produite lors de la récupération des blocs enregistrés.",
+  'personalized-blocks-loading': 'Chargement des blocs enregistrés…',
+  'personalized-blocks-empty': 'Aucun bloc enregistré pour ce template.',
   'personalized-blocks-empty-search':
     'Aucun résultat trouvé pour votre recherche.',
-  'personalized-blocks-search-placeholder': 'Rechercher...',
+  'personalized-blocks-search-placeholder': 'Rechercher un bloc…',
 
   // Content feed toolbar/toolbox tooltips (raw-string keys, same convention as "Comment block")
   'Content feed available for this block':
@@ -268,7 +257,7 @@ module.exports = {
   // DeleteBlockModal translations
   'title-delete-block': 'Supprimer le bloc',
   'confirm-delete-block':
-    'Êtes-vous sûr de vouloir supprimer le bloc personnalisé :',
+    'Êtes-vous sûr de vouloir supprimer le bloc enregistré :',
   'deleting-block': 'Suppression du bloc en cours...',
   'delete-block': 'Supprimer',
   'delete-block-success': 'Bloc supprimé avec succès',
@@ -282,16 +271,45 @@ module.exports = {
   'snackbar-error': "Une erreur s'est produite. Veuillez réessayer.",
 
   // Block toolbar
-  'Save block to library': 'Enregistrer dans la bibliothèque de blocs',
+  'Save block to library': 'Enregistrer ce bloc',
   'Translate block': 'Traduire le bloc',
+
+  // Image toolbar (tmpl/img-wysiwyg.tmpl.html)
+  'Remove Image': "Retirer l'image",
+  'Edit image': "Modifier l'image",
 
   // Comments
   'Comment block': 'Commenter ce bloc',
+  'block-tool-comment': 'Commenter',
+  'panel-rail-label': 'Panneaux',
+  // The left bar (js/ext/left-bar.js) and the left of the top bar.
+  'Back to mailings list': 'Retour à la liste des emails',
+  'topbar-rename': "Renommer l'email",
+  'left-bar-label': "Outils de l'email",
+  'left-bar-blocks': 'Blocs',
+  'left-bar-images': 'Images',
+  'left-bar-settings': 'Réglages',
+  'left-bar-template-blocks': 'Blocs du template',
+  'left-bar-saved-blocks': 'Enregistrés',
+  'left-bar-content': 'Contenu',
+  'left-bar-styles': 'Styles',
+  'left-bar-block-search': 'Rechercher un bloc…',
+  'left-bar-block-search-empty': 'Aucun bloc ne correspond à cette recherche.',
+  'topbar-export': 'Exporter',
+  'topbar-preview-label': 'Aperçu',
+  'topbar-save-readonly':
+    'Lecture seule : vous ne pouvez pas modifier cet email.',
+  'panel-rail-unresolved-one': '1 commentaire non résolu',
+  'panel-rail-unresolved': '__count__ commentaires non résolus',
+  'panel-rail-blocking-one': '1 point bloquant',
+  'panel-rail-blocking': '__count__ points bloquants',
+  'panel-rail-ready': 'Prêt à partir',
+  'panel-rail-not-run-one': '1 contrôle non exécuté',
+  'panel-rail-not-run': '__count__ contrôles non exécutés',
+  'panel-rail-stale': "résultats d'avant vos dernières modifications",
   'comments-title': 'Commentaires',
-  'comments-toggle': 'Afficher les commentaires',
   'comments-loading': 'Chargement des commentaires...',
   'comments-empty': 'Aucun commentaire',
-  'comments-load-error': 'Erreur lors du chargement des commentaires',
   'comments-count': '{count} non résolu(s)',
   'comments-count-label': 'en attente',
   'comments-all-resolved': 'Tous résolus',
@@ -350,10 +368,59 @@ module.exports = {
   'comments-severity-blocking': 'Bloquant',
   'comments-block-deleted': 'Bloc supprimé',
   'comments-mention-placeholder': 'Tapez @ pour mentionner',
-  'comments-no-block': "Ce commentaire n'est pas lié à un bloc",
+  'comments-filter-label': 'Filtrer les commentaires',
+  'comments-anonymous': 'Anonyme',
+  'comments-whole-email': "Tout l'email",
+  'comments-approval-lifted':
+    "Approbation levée par le commentaire de __name__. L'email doit être approuvé à nouveau.",
+  'comments-approval-held':
+    'Approbation suspendue : un commentaire bloquant est ouvert.',
+  'comments-withdraw-approval': "Retirer l'approbation",
+  'comments-retry': 'Réessayer',
+  'comments-empty-block': 'Aucun commentaire sur ce bloc.',
+  'comments-empty-text':
+    "Écrivez sur l'email ou sélectionnez un bloc dans le canevas.",
+  'comments-resolved-count-one': '1 commentaire résolu',
+  'comments-resolved-count': '__count__ commentaires résolus',
+  'comments-approved-the-email': "a approuvé l'email",
+  'comments-details': 'Détails du commentaire résolu de __name__',
+  'comments-load-failed': 'Impossible de charger les commentaires',
+  'comments-stale': 'Les commentaires ne se mettent plus à jour.',
+  'comments-filter-note':
+    "Filtre de lecture : vous lisez les commentaires du bloc __block__. Votre prochain commentaire porte sur ce qu'indique le champ « Sur », plus bas.",
+  'comments-target': 'Sur',
+  'comments-target-selected': 'Bloc sélectionné dans le canevas',
+  'comments-target-chosen': 'Bloc choisi',
+  'comments-target-note':
+    "La cible suit la sélection du canevas tant que vous ne la changez pas ici. Pour un autre bloc, sélectionnez-le dans l'email.",
+  'comments-type': 'Type',
+  'comments-priority': 'Priorité',
+  'comments-approve-email': "Approuver l'email",
+  'comments-mention-list': 'Personnes à mentionner',
+  'comments-mention-count-one': '1 personne à mentionner',
+  'comments-mention-count': '__count__ personnes à mentionner',
+  'comments-approved-badge': 'Validé',
+  'comments-withdraw-confirm': "Retirer l'approbation de cet email ?",
+  'comments-withdrawn': 'Approbation retirée',
+  // The place of a block in its name, « Content · bloc 3 », in the three
+  // right panels (ext/comments/comments-blocks.js).
+  'comments-block-place': 'bloc __place__',
+  'comments-new-one': '1 nouveau commentaire · Afficher',
+  'comments-new': '__count__ nouveaux commentaires · Afficher',
+  'comments-rail-marker-one': '1 commentaire non résolu sur le bloc __block__',
+  'comments-rail-marker':
+    '__count__ commentaires non résolus sur le bloc __block__',
   'comments-decision-approve': 'Approuver',
-  'comments-decision-approve-default-text': 'Je valide cet email',
-  'comments-decision-approved': 'Approuvé',
+  'comments-decision-approve-default-text': 'Bon pour envoi',
+  'comments-approve-blocked':
+    "Un commentaire bloquant est ouvert. Il doit être résolu avant d'approuver l'email.",
+  'comments-approve-forbidden':
+    "Vous n'avez pas le droit d'approuver cet email.",
+  'comments-approval-edit-forbidden':
+    "Vous n'avez plus le droit d'approuver : cette approbation ne peut plus être modifiée.",
+  'comments-approval-no-reply': 'Une approbation ne reçoit pas de réponse.',
+  'comments-approval-posted': "Vous avez approuvé l'email",
+  'comments-decision-approved': 'Validé',
   'comments-decision-changes-requested': 'Changements demandés',
   'toolbox-readonly-all':
     "Vous n'avez pas le droit de modifier cet email. Vous pouvez le commenter et le tester.",
@@ -512,8 +579,8 @@ module.exports = {
   'Quality control': 'Contrôle qualité',
   // Prefixed: this dictionary is merged with Mosaico's, where a bare
   // "Error" or "Copy" would collide.
-  'quality-action-close': 'Fermer',
   'quality-action-cancel': 'Annuler',
+  'quality-action-close': 'Fermer',
   'quality-action-ignore': 'Ignorer',
   'quality-ignore-locked':
     "Vous n'avez pas le droit d'ignorer un résultat sur cet email",
@@ -536,11 +603,81 @@ module.exports = {
   'quality-category-accessibility': 'Accessibilité',
   'quality-category-copy': 'Rédaction',
   'quality-category-performance': 'Performance',
+  'quality-run': 'Lancer le contrôle',
+  'quality-run-stop': 'Arrêter le contrôle',
+  'quality-send-a-test': 'Envoyer un test',
+  'quality-ready-to-run': '__count__ contrôles prêts à être lancés',
+  'quality-ready-to-run-one': '1 contrôle prêt à être lancé',
+  'quality-ready-to-run-text':
+    'Liens, images, poids, accessibilité, rédaction et code. Les liens et les images sont vérifiés en ligne.',
+  'quality-not-ready': 'Pas prêt : __count__ points à corriger',
+  'quality-blocking-text-one':
+    "Tant que le bloquant reste, l'email ne peut être ni téléchargé ni envoyé à l'ESP.",
+  'quality-blocking-text':
+    "Tant que les bloquants restent, l'email ne peut être ni téléchargé ni envoyé à l'ESP.",
+  'quality-not-ready-text':
+    "Rien n'empêche de télécharger l'email ni d'envoyer un test.",
+  'quality-not-run-title': "Un contrôle n'a pas pu s'exécuter",
+  'quality-not-run-text': "Relancez le contrôle pour juger tout l'email.",
+  'quality-not-ready-one': 'Pas prêt : 1 point à corriger',
+  'quality-blocking-suffix-one': ', dont 1 bloquant',
+  'quality-blocking-suffix': ', dont __count__ bloquants',
+  'quality-recipients': 'Destinataires',
+  'quality-recipients-placeholder': 'Adresse ou liste…',
+  'quality-recipient-remove': 'Retirer __name__',
+  'quality-test-sent': 'Test envoyé à __count__ destinataires à __when__.',
+  'quality-send-test': 'Envoyer le test',
+  'sending-test-mails': "Envoi de l'email de test…",
+  'quality-send-again': 'Envoyer à nouveau',
+  'quality-share-definitive':
+    'Désactiver un lien est définitif : il ne fonctionnera plus.',
+  'quality-recipients-help':
+    "Tapez une adresse puis Entrée, ou le nom d'une liste enregistrée.",
+  'quality-test-sent-one': 'Test envoyé à 1 destinataire à __when__.',
+  'quality-recipient-remove-list': 'Retirer la liste __name__',
+  'quality-recipients-invalid': "« __value__ » n'est pas une adresse email.",
+  'quality-recipients-count-one': '1 destinataire.',
+  'quality-recipients-count': '__count__ destinataires.',
+  'quality-share-definitive-short': 'Définitif, le lien ne fonctionnera plus.',
+  'quality-share-revoked': 'Lien désactivé.',
+  'quality-test-sent-subject': 'Objet : « __subject__ ».',
+  'quality-test-failed-one':
+    "1 adresse n'a pas pu recevoir le test : __list__.",
+  'quality-test-failed':
+    "__count__ adresses n'ont pas pu recevoir le test : __list__.",
+  'quality-recipients-list-replaced':
+    'Liste __previous__ remplacée par __name__.',
+  'Add comment': 'Ajouter un commentaire',
+  'quality-ready-title': 'Prêt à partir',
+  'quality-stale-ready-title': 'Rien à corriger au dernier contrôle',
+  'quality-ready-text-one':
+    '1 contrôle exécuté à __when__. Aucune erreur ni avertissement.',
+  'quality-ready-text':
+    '__count__ contrôles exécutés à __when__. Aucune erreur ni avertissement.',
+  'quality-ready-infos-one': '1 info à consulter si vous le souhaitez.',
+  'quality-ready-infos': '__count__ infos à consulter si vous le souhaitez.',
+  'send-test-banner-issues-one':
+    "L'email n'est pas encore prêt (1 point à corriger). Vous pouvez quand même envoyer un test.",
+  'send-test-banner-issues':
+    "L'email n'est pas encore prêt (__count__ points à corriger). Vous pouvez quand même envoyer un test.",
+  'send-test-banner-one-blocking':
+    "L'email n'est pas encore prêt (1 point bloquant à corriger). Vous pouvez quand même envoyer un test.",
+  'send-test-banner-blocking-one':
+    "L'email n'est pas encore prêt (__count__ points à corriger, dont 1 bloquant). Vous pouvez quand même envoyer un test.",
+  'send-test-banner-blocking':
+    "L'email n'est pas encore prêt (__count__ points à corriger, dont __blocking__ bloquants). Vous pouvez quand même envoyer un test.",
+  'send-test-banner-not-run-one':
+    "Un contrôle n'a pas pu s'exécuter. Vous pouvez quand même envoyer un test.",
+  'send-test-banner-not-run':
+    "__count__ contrôles n'ont pas pu s'exécuter. Vous pouvez quand même envoyer un test.",
+  'send-test-banner-stale':
+    "Ces résultats datent d'avant vos dernières modifications.",
+  'send-test-banner-rerun': 'Relancer le contrôle',
+  'send-test-banner-see-checks': 'Voir le contrôle',
+  'send-test-banner-see-results': 'Voir les résultats',
   'quality-badge-stale': 'À relancer',
   '__count__ checks not run': '__count__ contrôle(s) non exécuté(s)',
   '__count__ ignored findings': '__count__ résultat(s) ignoré(s)',
-  '__passed__ of __total__ checks passed':
-    '__passed__ contrôle(s) réussi(s) sur __total__',
   'The results date from before your last changes':
     "Les résultats datent d'avant vos dernières modifications",
   'This check was cancelled': 'Ce contrôle a été annulé',
@@ -562,14 +699,10 @@ module.exports = {
     'Le HTML exporté pèse __size__ Ko, au-delà de la limite de __max__ fixée pour vos emails. Gmail le coupera aussi, comme tout email de plus de 102 Ko : le pied de page et le pixel de suivi des ouvertures seront masqués derrière « Message tronqué »',
   'Exported HTML weighs __size__ KB: Gmail will clip this email, as it does every email over 102 KB; the footer and the open tracking pixel will be hidden behind "Message clipped"':
     'Le HTML exporté pèse __size__ Ko : Gmail coupera cet email, comme tout email de plus de 102 Ko ; le pied de page et le pixel de suivi des ouvertures seront masqués derrière « Message tronqué »',
-  'Required tracking parameters missing: __keys__':
-    'Paramètres de tracking obligatoires manquants : __keys__',
+  'Required tracking parameters missing: __keys__': 'Manquants : __keys__',
   'Test email': "Tester l'email",
-  'Test your email': 'Tester votre email',
+  'quality-panel-title': "Tester l'email",
   'Run quality checks': 'Lancer le contrôle qualité',
-  'Links, images and weight are checked before you send a test.':
-    "Les liens, les images et le poids de l'email sont vérifiés avant l'envoi d'un test.",
-  '__count__ checks': '__count__ contrôles',
   Blocking: 'Bloquant',
   'This email cannot leave yet': 'Cet email ne peut pas encore partir',
   'Your company made these checks blocking: fix them before downloading or sending the email.':
@@ -595,13 +728,9 @@ module.exports = {
   '__count__ issues': '__count__ point(s) à corriger',
   '__count__ issues to fix: open the quality control':
     '__count__ point(s) à corriger : ouvrez le contrôle qualité',
-  'All checks passed': 'Tous les contrôles sont réussis',
-  '__passed__ of __total__ checks · __when__':
-    '__passed__ contrôles sur __total__ · __when__',
   'Go to block': 'Aller au bloc',
-  'Send a test email': 'Envoyer un email de test',
   'This check could not run': "Ce contrôle n'a pas pu s'exécuter",
-  'Required tracking parameters': 'Paramètres de tracking obligatoires',
+  'Required tracking parameters': 'Paramètres de tracking',
   'All required tracking parameters are filled in':
     'Tous les paramètres de tracking obligatoires sont renseignés',
   'quality-title-links': 'Liens',
@@ -816,18 +945,11 @@ module.exports = {
   'Colour an email client cannot read in the HTML code: __colors__':
     'Couleur illisible par les clients mail dans le code HTML : __colors__',
   'Send a test': 'Envoi de test',
-  '__count__ errors are still to fix: you can send a test anyway':
-    '__count__ erreur(s) restent à corriger : vous pouvez tout de même envoyer un test',
-  'See the results': 'Voir les résultats',
   'The quality checks have not run on this version yet':
     "Le contrôle qualité n'a pas encore été lancé sur cette version",
-  'Separate addresses with a semicolon':
-    'Séparez les adresses par un point-virgule',
   'Saved list of addresses': "Liste d'adresses enregistrée",
   'The saved lists of addresses could not be loaded':
     "Les listes d'adresses enregistrées n'ont pas pu être chargées",
-  'Send the test email': "Envoyer l'email de test",
-  'Add comment': 'Ajouter un commentaire',
   'Stop ignoring': 'Ne plus ignorer',
   'Ignored: __title__': 'Ignoré : __title__',
   'The change could not be saved':
@@ -890,10 +1012,10 @@ module.exports = {
     'Google signale ce lien comme dangereux : __label__',
   'Google could not check this link, check it by hand: __label__':
     "Google n'a pas pu vérifier ce lien, vérifiez-le vous-même : __label__",
-  'Share a preview': 'Partager un aperçu',
+  'quality-share-title': "Lien d'aperçu",
   'Anyone with the link sees the last saved version of the email, without an account.':
     "Toute personne qui a le lien voit la dernière version enregistrée de l'email, sans compte.",
-  'Valid for': 'Durée de validité',
+  'quality-share-valid-for': 'Valable',
   '1 day': '1 jour',
   '__count__ days': '__count__ jours',
   'Create a link': 'Créer un lien',
@@ -902,20 +1024,229 @@ module.exports = {
   'Copy it now: it will not be shown again.':
     'Copiez-le maintenant : il ne sera plus affiché.',
   'Active links': 'Liens actifs',
-  'Turn off': 'Désactiver',
+  'quality-share-turn-off': 'Désactiver le lien',
   'The link could not be created': "Le lien n'a pas pu être créé",
   'Copy failed: select the link and copy it':
     'La copie a échoué : sélectionnez le lien et copiez-le',
   'The link could not be turned off': "Le lien n'a pas pu être désactivé",
-  'Copy link': 'Copier le lien',
+  'quality-share-copy': 'Copier',
   'Created __created__ by __name__, until __date__':
     "Créé le __created__ par __name__, jusqu'au __date__",
   'Created __created__, until __date__':
     "Créé le __created__, jusqu'au __date__",
+  'quality-share-expired': 'Créé le __created__, expiré depuis le __date__',
+  'quality-share-expired-by':
+    'Créé le __created__ par __name__, expiré depuis le __date__',
+  'quality-share-expired-links': 'Liens expirés',
   'Turn off the link: __link__': 'Désactiver le lien : __link__',
   'This email already has __count__ active links: turn one off first':
     "Cet email a déjà __count__ liens actifs : désactivez-en un d'abord",
   'Copy the link: __link__': 'Copier le lien : __link__',
   'The link could not be copied': "Le lien n'a pas pu être copié",
   'The links could not be loaded': "Les liens n'ont pas pu être chargés",
+
+  // text generation (epic #1163)
+  // AI panel, « Actions IA » (ADR 0010)
+  'right-panel-close': 'Fermer le panneau',
+  'ai-panel-back': 'Retour aux actions',
+  'ai-panel-correct-field': 'Corriger ce champ',
+  'ai-panel-correct-block': 'Corriger ce bloc',
+  'ai-panel-correct-email': "Corriger tout l'email",
+  'ai-panel-correct-field-desc': 'Orthographe et grammaire du champ',
+  'ai-panel-correct-block-desc': 'Les champs de texte du bloc',
+  'ai-panel-correct-block-desc-count': 'Les __count__ champs de texte du bloc',
+  'ai-panel-correct-block-desc-count-one': 'Le champ de texte du bloc',
+  'ai-panel-correct-email-desc': 'Orthographe et grammaire, bloc par bloc',
+  'ai-panel-subject-desc': 'Trois propositions à partir du contenu',
+  'ai-panel-preheader-desc': "En cohérence avec l'objet",
+  'ai-panel-list-note': "Rien n'est modifié dans l'email sans votre accord.",
+  'ai-panel-accept-all-count': 'Tout accepter (__count__)',
+  'ai-panel-done': 'Terminé',
+  'ai-panel-current-subject': 'Objet actuel',
+  'ai-panel-current-preheader': 'Préheader actuel',
+  'ai-panel-current-subject-empty': "Aucun objet pour l'instant",
+  'ai-panel-current-preheader-empty': "Aucun préheader pour l'instant",
+  'ai-panel-review': 'Revoir les corrections',
+  'ai-panel-analysis-done': 'Analyse terminée',
+  'ai-panel-tally-corrections': 'Corrections',
+  'ai-panel-tally-accepted': 'Acceptées',
+  'ai-panel-tally-ignored': 'Ignorées',
+  'ai-panel-tally-stale': "Non appliquées : le texte a changé depuis l'analyse",
+  'ai-panel-tally-unread': 'Non relus',
+  'ai-panel-tally-sample': "Champs encore au texte d'exemple",
+  'ai-panel-tally-too-long': 'Champs de plus de 5 000 caractères',
+  'ai-panel-tally-dropped':
+    'Corrections écartées : elles touchaient une mise en forme',
+  'ai-panel-analysis-stopped': 'Analyse arrêtée',
+  'ai-panel-tally-accepted-one': 'Acceptée',
+  'ai-panel-tally-ignored-one': 'Ignorée',
+  'ai-panel-tally-stale-one':
+    "Non appliquée : le texte a changé depuis l'analyse",
+  'ai-panel-tally-sample-one': "Champ encore au texte d'exemple",
+  'ai-panel-tally-too-long-one': 'Champ de plus de 5 000 caractères',
+  'ai-panel-tally-dropped-one':
+    'Correction écartée : elle touchait une mise en forme',
+  'ai-panel-tally-not-analysed-one': 'Bloc non analysé',
+  'ai-panel-tally-not-analysed': 'Blocs non analysés',
+  'ai-panel-tally-failed-one': 'Bloc en échec',
+  'ai-panel-tally-failed': 'Blocs en échec',
+  'ai-panel-blocks-count-zero': '0 bloc',
+  'ai-panel-blocks-count-one': '1 bloc',
+  'ai-panel-blocks-count': '__count__ blocs',
+  'ai-panel-fields-read-zero': '0 champ relu',
+  'ai-panel-fields-read-one': '1 champ relu',
+  'ai-panel-fields-read': '__count__ champs relus',
+  'ai-panel-title': 'Actions IA',
+  'ai-panel-action-subject': "Générer l'objet",
+  'ai-panel-action-preheader': 'Générer le préheader',
+  'ai-panel-copy-only':
+    "Pas de champ dans cet email : la proposition sera à copier pour votre outil d'envoi.",
+  'ai-panel-select-invite':
+    "Sélectionnez un champ ou un bloc dans l'email pour le corriger.",
+  'ai-panel-no-subject':
+    "Cet email n'a pas encore d'objet. Le préheader le complète : mieux vaut commencer par l'objet.",
+  'ai-panel-subject-first': "Générer d'abord l'objet",
+  'ai-panel-preheader-anyway': 'Générer le préheader quand même',
+  'ai-panel-next-preheader': 'Continuer avec le préheader',
+  'ai-panel-loading': 'Génération en cours…',
+  'ai-panel-action-correct': 'Corriger',
+  'ai-panel-selected-field': 'Champ sélectionné',
+  'ai-panel-correcting': 'Analyse en cours…',
+  'ai-panel-no-correction': 'Aucune faute trouvée.',
+  'ai-panel-corrections-count': '__count__ corrections',
+  'ai-panel-corrections-count-one': '1 correction',
+  'ai-panel-accept': 'Accepter',
+  'ai-panel-ignore': 'Ignorer',
+  'ai-panel-correction-accepted': 'Acceptée',
+  'ai-panel-correction-ignored': 'Ignorée',
+  'ai-panel-correction-undone': 'Annulée',
+  'ai-panel-correction-undo': 'Annuler',
+  'ai-panel-correction-undo-stale':
+    'Le texte a changé depuis : corrigez-le à la main.',
+  'ai-panel-correction-stale':
+    "Non appliquée : le texte a changé depuis l'analyse.",
+  'ai-panel-corrections-accepted': '__count__ corrections acceptées.',
+  'ai-panel-corrections-accepted-one': '1 correction acceptée.',
+  'ai-panel-corrections-stale':
+    "__count__ non appliquées : le texte a changé depuis l'analyse.",
+  'ai-panel-corrections-stale-one':
+    "1 non appliquée : le texte a changé depuis l'analyse.",
+  'ai-panel-correction-undo-hint':
+    '__keys__ annule la dernière correction acceptée.',
+  'ai-panel-correcting-blocks': 'Analyse : bloc __done__ sur __total__…',
+  'ai-panel-correction-paused':
+    "Pause : limite d'utilisation atteinte, reprise dans __seconds__ s.",
+  'ai-panel-correction-stop': "Arrêter l'analyse",
+  'ai-panel-correction-stopped':
+    'Analyse arrêtée après __done__ blocs sur __total__.',
+  'ai-panel-correction-stopped-one':
+    'Analyse arrêtée après 1 bloc sur __total__.',
+  'ai-panel-correction-finished':
+    'Analyse terminée : __count__ corrections à examiner.',
+  'ai-panel-correction-finished-one':
+    'Analyse terminée : 1 correction à examiner.',
+  'ai-panel-blocks-failed':
+    "Ces blocs n'ont pas pu être analysés, réessayez plus tard : __blocks__.",
+  'ai-panel-accept-block': 'Tout accepter dans ce bloc',
+  'ai-panel-go-to-block': 'Aller au bloc',
+  'ai-panel-nothing-to-correct': "Il n'y a pas de texte à corriger ici.",
+  'ai-panel-field-title': 'Titre',
+  'ai-panel-field-text': 'Texte',
+  'ai-panel-field-button': 'Bouton',
+  'ai-panel-field-alt': 'Texte alternatif',
+  'ai-panel-left-out-sample':
+    "__count__ champs encore à leur texte d'exemple laissés de côté.",
+  'ai-panel-left-out-sample-one':
+    "1 champ encore à son texte d'exemple laissé de côté.",
+  'ai-panel-left-out-too-long':
+    '__count__ champs trop longs pour être vérifiés laissés de côté.',
+  'ai-panel-left-out-too-long-one':
+    '1 champ trop long pour être vérifié laissé de côté.',
+  'ai-panel-corrections-dropped':
+    "__count__ corrections écartées : elles ne pouvaient pas s'appliquer sans risque pour la mise en forme ou les variables.",
+  'ai-panel-corrections-dropped-one':
+    "1 correction écartée : elle ne pouvait pas s'appliquer sans risque pour la mise en forme ou les variables.",
+  'ai-panel-correction-before': 'Avant :',
+  'ai-panel-correction-after': 'Après :',
+  'ai-panel-correction-restart': "Relancer l'analyse",
+  'ai-panel-correction-resume': "Reprendre l'analyse",
+  'ai-panel-nothing-checked': "Rien n'a pu être vérifié ici.",
+  'ai-panel-no-applicable-correction': 'Aucune correction applicable.',
+  'ai-panel-no-correction-in-checked':
+    'Aucune faute trouvée dans le texte vérifié.',
+  'ai-panel-unchecked': "__count__ champs n'ont pas pu être vérifiés.",
+  'ai-panel-unchecked-one': "1 champ n'a pas pu être vérifié.",
+  'ai-panel-correction-rewrite': 'Réécriture',
+  'ai-panel-correction-rewrite-hint':
+    "Change plus que l'orthographe : à relire avant d'accepter.",
+  'ai-panel-accept-all-but-rewrites': 'Tout accepter sauf les réécritures',
+  'ai-panel-accept-block-but-rewrites':
+    'Tout accepter dans ce bloc sauf les réécritures',
+  'ai-panel-rewrites-left': '__count__ réécritures restent à relire.',
+  'ai-panel-rewrites-left-one': '1 réécriture reste à relire.',
+  'ai-panel-generate-subject': 'Proposer des objets',
+  'ai-panel-generate-preheader': 'Proposer des préheaders',
+  'ai-panel-proposed-one': '__count__ proposition',
+  'ai-panel-proposed': '__count__ propositions',
+  'ai-panel-undo': 'Annuler la modification',
+  'ai-panel-undone': 'Modification annulée.',
+  'ai-panel-undo-changed':
+    "Le champ a été modifié depuis : rien n'a été annulé.",
+  'ai-panel-selected-block': 'Bloc sélectionné',
+  'ai-panel-no-action-yet': "Pas encore d'action IA pour ce bloc.",
+  'ai-panel-whole-email': "Tout l'email",
+  'ai-panel-selection-changed':
+    'Vous avez sélectionné un autre élément. Cette action reste telle quelle : vous la retrouverez en y revenant.',
+  'ai-panel-see-its-actions': 'Voir ses actions IA',
+  'ai-field-subject-label': "Générer l'objet avec l'IA",
+  'ai-field-preheader-label': "Générer le préheader avec l'IA",
+  'ai-field-correct-label': "Corriger avec l'IA",
+  'text-generation-applied-preheader': 'Préheader :',
+  'text-generation-applied-subject': 'Objet :',
+  'text-generation-long': 'long : la fin sera rarement lue',
+  'text-generation-too-long':
+    'trop long : les messageries le coupent bien avant',
+  'text-generation-copy-hint-preheader':
+    "Ce template n'a pas de préheader modifiable : copiez une proposition pour la coller dans votre outil d'envoi.",
+  'text-generation-preheaders-title': 'Choisissez un préheader',
+  'text-generation-brief-label': 'Consigne (facultative)',
+  'text-generation-brief-placeholder': 'Ex. insister sur la livraison offerte',
+  'text-generation-more': "Proposer d'autres",
+  'text-generation-subjects-title': 'Choisissez un objet',
+  'text-generation-length': '__count__ caractères',
+  'text-generation-mobile': 'sur mobile : « __preview__… »',
+  'text-generation-dropped':
+    'Propositions écartées car elles ne respectaient pas les règles de rédaction : __count__.',
+  'text-generation-repeated':
+    'Propositions écartées car déjà faites : __count__.',
+  'text-generation-none':
+    "Aucune nouvelle proposition ne respectait les règles de rédaction. Demandez-en d'autres.",
+  'text-generation-nothing-new':
+    "Aucune nouvelle proposition cette fois : les précédentes restent ci-dessous. Demandez-en d'autres ou précisez la consigne.",
+  'text-generation-apply': 'Appliquer',
+  'text-generation-copy': 'Copier',
+  'text-generation-copied': 'Copié',
+  'text-generation-copy-hint':
+    "L'objet de cet email n'est pas géré dans LePatron : copiez une proposition pour la coller dans votre outil d'envoi.",
+  'text-generation-applied': "Appliqué. Enregistrez l'email pour le conserver.",
+  'text-generation-default-email':
+    "Le texte de l'email est encore celui du template : modifiez-le avant de demander des propositions.",
+  'text-generation-empty-email':
+    "L'email ne contient pas encore de texte : ajoutez du contenu avant de demander des propositions.",
+  'text-generation-error-disabled':
+    "La génération de texte n'est pas activée pour l'entreprise de cet email.",
+  'text-generation-error-forbidden':
+    "Vous ne pouvez plus modifier cet email : les Actions IA ne sont plus disponibles. Rechargez la page, ou demandez l'accès à un administrateur.",
+  'text-generation-error-unavailable':
+    "La génération de texte n'est pas disponible pour le moment. Contactez votre administrateur.",
+  'text-generation-error-rate-limited':
+    'Trop de demandes. Réessayez dans quelques minutes.',
+  'text-generation-error-too-large':
+    "L'email est trop long pour être envoyé à l'IA.",
+  'text-generation-error-failed': 'La génération a échoué. Réessayez.',
+  'text-generation-error-network': 'Erreur réseau. Vérifiez votre connexion.',
+  'text-generation-error-signed-out':
+    'Votre session a expiré : rechargez la page pour vous reconnecter.',
+  'text-generation-error-copy':
+    'La copie a échoué : sélectionnez le texte et copiez-le à la main.',
 };

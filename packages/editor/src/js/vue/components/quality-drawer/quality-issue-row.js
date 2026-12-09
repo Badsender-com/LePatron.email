@@ -1,6 +1,6 @@
 const Vue = require('vue/dist/vue.common');
 const { SEVERITY_META } = require('./quality-meta');
-const { rowPanelId } = require('./quality-items');
+const { rowPanelId, lineParts } = require('./quality-items');
 
 // One result of the quality drawer: collapsed to a line, expanded inline to its
 // full description and its three actions (the mock-up's: go to block, add a
@@ -26,6 +26,9 @@ const QualityIssueRow = Vue.component('QualityIssueRow', {
     panelId() {
       return rowPanelId(this.item.id);
     },
+    lineParts() {
+      return lineParts(this.item);
+    },
     // Passed checks have nothing to act on.
     isFinding() {
       return Boolean(this.item.finding);
@@ -37,7 +40,7 @@ const QualityIssueRow = Vue.component('QualityIssueRow', {
     },
   },
   template: `
-    <div class="qc-row" :class="{ 'qc-row--expanded': expanded, 'qc-row--ignored': ignored }">
+    <div class="qc-row" :class="{ 'qc-row--expanded': expanded, 'qc-row--ignored': ignored }" :data-row-id="item.id">
       <button
         type="button"
         class="qc-row__head"
@@ -52,17 +55,14 @@ const QualityIssueRow = Vue.component('QualityIssueRow', {
         <span class="qc-sr-only">{{ t(meta.labelKey) }}</span>
         <span class="qc-row__main">
           <span class="qc-row__line">
-            <span class="qc-row__title">{{ item.title }}</span>
-            <span v-if="item.blockLabel" class="qc-row__block">· {{ item.blockLabel }}</span>
+            <!-- The separator ends the part before it: a wrapped line never
+                 starts with it. -->
+            <span v-for="(part, index) in lineParts" :key="part.className" :class="part.className">{{ part.text }}<span v-if="index < lineParts.length - 1" class="qc-row__sep"> ·</span></span>
             <span v-if="isBlocking" class="qc-row__blocking">{{ t('Blocking') }}</span>
           </span>
           <span v-if="!expanded" class="qc-row__desc">{{ item.description }}</span>
         </span>
         <span class="qc-row__category">{{ item.category }}</span>
-        <span
-          :class="['lucide', expanded ? 'lucide-chevron-up' : 'lucide-chevron-down', 'qc-row__chevron']"
-          aria-hidden="true"
-        ></span>
       </button>
       <div v-if="expanded" :id="panelId" class="qc-row__panel">
         <p class="qc-row__full">{{ item.description }}</p>
