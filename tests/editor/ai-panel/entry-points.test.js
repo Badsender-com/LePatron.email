@@ -4,7 +4,7 @@
 'use strict';
 
 /**
- * The AI entry points of the toolbars (#1257): the block toolbar's AI tool and
+ * The AI entry points of the toolbars (#1257): the block toolbar's AI button and
  * the text editor's AI button. Both show what the action registry offers on
  * their target, and nothing else; both say what they open.
  */
@@ -51,7 +51,7 @@ const TOOLBAR = fs.readFileSync(
   ),
   'utf8'
 );
-// The block toolbar's AI tool, with the condition around it.
+// The block toolbar's AI button, with the condition around it.
 const AI_TOOL = /<!-- ko if: \$root\.offersAiOnBlock[\s\S]*?<!-- \/ko -->/.exec(
   TOOLBAR
 )[0];
@@ -73,7 +73,7 @@ function editorViewModel() {
   const vm = {
     metadata: {
       id: 'm1',
-      hasTextGenerationFeature: true,
+      canUseTextGeneration: true,
       textGenerationSkills: [
         'redaction.objet',
         'redaction.pre-header',

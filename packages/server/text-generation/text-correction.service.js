@@ -21,6 +21,8 @@ const {
 const {
   readRequest,
   prepare,
+  compact,
+  userLanguageOf,
   toSkillExpertise,
   toConsumed,
   toHttpError,
@@ -222,6 +224,8 @@ async function correctText({ user, body }) {
           ...field,
           text: toSkillText(field.text),
         })),
+        // The reasons the panel shows, in the language of the interface.
+        ...compact({ userLanguage: userLanguageOf(user) }),
         expertise: expertise.map(toSkillExpertise),
       },
       expertiseConsumed: expertise.map(toConsumed),

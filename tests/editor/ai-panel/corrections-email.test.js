@@ -176,6 +176,14 @@ describe('spelling correction: the whole email', () => {
     expect(session.state.failedBlocks).toEqual([]);
   });
 
+  it('counts the fields read across the lots, for the summary (board a5)', async () => {
+    withBlocks(editor, [['Bonjour', 'Merci'], ['Au revoir']]);
+    api.generate.mockResolvedValue(NONE);
+    const session = open(EMAIL);
+    await session.request();
+    expect(session.state.fieldsRead).toBe(3);
+  });
+
   it('stops on a failure of the feature itself, rather than failing every block', async () => {
     api.generate.mockRejectedValue({
       response: {

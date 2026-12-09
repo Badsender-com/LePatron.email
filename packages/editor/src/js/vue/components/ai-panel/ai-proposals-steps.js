@@ -11,7 +11,9 @@ const template = require('./ai-proposals-steps.template');
  * where the user goes on.
  *
  * Emits `open-action` (the suggested or next action), `announce` (said to
- * screen readers) and `changed` (the email changed: the panel re-reads it).
+ * screen readers), `changed` (the email changed: the panel re-reads it) and
+ * `footer` (its main buttons, [{ id, label, primary?, disabled? }], drawn in
+ * the panel's foot, which calls `onFooter(id)`).
  */
 const AiProposalsSteps = Vue.component('AiProposalsSteps', {
   props: {
@@ -28,6 +30,8 @@ const AiProposalsSteps = Vue.component('AiProposalsSteps', {
     brief: vm.session.state.brief,
     copyError: false,
     undoRefused: false,
+    // The text the proposals would replace, shown above them (board a3).
+    current: vm.session.current ? vm.session.current() : '',
   }),
   computed: {
     state() {
@@ -68,6 +72,51 @@ const AiProposalsSteps = Vue.component('AiProposalsSteps', {
         ? 'text-generation-nothing-new'
         : 'text-generation-none';
     },
+    // The main buttons, in the panel's foot (board a3): what to do next.
+    footerButtons() {
+      if (this.urgesFirst) return [];
+      const next = this.nextAction && {
+        id: 'next',
+        label: this.t(this.labelsOf(this.nextAction).continueWith),
+        primary: true,
+      };
+      if (this.state.applied) {
+        return [{ id: 'undo', label: this.t('ai-panel-undo') }, next].filter(
+          Boolean
+        );
+      }
+      if (!this.state.proposals.length) {
+        return [
+          {
+            id: 'generate',
+            label: this.t(this.labels.generate),
+            primary: true,
+            disabled: this.state.isLoading,
+          },
+        ];
+      }
+      const more = {
+        id: 'more',
+        label: this.t('text-generation-more'),
+        icon: 'lucide-refresh-cw',
+        disabled: this.state.isLoading,
+      };
+      const apply = this.canApply && {
+        id: 'apply',
+        label: this.t('text-generation-apply'),
+        primary: true,
+        disabled: !this.picked || this.state.isLoading,
+      };
+      return [more, apply || next].filter(Boolean);
+    },
+  },
+  watch: {
+    footerButtons: {
+      immediate: true,
+      handler(buttons) {
+        this.$emit('footer', buttons);
+      },
+    },
   },
   methods: {
     t(key, params) {
@@ -80,6 +129,17 @@ const AiProposalsSteps = Vue.component('AiProposalsSteps', {
         const target = Array.isArray(element) ? element[0] : element;
         if (target) target.focus();
       });
+    },
+    // A button of the panel's foot. One unavailable says so and keeps the
+    // focus, rather than being disabled: the user waits on it.
+    onFooter(id) {
+      const button = this.footerButtons.find((b) => b.id === id);
+      if (!button || button.disabled) return;
+      if (id === 'next') this.$emit('open-action', this.nextAction);
+      else if (id === 'undo') this.undo();
+      else if (id === 'generate') this.generate();
+      else if (id === 'more') this.more();
+      else if (id === 'apply') this.apply();
     },
     goOn() {
       this.goOnAnyway = true;
@@ -121,6 +181,7 @@ const AiProposalsSteps = Vue.component('AiProposalsSteps', {
       this.undoRefused = !this.session.undo();
       this.$emit('changed');
       if (this.undoRefused) return;
+      if (this.session.current) this.current = this.session.current();
       this.$emit('announce', this.t('ai-panel-undone'));
       this.focusAfterRender('picked');
     },

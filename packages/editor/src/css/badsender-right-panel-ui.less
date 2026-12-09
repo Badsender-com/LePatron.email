@@ -1,13 +1,20 @@
 ////////
-// RIGHT PANEL — the shared kit of the right-hand panels (ADR 0010): header,
-// buttons, notices, spinner. Born with the quality drawer, hence the qc-
+// RIGHT PANEL — the shared kit of the right-hand panels (ADR 0010, 0020):
+// the shell, buttons, notices, spinner. Born with the quality drawer, hence the qc-
 // prefix; quality control and the AI panel both use it.
+//
+// Focus rings of buttons and links are in the brand's dark colour (the accent
+// falls below 3:1 on white); a text field takes .field-focus() (the accent
+// border and its halo). Text on the accent is white, as the design system and
+// the boards say: about 2.65:1 on the default accent, below AA (DEBT-021,
+// to be fixed by a darker accent token, not panel by panel).
 //
 // Scoped under `.slidebar.right-panel` (0,2,0): the editor's generic
 // `.mo button` / `.mo p` rules sit at (0,1,1) and would win otherwise.
 ////////
 
 @qc-error: #d32f2f;
+@qc-error-text: #b71c1c; // text on its tint: 5.6:1, where @qc-error falls to 4.3:1
 @qc-warning: #b07400; // icons only: 3.9:1, enough for a graphic, not for text
 @qc-warning-text: #8a5a00; // 5.9:1 on white
 @qc-info: #1565c0;
@@ -16,36 +23,137 @@
 @qc-tint-warning: rgba(255, 180, 0, 0.14);
 @qc-tint-info: rgba(33, 150, 243, 0.12);
 @qc-tint-success: rgba(76, 175, 80, 0.12);
+// The boards' radii (v3). Not @standard-border-radius / @large-border-radius:
+// the editor sets the first to 2px (badsender-editor.less), which shrinks both.
 @qc-radius: 5px;
+// Cards, rows and replies.
+@qc-radius-card: 7px;
+// Chips.
+@qc-radius-pill: 999px;
+// A small control inside a group: a tool of the block toolbar, a segment.
+@qc-radius-tool: 6px;
+// A group of controls: the block toolbar, a segmented control.
+@qc-radius-group: 8px;
+// The 40 px buttons of the panel rail.
+@qc-radius-rail-button: 9px;
+// What floats over the canvas: the open panel, the panel rail.
+@qc-radius-float: 12px;
+// The small text of chips, menus and tabs.
+@qc-font-sm: 12.5px;
+// A block's technical name, as the left bar's cards give it.
+@qc-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+// These are global to the editor's styles: the left bar and the canvas use
+// them too.
 
 .slidebar.right-panel {
-  // ===== Header =====
-  .right-panel__header {
+  // ===== Shell (ADR 0020): header, nav, body, foot =====
+  .right-panel-shell {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 14px 16px;
-    border-bottom: 1px solid var(--gray-200);
-  }
+    flex-direction: column;
+    height: 100%;
+    font-size: 13px;
+    color: var(--gray-900);
 
-  .right-panel__eyebrow {
-    margin: 0;
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--gray-600);
-  }
+    button {
+      font-family: inherit;
+    }
 
-  .right-panel__title {
-    margin: 2px 0 0;
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--primary);
+    &__header {
+      display: flex;
+      flex: none;
+      align-items: center;
+      gap: 8px;
+      height: 52px;
+      padding: 0 8px 0 16px;
+      border-bottom: 1px solid var(--gray-200);
+    }
 
-    // Focused when an action opens, to be announced; not a control.
-    &:focus {
-      outline: none;
+    &__back,
+    &__close {
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      font-size: 17px;
+    }
+
+    &__back {
+      margin-left: -8px;
+    }
+
+    // The close button keeps its place, whatever precedes it.
+    &__close {
+      margin-left: auto;
+    }
+
+    &__title {
+      flex: 0 1 auto;
+      min-width: 0;
+      margin: 0;
+      overflow: hidden;
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.3;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--primary);
+
+      // Focused when the panel changes level, to be announced; not a control.
+      &:focus {
+        outline: none;
+      }
+    }
+
+    // What follows the title, which a panel may give to describe the dialog.
+    &__after {
+      display: inline-flex;
+      flex: none;
+      align-items: center;
+      gap: 8px;
+
+      &:empty { display: none; }
+    }
+
+    // Right after the title.
+    &__count {
+      flex: none;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: @qc-radius-pill;
+      box-sizing: border-box;
+      background: var(--accent);
+      // White on the accent, as everywhere in the app and on the boards
+      // (below AA on the default accent: DEBT-021).
+      color: var(--white);
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 18px;
+      text-align: center;
+    }
+
+    &__nav {
+      flex: none;
+      padding: 12px 16px 0;
+    }
+
+    // The only part that scrolls; a panel with its own scrolling list fills it.
+    &__body {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    &__footer {
+      display: flex;
+      flex: none;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 12px 16px;
+      border-top: 1px solid var(--gray-200);
+      background: var(--gray-50);
     }
   }
 
@@ -54,8 +162,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    height: 32px;
+    gap: 7px;
+    height: 36px;
     padding: 0 14px;
     border: 1px solid transparent;
     border-radius: @qc-radius;
@@ -65,10 +173,12 @@
     transition: background-color 0.15s;
 
     &:focus-visible {
-      outline: 2px solid var(--accent);
+      outline: 2px solid var(--primary);
       outline-offset: 2px;
     }
 
+    // White on the accent, as the design system's Accent button: under
+    // 4.5:1 on the default accent, a debt of the design system (DEBT-021).
     &--cta {
       background: var(--accent);
       color: var(--white);
@@ -94,7 +204,7 @@
     &--sm {
       height: 28px;
       padding: 0 10px;
-      font-size: 12px;
+      font-size: @qc-font-sm;
     }
 
     &--grow {
@@ -117,7 +227,7 @@
     cursor: pointer;
 
     &:focus-visible {
-      outline: 2px solid var(--accent);
+      outline: 2px solid var(--primary);
       outline-offset: 2px;
     }
   }
@@ -128,6 +238,9 @@
     color: var(--accent);
 
     &:hover { text-decoration: underline; }
+
+    // An action that cannot be undone.
+    &--danger { color: @qc-error-text; }
   }
 
   .qc-icon-button {
@@ -168,10 +281,35 @@
       color: @qc-error;
     }
 
+    // What is left to fix, nothing blocking (board v3-test-q4): a neutral box,
+    // the warning colour on its icon only.
+    &--warning {
+      background: var(--gray-50);
+      color: @qc-warning;
+    }
+
+    // The text on its own line, its actions on a row below, under the text.
+    &--stacked {
+      align-items: flex-start;
+    }
+
+    &--success {
+      background: @qc-tint-success;
+      color: @qc-success;
+    }
+
     &__text {
       flex: 1;
       min-width: 0;
       color: var(--gray-800);
+    }
+
+    &__actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 16px;
+      flex-basis: 100%;
+      padding-left: 20px; // the icon and the gap
     }
   }
 

@@ -67,6 +67,19 @@ function checkItems(checks, t, locale) {
  */
 const rowPanelId = (itemId) => `qc-row-${itemId.replace(/[^\w-]/g, '_')}`;
 
+/**
+ * What the collapsed line of a row reads, in order: its title, then its
+ * block. Only the parts that say something, so no separator stands alone.
+ * @param {{ title: ?string, blockLabel: ?string }} item - a row
+ * @returns {Array<{ text: string, className: string }>}
+ */
+function lineParts(item) {
+  return [
+    { text: item.title, className: 'qc-row__title' },
+    { text: item.blockLabel, className: 'qc-row__block' },
+  ].filter((part) => part.text);
+}
+
 const pad = (n) => String(n).padStart(2, '0');
 
 /**
@@ -79,4 +92,10 @@ function formatTime(date) {
   return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-module.exports = { findingItems, checkItems, formatTime, rowPanelId };
+module.exports = {
+  findingItems,
+  checkItems,
+  formatTime,
+  rowPanelId,
+  lineParts,
+};

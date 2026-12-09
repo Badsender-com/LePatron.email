@@ -57,6 +57,17 @@ function mount({
       return this.subject;
     },
     getPreheader: () => '',
+    // As the other right panels name a block (ADR 0020).
+    blockLabel: (blockId) =>
+      blockId === 'ko_coverBlock_1' ? 'Cover · bloc 2' : 'Text',
+    // The cover's text fields: one hidden by the rendering.
+    textFieldsOf: () => [
+      { path: 'titleText', role: 'title', hidden: false },
+      { path: 'text', role: 'text', hidden: false },
+      { path: 'buttonText', role: 'button', hidden: false },
+      { path: 'imageAlt', role: 'alt', hidden: false },
+      { path: 'subtitleText', role: 'title', hidden: true },
+    ],
     onHistory(callback) {
       const subscription = history.subscribe(callback);
       return () => subscription.dispose();
@@ -157,6 +168,78 @@ describe('ai panel: the controller', () => {
       editField(title, COVER);
       expect(panel.target()).toEqual(title);
       expect(ids(panel.targetActions())).toEqual(['correct-text']);
+    });
+
+    // Board a2, decided on #1465: the field's actions, then its block's.
+    it('offers a selected field’s block too, and names both', () => {
+      const { panel, isOpen, editField } = mount();
+      isOpen(true);
+      editField(
+        {
+          kind: 'blockField',
+          blockId: 'ko_coverBlock_1',
+          blockType: 'coverBlock',
+          field: 'titleText',
+        },
+        COVER
+      );
+      expect(ids(panel.targetActions())).toEqual(['correct-text']);
+      expect(panel.blockTarget()).toEqual({
+        kind: 'block',
+        blockId: 'ko_coverBlock_1',
+        blockType: 'coverBlock',
+      });
+      expect(ids(panel.blockActions())).toEqual(['correct-text']);
+      expect(panel.targetNames()).toEqual({
+        field: 'title',
+        block: 'Cover · bloc 2',
+        textFields: 4,
+      });
+    });
+
+    it('offers a selected block’s actions alone, named as the other panels name it', () => {
+      const { panel, isOpen, selection } = mount();
+      isOpen(true);
+      selection(COVER);
+      expect(panel.blockTarget()).toBeNull();
+      expect(panel.blockActions()).toEqual([]);
+      expect(panel.targetNames()).toEqual({
+        field: null,
+        block: 'Cover · bloc 2',
+        textFields: 4,
+      });
+    });
+
+    it('offers no block for the subject or the preheader, which are in none', () => {
+      const { panel, isOpen, selection } = mount();
+      isOpen(true);
+      selection(PREHEADER_BLOCK);
+      expect(panel.blockTarget()).toBeNull();
+      expect(panel.blockActions()).toEqual([]);
+      expect(panel.targetNames()).toEqual({});
+      panel.showList({ kind: 'subject' });
+      expect(panel.blockActions()).toEqual([]);
+      expect(panel.targetNames()).toEqual({});
+    });
+
+    it('opens the block’s action on the block, not on the field', () => {
+      const { panel, isOpen, editField } = mount();
+      isOpen(true);
+      editField(
+        {
+          kind: 'blockField',
+          blockId: 'ko_coverBlock_1',
+          blockType: 'coverBlock',
+          field: 'titleText',
+        },
+        COVER
+      );
+      expect(panel.openAction('correct-text', panel.blockTarget())).toBe(true);
+      expect(panel.session().state.target).toEqual({
+        kind: 'block',
+        blockId: 'ko_coverBlock_1',
+        blockType: 'coverBlock',
+      });
     });
 
     it('keeps the field it followed when the focus moves to the panel', () => {

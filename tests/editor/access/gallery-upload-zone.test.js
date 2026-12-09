@@ -87,7 +87,6 @@ describe.each(GALLERIES)('the upload zone of the %s gallery', (_, type) => {
     expect(zoneShown(type, () => null)).toBe(false);
   });
 
-  // the matrix grants it to every role today; the next one may not
   it('is not offered to a user without gallery.manage', () => {
     expect(zoneShown(type, () => ({ role: 'x', capabilities: [] }))).toBe(
       false

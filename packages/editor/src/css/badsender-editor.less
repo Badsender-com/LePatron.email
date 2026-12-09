@@ -72,6 +72,11 @@
 
   // Utility
   --white: #ffffff;
+
+  // Elevation, on the brand's dark colour (boards « Éditeur v2 »)
+  --shadow-1: 0 1px 2px rgba(13, 43, 62, 0.06);
+  --shadow-2: 0 2px 6px rgba(13, 43, 62, 0.08);
+  --shadow-3: 0 4px 12px rgba(13, 43, 62, 0.12);
 }
 
 body {
@@ -133,6 +138,16 @@ body {
   margin: -1px;
   padding: 0;
   border: 0;
+}
+
+// The focus of a text field (docs/design-system/02-components.md): the border
+// turns to the accent, with a light halo of it. One look for every field of
+// the editor's bars and panels. The accent is under 3:1 on white: the border
+// alone is a weak sign of focus (DEBT-021).
+.field-focus() {
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 10%, transparent);
 }
 
 .makeDroppable() {
@@ -392,6 +407,8 @@ body {
 }
 
 @import 'badsender-topbar.less';
+@import 'badsender-topbar-name.less';
+@import 'badsender-topbar-right.less';
 
 ////////
 // OTHER THINGS
@@ -1128,10 +1145,15 @@ body {
 // Comments Panel styles (extracted to separate file for maintainability)
 @import 'badsender-right-panel.less';
 @import 'badsender-right-panel-ui.less';
+@import 'badsender-right-panel-states.less';
 @import 'badsender-comments.less';
+@import 'badsender-comments-panel.less';
+@import 'badsender-comments-approval.less';
+@import 'badsender-comments-form.less';
 @import 'badsender-email-metadata.less';
 @import 'badsender-quality-drawer.less';
 @import 'badsender-ai-panel.less';
+@import 'badsender-ai-proposals.less';
 @import 'badsender-ai-panel-targets.less';
 
 // =============================================================================
@@ -1614,3 +1636,10 @@ body {
     display: none !important; // Icon-only button
   }
 }
+
+// The canvas and the toolbar of the block, as on the boards: last, it
+// overrides the ghost toolbar above.
+@import 'badsender-canvas.less';
+// The left bar under the top bar, its tabs and sub-tabs.
+@import 'badsender-left-bar.less';
+@import 'badsender-left-bar-search.less';

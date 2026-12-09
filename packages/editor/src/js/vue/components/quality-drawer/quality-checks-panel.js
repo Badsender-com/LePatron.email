@@ -1,14 +1,22 @@
 const Vue = require('vue/dist/vue.common');
 const _ = require('lodash');
 const { QualityGroup } = require('./quality-group');
-const { QualitySummary } = require('./quality-summary');
+const { QualitySummary, readyInfosKey } = require('./quality-summary');
+const { statusCardOf } = require('./quality-verdict');
 const { SEVERITY_ORDER, SEVERITY_META } = require('./quality-meta');
 const { findingItems, checkItems, rowPanelId } = require('./quality-items');
 const { commentDraftFor } = require('./quality-actions');
+const {
+  activeRowIds,
+  headOfRow,
+  focusTargetAfter,
+  ignoredToggle,
+} = require('./quality-row-focus');
+const { RightPanelState } = require('../right-panel/right-panel-state');
 const { goToBlock, findBlockById } = require('../../../ext/block-navigation');
 
 const HIGHLIGHT_CLASS = 'qc-highlight';
-// How long "Ignored. Undo" stays under the list.
+// How long "Ignored. Undo" stays at the bottom of the panel.
 const UNDO_DELAY_MS = 8000;
 
 function clearHighlight() {
@@ -26,7 +34,7 @@ function clearHighlight() {
 // results by severity and acts on each one: go to its block, turn it into a
 // comment, or ignore it (the ignored ones wait in their own group).
 const QualityChecksPanel = Vue.component('QualityChecksPanel', {
-  components: { QualityGroup, QualitySummary },
+  components: { QualityGroup, QualitySummary, RightPanelState },
   props: {
     vm: { type: Object, required: true },
     // 'idle' | 'running' | 'done' | 'stale' (the email changed since).
@@ -41,6 +49,12 @@ const QualityChecksPanel = Vue.component('QualityChecksPanel', {
     ranAt: { type: Date, default: null },
     // `{ fingerprint }`: the finding whose row to unfold and show.
     focus: { type: Object, default: null },
+    // The ready rule (ADR 0020), the rail badge's: nothing to fix, every check
+    // judged; infos may be left.
+    ready: { type: Boolean, default: false },
+    // What is left to fix, and what of it blocks the export.
+    issueCount: { type: Number, default: 0 },
+    blockingCount: { type: Number, default: 0 },
     // The user's role may not ignore (quality-drawer.js).
     ignoreLocked: { type: Boolean, default: false },
   },
@@ -82,10 +96,6 @@ const QualityChecksPanel = Vue.component('QualityChecksPanel', {
     hasIssues() {
       return this.findings.length > 0;
     },
-    // "All checks passed" only when every check was judged.
-    allPassed() {
-      return !this.hasIssues && !this.counts['not-run'];
-    },
     hasResults() {
       return this.status === 'done' || this.status === 'stale';
     },
@@ -97,16 +107,42 @@ const QualityChecksPanel = Vue.component('QualityChecksPanel', {
     },
     liveMessage() {
       if (this.status === 'running') return this.t('Running checks…');
-      if (this.remoteStatus === 'running') {
-        return this.t('Checking links and images…');
-      }
       if (!this.hasResults) return '';
-      const parts = SEVERITY_ORDER.filter(
-        (s) => s !== 'success' && this.counts[s] > 0
-      ).map((s) =>
-        this.t(SEVERITY_META[s].countKey, { count: this.counts[s] })
+      const stale = this.status === 'stale';
+      // Said as the card says it (quality-verdict.js): results of an earlier
+      // version keep what they said, and say they are to run again; they
+      // never say the email is ready. No check, no verdict: nothing to say.
+      const card = statusCardOf(
+        {
+          ready: this.ready,
+          issueCount: this.issueCount,
+          blockingCount: this.blockingCount,
+          total: this.checks.length,
+          remoteStatus: this.remoteStatus,
+          stale,
+        },
+        this.t
       );
-      return parts.length ? parts.join(', ') : this.t('All checks passed');
+      const infos =
+        card && card.textKey === 'quality-ready-text' && this.counts.info
+          ? this.t(readyInfosKey(this.counts.info), { count: this.counts.info })
+          : '';
+      return [
+        card && card.title,
+        infos,
+        stale && this.t('The results date from before your last changes'),
+        this.remoteStatus === 'running' &&
+          this.t('Checking links and images…'),
+      ]
+        .filter(Boolean)
+        .join('. ');
+    },
+    readyToRunText() {
+      const count = this.vm.quality.ruleCount;
+      return this.t(
+        count === 1 ? 'quality-ready-to-run-one' : 'quality-ready-to-run',
+        { count }
+      );
     },
   },
   watch: {
@@ -126,6 +162,11 @@ const QualityChecksPanel = Vue.component('QualityChecksPanel', {
         if (head) head.focus();
       });
     },
+    // A ready email leaves only its infos to read (board q3): they show
+    // when it turns ready, unless the user folded them.
+    ready(isReady) {
+      if (isReady) this.openInfos();
+    },
     items(items) {
       const all = items.concat(this.ignoredItems);
       if (!all.some((item) => item.id === this.expandedId)) {
@@ -136,6 +177,9 @@ const QualityChecksPanel = Vue.component('QualityChecksPanel', {
   created() {
     // A timer: not state.
     this.undoTimer = null;
+    // The groups the user folded, by severity: never unfolded for them.
+    this.foldedByUser = {};
+    if (this.ready) this.openInfos();
   },
   beforeDestroy() {
     clearHighlight();
@@ -145,12 +189,13 @@ const QualityChecksPanel = Vue.component('QualityChecksPanel', {
     t(key, params) {
       return this.vm.t(key, params);
     },
-    run() {
-      clearHighlight();
-      this.vm.quality.run();
+    openInfos() {
+      if (!this.foldedByUser.info) this.openGroups.info = true;
     },
     toggleGroup(severity) {
-      this.openGroups[severity] = !this.openGroups[severity];
+      const open = !this.openGroups[severity];
+      if (!open) this.foldedByUser[severity] = true;
+      this.openGroups[severity] = open;
     },
     toggle(item) {
       this.expandedId = this.expandedId === item.id ? null : item.id;
@@ -178,13 +223,31 @@ const QualityChecksPanel = Vue.component('QualityChecksPanel', {
       }
       this.vm.createCommentFromQc(draft);
     },
+    // The ignored row leaves the list with the button that had the focus:
+    // the focus goes to the next row, the one before when it was the last,
+    // the ignored group's title when none is left, as a resolved comment's.
     ignore(item) {
+      const before = activeRowIds(this.$el);
+      const at = before.indexOf(item.id);
       this.vm.quality.ignore(item.finding);
       clearTimeout(this.undoTimer);
       this.undo = item;
-      this.undoTimer = setTimeout(() => {
-        this.undo = null;
-      }, UNDO_DELAY_MS);
+      this.undoTimer = setTimeout(() => this.dropUndo(), UNDO_DELAY_MS);
+      this.$nextTick(() => {
+        const target = focusTargetAfter(this.$el, before, at);
+        if (target) target.focus();
+      });
+    },
+    // The notice goes: a focus on its « Annuler » goes to the ignored group.
+    dropUndo() {
+      const notice = this.$el.querySelector('.qc-undo');
+      const hadFocus = notice && notice.contains(document.activeElement);
+      this.undo = null;
+      if (!hadFocus) return;
+      this.$nextTick(() => {
+        const toggle = ignoredToggle(this.$el);
+        if (toggle) toggle.focus();
+      });
     },
     unignore(item) {
       this.vm.quality.unignore(item.finding);
@@ -194,40 +257,43 @@ const QualityChecksPanel = Vue.component('QualityChecksPanel', {
         this.undo = null;
       }
     },
+    // The row is back in its group, unfolded for it, and takes the focus.
     undoIgnore() {
-      this.unignore(this.undo);
+      const item = this.undo;
+      this.unignore(item);
+      this.openGroups[item.severity] = true;
+      this.$nextTick(() => {
+        const head = headOfRow(this.$el, item.id);
+        if (head) head.focus();
+      });
     },
   },
   template: `
-    <div class="qc-panel">
+    <div class="qc-panel qc-panel--checks">
+      <!-- Before a run (board q1): what will be checked; « Lancer le
+           contrôle » is the panel's foot. -->
       <div v-if="status === 'idle'" class="qc-drawer__empty">
-        <span class="qc-drawer__empty-icon" aria-hidden="true"><span class="lucide lucide-shield-check"></span></span>
-        <p class="qc-drawer__empty-title">{{ t('Run quality checks') }}</p>
-        <p class="qc-drawer__empty-text">{{ t('Links, images and weight are checked before you send a test.') }}</p>
-        <button type="button" class="qc-button qc-button--cta" @click="run">
-          <span class="lucide lucide-play" aria-hidden="true"></span>
-          {{ t('Run quality checks') }}
-        </button>
-        <p class="qc-drawer__hint">{{ t('__count__ checks', { count: vm.quality.ruleCount }) }}</p>
-        <p v-if="vm.quality.turnedOffCount > 0" class="qc-drawer__hint qc-turned-off">{{ t('__count__ checks turned off by your company or this template', { count: vm.quality.turnedOffCount }) }}</p>
+        <span class="lucide lucide-shield-check qc-drawer__empty-icon" aria-hidden="true"></span>
+        <p class="qc-drawer__empty-title">{{ readyToRunText }}</p>
+        <p class="qc-drawer__empty-text">{{ t('quality-ready-to-run-text') }}</p>
+        <p v-if="vm.quality.turnedOffCount > 0" class="qc-drawer__empty-text qc-turned-off">{{ t('__count__ checks turned off by your company or this template', { count: vm.quality.turnedOffCount }) }}</p>
       </div>
 
-      <div v-else-if="status === 'running'" class="qc-drawer__running">
-        <span class="qc-running-label"><span class="qc-spinner" aria-hidden="true"></span>{{ t('Running checks…') }}</span>
-        <button type="button" class="qc-button qc-button--outline qc-button--sm" @click="vm.quality.cancel()">{{ t('quality-action-cancel') }}</button>
-      </div>
+      <!-- Under way: the loading state of every panel (board v3-shell). -->
+      <right-panel-state v-else-if="status === 'running'" kind="loading" class="qc-drawer__running" :text="t('Running checks…')"></right-panel-state>
 
       <template v-else>
         <quality-summary
           :status="status"
           :counts="counts"
-          :all-passed="allPassed"
+          :ready="ready"
+          :issue-count="issueCount"
+          :blocking-count="blockingCount"
           :checks-total="checks.length"
           :ran-at="ranAt"
           :remote-status="remoteStatus"
           :remote-error="remoteError"
           :t="t"
-          @run="run"
         ></quality-summary>
         <p v-if="vm.quality.turnedOffCount > 0" class="qc-drawer__hint qc-turned-off">{{ t('__count__ checks turned off by your company or this template', { count: vm.quality.turnedOffCount }) }}</p>
 
@@ -236,7 +302,6 @@ const QualityChecksPanel = Vue.component('QualityChecksPanel', {
             v-for="group in groups"
             :key="group.severity"
             :id="group.severity"
-            :icon="group.meta.icon"
             :label-key="group.meta.groupKey"
             :count-key="group.meta.countKey"
             :items="group.items"
@@ -256,7 +321,6 @@ const QualityChecksPanel = Vue.component('QualityChecksPanel', {
           <quality-group
             v-if="ignoredItems.length"
             id="ignored"
-            icon="lucide-ban"
             label-key="quality-group-ignored"
             count-key="__count__ ignored findings"
             :items="ignoredItems"
@@ -274,19 +338,13 @@ const QualityChecksPanel = Vue.component('QualityChecksPanel', {
           ></quality-group>
         </div>
 
-        <div v-if="undo" class="qc-undo" role="status">
-          <span>{{ t('Ignored: __title__', { title: undo.title }) }}</span>
-          <button type="button" class="qc-link-button" @click="undoIgnore">{{ t('quality-action-undo') }}</button>
+        <div class="qc-undo-region" role="status">
+          <div v-if="undo" class="qc-undo">
+            <span>{{ t('Ignored: __title__', { title: undo.title }) }}</span>
+            <button type="button" class="qc-link-button" @click="undoIgnore">{{ t('quality-action-undo') }}</button>
+          </div>
         </div>
 
-        <footer class="qc-drawer__footer">
-          <button v-if="allPassed" type="button" class="qc-button qc-button--outline" @click="run">
-            <span class="lucide lucide-refresh-cw" aria-hidden="true"></span>{{ t('Re-run') }}
-          </button>
-          <button type="button" class="qc-button qc-button--cta qc-button--grow" @click="$emit('send-test')">
-            <span class="lucide lucide-send" aria-hidden="true"></span>{{ t('Send a test email') }}
-          </button>
-        </footer>
       </template>
 
       <p class="qc-sr-only" aria-live="polite" aria-atomic="false">{{ liveMessage }}</p>

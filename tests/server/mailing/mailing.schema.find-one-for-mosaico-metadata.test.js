@@ -185,7 +185,7 @@ describe('findOneForMosaico — canWrite', () => {
 describe('findOneForMosaico — the AI features', () => {
   const aiFeatureService = require('../../../packages/server/ai-feature/ai-feature.service');
 
-  it('sends the text generation flag and the skills that run', async () => {
+  it('sends the skills that run', async () => {
     aiFeatureService.getEditorFeatureFlags.mockResolvedValueOnce({
       hasTranslationFeature: false,
       hasTextGenerationFeature: true,
@@ -194,7 +194,6 @@ describe('findOneForMosaico — the AI features', () => {
 
     const result = await call(makeContext({ companyFlag: undefined }));
 
-    expect(result.metadata.hasTextGenerationFeature).toBe(true);
     expect(result.metadata.textGenerationSkills).toEqual([
       'redaction.objet',
       'redaction.pre-header',

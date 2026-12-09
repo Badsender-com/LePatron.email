@@ -113,6 +113,10 @@ function createProposalsSession({ definition, target, api, editor }) {
     canApply() {
       return Boolean(definition.canWrite(editor));
     },
+    // The text the action would replace: the subject or preheader on screen.
+    current() {
+      return definition.read(editor, target);
+    },
     apply() {
       const picked = selected();
       if (!picked || !session.canApply()) {

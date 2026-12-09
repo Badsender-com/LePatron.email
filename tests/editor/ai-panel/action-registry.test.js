@@ -4,7 +4,7 @@
  * Acceptance tests of the AI panel (epic #1177): which AI actions a target
  * offers, and whether its AI icon opens the action itself or the list.
  *
- * Seam: one pure function, so that the « Outils IA » panel, the icons and the
+ * Seam: one pure function, so that the « Actions IA » panel, the icons and the
  * actions to come cannot disagree (ADR 0010).
  */
 
@@ -33,7 +33,7 @@ describe('ai panel: the action registry', () => {
 
   const ids = (result) => result.actions.map((action) => action.id);
 
-  describe('the whole email (« Outils IA » with nothing selected)', () => {
+  describe('the whole email (« Actions IA » with nothing selected)', () => {
     it('offers its actions as a list', () => {
       const result = availableActions({ kind: 'email' }, ON);
       expect(ids(result)).toEqual([
@@ -437,12 +437,13 @@ describe('ai panel: the action registry', () => {
     });
   });
 
-  // The text editor's toolbar is built once, before the current user is
-  // known: it asks the registry with the company's data alone.
-  describe('what the company offers, before the user is known', () => {
+  // The text editor's toolbar is built once, when the editor starts: it asks
+  // the registry with what the server sent, the flag of this user on this
+  // email and the skills of the company billed (ADR 0020).
+  describe('what the server’s metadata offers, when the editor starts', () => {
     let companyOffersOn;
-    const metadata = (skills, feature = true) => ({
-      hasTextGenerationFeature: feature,
+    const metadata = (skills, canUse = true) => ({
+      canUseTextGeneration: canUse,
       textGenerationSkills: skills,
     });
 
@@ -465,7 +466,7 @@ describe('ai panel: the action registry', () => {
       ).toBe(false);
     });
 
-    it('offers none without the feature, nor without metadata', () => {
+    it('offers none when the server says no, nor without metadata', () => {
       expect(companyOffersOn(metadata(ON.skills, false), 'blockField')).toBe(
         false
       );

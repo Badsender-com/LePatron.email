@@ -26,12 +26,17 @@ module.exports = {
   onCopied: (editor, text) => editor.rememberSubject(text),
   next: 'generate-preheader',
 
+  icon: 'lucide-mail',
   labels: {
     name: 'ai-panel-action-subject',
+    description: 'ai-panel-subject-desc',
     generate: 'ai-panel-generate-subject',
     proposals: 'text-generation-subjects-title',
     copyHint: 'text-generation-copy-hint',
     applied: 'text-generation-applied-subject',
+    current: 'ai-panel-current-subject',
+    // Said in its place while the field is empty (board a3).
+    currentEmpty: 'ai-panel-current-subject-empty',
     // When another action suggests this one first.
     first: 'ai-panel-subject-first',
   },

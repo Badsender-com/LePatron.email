@@ -9,10 +9,11 @@ const { checkStateOf } = require('./settings');
 const { installQualityGate } = require('./quality-gate');
 const { createRemoteChecks, listedRemoteRules } = require('./remote-checks');
 const { installRightPanel } = require('../right-panel.js');
+const { createRailBadge } = require('./rail-badge');
 
 const { runQualityChecks, DEFAULT_RULES, REMOTE_RULES } = engine;
 
-// The state of the last quality review, shared by the drawer, the toolbar
+// The state of the last quality review, shared by the drawer, the rail
 // button and the commands that export the email (download, ESP send).
 //   status: 'idle' (never run) | 'running' | 'done' | 'stale' (the email
 //     changed since the results were computed)
@@ -82,7 +83,7 @@ function installQualityReview(viewModel, ko, deps = {}) {
   const isIgnored = (finding) =>
     !finding.blocking && ignores.has(finding.fingerprint);
   const active = ko.pureComputed(() => findings().filter((f) => !isIgnored(f)));
-  const counts = createCounts(ko, { active, checks });
+  const counts = createCounts(ko, { active, checks, remoteStatus });
   const { issueCount } = counts;
 
   const freshness = () => (resultVersion === contentVersion ? 'done' : 'stale');
@@ -113,7 +114,8 @@ function installQualityReview(viewModel, ko, deps = {}) {
     String(ko.unwrap(viewModel.newCommentText) || '').trim().length > 0;
 
   // After an export, the results open the drawer when there is something to
-  // fix, the same rule as the toolbar badge: errors and warnings, not infos.
+  // fix, the same rule as the rail button's badge: errors and warnings, not
+  // infos.
   function surface(id) {
     if (!issueCount()) return;
     if (!viewModel.showQuality() && commentDraftInProgress()) {
@@ -298,6 +300,9 @@ function installQualityReview(viewModel, ko, deps = {}) {
   };
 
   installQualityGate(viewModel, ko, { ...deps, runs });
+
+  // What the panel rail's button says of the review.
+  viewModel.quality.railBadge = createRailBadge(ko, viewModel.quality, t);
 }
 
 module.exports = { installQualityReview };

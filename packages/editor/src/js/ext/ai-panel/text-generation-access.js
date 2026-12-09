@@ -1,36 +1,31 @@
 'use strict';
 
-const { userCan } = require('../user-can.js');
 const { availableActions } = require('./action-registry');
-const { CAPABILITIES } = require('../../../../../shared/access/roles.js');
 
 /**
- * Whether this user may run the text generation actions on this email: the
- * feature on for the company (`hasTextGenerationFeature`), and the capability
- * the text generation routes ask for (`GUARD_CAN(MAILING_EDIT_CONTENT)`), where
- * the email lives (`userCan`). A reviewer sees no AI tool rather than a refusal.
+ * Whether this user may run the text generation actions on this email, as the
+ * server says before the editor starts (`canUseTextGeneration`, ADR 0020): the
+ * feature on for the company billed, the capability the text generation routes
+ * ask for, the right to write where the email lives. A reviewer sees no AI action
+ * rather than a refusal.
  *
- * The one condition of the « Outils IA » button, the panel and the action
+ * The one condition of the « Actions IA » button, the panel and the action
  * registry's context (ext/ai-panel/editor-access.js), which the field icons
- * follow. Denied until the current user is known, like `userCan`, and reads its
- * observable, so a binding re-evaluates once the user arrives.
+ * follow. Known at once: nothing waits for the current user, so the button
+ * never appears late.
  *
  * @param {Object} vm the editor view-model
  * @returns {boolean}
  */
 function canUseTextGeneration(vm) {
-  return (
-    Boolean(vm.metadata && vm.metadata.hasTextGenerationFeature) &&
-    userCan(vm, CAPABILITIES.MAILING_EDIT_CONTENT)
-  );
+  return Boolean(vm.metadata && vm.metadata.canUseTextGeneration);
 }
 
 /**
- * Whether the company's text generation offers an AI action on a kind of
- * target: the registry asked with the company's data alone, the feature and
- * the skills that run for it. For what is built once, before the current user
- * is known, as the text editor's toolbar: the panel checks the user's right
- * when it is opened from there.
+ * Whether text generation offers an AI action on a kind of target: the registry
+ * asked with what the server sent alone, the flag of this user on this email
+ * and the skills that run for the company billed. For what is built once, when
+ * the editor starts, as the text editor's toolbar.
  *
  * @param {Object} [metadata] the editor metadata
  * @param {string} kind a target kind (ext/ai-panel/targets.js)
@@ -39,7 +34,7 @@ function canUseTextGeneration(vm) {
 function companyOffersOn(metadata, kind) {
   if (!metadata) return false;
   const context = {
-    textGeneration: Boolean(metadata.hasTextGenerationFeature),
+    textGeneration: Boolean(metadata.canUseTextGeneration),
     skills: metadata.textGenerationSkills || [],
   };
   return availableActions({ kind }, context).actions.length > 0;

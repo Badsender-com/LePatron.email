@@ -13,6 +13,8 @@ const { Templates } = require('../common/models.common.js');
 const { resourceGroupIdOf } = require('../account/request-scope.js');
 const manifest = require('./skill-manifest.js');
 const { qualitySettingsOf } = require('./proposal-settings.js');
+const { billedGroupIdOf } = require('./billed-company.js');
+const { USER_LANGUAGES } = require('../ai-skill/schemas/index.js');
 const {
   PROVIDER_ERROR_CODES,
 } = require('../integration-providers/provider-error.js');
@@ -34,21 +36,34 @@ const compact = (object) =>
   );
 
 /**
- * The group of the request is the email's (ADR 0002), whoever asks: its engine
- * serves the request, its audience decides which skills and expertises apply,
- * its settings decide what is logged. A super admin's own group is the
- * platform's, never the one of the email it opens. A mailing created before
- * companies were stamped on mailings takes the company of its template, the
- * group the editor shows the button for.
+ * The language of the user's interface, as the skills read it. `lang` is a
+ * free string of the account: `fr-FR` is French, and a language the
+ * interface does not speak, or none, is left out, so the skill writes in the
+ * email's rather than refuse the request.
+ *
+ * @param {Object} user
+ * @returns {'fr'|'en'|undefined}
+ */
+function userLanguageOf(user) {
+  const lang = user?.lang;
+  const base =
+    typeof lang === 'string' ? lang.trim().toLowerCase().split(/[-_]/)[0] : '';
+  return USER_LANGUAGES.includes(base) ? base : undefined;
+}
+
+/**
+ * The group of the request is the company billed (billed-company.js), whoever
+ * asks: its engine serves the request, its audience decides which skills and
+ * expertises apply, its settings decide what is logged. A super admin's own
+ * group is the platform's, never the one of the email it opens.
  */
 async function requestGroupId(user, mailing) {
-  let groupId = mailing._company;
-  if (!groupId) {
+  const groupId = await billedGroupIdOf(mailing, async () => {
     const template = await Templates.findById(mailing._wireframe)
       .select({ _company: 1 })
       .lean();
-    groupId = template?._company;
-  }
+    return template?._company;
+  });
   if (!groupId) throw createError(404, ERROR_CODES.GROUP_NOT_FOUND);
   return resourceGroupIdOf(user, groupId);
 }
@@ -182,6 +197,7 @@ module.exports = {
   readRequest,
   prepare,
   compact,
+  userLanguageOf,
   toSkillExpertise,
   toConsumed,
   toHttpError,

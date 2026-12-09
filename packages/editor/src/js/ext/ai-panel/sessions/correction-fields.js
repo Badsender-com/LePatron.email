@@ -71,8 +71,9 @@ function batchesOf(fields) {
  * failure of the feature (`isStopping`) stops it, and every request failing
  * fails the block. A stop leaves the requests not sent yet.
  *
- * @returns {Promise<{ unchecked: number, complete: boolean }>} how many fields
- *   a failed request left unchecked, and whether every request was sent
+ * @returns {Promise<{ unchecked: number, read: number, complete: boolean }>}
+ *   how many fields a failed request left unchecked, how many were read, and
+ *   whether every request was sent
  */
 async function correctInParts({
   send,
@@ -82,6 +83,7 @@ async function correctInParts({
   isStopped = () => false,
 }) {
   let unchecked = 0;
+  let read = 0;
   let failure = null;
   let complete = true;
   for (const part of batchesOf(fields)) {
@@ -91,6 +93,7 @@ async function correctInParts({
     }
     try {
       await send(target, part);
+      read += part.length;
     } catch (err) {
       if (isStopping(err)) throw err;
       failure = err;
@@ -98,7 +101,7 @@ async function correctInParts({
     }
   }
   if (failure && unchecked === fields.length) throw failure;
-  return { unchecked, complete };
+  return { unchecked, read, complete };
 }
 
 module.exports = { fieldsOf, textOf, batchesOf, correctInParts };

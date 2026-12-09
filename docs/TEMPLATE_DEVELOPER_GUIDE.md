@@ -1097,7 +1097,7 @@ What relies on these names, so a template that wants them must keep them:
   preheader they can read or write, even when it also declares a generic
   `preheaderText`: which one the email sends cannot be told. Quality control then
   does not judge the preheader, and text generation offers it to copy only.
-- **The AI icon of the preheader field** (« Outils IA », ADR 0010) is placed in the
+- **The AI icon of the preheader field** (« Actions IA », ADR 0010) is placed in the
   label of the property editor whose input is bound to `value: preheaderText`.
   Mosaico offers no slot per property, so the binding is the only hook: a template
   that renames the property, or uses per-market variants, shows no icon.

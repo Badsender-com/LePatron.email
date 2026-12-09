@@ -104,6 +104,8 @@ describe('spelling correction: a block', () => {
       const session = open(BLOCK_TARGET);
       await session.request();
       expect(session.state.unchecked).toBe(5);
+      // Read: the fields of the request that went through.
+      expect(session.state.fieldsRead).toBe(40);
       expect(session.state.corrections).toHaveLength(1);
       expect(session.state.error).toBeNull();
     });
