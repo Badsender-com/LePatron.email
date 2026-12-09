@@ -149,7 +149,7 @@ module.exports = {
   'editor-shape-ellipse': 'Ellipse',
   'editor-shape-color': 'Couleur de la forme',
   'editor-shape-hint':
-    'Ajoutez un rectangle ou une ellipse, ou cliquez sur une forme de l’image.',
+    'Ajoutez un rectangle ou une ellipse. Une fois ajoutée, cliquez dessus dans l’image pour la modifier.',
   'editor-tool-image': 'Image',
   'editor-image-from-file': 'Depuis l’ordinateur',
   'editor-image-from-gallery': 'Depuis la galerie',
