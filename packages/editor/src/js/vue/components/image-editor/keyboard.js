@@ -123,6 +123,14 @@ module.exports = {
       const layer = this.selectedLayer;
       if (!layer) return;
       event.preventDefault();
+      // several picked move together, as one step
+      if (this.alsoSelected.length && !event.altKey) {
+        this.session.moveLayersBy(this.selection, dx * step, dy * step, {
+          live: true,
+        });
+        this.sync();
+        return;
+      }
       const box = event.altKey
         ? this.grownBox(layer, dx * step, dy * step)
         : { x: layer.x + dx * step, y: layer.y + dy * step };
@@ -160,7 +168,7 @@ module.exports = {
       }
       // Delete takes away the layer that is selected
       if (event.key === 'Delete' && this.selectedId) {
-        this.removeLayer(this.selectedId);
+        [...this.selection].forEach((id) => this.removeLayer(id));
         return;
       }
       if (!(event.ctrlKey || event.metaKey)) return;
