@@ -778,13 +778,13 @@ describe('image editor contract — text and layers', () => {
     expect(layer.x + layer.width / 2).toBeCloseTo(600, 0);
   });
 
-  it('keeps the second level of options shut until it is asked for, then edits the outline', async () => {
+  it('edits the outline and the lines of a text in the details of its layer, not in a second bar', async () => {
     await openText();
     await addText('A');
     expect($('[data-editor-second-level]')).toBeNull();
-
-    await press('[data-editor-more]');
-    expect($('[data-editor-second-level]')).not.toBeNull();
+    expect(
+      $('[data-editor-layer-details] [data-editor-stroke]')
+    ).not.toBeNull();
 
     await typeInto('[data-editor-stroke-width]', '4');
     expect(lastDrawn().layers[0].stroke).toEqual({

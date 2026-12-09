@@ -12,7 +12,7 @@ const template = require('./layers-panel.template.js');
  */
 module.exports = {
   template,
-  components: { AngleControl },
+  components: { AngleControl, StrokeOptions: require('./stroke-options') },
   props: {
     // from the back to the front, as the session has them
     layers: { type: Array, required: true },
@@ -53,6 +53,15 @@ module.exports = {
     },
   },
   methods: {
+    // a number of the text, put back to the one there is when it is none
+    numberTo(name, event, min) {
+      const value = Number(event.target.value);
+      if (event.target.value.trim() === '' || !Number.isFinite(value) || value < min) {
+        event.target.value = this.selected[name];
+        return;
+      }
+      this.$emit('style', { [name]: value });
+    },
     // A layer is dragged by its grip, with the pointer: the browsers' own drag
     // and drop does not start from a row that holds buttons (Firefox), and does
     // not exist on a touch screen

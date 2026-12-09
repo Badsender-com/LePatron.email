@@ -170,6 +170,53 @@ module.exports = `
         />
         <output class="image-editor__range-value">{{ Math.round((selected.opacity == null ? 1 : selected.opacity) * 100) }} %</output>
       </label>
+      <template v-if="selected.type === 'text'">
+        <label class="image-editor__field">
+          <span class="image-editor__field-label">{{ messages.editor_text_line_height }}</span>
+          <input
+            type="number"
+            min="0.8"
+            max="3"
+            step="0.1"
+            inputmode="decimal"
+            class="image-editor__input image-editor__input--decimal"
+            data-editor-text-line-height
+            :value="selected.lineHeight"
+            @change="numberTo('lineHeight', $event, 0.8)"
+          />
+        </label>
+        <label class="image-editor__field">
+          <span class="image-editor__field-label">{{ messages.editor_text_letter_spacing }}</span>
+          <input
+            type="number"
+            min="-10"
+            max="100"
+            step="0.5"
+            inputmode="decimal"
+            class="image-editor__input image-editor__input--decimal"
+            data-editor-text-letter-spacing
+            :value="selected.letterSpacing"
+            @change="numberTo('letterSpacing', $event, -10)"
+          />
+        </label>
+        <button
+          type="button"
+          class="image-editor__secondary"
+          data-editor-text-underline
+          :aria-pressed="selected.underline ? 'true' : 'false'"
+          @click="$emit('style', { underline: !selected.underline })"
+        >
+          <span class="lucide lucide-underline" aria-hidden="true"></span>
+          {{ messages.editor_text_underline }}
+        </button>
+      </template>
+      <stroke-options
+        v-if="selected.type !== 'image'"
+        :layer="selected"
+        :label="messages.editor_stroke"
+        :messages="messages"
+        @stroke="(stroke, id) => $emit('stroke', stroke, id)"
+      />
       <button type="button" class="image-editor__secondary" data-editor-layer-duplicate @click="$emit('duplicate', selected.id)">
         <span class="lucide lucide-copy" aria-hidden="true"></span>
         {{ messages.editor_layer_duplicate }}
