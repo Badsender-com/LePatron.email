@@ -218,7 +218,6 @@ module.exports = {
   'editor-tool-crop': 'Recadrer',
   'editor-crop-ratio': 'Format',
   'editor-crop-custom-ratio': 'Format libre, par exemple 5:2',
-  'editor-resize-presets': 'Largeurs d’email',
   'editor-crop-portrait': 'Portrait',
   'editor-crop-portrait-unavailable':
     'Portrait ou paysage : choisissez un format 4:3, 3:2 ou 16:9',
