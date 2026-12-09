@@ -92,6 +92,7 @@ module.exports = {
   'download-ftp-error': 'Image export error (sFTP server)',
 
   // Editor interface
+  'editor-file-name': 'File name',
   'editor-title': 'LePatron - Image editor',
   'editor-ratio-free': 'Free',
   'editor-zoomin': 'Zoom in',
@@ -243,7 +244,6 @@ module.exports = {
   // Reopening the editor on a stored image can only ever add one: the
   // stored name is the md5 of the content, so the original is never
   // overwritten. The button says so rather than leaving it unsaid.
-  'upload-as-new-file': 'Save as a new file',
 
   // Profile form esp
   'sender-name': 'Sender name',

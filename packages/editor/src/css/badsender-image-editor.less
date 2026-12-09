@@ -104,6 +104,36 @@
   color: @gallery-primary;
 }
 
+// The name of the file, in the place of a title: a field that reads as text
+// until it is hovered or focused
+.image-editor__title-input {
+  box-sizing: border-box;
+  max-width: calc(100% - 4ch);
+  padding: 4px 8px;
+  font: inherit;
+  color: inherit;
+  text-overflow: ellipsis;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+
+  &:hover {
+    border-color: @gallery-border-strong;
+  }
+
+  &:focus-visible {
+    background: @gallery-surface;
+    border-color: @gallery-accent;
+    outline: 2px solid @gallery-accent;
+    outline-offset: 0;
+  }
+}
+
+.image-editor__title-extension {
+  font-weight: 400;
+  color: @gallery-text-muted;
+}
+
 .image-editor__zoom {
   display: flex;
   align-items: center;

@@ -97,6 +97,7 @@ module.exports = {
 
   // Editor interface
   'editor-title': "LePatron - Éditeur d'image",
+  'editor-file-name': 'Nom du fichier',
   'editor-ratio-free': 'Libre',
   'editor-zoomin': 'Zoomer',
   'editor-zoomout': 'Dézoomer',
@@ -253,7 +254,6 @@ module.exports = {
   // Reopening the editor on a stored image can only ever add one: the stored
   // name is the md5 of the content, so the original is never overwritten.
   // The button says so rather than leaving it unsaid.
-  'upload-as-new-file': 'Enregistrer comme nouveau fichier',
 
   // Profile form esp
   'sender-name': "Nom de l'expéditeur",
