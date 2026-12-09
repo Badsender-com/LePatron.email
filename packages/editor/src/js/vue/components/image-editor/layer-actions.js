@@ -80,6 +80,16 @@ module.exports = {
     this.selectLayer(id);
   },
 
+  // The words of a text, typed over it on the canvas: the text is picked first,
+  // which draws the layers again, then the field is put over the new drawing
+  editTextOnCanvas(id) {
+    this.selectLayer(id);
+    this.canvas.editText(id, (layerId, words) => {
+      this.session.setLayerText(layerId, words);
+      this.sync();
+    });
+  },
+
   setLayerText(text) {
     this.session.setLayerText(this.selectedId, text);
     this.sync();
