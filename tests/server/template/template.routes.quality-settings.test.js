@@ -7,7 +7,6 @@
 // their own company's templates; every other role is refused by the route's
 // guard, before any template is read.
 
-jest.mock('puppeteer', () => ({}));
 jest.mock('../../../packages/server/common/models.common.js', () => ({
   Templates: { findById: jest.fn(), updateOne: jest.fn() },
   Groups: { findById: jest.fn() },

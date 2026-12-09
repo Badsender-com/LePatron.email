@@ -6,7 +6,6 @@
 // fails here.
 
 jest.mock('sharp', () => jest.fn());
-jest.mock('puppeteer', () => ({}));
 
 const path = require('path');
 const express = require('express');
