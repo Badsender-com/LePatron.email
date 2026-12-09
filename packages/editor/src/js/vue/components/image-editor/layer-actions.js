@@ -4,6 +4,8 @@
 // component, kept apart so that it stays readable. They run on it: `this` is
 // the editor, with its session, its `sync` and the layer that is selected.
 
+const { brandColors } = require('../../../image-editor/brand');
+
 // The tools that are about the layer that is picked, and stay open when another
 // layer is
 const FOLLOWS_THE_PICK = ['corners', 'shadow'];
@@ -20,6 +22,8 @@ module.exports = {
       fontSize: Math.max(16, Math.round(height * 0.08)),
       width: Math.round(width * 0.5),
       wrap: true,
+      // in the main colour of the company, when there is one
+      ...(brandColors().primary ? { color: brandColors().primary } : {}),
     });
     this.selectedId = id;
     this.sync();
