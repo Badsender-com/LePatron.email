@@ -94,6 +94,17 @@ module.exports = `
       >
         <span class="lucide lucide-italic" aria-hidden="true"></span>
       </button>
+      <button
+        type="button"
+        class="image-editor__icon-button"
+        data-editor-text-underline
+        :title="messages.editor_text_underline"
+        :aria-label="messages.editor_text_underline"
+        :aria-pressed="layer.underline ? 'true' : 'false'"
+        @click="$emit('style', { underline: !layer.underline })"
+      >
+        <span class="lucide lucide-underline" aria-hidden="true"></span>
+      </button>
       <input
         type="number"
         min="0.8"
@@ -120,17 +131,6 @@ module.exports = `
         :value="layer.letterSpacing"
         @change="numberTo('letterSpacing', $event, -10)"
       />
-      <button
-        type="button"
-        class="image-editor__icon-button"
-        data-editor-text-underline
-        :title="messages.editor_text_underline"
-        :aria-label="messages.editor_text_underline"
-        :aria-pressed="layer.underline ? 'true' : 'false'"
-        @click="$emit('style', { underline: !layer.underline })"
-      >
-        <span class="lucide lucide-underline" aria-hidden="true"></span>
-      </button>
       <div class="image-editor__ratios" role="group" :aria-label="messages.editor_text_align">
         <button
           v-for="align in aligns"
