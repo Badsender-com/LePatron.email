@@ -171,45 +171,6 @@ module.exports = `
         <output class="image-editor__range-value">{{ Math.round((selected.opacity == null ? 1 : selected.opacity) * 100) }} %</output>
       </label>
       <template v-if="selected.type === 'text'">
-      <div class="image-editor__field">
-        <span class="image-editor__field-label">{{ messages.editor_text_color }}</span>
-      <color-field
-        :value="selected.color"
-        :label="messages.editor_text_color"
-        data-editor-text-color
-        @input="colorTo"
-      />
-      </div>
-      <div class="image-editor__field">
-        <span class="image-editor__field-label">{{ messages.editor_text_align }}</span>
-      <div class="image-editor__ratios" role="group" :aria-label="messages.editor_text_align">
-        <button
-          v-for="align in aligns"
-          :key="align"
-          type="button"
-          class="image-editor__icon-button"
-          :data-editor-text-align="align"
-          :title="messages['editor_text_align_' + align]"
-          :aria-label="messages['editor_text_align_' + align]"
-          :aria-pressed="selected.align === align ? 'true' : 'false'"
-          @click="$emit('style', { align: align })"
-        >
-          <span class="lucide" :class="'lucide-align-' + align" aria-hidden="true"></span>
-        </button>
-      </div>
-      <button
-        v-if="selected.height != null"
-        type="button"
-        class="image-editor__icon-button"
-        data-editor-text-valign
-        :data-editor-text-valign-is="selected.verticalAlign"
-        :title="valignTitle"
-        :aria-label="valignTitle"
-        @click="nextVerticalAlign"
-      >
-        <span class="lucide" :class="'lucide-valign-' + selected.verticalAlign" aria-hidden="true"></span>
-      </button>
-      </div>
         <label class="image-editor__field">
           <span class="image-editor__field-label">{{ messages.editor_text_line_height }}</span>
           <input
@@ -255,7 +216,7 @@ module.exports = `
           :value="selected.color"
           :label="messages.editor_shape_color"
           data-editor-shape-color
-          @input="colorTo"
+          @input="shapeColorTo"
         />
       </div>
       <stroke-options

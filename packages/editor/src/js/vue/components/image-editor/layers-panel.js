@@ -32,8 +32,6 @@ module.exports = {
     dragged: null,
     // the row the pointer is over while it is
     overIndex: null,
-    aligns: ['left', 'center', 'right'],
-    verticals: ['top', 'middle', 'bottom'],
     // the icon of each kind of layer
     icons: {
       text: 'lucide-type',
@@ -43,7 +41,7 @@ module.exports = {
     },
   }),
   beforeDestroy() {
-    this.settleColor();
+    this.settleShapeColor();
     this.cancelDrag();
   },
   computed: {
@@ -55,13 +53,6 @@ module.exports = {
       ['middle', 'lucide-align-center-horizontal'],
       ['bottom', 'lucide-align-end-horizontal'],
     ],
-    // what the button says it does: where the text is now, and that it changes
-    valignTitle() {
-      const { messages, selected } = this;
-      return `${messages.editor_text_valign} : ${
-        messages[`editor_text_valign_${selected.verticalAlign}`]
-      }`;
-    },
     inFront() {
       return [...this.layers].reverse();
     },
@@ -69,24 +60,17 @@ module.exports = {
   methods: {
     // A colour dragged through the picker is one colour chosen: the shape is
     // given it when the user has stopped for a moment, with the id of the shape
-    colorTo(color) {
-      this.pendingColor = { color, id: this.selected.id, type: this.selected.type };
+    shapeColorTo(color) {
+      this.pendingColor = { color, id: this.selected.id };
       clearTimeout(this.colorTimer);
-      this.colorTimer = setTimeout(this.settleColor, 300);
+      this.colorTimer = setTimeout(this.settleShapeColor, 300);
     },
-    settleColor() {
+    settleShapeColor() {
       clearTimeout(this.colorTimer);
       if (!this.pendingColor) return;
-      const { color, id, type } = this.pendingColor;
+      const { color, id } = this.pendingColor;
       this.pendingColor = null;
-      this.$emit(type === 'text' ? 'style' : 'shape-color', { color }, id);
-    },
-    // One button for the three places: each click is the next one, top, middle,
-    // bottom, then top again
-    nextVerticalAlign() {
-      const at = this.verticals.indexOf(this.selected.verticalAlign);
-      const next = this.verticals[(at + 1) % this.verticals.length];
-      this.$emit('style', { verticalAlign: next });
+      this.$emit('shape-color', { color }, id);
     },
     // a number of the text, put back to the one there is when it is none
     numberTo(name, event, min) {
