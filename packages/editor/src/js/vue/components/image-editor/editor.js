@@ -63,6 +63,8 @@ module.exports = {
     // the layers, from the back to the front, and the one selected, if any
     layers: [],
     selectedId: null,
+    // the layers picked with it, when several are (shift or ctrl on a click)
+    alsoSelected: [],
     // black and white, brightness and contrast of the base image
     adjustments: { grayscale: false, brightness: 0, contrast: 0 },
     // the shadow of the base image, or none
@@ -111,7 +113,7 @@ module.exports = {
       onResize: this.onResizeDrag,
       onResizeEnd: this.onResizeEnd,
       // a layer was picked, or let go of, moved or given a width, on the canvas
-      onSelect: (id) => (id ? this.selectLayer(id) : this.unselectLayer()),
+      onSelect: (id, extend) => this.pickLayer(id, extend),
       onLayerBox: this.onLayerBox,
       // the handle that turns the image was dragged, and let go
       onTilt: this.tiltLive,
@@ -159,11 +161,12 @@ module.exports = {
       // an undo can take the layer selected away
       if (!state.layers.some((layer) => layer.id === this.selectedId)) {
         this.selectedId = null;
+        this.alsoSelected = [];
       }
       // an undo can take the selection away from under the crop tool
       if (this.tool === 'crop' && !state.crop) this.tool = null;
       if (this.canvas) {
-        this.canvas.render(state, this.selectedId);
+        this.canvas.render(state, this.selectedId, this.alsoSelected);
         // what the texts came out as, for the session to follow them
         this.session.setMeasured(this.canvas.measured());
       }

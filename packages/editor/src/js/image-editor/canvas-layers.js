@@ -162,7 +162,11 @@ function drawLayers(
         // Not on `dragstart`: picking redraws, and a node that is redrawn
         // is a node that is no longer held. A drag picks the layer when it
         // ends, through `onBox`.
-        node.on('click tap', () => onSelect(layer.id));
+        // shift, or ctrl or cmd, adds the layer to what is picked
+        node.on('click tap', (event) => {
+          const e = event.evt || {};
+          onSelect(layer.id, Boolean(e.shiftKey || e.ctrlKey || e.metaKey));
+        });
         node.on('dragend', () => {
           if (layer.type === 'text') {
             const centre = centreOfText(node);
@@ -207,6 +211,18 @@ function createSelection(overlay, { onBox }) {
     ignoreStroke: true,
     boundBoxFunc: (before, after) => (after.width < MIN_WIDTH ? before : after),
   });
+  // The other layers of a selection of several: framed, with no handle, since
+  // what is done to them is done from the panel or with the arrow keys
+  const others = new Konva.Transformer({
+    resizeEnabled: false,
+    rotateEnabled: false,
+    flipEnabled: false,
+    borderStroke: OUTLINE,
+    borderDash: [4, 3],
+    ignoreStroke: true,
+    listening: false,
+  });
+  overlay.add(others);
   // the angle, over the middle of the layer, while it is being turned
   const angle = createAngleLabel(overlay);
   overlay.add(transformer);
@@ -277,7 +293,8 @@ function createSelection(overlay, { onBox }) {
 
   return {
     // Puts the frame on the node drawn for a layer, or takes it away
-    update(selectedId, layers, nodes) {
+    update(selectedId, layers, nodes, alsoIds = []) {
+      others.nodes(alsoIds.map((other) => nodes[other]).filter(Boolean));
       const layer = layers.find((candidate) => candidate.id === selectedId);
       const node = layer && nodes[selectedId];
       id = node ? selectedId : null;
@@ -288,6 +305,7 @@ function createSelection(overlay, { onBox }) {
       transformer.enabledAnchors({ image: CORNERS }[kind] || ALL);
     },
     destroy() {
+      others.destroy();
       transformer.destroy();
       angle.destroy();
     },

@@ -79,6 +79,20 @@ function layerActions({ transient, state, change }) {
     }, options);
   }
 
+  // Layers moved, each by its own distance, as one step, unless none moves
+  function applyMoves(moves) {
+    if (!Object.values(moves).some(({ dx, dy }) => dx || dy)) return;
+    change((next) => {
+      next.layers = next.layers.map((layer) => {
+        const move = moves[layer.id];
+        return move
+          ? { ...layer, x: layer.x + move.dx, y: layer.y + move.dy }
+          : layer;
+      });
+      return next;
+    });
+  }
+
   function addShape(type, options) {
     const { width, height } = options;
     if (!(width >= 1) || !(height >= 1)) {
@@ -204,6 +218,56 @@ function layerActions({ transient, state, change }) {
     // is made of; empty gives it back
     setLayerName(id, name) {
       update(id, { name: String(name).trim().slice(0, 60) });
+    },
+
+    /**
+     * Moves layers by the same distance, as one step: what the arrow keys do to
+     * a selection of several. A locked layer stays.
+     * @param {string[]} ids
+     * @param {number} dx
+     * @param {number} dy
+     */
+    moveLayersBy(ids, dx, dy, { live = false } = {}) {
+      const moving = ids.filter((id) => !find(id).locked);
+      if (!moving.length || (!dx && !dy)) return;
+      change((next) => {
+        next.layers = next.layers.map((layer) =>
+          moving.includes(layer.id)
+            ? { ...layer, x: layer.x + dx, y: layer.y + dy }
+            : layer
+        );
+        return next;
+      }, { merge: live });
+    },
+
+    /**
+     * Lines layers up on one edge or on a centre: of the whole they make, or, a
+     * layer alone, of the image. A locked layer stays where it is.
+     * @param {string[]} ids
+     * @param {'left'|'center'|'right'|'top'|'middle'|'bottom'} edge
+     */
+    alignLayers(ids, edge) {
+      if (!layers.EDGES.includes(edge)) {
+        throw new RangeError(`cannot align on ${edge}`);
+      }
+      const picked = ids.map(find).filter((layer) => !layer.locked);
+      if (!picked.length) return;
+      const within = ids.length === 1 ? state() : null;
+      applyMoves(layers.alignment(picked, edge, within, transient.measured));
+    },
+
+    /**
+     * Spreads three or more layers evenly along an axis.
+     * @param {string[]} ids
+     * @param {'horizontal'|'vertical'} axis
+     */
+    distributeLayers(ids, axis) {
+      if (!['horizontal', 'vertical'].includes(axis)) {
+        throw new RangeError(`cannot distribute ${axis}`);
+      }
+      const picked = ids.map(find).filter((layer) => !layer.locked);
+      if (picked.length < 3) return;
+      applyMoves(layers.distribution(picked, axis, transient.measured));
     },
 
     setVisible(id, visible) {
