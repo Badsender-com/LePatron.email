@@ -21,7 +21,7 @@ let lastClick = { id: null, time: 0 };
 const CORNERS = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
 // those of a shape, which is stretched as the user pleases
 const ALL = [...CORNERS, 'top-center', 'middle-left', 'middle-right', 'bottom-center'];
-const SHAPES = ['rectangle', 'ellipse'];
+const { SHAPE_TYPES: SHAPES, pointsOf } = require('./shape-geometry');
 const MIN_WIDTH = 20;
 const MIN_HEIGHT = 12;
 
@@ -133,6 +133,10 @@ function shapeNode(layer) {
   if (layer.type === 'rectangle') {
     return new Konva.Rect({ ...box, cornerRadius: radiiOf(layer.corners) });
   }
+  // a line is a bar: its height is how thick it is
+  if (layer.type === 'line') return new Konva.Rect(box);
+  const points = pointsOf(layer.type, width, height);
+  if (points) return new Konva.Line({ ...box, points, closed: true });
   return new Konva.Shape({
     ...box,
     sceneFunc(context, shape) {

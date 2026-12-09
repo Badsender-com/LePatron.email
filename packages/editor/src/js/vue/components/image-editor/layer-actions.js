@@ -5,6 +5,7 @@
 // the editor, with its session, its `sync` and the layer that is selected.
 
 const { brandColors } = require('../../../image-editor/brand');
+const { SHAPE_TYPES } = require('../../../image-editor/shape-geometry');
 
 // The tools that are about the layer that is picked, and stay open when another
 // layer is
@@ -32,9 +33,9 @@ module.exports = {
   // Picking a layer, in the panel or on the canvas, opens what edits it
   selectLayer(id) {
     const layer = this.layers.find((candidate) => candidate.id === id);
-    const tool = { image: 'image', rectangle: 'shape', ellipse: 'shape' }[
-      layer && layer.type
-    ] || 'text';
+    const tool = (layer && SHAPE_TYPES.includes(layer.type) && 'shape') ||
+      (layer && layer.type === 'image' && 'image') ||
+      'text';
     // rounding the corners follows what is picked, it does not leave for its tool
     if (!FOLLOWS_THE_PICK.includes(this.tool) && this.tool !== tool) {
       this.chooseTool(tool);

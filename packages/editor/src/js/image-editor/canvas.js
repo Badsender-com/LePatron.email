@@ -88,6 +88,21 @@ function createCanvas({
   // above the image: the selection of a crop, and what it dims
   const overlay = new Konva.Layer();
   stage.add(layer, overlay);
+  // The limits of what is saved, which a transparent image or a wider frame do
+  // not show by themselves: a dark line with a light dash over it reads on the
+  // checkerboard and on a photograph alike. Kept out of the saved file, which
+  // is drawn by the scene alone.
+  const limit = { dark: null, light: null };
+  ['dark', 'light'].forEach((name) => {
+    limit[name] = new Konva.Rect({
+      listening: false,
+      strokeScaleEnabled: false,
+      strokeWidth: 1,
+      stroke: name === 'dark' ? 'rgba(0, 0, 0, 0.55)' : 'rgba(255, 255, 255, 0.9)',
+      dash: name === 'dark' ? undefined : [4, 4],
+    });
+    overlay.add(limit[name]);
+  });
   const crop = createCropOverlay(overlay, { onCrop });
   const handles = createResizeHandles(overlay, layer, {
     onResize,
@@ -183,6 +198,12 @@ function createCanvas({
       layer.destroyChildren();
       // What a crop took away is still in the source: only the frame shows
       layer.clip(extentOf(state));
+      // the frame is the limit of the saved image, not the crop being made
+      const area = extentOf(state);
+      Object.values(limit).forEach((rect) => {
+        rect.setAttrs({ ...area, visible: !state.crop });
+        rect.moveToBottom();
+      });
       // the layers can be picked and moved, but not while the image is being
       // cropped or resized, which are about the image
       const drawn = drawScene(layer, state, {
