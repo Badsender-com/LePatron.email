@@ -94,8 +94,10 @@
 
 .image-editor__title {
   flex: 1 1 0;
+  min-width: 0;
   margin: 0;
-  overflow: hidden;
+  // not hidden: it would cut the ring of the field it holds
+  overflow: visible;
   font-size: 16px;
   font-weight: 600;
   line-height: 1.25;
@@ -121,11 +123,13 @@
     border-color: @gallery-border-strong;
   }
 
-  &:focus-visible {
+  // the same ring as the other fields, not a border and a ring on top of each other
+  &:focus {
     background: @gallery-surface;
-    border-color: @gallery-accent;
+    border-color: transparent;
     outline: 2px solid @gallery-accent;
-    outline-offset: 0;
+    outline-offset: 1px;
+    box-shadow: none;
   }
 }
 
