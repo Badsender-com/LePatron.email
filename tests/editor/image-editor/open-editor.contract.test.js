@@ -119,6 +119,11 @@ const MESSAGES = {
   editor_layer_forward: 'Bring forward',
   editor_layer_backward: 'Send backward',
   editor_layer_remove: 'Delete the layer',
+  editor_layer_lock: 'Lock the layer',
+  editor_layer_unlock: 'Unlock the layer',
+  editor_layer_name: 'Name',
+  editor_layer_opacity: 'Opacity',
+  editor_layer_duplicate: 'Duplicate',
   editor_text_default: 'Your text',
   editor_text_empty: '(empty text)',
   editor_text_add: 'Add a text',
@@ -664,6 +669,35 @@ describe('image editor contract — text and layers', () => {
 
     expect(lastDrawn().layers).toEqual([]);
     expect($('[data-editor-layers]')).toBeNull();
+  });
+
+  it('names, locks, thins and copies the layer that is picked', async () => {
+    await openText();
+    await addText('A');
+
+    await typeInto('[data-editor-layer-name]', 'Titre');
+    expect(lastDrawn().layers[0].name).toBe('Titre');
+    expect($('[data-editor-layer-select]').textContent).toContain('Titre');
+
+    $('[data-editor-layer-opacity]').value = '40';
+    $('[data-editor-layer-opacity]').dispatchEvent(
+      new Event('change', { bubbles: true })
+    );
+    await flush();
+    expect(lastDrawn().layers[0].opacity).toBe(0.4);
+
+    await press('[data-editor-layer-locked]');
+    expect(lastDrawn().layers[0].locked).toBe(true);
+    expect($('[data-editor-layer-locked]').getAttribute('aria-pressed')).toBe(
+      'true'
+    );
+
+    await press('[data-editor-layer-duplicate]');
+    expect(lastDrawn().layers).toHaveLength(2);
+    expect(lastDrawn().layers[1]).toMatchObject({
+      name: 'Titre',
+      locked: false,
+    });
   });
 
   it('undoes what was done to a text, one step at a time', async () => {

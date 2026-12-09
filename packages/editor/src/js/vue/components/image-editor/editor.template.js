@@ -146,6 +146,11 @@ module.exports = `
           @select="selectLayer"
           @toggle="toggleLayer"
           @move="moveLayer"
+          @move-to="moveLayerTo"
+          @lock="toggleLock"
+          @duplicate="duplicateLayer"
+          @name="nameLayer"
+          @opacity="setOpacity"
           @remove="removeLayer"
           @rotate="rotateLayer"
         />

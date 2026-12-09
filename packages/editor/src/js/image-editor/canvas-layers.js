@@ -152,10 +152,12 @@ function drawLayers(
       if (picture) node = imageNode(layer, picture);
       else if (SHAPES.includes(layer.type)) node = shapeNode(layer);
       else node = textNode(layer);
+      node.opacity(layer.opacity == null ? 1 : layer.opacity);
       if (layer.type === 'text') {
         measured[layer.id] = { width: node.width(), height: node.height() };
       }
-      if (interactive) {
+      // a locked layer is not under the pointer: what is behind it can be reached
+      if (interactive && !layer.locked) {
         node.setAttrs({ draggable: true });
         // Not on `dragstart`: picking redraws, and a node that is redrawn
         // is a node that is no longer held. A drag picks the layer when it

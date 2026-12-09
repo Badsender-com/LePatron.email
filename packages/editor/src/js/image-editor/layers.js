@@ -36,6 +36,10 @@ const TEXT_DEFAULTS = Object.freeze({
   rotation: 0,
 });
 
+// What every layer has, whatever it is: how much of it shows (1 all, 0 none),
+// whether it is held in place, and the name its user gave it, if any
+const COMMON = Object.freeze({ opacity: 1, locked: false, name: '' });
+
 const modulo = (value, by) => ((value % by) + by) % by;
 
 // What a text takes before it has been drawn
@@ -91,6 +95,7 @@ function newText(id, { text, x, y, ...style }) {
     text,
     x,
     y,
+    ...COMMON,
     ...TEXT_DEFAULTS,
     ...style,
     shadow: null,
@@ -107,6 +112,7 @@ function newImage(id, { source, label = '', x, y, width, height }) {
   return {
     id,
     type: 'image',
+    ...COMMON,
     visible: true,
     source,
     label,
@@ -130,6 +136,7 @@ function newShape(id, type, { x, y, width, height, color }) {
   const shape = {
     id,
     type,
+    ...COMMON,
     visible: true,
     x,
     y,
