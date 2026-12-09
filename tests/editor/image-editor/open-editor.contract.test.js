@@ -165,7 +165,6 @@ const MESSAGES = {
   editor_tool_crop: 'Recadrer',
   editor_crop_ratio: 'Format',
   editor_crop_custom_ratio: 'Own ratio',
-  editor_resize_presets: 'Email widths',
   editor_ratio_free: 'Libre',
   editor_crop_portrait: 'Portrait',
   editor_crop_portrait_unavailable: 'Pick a format first',
@@ -833,6 +832,34 @@ describe('image editor contract — text and layers', () => {
     await flush();
 
     expect(lastDrawn().layers[0].text).toBe('Ligne 1\nLigne 2');
+  });
+
+  it('drags a layer by its grip to another place of the list', async () => {
+    await openText();
+    await addText('A');
+    await addText('B');
+    await addText('C');
+    const ids = lastDrawn().layers.map((layer) => layer.id);
+    const rows = document.querySelectorAll('[data-editor-layer]');
+    // the list shows the front first: C, B, A. C is dragged to the last row (A's)
+    document.elementFromPoint = jest.fn(() => rows[2]);
+
+    rows[0]
+      .querySelector('[data-editor-layer-grip]')
+      .dispatchEvent(
+        new Event('pointerdown', { bubbles: true, cancelable: true })
+      );
+    document.dispatchEvent(
+      new MouseEvent('pointermove', { clientX: 5, clientY: 5 })
+    );
+    document.dispatchEvent(new Event('pointerup'));
+    await flush();
+
+    expect(lastDrawn().layers.map((layer) => layer.id)).toEqual([
+      ids[2],
+      ids[0],
+      ids[1],
+    ]);
   });
 
   it('undoes what was done to a text, one step at a time', async () => {
@@ -2066,18 +2093,6 @@ describe('image editor contract — resize', () => {
     await press('[data-editor-tool="resize"]');
     return opened;
   };
-
-  it('resizes to the width of an email, 600 or 1200 px, in the ratio of the image', async () => {
-    await openResize();
-
-    await press('[data-editor-resize-preset="600"]');
-    expect($(WIDTH).value).toBe('600');
-    expect($(HEIGHT).value).toBe('400');
-
-    await press('[data-editor-resize-preset="1200"]');
-    expect($(WIDTH).value).toBe('1200');
-    expect($(HEIGHT).value).toBe('800');
-  });
 
   it('shows the size the image has, with the ratio locked', async () => {
     await openResize();

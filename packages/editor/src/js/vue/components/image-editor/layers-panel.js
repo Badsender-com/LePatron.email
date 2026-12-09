@@ -26,6 +26,8 @@ module.exports = {
   data: () => ({
     // the layer being dragged, by its id
     dragged: null,
+    // the row the pointer is over while it is
+    overIndex: null,
     // the icon of each kind of layer
     icons: {
       text: 'lucide-type',
@@ -34,6 +36,9 @@ module.exports = {
       ellipse: 'lucide-circle',
     },
   }),
+  beforeDestroy() {
+    this.cancelDrag();
+  },
   computed: {
     alignEdges: () => [
       ['left', 'lucide-align-start-vertical'],
@@ -48,21 +53,40 @@ module.exports = {
     },
   },
   methods: {
-    dragStart(event, id) {
+    // A layer is dragged by its grip, with the pointer: the browsers' own drag
+    // and drop does not start from a row that holds buttons (Firefox), and does
+    // not exist on a touch screen
+    startDrag(event, id) {
       this.dragged = id;
-      if (event.dataTransfer) {
-        event.dataTransfer.effectAllowed = 'move';
-        event.dataTransfer.setData('text/plain', id);
-      }
+      this.overIndex = null;
+      document.addEventListener('pointermove', this.onDragMove);
+      document.addEventListener('pointerup', this.endDrag);
+      document.addEventListener('pointercancel', this.cancelDrag);
+    },
+    onDragMove(event) {
+      const row = document
+        .elementFromPoint(event.clientX, event.clientY)
+        ?.closest('[data-editor-layer]');
+      const index = row ? Number(row.getAttribute('data-editor-layer-index')) : null;
+      this.overIndex = Number.isInteger(index) ? index : null;
     },
     // The list shows the front first: its place from the back is the other way
-    dropOn(index) {
-      if (!this.dragged) return;
-      this.$emit('move-to', {
-        id: this.dragged,
-        index: this.layers.length - 1 - index,
-      });
+    endDrag() {
+      const { dragged, overIndex } = this;
+      this.cancelDrag();
+      if (dragged && overIndex !== null) {
+        this.$emit('move-to', {
+          id: dragged,
+          index: this.layers.length - 1 - overIndex,
+        });
+      }
+    },
+    cancelDrag() {
+      document.removeEventListener('pointermove', this.onDragMove);
+      document.removeEventListener('pointerup', this.endDrag);
+      document.removeEventListener('pointercancel', this.cancelDrag);
       this.dragged = null;
+      this.overIndex = null;
     },
     // What names a layer in the list: its words, for a text
     label(layer) {
