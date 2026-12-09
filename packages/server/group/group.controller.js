@@ -44,6 +44,13 @@ const {
 const {
   sanitizeEmailMetadata,
 } = require('../utils/sanitize-email-metadata.js');
+const {
+  sanitizeQualitySettings,
+  qualitySettingsUpdate,
+} = require('../utils/sanitize-quality-settings.js');
+const {
+  assertTechChecksAllowed,
+} = require('../account/tech-quality-checks.js');
 
 /**
  * The company fields a request names: its own keys, but those that start
@@ -200,8 +207,9 @@ async function create(req, res) {
 
   // Not a company field: the language the default email types are seeded in.
   const { defaultEmailTypesLang, ...groupToCreate } = namedFieldsOf(req.body);
-  // A company starts with its switches off: they are turned on from its
-  // settings, where each one is recorded as a security event. The MCP module
+  // A company starts with its switches as the schema sets them (off, but the
+  // content of its AI invocation logs, kept): they change from its settings,
+  // where each change is recorded as a security event. The MCP module
   // alone may be opened at creation, as the other modules, by the super admin
   // who creates the company (ADR 0017): recorded as its opening.
   const { enableMcpModule } = takeSwitches(groupToCreate);
@@ -216,6 +224,11 @@ async function create(req, res) {
   if ('emailMetadata' in groupToCreate) {
     groupToCreate.emailMetadata = sanitizeEmailMetadata(
       groupToCreate.emailMetadata
+    );
+  }
+  if ('qualitySettings' in groupToCreate) {
+    groupToCreate.qualitySettings = sanitizeQualitySettings(
+      groupToCreate.qualitySettings
     );
   }
 
@@ -537,6 +550,7 @@ async function readColorScheme(req, res) {
  * @apiParam (Body) {String} [ftpEndPoint] the FTP endpoint url to retrieve images
  * @apiParam (Body) {String} [ftpEndPointProcotol] the FTP endpoint protocol
  * @apiParam (Body) {String} [ftpPathOnServer] the FTP path folder where we will save images
+ * @apiParam (Body) {Boolean} [logSkillInvocationContent] whether the AI invocation logs keep their content (tech admin or super admin)
  *
  * @apiUse group
  */
@@ -590,6 +604,24 @@ async function update(req, res) {
     );
   }
 
+  // The quality settings, merged into what is stored: a page that changes one
+  // check must not reset the others. A company admin sets those of their own
+  // group (ADR 0009): they are written check by check, apart from the fields
+  // the whitelist below keeps (qualitySettingsUpdate).
+  let qualityUpdate = {};
+  if ('qualitySettings' in groupToUpdate) {
+    const storedSettings = (
+      await Groups.findById(req.params.groupId, { qualitySettings: 1 }).lean()
+    )?.qualitySettings;
+    const qualitySettings = sanitizeQualitySettings(
+      groupToUpdate.qualitySettings,
+      storedSettings
+    );
+    assertTechChecksAllowed(user, storedSettings, qualitySettings);
+    qualityUpdate = qualitySettingsUpdate(storedSettings, qualitySettings);
+    delete groupToUpdate.qualitySettings;
+  }
+
   // Only reachable by a super admin: the pick below drops it for a company admin.
   if ('idpCert' in groupToUpdate) {
     groupToUpdate.idpCert = normalizeIdpCert(groupToUpdate.idpCert);
@@ -609,9 +641,17 @@ async function update(req, res) {
       // dropped for a company admin, as the other fields it cannot set.
       // MCP access too: a tech admin connects the company's AI assistants
       // to LePatron, as it sets up its AI features, and decides whether their
-      // session summaries may reach the platform company (ADR 0012).
+      // session summaries may reach the platform company (ADR 0012). And
+      // whether the logs of its AI invocations keep their content, set with
+      // the AI features they log.
       ...(permissions.can(user, CAPABILITIES.GROUP_MANAGE_TECH)
-        ? ['trackingConfig', 'requireTwoFactor', 'enableMcp', 'allowRetex']
+        ? [
+            'trackingConfig',
+            'requireTwoFactor',
+            'enableMcp',
+            'allowRetex',
+            'logSkillInvocationContent',
+          ]
         : []),
     ]);
     // Reinstated after the pick, from the URL, so the whitelist never has to
@@ -634,7 +674,8 @@ async function update(req, res) {
   // operation that tells what they were: a security event is recorded for a
   // switch this request changed, and for it only.
   const switches = takeSwitches(groupToUpdate);
-  await groupService.updateGroup(groupToUpdate);
+
+  await groupService.updateGroup(groupToUpdate, qualityUpdate);
   const switched = await writeSwitches(req.params.groupId, switches);
   await recordSwitches(user, req.params.groupId, switched);
   await forgetSwitchedOff(req.params.groupId, switches);

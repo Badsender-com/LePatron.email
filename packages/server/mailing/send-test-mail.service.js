@@ -3,12 +3,11 @@
 const isEmail = require('validator/lib/isEmail');
 const ERROR_CODES = require('../constant/error-codes.js');
 const logger = require('../utils/logger.js');
-const { onlyUnique } = require('../utils/array.js');
 const mailingService = require('./mailing.service.js');
 const emailsGroupService = require('../emails-group/emails-group.service');
 const processMosaicoHtmlRender = require('../utils/process-mosaico-html-render.js');
 
-const { BadRequest } = require('http-errors');
+const { BadRequest, BadGateway } = require('http-errors');
 const mail = require('../mailing/mail.service.js');
 
 module.exports = {
@@ -49,7 +48,17 @@ async function sendTestMail({
     }
   }
 
-  adresses = adresses.filter(onlyUnique).filter((email) => !!email);
+  // Each address once, whatever its case: « A@x.fr » and « a@x.fr » are one
+  // mailbox, and one recipient in the count the editor shows.
+  const seen = new Set();
+  adresses = adresses
+    .map((email) => email.trim())
+    .filter((email) => {
+      const key = email.toLowerCase();
+      if (!email || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
 
   for (const mail of adresses) {
     if (!isEmail(mail)) {
@@ -57,24 +66,36 @@ async function sendTestMail({
     }
   }
 
+  // Now that an email carries a real subject, a test send should show it.
+  // Falls back on the mailing name, which is what every existing mailing
+  // has and what this used to send unconditionally.
+  const subject = mailing.subject || mailing.name;
+  const sent = [];
+  const failed = [];
+
   for (const address of adresses) {
     try {
       const mailInfo = await mail.send({
         to: address,
         replyTo: user?.email,
-        // Now that an email carries a real subject, a test send should show it.
-        // Falls back on the mailing name, which is what every existing mailing
-        // has and what this used to send unconditionally.
-        subject: mailing.subject || mailing.name,
+        subject,
         html,
       });
 
       logger.log('Message sent: ', mailInfo.response);
+      sent.push(address);
     } catch (error) {
       logger.error('Error occured while sent email: ', address);
       logger.error('Error ', error.message);
+      failed.push(address);
     }
   }
 
-  return adresses;
+  // Reaching no one is not a test sent to zero recipients.
+  if (adresses.length && !sent.length) {
+    throw new BadGateway(ERROR_CODES.TEST_EMAIL_NOT_SENT);
+  }
+
+  // `result`: the addresses the email went to, as it always was.
+  return { result: sent, failed, subject };
 }

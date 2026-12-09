@@ -19714,6 +19714,7 @@ __metadata:
     prettier: "npm:2.2.1"
     probe-image-size: "npm:4.0.0"
     promisify-child-process: "npm:3.1.1"
+    psl: "npm:1.8.0"
     pug: "npm:2.0.4"
     pug-loader: "npm:2.4.0"
     puppeteer-core: "npm:21.11.0"
@@ -26192,7 +26193,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"psl@npm:^1.1.24, psl@npm:^1.1.28, psl@npm:^1.1.33":
+"psl@npm:1.8.0, psl@npm:^1.1.24, psl@npm:^1.1.28, psl@npm:^1.1.33":
   version: 1.8.0
   resolution: "psl@npm:1.8.0"
   checksum: 10c0/b5f1956f7530860e1918e7238291689fdc3cab9c2c0cdbc47cde21addcc7f62495d794692cc1e43e54728d273f78037e8e73ac43009509a1a7f823341f4039c8

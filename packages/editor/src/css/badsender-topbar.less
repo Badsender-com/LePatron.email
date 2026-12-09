@@ -1,11 +1,37 @@
+// On the bar's dark ground: a hovered control, and a control that is on
+// (the open history). Read by the name and the right of the bar too.
+@on-dark-hover: rgba(255, 255, 255, 0.12);
+@on-dark-active: rgba(255, 255, 255, 0.22);
+
 #toolbar {
-  padding: 0 0 0 5px;
+  // Back, the name, then the right of the bar (boards « Éditeur v2 »).
+  padding: 0 0 0 8px;
   display: flex;
+  align-items: center;
+  gap: 4px;
   background: var(--v-primary-base);
 
-  .leftButtons {
-    border-right: 1px solid var(--v-primary-lighten2);
-    border-left: 1px solid var(--v-primary-lighten2);
+  .topbar-back {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 17px;
+    text-decoration: none;
+
+    &:hover {
+      background: @on-dark-hover;
+      color: var(--white);
+    }
+
+    &:focus-visible {
+      outline: 2px solid white;
+      outline-offset: 1px;
+    }
   }
 
   // Undo / Redo count indicator — overlaid on the top-right corner of the
@@ -17,8 +43,8 @@
   }
   .undo-count-badge {
     position: absolute;
-    top: 2px;
-    right: 2px;
+    top: 0;
+    right: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -35,10 +61,6 @@
     pointer-events: none;
     z-index: 1;
   }
-  .rightButtons {
-    display: flex;
-  }
-
   .ui-button {
     line-height: 36px;
     color: white;
@@ -48,19 +70,6 @@
     padding: 0 .75em;
     text-transform: none;
     font-weight: 500;
-
-    &.primaryButton {
-      color: white;
-      background-color: var(--v-primary-base);
-      border-bottom: 3px solid var(--v-accent-base);
-
-      &:hover,
-      &.pressed {
-        color: white;
-        background-color: var(--v-accent-base);
-        border-bottom: 3px solid var(--v-accent-base);
-      }
-    }
 
     .ui-icon,
     .ui-button-text {
@@ -87,39 +96,6 @@
       border-bottom: 3px solid var(--v-accent-base);
     }
   }
-    
-  // NAME INPUT
-  .creation-name {
-    flex: 1 1 auto;
-    display: flex;
-    border-width: 0;
-
-    .ui-button {
-      margin-right: 0;
-      text-align: center;
-      font-weight: normal;
-    }
-
-    input {
-      color: var(--v-accent-lighten1);
-      background: none;
-      padding-left: 7px;
-      border: 0;
-      outline: 0;
-      text-align: center;
-    }
-
-    p,
-    input {
-      flex: 1 1 auto;
-    }
-
-    // Title that cannot be renamed (reviewer): plain text, no button hover.
-    &.creation-name--readonly .ui-button {
-      pointer-events: none;
-      cursor: default;
-    }
-  }
 }
 
 // DOWNLOAD BUTTON
@@ -129,25 +105,18 @@
 }
 .download-form {
   position: relative;
-
-  // Transparent bridge below the button — absolutely positioned so it doesn't
-  // affect flex layout, but keeps .download-form:hover true while the mouse
-  // crosses the gap to reach the dropdown.
-  &::after {
-    content: '';
-    position: absolute;
-    bottom: -8px;
-    left: 0;
-    right: 0;
-    height: 8px;
-  }
 }
+// Opened by its button only (ext/topbar/export-menu.js). Closed, it is hidden,
+// not only faded out: neither Tab nor a screen reader reaches its entries.
+// The visibility waits for the fade before hiding it.
 .download-form__menu {
   opacity: 0;
   pointer-events: none;
+  visibility: hidden;
   position: absolute;
   right: 0;
-  top: calc(@topbar-height + 4px);
+  // From the bottom of « Exporter », not of the bar.
+  top: calc(100% + 6px);
   width: max-content;
   min-width: 180px;
   background: rgba(255, 255, 255, 0.95);
@@ -155,24 +124,15 @@
   -webkit-backdrop-filter: blur(8px);
   border-radius: 8px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-  transition: opacity 0.2s ease;
+  transition:
+    opacity 0.2s ease,
+    visibility 0s linear 0.2s;
   margin: 0;
   max-height: 500px;
   overflow-y: auto;
   overflow-x: hidden;
   padding: 4px;
   z-index: 200;
-
-  // Transparent bridge that fills the gap between trigger button and menu,
-  // keeping .download-form__menu:hover true while crossing the gap.
-  &::before {
-    content: '';
-    position: absolute;
-    top: -8px;
-    left: 0;
-    right: 0;
-    height: 8px;
-  }
 }
 
 // Override all topbar .ui-button styles inside the dropdown
@@ -226,13 +186,13 @@
   margin: 4px 8px;
 }
 
-.download-form:hover .download-form__menu,
-.download-form__menu:hover {
+.download-form__menu.is-open {
   opacity: 1;
   pointer-events: initial;
-}
-#toolbar .download-form__btn-menu {
-  margin: 0;
+  visibility: visible;
+  transition:
+    opacity 0.2s ease,
+    visibility 0s;
 }
 // MOBILE PREVIEW
 // • revert some styles from mosaico
@@ -243,11 +203,6 @@
 
       .fa {
         font-size: 1.25rem;
-      }
-    }
-    .ui-button[for='showGallery'] {
-      .ui-icon {
-        margin-right: 0;
       }
     }
   }
