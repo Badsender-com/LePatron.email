@@ -168,6 +168,8 @@ var start = function (
         editor_tools: vm.t('editor-tools'),
         editor_tool_transform: vm.t('editor-tool-transform'),
         editor_tool_text: vm.t('editor-tool-text'),
+        editor_open_on_upload: vm.t('editor-open-on-upload'),
+        editor_send_as_is: vm.t('editor-send-as-is'),
         editor_text_fit: vm.t('editor-text-fit'),
         editor_text_valign: vm.t('editor-text-valign'),
         editor_text_valign_top: vm.t('editor-text-valign-top'),

@@ -1,5 +1,6 @@
 'use strict';
 import { OpenEditor } from './image-editor';
+import { shouldOpenEditor } from '../image-editor/preferences';
 
 const $ = require('jquery');
 
@@ -37,15 +38,20 @@ $.widget(`blueimp.fileupload`, $.blueimp.fileupload, {
       // dropZone is only a legacy hint and may safely be null.
       const dropZone = document.getElementById("toolimagesgallery") || document.getElementById("dialoggallerymailing")
 
-      if (/gif|svg/.test(type)) return next();
+      // A GIF or an SVG is not flattened by an editor, and a user who does not
+      // want the editor on every upload is not given it (a picture they chose to
+      // retouch always is)
+      if (!shouldOpenEditor({ type, editingExistingImage: data.editingExistingImage })) {
+        return next();
+      }
 
       // convert file to base64
       const reader = new FileReader();
       reader.readAsDataURL(originalFile);
       reader.addEventListener(`load`, onFileLoad);
       reader.addEventListener(`error`, () => {
-        clean();
         console.error(`can't read the file`);
+        abort();
       });
       // image is loaded
       // Let's start!
@@ -55,7 +61,7 @@ $.widget(`blueimp.fileupload`, $.blueimp.fileupload, {
         image.src = fileResult;
         image.onload = () => {
           try {
-            OpenEditor(next, abort, data, { index: index, name: name, type: type }, messages, dropZone, image, data.imageSources);
+            OpenEditor(next, abort, data, { index: index, name: name, type: type }, messages, dropZone, image, data.imageSources, { editingExisting: Boolean(data.editingExistingImage) });
           } catch (error) {
             console.log({error});
           }

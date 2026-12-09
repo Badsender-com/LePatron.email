@@ -21,6 +21,9 @@ const ImageEditor = require('../vue/components/image-editor/editor.js');
  * @param {HTMLImageElement} image the picked image, already loaded
  * @param {object} [imageSources] where other pictures can be taken from, besides
  *   the computer (ext/editor-image-sources.js); none, none are offered
+ * @param {{editingExisting?: boolean}} [options] `editingExisting` when the image
+ *   is one that is already stored and was opened to be retouched, which cannot
+ *   be sent on as it is (the editor makes a copy)
  */
 export function OpenEditor(
   next,
@@ -30,7 +33,8 @@ export function OpenEditor(
   messages,
   parent,
   image,
-  imageSources
+  imageSources,
+  { editingExisting = false } = {}
 ) {
   const mountPoint = document.createElement('div');
   document.body.appendChild(mountPoint);
@@ -45,13 +49,21 @@ export function OpenEditor(
   app = new Vue({
     render: (h) =>
       h(ImageEditor, {
-        props: { image, file, messages, imageSources: imageSources || null },
+        props: {
+          image,
+          file,
+          messages,
+          imageSources: imageSources || null,
+          fresh: !editingExisting,
+        },
         on: {
           save: (edited) => {
             data.files[file.index] = edited;
             leave(next);
           },
           close: () => leave(abort),
+          // the file as it was picked goes on as it is: nothing replaces it
+          'send-as-is': () => leave(next),
         },
       }),
   }).$mount(mountPoint);

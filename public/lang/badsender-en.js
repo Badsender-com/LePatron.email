@@ -102,6 +102,8 @@ module.exports = {
   'editor-tools': 'Tools',
   'editor-tool-transform': 'Transform',
   'editor-tool-text': 'Text',
+  'editor-open-on-upload': 'Open the editor on every image upload',
+  'editor-send-as-is': 'Upload without editing',
   'editor-text-fit': 'Fit the box to the text',
   'editor-text-valign': 'Vertical alignment',
   'editor-text-valign-top': 'Top',

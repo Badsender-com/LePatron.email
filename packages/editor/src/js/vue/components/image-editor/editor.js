@@ -5,6 +5,7 @@ const { createCanvas } = require('../../../image-editor/canvas');
 const template = require('./editor.template.js');
 const components = require('./components');
 const keyboard = require('./keyboard');
+const uploadPreference = require('./upload-preference');
 const cropActions = require('./crop-actions');
 const layerActions = require('./layer-actions');
 const imageActions = require('./image-actions');
@@ -32,7 +33,7 @@ const angleActions = require('./angle-actions');
 module.exports = {
   template,
   components,
-  mixins: [keyboard],
+  mixins: [keyboard, uploadPreference],
   props: {
     // the loaded image to edit
     image: { type: HTMLImageElement, required: true },
