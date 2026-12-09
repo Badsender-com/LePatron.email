@@ -210,6 +210,15 @@ module.exports = `
           {{ messages.editor_text_underline }}
         </button>
       </template>
+      <div v-if="selected.type === 'rectangle' || selected.type === 'ellipse'" class="image-editor__field">
+        <span class="image-editor__field-label">{{ messages.editor_shape_color }}</span>
+        <color-field
+          :value="selected.color"
+          :label="messages.editor_shape_color"
+          data-editor-shape-color
+          @input="shapeColorTo"
+        />
+      </div>
       <stroke-options
         v-if="selected.type !== 'image'"
         :layer="selected"
