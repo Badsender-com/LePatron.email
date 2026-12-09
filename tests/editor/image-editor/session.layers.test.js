@@ -27,6 +27,33 @@ describe('image editor session — layers', () => {
     session = createSession(photo());
   });
 
+  it('gives a star the number of points it is asked for, from 3 to 12', () => {
+    const star = session.addStar({
+      x: 0,
+      y: 0,
+      width: 50,
+      height: 50,
+      color: '#ff8800',
+    });
+    expect(session.layer(star).points).toBe(5);
+
+    session.setStarPoints(star, 7);
+    expect(session.layer(star).points).toBe(7);
+    session.undo();
+    expect(session.layer(star).points).toBe(5);
+
+    expect(() => session.setStarPoints(star, 2)).toThrow(RangeError);
+    expect(() => session.setStarPoints(star, 13)).toThrow(RangeError);
+    const arrow = session.addArrow({
+      x: 0,
+      y: 0,
+      width: 50,
+      height: 20,
+      color: '#ff8800',
+    });
+    expect(() => session.setStarPoints(arrow, 6)).toThrow(RangeError);
+  });
+
   it('starts with the base image alone and no layer', () => {
     expect(session.layerOrder()).toEqual([]);
   });

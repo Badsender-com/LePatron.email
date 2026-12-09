@@ -212,7 +212,7 @@ var start = function (
         editor_tool_shape: vm.t('editor-tool-shape'),
         editor_shape_rectangle: vm.t('editor-shape-rectangle'),
         editor_shape_ellipse: vm.t('editor-shape-ellipse'),
-        editor_shape_line: vm.t('editor-shape-line'),
+        editor_star_points: vm.t('editor-star-points'),
         editor_shape_arrow: vm.t('editor-shape-arrow'),
         editor_shape_star: vm.t('editor-shape-star'),
         editor_shape_color: vm.t('editor-shape-color'),

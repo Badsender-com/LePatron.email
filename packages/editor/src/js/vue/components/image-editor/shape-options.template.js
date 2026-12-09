@@ -1,6 +1,6 @@
 'use strict';
 
-// The options of the shape tool: adding a rectangle, an ellipse, a line, an arrow or a star, and the
+// The options of the shape tool: adding a rectangle, an ellipse, an arrow or a star, and the
 // colour of the one selected. Bare Vue with an inline template, like the
 // editor (see editor.template.js).
 module.exports = `
@@ -28,6 +28,20 @@ module.exports = `
       data-editor-shape-color
       @input="colorTo"
     />
+    <label v-if="layer && layer.type === 'star'" class="image-editor__field">
+      <span class="image-editor__field-label">{{ messages.editor_star_points }}</span>
+      <input
+        type="number"
+        :min="min"
+        :max="max"
+        step="1"
+        inputmode="numeric"
+        class="image-editor__input image-editor__input--short"
+        data-editor-star-points
+        :value="layer.points"
+        @change="pointsTo($event)"
+      />
+    </label>
     <stroke-options
       v-if="layer"
       :layer="layer"

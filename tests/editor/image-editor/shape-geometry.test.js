@@ -7,14 +7,8 @@ const {
 const layers = require('../../../packages/editor/src/js/image-editor/layers');
 
 describe('the shapes beyond a rectangle and an ellipse', () => {
-  it('offers the five shapes, in order', () => {
-    expect(SHAPE_TYPES).toEqual([
-      'rectangle',
-      'ellipse',
-      'line',
-      'arrow',
-      'star',
-    ]);
+  it('offers the four shapes, in order', () => {
+    expect(SHAPE_TYPES).toEqual(['rectangle', 'ellipse', 'arrow', 'star']);
   });
 
   it('draws an arrow that points right, whose head is as high as the box', () => {
@@ -44,12 +38,12 @@ describe('the shapes beyond a rectangle and an ellipse', () => {
   });
 
   it('has no points for the shapes that are not polygons', () => {
-    expect(pointsOf('line', 10, 10)).toBeNull();
+    expect(pointsOf('ellipse', 10, 10)).toBeNull();
     expect(pointsOf('rectangle', 10, 10)).toBeNull();
   });
 
-  it('gives a new line, arrow or star no corners to round', () => {
-    ['line', 'arrow', 'star'].forEach((type) => {
+  it('gives a new arrow or star no corners to round', () => {
+    ['arrow', 'star'].forEach((type) => {
       const shape = layers.newShape('a', type, {
         x: 0,
         y: 0,
@@ -60,5 +54,18 @@ describe('the shapes beyond a rectangle and an ellipse', () => {
       expect(shape.corners).toBeUndefined();
       expect(shape.type).toBe(type);
     });
+  });
+
+  it('draws a star with as many points as it is asked for, five at first', () => {
+    expect(pointsOf('star', 100, 100)).toHaveLength(20);
+    expect(pointsOf('star', 100, 100, 8)).toHaveLength(32);
+    const star = layers.newShape('a', 'star', {
+      x: 0,
+      y: 0,
+      width: 10,
+      height: 10,
+      color: '#000000',
+    });
+    expect(star.points).toBe(5);
   });
 });
