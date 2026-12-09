@@ -115,6 +115,8 @@ module.exports = {
       // a layer was picked, or let go of, moved or given a width, on the canvas
       onSelect: (id, extend) => this.pickLayer(id, extend),
       onLayerBox: this.onLayerBox,
+      // a text was double-clicked: its words are typed on the canvas
+      onEditText: this.editTextOnCanvas,
       // the handle that turns the image was dragged, and let go
       onTilt: this.tiltLive,
       onTiltEnd: this.tiltTo,

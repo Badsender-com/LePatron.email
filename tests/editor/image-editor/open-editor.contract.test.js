@@ -21,6 +21,7 @@ const mockCanvas = {
   setTiltMode: jest.fn(),
   destroy: jest.fn(),
   toBlob: jest.fn(),
+  editText: jest.fn(),
 };
 
 // A picture of the computer is read through an <img>, which jsdom never loads
@@ -813,6 +814,25 @@ describe('image editor contract — text and layers', () => {
     await typeInto('[data-editor-text-words]', 'Soldes\n-30 %');
 
     expect(lastDrawn().layers[0].text).toBe('Soldes\n-30 %');
+  });
+
+  it('types the words of a text on the canvas after a double click, and keeps what is typed', async () => {
+    await openText();
+    await addText('A');
+    const {
+      createCanvas,
+    } = require('../../../packages/editor/src/js/image-editor/canvas');
+    const id = lastDrawn().layers[0].id;
+
+    createCanvas.mock.calls.slice(-1)[0][0].onEditText(id);
+    await flush();
+
+    expect(mockCanvas.editText).toHaveBeenCalledWith(id, expect.any(Function));
+    const commit = mockCanvas.editText.mock.calls.slice(-1)[0][1];
+    commit(id, 'Ligne 1\nLigne 2');
+    await flush();
+
+    expect(lastDrawn().layers[0].text).toBe('Ligne 1\nLigne 2');
   });
 
   it('undoes what was done to a text, one step at a time', async () => {
