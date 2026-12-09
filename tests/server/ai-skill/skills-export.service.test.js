@@ -128,14 +128,16 @@ describe('the skills export', () => {
       const file = await exportOf({ expertiseIds: [SUBJECT_LINES] });
 
       expect(file).toMatchObject({
-        format: 1,
+        format: 2,
         origin: ORIGIN,
         exportedBy: 'Alice',
       });
       expect(new Date(file.exportedAt).getTime()).not.toBeNaN();
     });
 
-    it('carries the active version only, never a draft nor the history', async () => {
+    // The versions published before it travel too (ADR 0031): the
+    // history's own tests are skills-export-history.test.js.
+    it('carries the active version, never a draft', async () => {
       const file = await exportOf({ expertiseIds: [SUBJECT_LINES] });
 
       expect(file.expertises).toHaveLength(1);
@@ -149,7 +151,7 @@ describe('the skills export', () => {
           major: 2,
           minor: 1,
           body:
-            '## Length\n\nKeep the subject under 50 characters.\n\n## Tone\n\nOne promise, no shouting.',
+            '## [length] Length\n\nKeep the subject under 50 characters.\n\n## [tone] Tone\n\nOne promise, no shouting.',
           examplesGood: ['Black Friday: -30% on everything'],
           examplesBad: ['!!! HUGE SALE !!!'],
         },
@@ -266,7 +268,9 @@ describe('the skills export', () => {
                 versions: skill.versions.map((v) => ({
                   ...v,
                   modelHints: { temperature: null, maxTokens: 300 },
-                  testCases: [{ name: 'Brief', input: 'Sale', notes: null }],
+                  testCases: [
+                    { name: 'Brief', input: { prompt: 'Sale' }, notes: null },
+                  ],
                 })),
               }
             : skill
@@ -287,29 +291,12 @@ describe('the skills export', () => {
       ).toEqual({ maxTokens: 300 });
     });
 
-    // The history of an item can be long: an export reads its active
-    // version only.
-    it('reads the active version of each item, not its history', async () => {
-      const find = jest.spyOn(store.models.Expertises, 'find');
-
-      await exportOf({ all: true });
-      await exportOf({ expertiseIds: [SUBJECT_LINES] });
-
-      expect(find).toHaveBeenCalled();
-      find.mock.calls.forEach(([, projection]) => {
-        expect(projection).toMatchObject({
-          versions: { $elemMatch: { status: 'ACTIVE' } },
-        });
-      });
-      find.mockRestore();
-    });
-
     it('refuses a file of an unknown format, or that fails validation', () => {
-      expect(refusalOf(() => readSkillsExport({ format: 2 }))).toMatchObject({
+      expect(refusalOf(() => readSkillsExport({ format: 3 }))).toMatchObject({
         status: 400,
         message: 'SKILLS_EXPORT_FORMAT_UNKNOWN',
-        format: '2',
-        expected: 1,
+        format: '3',
+        expected: 2,
       });
       expect(
         refusalOf(() =>
@@ -397,6 +384,15 @@ describe('the skills export', () => {
         })
       ).toMatchObject({
         message: 'SKILLS_EXPORT_FIELD_MISSING',
+        field: 'skills.0.version.testCases.0.input',
+      });
+      expect(
+        broken((c) => {
+          c.skills[0].version.testCases = [{ name: 'A text', input: 'Sale' }];
+        })
+      ).toMatchObject({
+        // In the back office's words: an input is an object of named fields.
+        message: 'SKILL_TEST_CASE_INPUT_NOT_OBJECT',
         field: 'skills.0.version.testCases.0.input',
       });
       expect(
@@ -608,6 +604,21 @@ describe('the skills export', () => {
       });
     });
 
+    // The usage skill's name stays the code's (ADR 0038): announced as
+    // blocked, never as new.
+    it.each(['using-lepatron', 'using_lepatron'])(
+      'blocks a skill named %s, which names the usage skill',
+      async (skillId) => {
+        store.seed(EMPTY_TARGET);
+        file.skills.find((s) => s.skillId === WRITE_SUBJECT).skillId = skillId;
+
+        expect(itemOf(await previewImport(file), skillId)).toMatchObject({
+          state: 'blocked',
+          reason: 'reserved_name',
+        });
+      }
+    );
+
     it('blocks what is archived here', async () => {
       store.seed({
         ...EMPTY_TARGET,
@@ -672,6 +683,26 @@ describe('the skills export', () => {
         { user: ALICE }
       );
 
+    it('skips a skill named as the usage skill, and stores nothing of it', async () => {
+      file.skills.find((s) => s.skillId === WRITE_SUBJECT).skillId =
+        'using.lepatron';
+
+      const report = await importSkills(
+        file,
+        { skillIds: ['using.lepatron', SUBJECT_IDEAS] },
+        { user: ALICE }
+      );
+
+      expect(report.skipped).toEqual([
+        expect.objectContaining({
+          id: 'using.lepatron',
+          reason: 'reserved_name',
+        }),
+      ]);
+      expect(skillOf('using.lepatron')).toBeUndefined();
+      expect(report.created.map(({ id }) => id)).toEqual([SUBJECT_IDEAS]);
+    });
+
     it('creates a new item with its version as a draft, at the source number', async () => {
       await importAll();
 
@@ -682,7 +713,7 @@ describe('the skills export', () => {
         versionMinor: 1,
         status: 'DRAFT',
         body:
-          '## Length\n\nKeep the subject under 50 characters.\n\n## Tone\n\nOne promise, no shouting.',
+          '## [length] Length\n\nKeep the subject under 50 characters.\n\n## [tone] Tone\n\nOne promise, no shouting.',
       });
     });
 

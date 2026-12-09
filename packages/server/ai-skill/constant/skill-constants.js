@@ -51,7 +51,19 @@ const DefaultLogRetentionDays = 30;
 // NB: the retention bounds (7/365 days) live as literals on
 // Group.logRetentionDays (group.schema.js) — single source of truth there.
 
+// The usage skill's name (ADR 0034, ADR 0038): no skill of the catalog, and
+// reserved, so that none ever hides it.
+const UsageSkillId = 'using-lepatron';
+// Every skillId that gives the usage skill's name once installed, where a dot
+// or an underscore reads as a hyphen (mcp-installed-skills.js).
+const ReservedSkillIdRegex = /^using[-._]lepatron$/;
+const isReservedSkillId = (skillId) =>
+  ReservedSkillIdRegex.test(String(skillId));
+
 module.exports = {
+  UsageSkillId,
+  ReservedSkillIdRegex,
+  isReservedSkillId,
   SkillCategoryValues,
   Audiences,
   AudienceValues,

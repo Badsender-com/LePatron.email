@@ -4,7 +4,8 @@ const { z } = require('zod');
 const { versionLabel } = require('../ai-skill/services/version-helpers.js');
 const permissions = require('../account/permissions.js');
 const { CAPABILITIES } = require('../../shared/access/roles.js');
-const { withIdentity, success, failure } = require('./mcp-identity.js');
+const { withIdentity, success } = require('./mcp-identity.js');
+const { REFUSAL_CODES, failure } = require('./mcp-refusal-codes.js');
 const { setDraftsMode } = require('./mcp-connections.js');
 const { SETTING } = require('./mcp-tool-grammar.js');
 
@@ -17,18 +18,23 @@ const DRAFTS_TTL = 4 * 3600 * 1000;
 // on and off, and says what is served from a draft.
 
 /**
- * What a content served from a draft says of itself, so a try is never taken
- * for the published word; nothing for a published one.
+ * What a content read from a draft says of itself, so a try is never taken
+ * for the published word, and how it came to be read: named by `fetch` with
+ * version draft (ADR 0037), or served by the drafts mode. Nothing for a
+ * published one.
  *
- * @param {{ version: Object, draft: boolean }} found
+ * @param {{ version: Object, draft: boolean, named?: boolean }} found
+ *   `named` when the draft was read by its name
  * @returns {string}
  */
-function draftNotice({ version, draft }) {
-  return draft
-    ? `**Draft ${versionLabel(
-        version
-      )}, not published.** Served because the drafts mode is on: the users of LePatron do not read it.`
-    : '';
+function draftNotice({ version, draft, named = false }) {
+  if (!draft) return '';
+  const how = named
+    ? 'Read with version draft'
+    : 'Served because the drafts mode is on';
+  return `**Draft ${versionLabel(
+    version
+  )}, not published.** ${how}: the users of LePatron do not read it.`;
 }
 
 const USE_DRAFTS_INPUT = z.object({
@@ -48,11 +54,6 @@ const USE_DRAFTS_OUTPUT = z.object({
  * @param {import('@modelcontextprotocol/server').McpServer} server
  */
 function registerUseDrafts(server) {
-  // What the client lists changes with the mode: it is told so, and reloads.
-  server.server.registerCapabilities({
-    prompts: { listChanged: true },
-    resources: { listChanged: true },
-  });
   server.registerTool(
     'use_drafts',
     {
@@ -68,12 +69,14 @@ function registerUseDrafts(server) {
       // The token may draft, but the right is asked again at every call.
       if (!permissions.can(user, CAPABILITIES.PLATFORM_MANAGE)) {
         return failure(
+          REFUSAL_CODES.NOT_ALLOWED,
           'Not allowed: trying the drafts needs the right to manage the platform.'
         );
       }
       const until = on ? new Date(Date.now() + DRAFTS_TTL) : null;
       if (!(await setDraftsMode(authInfo?.extra?.grantId, until))) {
         return failure(
+          REFUSAL_CODES.DRAFTS_MODE_UNAVAILABLE,
           'This connection cannot keep the drafts mode: connect through the authorization server of LePatron.'
         );
       }

@@ -26,6 +26,8 @@ Without the box, these tools do not show in the assistant.
 | `create_expertise`         | creates an expertise, as a draft                                      |
 | `create_task_skill`        | creates a task skill, as a draft                                      |
 
+The assistant asks first, then writes: it offers the draft ("two retex converge: shall I draft the change?") and calls these tools only once you agreed in the conversation. No form asks it: a draft reaches no company until a person publishes it.
+
 A draft is read by the platform company's team only. LePatron's users and the companies' assistants always read the published version.
 
 ## Trying a draft
@@ -98,6 +100,24 @@ The tool follows the same rules as the back office:
 
 - **Opening a task skill:** the answer lists the expertises it consumes that stay kept to the platform company (`platformOnlyExpertises`): the other companies' assistants follow the skill without them. To open some of them too, ask the assistant to check again with them (`openExpertiseIds`), then to confirm. Opening an expertise also applies it, at once, to the editor features of every company: choose them one by one.
 - **Keeping an expertise to the platform company again:** the answer lists the task skills open to every company that consume it (`openTaskSkills`): they no longer receive it at the clients.
+
+## Confirming in a form of your assistant
+
+When your assistant can show the forms of an MCP server (elicitation, in the 2026 version of the protocol), LePatron asks for your agreement itself, not the assistant:
+
+- **to publish:** at the second call of `publish_draft`, a form gives the version, how many test cases were replayed, how many fail and how many differ (a difference warns you, it never blocks), what the publication warns of, as sentences, the pitch every company will read, and the release note;
+- **to open or close:** at the second call of `set_audience`, a form gives the version companies will read, the expertises opened with the skill (they apply at once in every company's editor), the pitch every company will read, and what the change leaves behind. For a skill already open whose expertises alone are opened, the form says so in its own words.
+
+The text the assistant wrote, such as the release note, comes before what LePatron checked, shown as written by the assistant, on one line and shortened when it is long: read it in full in the conversation.
+
+The form is written in the language of your LePatron account, as the e-mails LePatron sends you (English by default), whatever the language of your conversation. The release note stays in French, as the skills are. It asks you to choose between yes and no ("Yes, publish" or "Yes, open", and "No"); only an explicit yes publishes or opens:
+
+- **yes:** LePatron publishes, or changes the audience;
+- **no, or the form closed:** nothing is published or changed, and the tool asks you nothing more. A no to a publication is kept in the history of its check, as a cancel in the back office is; the draft stays as it is, and publishing it later takes a new check.
+
+With such an assistant, the confirmation key is no longer enough: your answer publishes or opens, not the assistant. Your answer always counts: a no stays a no, even if the assistant calls the tool again with the key. The assistant still shows you each test case before and after in the conversation. An assistant that cannot show these forms confirms with the key, as described above.
+
+This holds for an assistant that really shows you the form: LePatron cannot check what your application displays. Connect an application you know.
 
 ## Why the assistant asks you to confirm
 

@@ -40,6 +40,28 @@ describe('the MCP module at consent', () => {
       );
     });
 
+    // The platform company is offered, and started on, only when it is open
+    // to MCP itself: never a start the user could not confirm.
+    it.each([
+      ['the module', { enableMcpModule: false }],
+      ['MCP access', { enableMcp: false }],
+    ])(
+      'starts a super admin on no company when the platform company lacks %s',
+      async (_lack, fields) => {
+        oauth.update(app, 'groups', f.PLATFORM_GROUP, fields);
+        const { agent, uid } = await consentFor(f.ALICE);
+
+        const { body } = await agent.get(`/oauth/consent/${uid}/details`);
+
+        expect(body.groups.map((group) => group.id)).not.toContain(
+          f.PLATFORM_GROUP
+        );
+        expect(body.defaultGroupId).toBeNull();
+        expect(body.platformGroupId).toBeNull();
+        expect(body.writableGroupIds).toEqual([]);
+      }
+    );
+
     it('refuses to bind a super admin to a group without the module', async () => {
       oauth.update(app, 'groups', f.OTHER_GROUP, { enableMcpModule: false });
       const { agent, uid } = await consentFor(f.ALICE);

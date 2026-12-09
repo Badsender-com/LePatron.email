@@ -38,8 +38,9 @@ const FollowedItemSchema = new Schema(
     field: { type: String },
     // The item of the copy its work went to.
     copyId: { type: String },
-    // What a removal removed: a draft, or the whole item.
-    scope: { type: String, enum: ['draft', 'item'] },
+    // What a removal removed: a draft, a previous version production no
+    // longer holds (ADR 0031), or the whole item.
+    scope: { type: String, enum: ['draft', 'version', 'item'] },
     warnings: { type: [WarningSchema], default: undefined },
   },
   { _id: false }

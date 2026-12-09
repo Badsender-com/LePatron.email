@@ -19,7 +19,7 @@ const f = require('../../helpers/mcp-fixtures');
 const grammar = require('../../../packages/server/mcp/mcp-tool-grammar.js');
 const { siteOrigin } = require('../../../packages/server/utils/site-origin.js');
 
-const WRITING_TOOLS = ['submit_feedback', 'report_retex'];
+const WRITING_TOOLS = ['submit_feedback', 'report_retex', 'report_usage'];
 
 describe('tool contracts', () => {
   let client;
@@ -228,6 +228,7 @@ describe('the grammar of every tool', () => {
     });
     expect(idempotent(true)).toEqual([
       'dismiss_retex',
+      'resolve_usage_report',
       'set_audience',
       'use_drafts',
     ]);
@@ -290,5 +291,21 @@ describe('the grammar of every tool', () => {
 
     expect(prompts.length).toBeGreaterThan(0);
     expect(undescribed).toEqual([]);
+  });
+});
+
+// A reader is offered another tool that writes, which adds a usage report
+// and destroys nothing (ADR 0036, #1788).
+describe('report_usage in the grammar', () => {
+  beforeEach(() => harness.seed(f.SEED));
+  afterEach(() => harness.disconnect());
+
+  it('is offered to a reader, as a tool that adds and destroys nothing', async () => {
+    const client = await harness.connectAs(f.FRANK);
+    const { tools } = await client.listTools();
+
+    const tool = tools.find((t) => t.name === 'report_usage');
+
+    expect(tool.annotations).toEqual(grammar.ADDITIVE);
   });
 });

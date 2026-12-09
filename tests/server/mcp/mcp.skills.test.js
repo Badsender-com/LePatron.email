@@ -32,6 +32,10 @@ jest.mock(
 
 const harness = require('../../helpers/mcp-harness');
 const f = require('../../helpers/mcp-fixtures');
+const {
+  LANGUAGE_RULE,
+  RETEX_RULE,
+} = require('../../../packages/server/mcp/mcp-guidance.js');
 
 const SUBJECT_IDEAS = 'redaction.subject-ideas';
 const SCHEMA_ID = 'toneInput';
@@ -85,6 +89,27 @@ describe('skills', () => {
       'Give three subject lines, each under 50 characters.'
     );
     expect(text).toContain('Brief: Black Friday teaser\nContext: Fashion, B2C');
+  });
+
+  // ADR 0034: the prompt says what the resource says, the template filled.
+  it('frames the filled template as its resource frames the instructions', async () => {
+    const { messages } = await client.getPrompt({
+      name: SUBJECT_IDEAS,
+      arguments: { prompt: 'Black Friday teaser', context: 'Fashion, B2C' },
+    });
+    const { contents } = await client.readResource({
+      uri: `lepatron://skills/${SUBJECT_IDEAS}`,
+    });
+    const [{ text }] = messages.map((message) => message.content);
+    const filled = /\n\n<user_input_(\w+)>\n[\s\S]*?\n<\/user_input_\1>/;
+
+    expect(messages).toHaveLength(1);
+    expect(text).toContain(LANGUAGE_RULE);
+    expect(text).toContain(`Skill \`${SUBJECT_IDEAS}\`.`);
+    expect(text.trim().endsWith(RETEX_RULE)).toBe(true);
+    expect(text).toMatch(filled);
+    expect(text.match(filled)[0]).toContain('Brief: Black Friday teaser');
+    expect(text.replace(filled, '')).toBe(contents[0].text);
   });
 
   it('refuses to run without a required argument', async () => {

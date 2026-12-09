@@ -13,7 +13,13 @@
  *   `qc.open-feature` (a feature version), `qc.closed` (kept to the platform
  *   company) and the archived version of `qc.moved-on`;
  * - `qc.other` is an expertise no skill consumes.
+ *
+ * Each has a pitch, needed to open it (ADR 0031), but `qc.review`,
+ * `qc.closed` and `qc.other`: a publication opens `qc.review` with the pitch
+ * it gives.
  */
+
+const PITCH = 'Review an email before it is sent.';
 
 let count = 0;
 const nextId = () =>
@@ -32,6 +38,7 @@ const expertise = (expertiseId, title, fields = {}) => ({
   _id: nextId(),
   expertiseId,
   title,
+  pitch: PITCH,
   status: 'ACTIVE',
   audience: 'platform',
   activeVersion: { major: 1, minor: 0 },
@@ -44,6 +51,7 @@ const skill = (skillId, fields = {}) => ({
   _id: nextId(),
   skillId,
   title: `Skill ${skillId}`,
+  pitch: PITCH,
   status: 'ACTIVE',
   audience: 'all',
   activeVersion: { major: 1, minor: 0 },
@@ -63,7 +71,7 @@ function seedOpening(store) {
     expertises: [
       expertise('brand.tone', 'Brand tone', { audience: 'all' }),
       expertise('qc.proving', 'Still proven'),
-      expertise('qc.other', 'Not consumed'),
+      expertise('qc.other', 'Not consumed', { pitch: '' }),
       expertise('qc.draft', 'A draft', {
         ...DRAFT_ONLY,
         versions: [version('DRAFT')],
@@ -72,6 +80,7 @@ function seedOpening(store) {
     skills: [
       skill('qc.review', {
         ...DRAFT_ONLY,
+        pitch: '',
         audience: 'platform',
         versions: [
           taskVersion('DRAFT', ['brand.tone', 'qc.proving', 'qc.draft']),
@@ -87,7 +96,7 @@ function seedOpening(store) {
           }),
         ],
       }),
-      skill('qc.closed', { audience: 'platform' }),
+      skill('qc.closed', { audience: 'platform', pitch: '' }),
       skill('qc.moved-on', {
         activeVersion: { major: 2, minor: 0 },
         versions: [

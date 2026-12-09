@@ -88,6 +88,30 @@ describe("Test cases on a feature skill's version", () => {
     expect((await versionOf(1, 3)).testCases).toEqual([]);
   });
 
+  it.each([
+    ['a text', 'Winter sale'],
+    ['a list', [{ prompt: 'Winter sale' }]],
+    ['a number', 3],
+  ])(
+    'refuses a case whose input is %s, with a 400 naming it',
+    async (_label, input) => {
+      const update = skillService.updateVersion(
+        SUBJECT_IDEAS,
+        DRAFT,
+        { testCases: [CASE, { name: 'Not an object', input }] },
+        USER
+      );
+
+      await expect(update).rejects.toMatchObject({
+        status: 400,
+        message: ERROR_CODES.SKILL_TEST_CASE_INPUT_NOT_OBJECT,
+        index: 1,
+        field: 'input',
+      });
+      expect((await versionOf(1, 3)).testCases).toEqual([]);
+    }
+  );
+
   // No feature calls a task skill: its version holds no test case.
   it('refuses test cases on a task version, and a task nature on a version that has some', async () => {
     store.seed({

@@ -6,13 +6,19 @@
 // an expertise consumed in another order, shows where. Bounded, in time as in
 // size: a field whose changed part differs by more than MAX_EDITS lines is
 // shown as that part removed then added, and the whole diff keeps MAX_LINES
-// lines, each cut at MAX_LINE_LENGTH.
+// lines, each cut at MAX_LINE_LENGTH: a line changed past its cut keeps its
+// start, which says which step it is, then is cut, on both sides alike and
+// between words, a little before its first difference.
 
 const MAX_LINES = 200;
 const MAX_LINE_LENGTH = 200;
 const MAX_EDITS = MAX_LINES;
 // The unchanged lines shown on each side of a change.
 const CONTEXT = 1;
+// The characters kept before the first difference of a long line cut.
+const LEAD = 60;
+// The start of a long line cut kept before its changed part, at most.
+const HEAD = 20;
 
 // The lines of a field: a text cut at its line breaks, a list one item a
 // line; blank lines say nothing of a change.
@@ -114,8 +120,85 @@ function scriptOf(before, after) {
   ];
 }
 
-const cut = (line) =>
-  line.length > MAX_LINE_LENGTH ? `${line.slice(0, MAX_LINE_LENGTH)}…` : line;
+// Where a line changed into another first differs from it.
+function firstDifference(a, b) {
+  let index = 0;
+  while (index < a.length && index < b.length && a[index] === b[index]) {
+    index += 1;
+  }
+  return index;
+}
+
+// A cut index moved back off the middle of a character written in two
+// UTF-16 units (an emoji, a rare ideogram): a lone half is no character,
+// and some clients refuse the whole text that holds one.
+function onCharacter(line, index) {
+  const code = line.charCodeAt(index - 1);
+  return index > 0 && index < line.length && code >= 0xd800 && code <= 0xdbff
+    ? index - 1
+    : index;
+}
+
+// The first word that starts at or after `from`, before `difference`: a
+// cut falls between words. With no space there, the line is one long word,
+// such as an address, and the cut falls within it, at `from`. Both lines
+// are alike up to `difference`.
+function wordStart(line, from, difference) {
+  const space = line.indexOf(' ', from - 1);
+  return space !== -1 && space + 1 < difference
+    ? space + 1
+    : onCharacter(line, from);
+}
+
+// The start of a long line, up to HEAD characters, ended between words, or
+// within its first word when it has no space that early.
+function headOf(line) {
+  const space = line.lastIndexOf(' ', HEAD);
+  return space > 0
+    ? line.slice(0, space)
+    : line.slice(0, onCharacter(line, HEAD));
+}
+
+// Where each line of a script is cut from: its start, or a little before
+// where a line removed and the line added in its place first differ. Within
+// a run of changes, the n-th line removed pairs with the n-th line added.
+function cutStartsOf(script) {
+  const starts = new Array(script.length).fill(0);
+  let index = 0;
+  while (index < script.length) {
+    if (script[index][0] === ' ') {
+      index += 1;
+    } else {
+      const removed = [];
+      const added = [];
+      for (; index < script.length && script[index][0] !== ' '; index += 1) {
+        (script[index][0] === '-' ? removed : added).push(index);
+      }
+      removed.slice(0, added.length).forEach((at, n) => {
+        const difference = firstDifference(script[at][1], script[added[n]][1]);
+        const start =
+          difference > MAX_LINE_LENGTH - LEAD
+            ? wordStart(script[at][1], difference - LEAD, difference)
+            : 0;
+        starts[at] = start;
+        starts[added[n]] = start;
+      });
+    }
+  }
+  return starts;
+}
+
+// A long line cut at MAX_LINE_LENGTH: from its start, or its start kept,
+// then from `start`, when the two do not overlap.
+function cut(line, start = 0) {
+  if (line.length <= MAX_LINE_LENGTH) return line;
+  const head = start ? headOf(line) : '';
+  if (!head || start <= head.length + 1) {
+    return `${line.slice(0, onCharacter(line, MAX_LINE_LENGTH))}…`;
+  }
+  const end = onCharacter(line, start + MAX_LINE_LENGTH - head.length - 2);
+  return `${head}… ${line.slice(start, end)}${end < line.length ? '…' : ''}`;
+}
 
 // The changes of a script, each with CONTEXT unchanged lines around it, and
 // `…` where unchanged lines are left out.
@@ -127,9 +210,10 @@ function hunksOf(script) {
     const to = Math.min(script.length - 1, index + CONTEXT);
     for (let i = from; i <= to; i += 1) shown[i] = true;
   });
+  const starts = cutStartsOf(script);
   const lines = [];
   script.forEach(([sign, line], index) => {
-    if (shown[index]) lines.push(`${sign} ${cut(line)}`);
+    if (shown[index]) lines.push(`${sign} ${cut(line, starts[index])}`);
     else if (index === 0 || shown[index - 1]) lines.push('  …');
   });
   return lines;

@@ -24,7 +24,9 @@ jest.doMock('../../../packages/server/utils/logger.js', () => ({
   debug: jest.fn(),
 }));
 
+const mongoose = require('mongoose');
 const f = require('../../helpers/mcp-fixtures');
+const LePatronSkillSchema = require('../../../packages/server/ai-skill/models/le-patron-skill.schema');
 const {
   exportForCopies,
 } = require('../../../packages/server/ai-skill/services/skills-follow.format');
@@ -231,6 +233,8 @@ describe('a copy following production', () => {
     it('moves an item behind production forward, archiving the version production archived', async () => {
       await follow(EMPTY_COPY);
       const answer = answerWith(SUBJECT_LINES, (item) => {
+        // The version replaced joins production's history (ADR 0031).
+        item.pastVersions = [...item.pastVersions, item.version];
         item.version = { ...item.draft, changelog: 'Now active' };
         delete item.draft;
       });
@@ -908,6 +912,43 @@ describe('a copy following production', () => {
     });
   });
 
+  // Whatever production holds, the usage skill's name stays the code's
+  // (ADR 0038): the model refuses it, and the follow says so by its code.
+  it('refuses a skill named as the usage skill, and follows the rest', async () => {
+    const Validated = mongoose.model(
+      '__FollowedSkill',
+      LePatronSkillSchema.clone()
+    );
+    const answer = clone(production);
+    answer.skills.push({
+      ...clone(answer.skills[0]),
+      skillId: 'using_lepatron',
+    });
+    store.seed(EMPTY_COPY);
+    const { create } = store.models.LePatronSkills;
+    store.models.LePatronSkills.create = async (record) => {
+      await new Validated(record).validate(['skillId']);
+      return create(record);
+    };
+
+    let report;
+    try {
+      report = await followAgain(answer);
+    } finally {
+      store.models.LePatronSkills.create = create;
+    }
+
+    expect(report.failed).toEqual([
+      expect.objectContaining({
+        kind: 'skill',
+        id: 'using_lepatron',
+        code: 'SKILL_ID_RESERVED',
+      }),
+    ]);
+    expect(skillOf('using_lepatron')).toBeUndefined();
+    expect(skillOf(SUBJECT_IDEAS)).toBeDefined();
+  });
+
   describe("production's answer", () => {
     it('writes nothing when production cannot be reached', async () => {
       store.seed(EMPTY_COPY);
@@ -930,7 +971,7 @@ describe('a copy following production', () => {
     it('writes nothing when production answers a format this copy does not read', async () => {
       const report = await follow(EMPTY_COPY, {
         ...production,
-        followFormat: 3,
+        followFormat: 4,
       });
 
       expect(report).toMatchObject({
@@ -941,14 +982,16 @@ describe('a copy following production', () => {
       expect(store.stored('expertises')).toEqual([]);
     });
 
-    // A copy deployed ahead of production, as during a walkthrough.
-    it("reads production's first answers, before the format had its number", async () => {
+    // A copy reads its own format and the one before it: production's first
+    // answers, before the format had its number, are two formats behind
+    // since the history (ADR 0031).
+    it("no longer reads production's first answers, before the format had its number", async () => {
       const { followFormat: _ours, ...first } = production;
 
       const report = await follow(EMPTY_COPY, { ...first, format: 1 });
 
-      expect(report.status).toBe('succeeded');
-      expect(expertiseOf(SUBJECT_LINES)).toBeDefined();
+      expect(report).toMatchObject({ status: 'failed', reason: 'unreadable' });
+      expect(store.stored('expertises')).toEqual([]);
     });
 
     it('refuses an item it cannot read alone, and keeps the copy of it', async () => {

@@ -1,15 +1,15 @@
-# Skills and expertises travel between instances as a file of active versions
+# Skills and expertises travel between instances as a file of published versions
 
 - Status: proposed
 - Date: 2026-11-04
 - Epic: #1406
-- Amended by ADR 0019 (a copy follows production, which wins at an equal version number; a file import keeps these rules)
+- Amended by ADR 0019 (a copy follows production, which wins at an equal version number; a file import keeps these rules), ADR 0031 (the file carries every published version; the past ones arrive archived)
 
-The platform company writes its skills and expertises on one LePatron instance and needs them on the others (production, dedicated instances), where today they are typed again by hand. A super admin now exports a **skills export**, a JSON file holding the active version of the skills and expertises they select, or of all of them, and imports it on another instance, where each one arrives as a draft that a person publishes.
+The platform company writes its skills and expertises on one LePatron instance and needs them on the others (production, dedicated instances), where today they are typed again by hand. A super admin now exports a **skills export**, a JSON file holding the published versions of the skills and expertises they select, or of all of them, and imports it on another instance, where the active one of each arrives as a draft that a person publishes and the previous ones as archived (ADR 0031).
 
 **A file, not a link between instances.** One instance reading another would need a secret shared between them and addresses to configure, and would not cross isolated networks. The file carries a format number, the instance it came from, the date and the person who exported it; an unknown format, a file over 5 MB or a content that fails validation (every field of a version is typed) is refused whole, before anything is shown. The format number changes whenever what a file carries changes, a field added as much as one removed or renamed: an instance reads only the fields its format knows, so an older one refuses a newer file rather than drop a field without saying so. A test keeps the fields of a version in the format equal to those of the models.
 
-**Only active versions travel, and they arrive as drafts.** A draft stays on the instance where it is written; the history stays too. On the target, the imported version keeps its number from the source, so both instances speak of the same "2.1", and it lands as a draft: the target's active version keeps serving until a person publishes, the same human review ADR 0014 asks of what an assistant drafts. Activating on import was rejected for that reason; it can come later as an option.
+**Published versions travel, and the active one arrives as a draft.** A draft stays on the instance where it is written. The previous versions travel too since ADR 0031, and arrive archived, without a skill's test cases. On the target, the imported version keeps its number from the source, so both instances speak of the same "2.1", and it lands as a draft: the target's active version keeps serving until a person publishes, the same human review ADR 0014 asks of what an assistant drafts. Activating on import was rejected for that reason; it can come later as an option.
 
 **Nothing is opened to the outside by an import.** Whatever the source says, an imported skill or expertise starts with the platform company as its audience (`platform`) and is not served to assistants, and the person importing owns it. Opening it to every company stays a deliberate act on each instance (ADR 0013).
 
@@ -21,4 +21,4 @@ The platform company writes its skills and expertises on one LePatron instance a
 
 **Not through MCP.** Moving a file between two back offices has no meaning for an assistant, and drafting from an assistant already exists (ADR 0014).
 
-Out of scope: a company's AI configuration (which skill serves which feature, the skill engine), archived items, and the version history.
+Out of scope: a company's AI configuration (which skill serves which feature, the skill engine), archived items, drafts, and the audience history.

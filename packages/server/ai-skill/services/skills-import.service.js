@@ -2,8 +2,10 @@
 
 /**
  * The import of a skills export (ADR 0018): what a file would do here, item
- * by item, and the chosen items written as drafts. The file is the one
- * skills-export.service.js writes, read by skills-export.format.js.
+ * by item, and the chosen items written as drafts, with the versions
+ * published before them that this instance lacks, archived (ADR 0031). The
+ * file is the one skills-export.service.js writes, read by
+ * skills-export.format.js.
  */
 
 const { isDeepStrictEqual } = require('util');
@@ -11,6 +13,7 @@ const {
   SkillStatuses,
   SkillNatures,
   Audiences,
+  isReservedSkillId,
 } = require('../constant/skill-constants.js');
 const {
   compareVersions,
@@ -24,6 +27,7 @@ const skillService = require('./skill.service.js');
 const expertiseService = require('./expertise.service.js');
 const { readSkillsExport } = require('./skills-export.format.js');
 const { ENTITIES, contentOf } = require('./skills-export.service.js');
+const { stored, pastVersionsToImport } = require('./published-history.js');
 
 // Whatever order the keys of an embedded object come in.
 const sameContent = (a, b, contentFields) =>
@@ -51,6 +55,10 @@ function lacksSchema(kind, item) {
 
 // What an import would do with one item of the file, against this instance.
 function stateOf(kind, item, doc) {
+  // The usage skill's name, which no skill of the catalog holds (ADR 0038).
+  if (kind === 'skill' && isReservedSkillId(item.skillId)) {
+    return { state: 'blocked', reason: 'reserved_name' };
+  }
   if (doc && doc.status === SkillStatuses.ARCHIVED) {
     return { state: 'blocked', reason: 'archived' };
   }
@@ -143,6 +151,16 @@ async function previewOf(file) {
         });
       }
       if (warnings.length) preview.warnings = warnings;
+      const past = pastVersionsToImport(item, doc);
+      if (
+        ['new', 'update'].includes(preview.state) &&
+        past.added.length + past.kept.length
+      ) {
+        preview.pastVersions = {
+          added: past.added.map(labelOf),
+          kept: past.kept.map(labelOf),
+        };
+      }
       return preview;
     });
   });
@@ -173,10 +191,10 @@ const SERVICES = { expertise: expertiseService, skill: skillService };
 // version leaves nothing behind. Nothing opened to the outside, owned by the
 // person importing.
 function create(kind, item, userId) {
-  const { version, ...data } = item;
-  const { major, minor, ...content } = version;
+  const { version, pastVersions = [], ...data } = item;
   const options = {
-    initialVersion: { versionMajor: major, versionMinor: minor, ...content },
+    initialVersion: stored(version),
+    pastVersions: pastVersions.map(stored),
   };
   const owned = { ...data, audience: Audiences.PLATFORM };
   return kind === 'skill'
@@ -266,7 +284,8 @@ async function importSkills(
             id,
             item.version,
             item.version,
-            user.id
+            user.id,
+            { pastVersions: (item.pastVersions || []).map(stored) }
           );
           report.updated.push(done);
         }

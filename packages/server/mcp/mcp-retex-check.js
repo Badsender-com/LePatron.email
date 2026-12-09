@@ -2,14 +2,21 @@
 
 // What makes a retex (ADR 0021), beyond its shape: a divergence diverges, on
 // a passage of the version the user read; a complement brings something.
-// Each check throws a message for the assistant.
+// Each check throws a refusal for the assistant, with its code (ADR 0036).
 
+const createError = require('http-errors');
 const {
   parseSections,
 } = require('../ai-skill/services/expertise-parser.service.js');
 const { readableExpertise } = require('./mcp-expertises.js');
 const { servedSkill } = require('./mcp-skill-catalog.js');
 const { flat } = require('./mcp-retex-candidates.js');
+const { REFUSAL_CODES } = require('./mcp-refusal-codes.js');
+
+const notFound = (message) =>
+  createError(404, message, { refusalCode: REFUSAL_CODES.NOT_FOUND });
+const invalid = (message) =>
+  createError(400, message, { refusalCode: REFUSAL_CODES.INVALID_ARGUMENTS });
 
 // The text of a skill's version a quotation is looked for in.
 const skillText = (version) =>
@@ -21,14 +28,14 @@ const skillText = (version) =>
   ].join('\n');
 
 // What the retex is about, as the user may read it, at the version read:
-// throws a message for the assistant when it is not.
+// throws a refusal for the assistant when it is not.
 async function aboutOf({ kind, id }, identity) {
   const found =
     kind === 'skill'
       ? await servedSkill(id, identity.group, identity.drafts)
       : await readableExpertise(id, identity.group, identity.drafts);
   if (!found) {
-    throw new Error(
+    throw notFound(
       `Not found: the ${kind} ${id}, or this user may not read it.`
     );
   }
@@ -40,23 +47,23 @@ async function aboutOf({ kind, id }, identity) {
 function assertPassage(retex, about) {
   if (retex.section) {
     if (retex.about.kind !== 'expertise') {
-      throw new Error('A section anchors an expertise: quote a skill instead.');
+      throw invalid('A section anchors an expertise: quote a skill instead.');
     }
     const { sections } = parseSections(about.version.body);
     if (!sections.some((section) => section.id === retex.section)) {
-      throw new Error(
+      throw invalid(
         `This version of ${retex.about.id} has no section [${retex.section}].`
       );
     }
   }
   if (retex.quote) {
     if (retex.about.kind !== 'skill') {
-      throw new Error(
+      throw invalid(
         'A quotation passes for a skill: give an expertise its section.'
       );
     }
     if (!flat(skillText(about.version)).includes(flat(retex.quote))) {
-      throw new Error(
+      throw invalid(
         `The quotation is not in this version of ${retex.about.id}.`
       );
     }
@@ -69,31 +76,30 @@ function assertRetex(retex) {
   const passage = Boolean(retex.section || retex.quote);
   if (retex.kind === 'divergence') {
     if (!retex.about || !passage) {
-      throw new Error(
+      throw invalid(
         'A divergence needs its passage: the skill or expertise, and a section of an expertise or a quotation of a skill.'
       );
     }
     ['recommended', 'decided', 'why'].forEach((field) => {
-      if (!flat(retex[field]))
-        throw new Error(`A divergence needs "${field}".`);
+      if (!flat(retex[field])) throw invalid(`A divergence needs "${field}".`);
     });
     if (flat(retex.recommended) === flat(retex.decided)) {
-      throw new Error(
+      throw invalid(
         'Not a divergence: what was decided is what was recommended.'
       );
     }
     return;
   }
   if (!flat(retex.brought)) {
-    throw new Error('A complement needs what the user "brought".');
+    throw invalid('A complement needs what the user "brought".');
   }
   ['missing', 'source'].forEach((field) => {
-    if (!flat(retex[field])) throw new Error(`A complement needs "${field}".`);
+    if (!flat(retex[field])) throw invalid(`A complement needs "${field}".`);
   });
   // The part of the email is for what has one: deliverability (a monitoring
   // portal, a DNS survey, an ESP export) has none.
   if (!retex.about && !retex.category) {
-    throw new Error(
+    throw invalid(
       'A complement about no skill or expertise needs its category, and the part of the email when there is one.'
     );
   }
@@ -106,7 +112,7 @@ function assertRetex(retex) {
  * @param {Object} identity who reports it
  * @returns {Promise<Object|null>} the skill or expertise and its version, or
  *   null for a complement about none
- * @throws {Error} a message for the assistant
+ * @throws {HttpError} a refusal for the assistant
  */
 async function checkedAbout(retex, identity) {
   assertRetex(retex);

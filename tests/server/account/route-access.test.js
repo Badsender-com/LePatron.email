@@ -7,7 +7,6 @@
 // are listed below with the reason they are.
 
 jest.mock('sharp', () => jest.fn());
-jest.mock('puppeteer', () => ({}));
 
 const fs = require('fs');
 const path = require('path');
@@ -91,8 +90,8 @@ const EXEMPTIONS = {
     "the user's own connection to an assistant, found among theirs alone by its controller (ADR 0012)",
 };
 
-// The routes the roles below the company admin reach, and what each needs:
-// the server's half of the rights matrix (tests/shared/access/roles.test.js).
+// The routes guarded by a capability of the rights matrix, and what each
+// needs: the server's half of it (tests/shared/access/roles.test.js).
 const ROLE_ROUTES = {
   'POST /api/mailings': C.MAILING_CREATE,
   'PATCH /api/mailings/:mailingId': C.MAILING_ORGANIZE,
@@ -126,6 +125,8 @@ const ROLE_ROUTES = {
   'PATCH /api/images/gallery/:mongoId/:imageName/label': C.GALLERY_MANAGE,
   'DELETE /api/images/:imageName': C.GALLERY_MANAGE,
   'POST /api/personalized-blocks/': C.BLOCK_LIBRARY_ADD,
+  'PUT /api/personalized-blocks/:id': C.BLOCK_LIBRARY_MANAGE,
+  'DELETE /api/personalized-blocks/:id': C.BLOCK_LIBRARY_MANAGE,
 };
 
 // A company's MCP settings, its tech admin's or a super admin's (ADR 0012):
@@ -228,5 +229,39 @@ describe('every route that writes', () => {
     expect(
       mounted.filter((mount) => !notRouters.includes(mount)).sort()
     ).toEqual(Object.keys(ROUTERS).sort());
+  });
+});
+
+// Renaming, editing and deleting a library entry: the roles that managed it
+// when the routes asked for the company admin, and no other (ADR 0027).
+describe('managing the block library', () => {
+  const { ROLES } = require('../../../packages/shared/access/roles.js');
+  const router = ROUTERS['/api/personalized-blocks'];
+
+  const guardOf = (method) =>
+    router.stack.find(
+      (layer) =>
+        layer.route &&
+        layer.route.path === '/:id' &&
+        layer.route.methods[method]
+    ).route.stack[0].handle;
+
+  const answer = (method, role) => {
+    const next = jest.fn();
+    guardOf(method)({ user: { id: 'u1', role } }, {}, next);
+    const [error] = next.mock.calls[0];
+    return error ? error.status : 'next';
+  };
+
+  it.each([
+    [ROLES.SUPER_ADMIN, 'next'],
+    [ROLES.GROUP_ADMIN_TECH, 'next'],
+    [ROLES.GROUP_ADMIN, 'next'],
+    [ROLES.REGULAR_USER, 403],
+    [ROLES.WRITER, 403],
+    [ROLES.REVIEWER, 403],
+  ])('for a %s: %s', (role, expected) => {
+    expect(answer('put', role)).toBe(expected);
+    expect(answer('delete', role)).toBe(expected);
   });
 });

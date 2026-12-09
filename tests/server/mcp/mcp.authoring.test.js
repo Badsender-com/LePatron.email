@@ -10,6 +10,9 @@
 
 const harness = require('../../helpers/mcp-harness');
 const f = require('../../helpers/mcp-fixtures');
+const {
+  PROPOSE_EXPERTISE_INPUT,
+} = require('../../../packages/server/mcp/mcp-authoring.schemas.js');
 
 const WRITE = ['mcp:read', 'skills:write'];
 const AUTHORING_TOOLS = [
@@ -19,8 +22,10 @@ const AUTHORING_TOOLS = [
   'propose_skill_change',
 ];
 const SUBJECT_LINES = 'redaction.subject-line';
+// Reading the longest body an author may send stays well under this.
+const BOUND_MS = 200;
 const NEW_BODY =
-  '## Length\n\nKeep the subject under 45 characters.\n\n## Tone\n\nOne promise, no shouting.';
+  '## [length] Length\n\nKeep the subject under 45 characters.\n\n## [tone] Tone\n\nOne promise, no shouting.';
 
 // The fixtures, the open draft of the subject lines expertise taken away.
 const WITHOUT_DRAFT = {
@@ -52,7 +57,7 @@ const draft = (versionMajor, versionMinor) => ({
   versionMajor,
   versionMinor,
   status: 'DRAFT',
-  body: '## Length\n\nAn old draft, left behind.',
+  body: '## [length] Length\n\nAn old draft, left behind.',
   examplesGood: [],
   examplesBad: [],
   updatedAt: f.daysFrom(-40),
@@ -252,7 +257,7 @@ describe('authoring', () => {
       });
       const second = await call(client, 'propose_expertise_change', {
         ...args,
-        body: `${NEW_BODY}\n\n## Emojis\n\nOne at most.`,
+        body: `${NEW_BODY}\n\n## [emojis] Emojis\n\nOne at most.`,
       });
 
       expect(first.version).toBe('3.0');
@@ -275,7 +280,9 @@ describe('authoring', () => {
       expect(answer.text).not.toMatch(/does not differ/);
     });
 
-    it('sends the difference once, in the text', async () => {
+    // A client may show the model only the text, or only the structured
+    // answer of a tool with an output schema: the difference is in both.
+    it('sends the difference in the text and in the structured answer', async () => {
       harness.seed(WITHOUT_DRAFT);
       const client = await asAuthor();
 
@@ -288,16 +295,16 @@ describe('authoring', () => {
         },
       });
 
-      const sent = JSON.stringify(result);
       const line = '+ Keep the subject under 45 characters.';
-      expect(sent.indexOf(line)).toBeGreaterThan(-1);
-      expect(sent.indexOf(line)).toBe(sent.lastIndexOf(line));
+      expect(result.content[0].text).toContain(line);
       expect(result.structuredContent).toEqual({
         expertiseId: SUBJECT_LINES,
         version: '2.2',
         status: 'draft',
         audience: 'all',
         addressesRetex: [],
+        message: expect.stringContaining(line),
+        notes: [],
       });
     });
 
@@ -403,8 +410,8 @@ describe('authoring', () => {
         harness.seed(seed);
         const client = await asAuthor();
         const proposals = [
-          { body: '## A\n\nfirst', changelog: 'First change' },
-          { body: '## B\n\nsecond', changelog: 'Second change' },
+          { body: '## [a] A\n\nfirst', changelog: 'First change' },
+          { body: '## [b] B\n\nsecond', changelog: 'Second change' },
         ];
         const answers = await Promise.all(
           proposals.map((proposal) =>
@@ -452,7 +459,7 @@ describe('authoring', () => {
         );
 
         expect(answers.filter((answer) => answer.error)).toHaveLength(1);
-        expect(drafts[0].body).toBe('## A\n\nfirst');
+        expect(drafts[0].body).toBe('## [a] A\n\nfirst');
       });
     });
 
@@ -579,14 +586,15 @@ describe('authoring', () => {
         skillId: 'qc.read-sending-report',
         title: 'Read a sending report',
         category: 'qc',
-        procedure: '## Steps\n\n1. Describe the report.',
+        procedure: '## [steps] Steps\n\n1. Describe the report.',
         consumedExpertiseIds: [SUBJECT_LINES],
         changelog: 'First draft',
       });
 
       const changed = await call(client, 'propose_skill_change', {
         skillId: 'qc.read-sending-report',
-        procedure: '## Steps\n\n1. Describe the report.\n2. Never guess.',
+        procedure:
+          '## [steps] Steps\n\n1. Describe the report.\n2. Never guess.',
         changelog: 'One more step',
       });
 
@@ -602,7 +610,7 @@ describe('authoring', () => {
         skillId: 'qc.read-sending-report',
         title: 'Read a sending report',
         category: 'qc',
-        procedure: '## Steps\n\n1. Describe the report.',
+        procedure: '## [steps] Steps\n\n1. Describe the report.',
         changelog: 'First draft',
       });
 
@@ -626,7 +634,7 @@ describe('authoring', () => {
         title: 'Button contrast',
         category: 'design',
         scope: ['cta'],
-        body: '## Contrast\n\nAt least 4.5:1.',
+        body: '## [contrast] Contrast\n\nAt least 4.5:1.',
         changelog: 'First draft',
       });
 
@@ -647,18 +655,82 @@ describe('authoring', () => {
         expertiseId: SUBJECT_LINES,
         title: 'Again',
         category: 'redaction',
-        body: '## Again',
+        body: '## [again] Again',
         changelog: 'First draft',
       });
 
       expect(answer.error).toMatch(/already exists/i);
     });
 
+    // A section without its id cannot be pointed to by a retex.
+    it('refuses a level-2 heading without its section id, and names it', async () => {
+      const client = await asAuthor();
+
+      const created = await call(client, 'create_expertise', {
+        expertiseId: 'design.button-contrast',
+        title: 'Button contrast',
+        category: 'design',
+        body:
+          '## [ratio] Ratio\n\nAt least 4.5:1.\n\n## Untitled rule\n\nText.\n\n### A sub-heading is fine',
+        changelog: 'First draft',
+      });
+      const proposed = await call(client, 'propose_expertise_change', {
+        expertiseId: SUBJECT_LINES,
+        body: '## Length\n\nUnder 45 characters.',
+        changelog: 'Shorter',
+      });
+
+      expect(created.error).toMatch(/"Untitled rule"/);
+      expect(created.error).not.toMatch(/sub-heading/);
+      expect(proposed.error).toMatch(/## \[section-id\] Title/);
+      expect(
+        harness.stored('expertises').map((expertise) => expertise.expertiseId)
+      ).not.toContain('design.button-contrast');
+    });
+
+    it('refuses a lone ## as an empty heading, and keeps the line after it', async () => {
+      const client = await asAuthor();
+
+      const proposed = await call(client, 'propose_expertise_change', {
+        expertiseId: SUBJECT_LINES,
+        body: '## [length] Length\n\n##\nUnder 45 characters.',
+        changelog: 'Shorter',
+      });
+
+      expect(proposed.error).toMatch(/these have none: ""\./);
+      expect(proposed.error).not.toMatch(/Under 45/);
+    });
+
+    describe('the body an author sends', () => {
+      const bodyIssues = (body) =>
+        PROPOSE_EXPERTISE_INPUT.safeParse({
+          expertiseId: SUBJECT_LINES,
+          body,
+          changelog: 'Shorter',
+        }).error?.issues || [];
+
+      it('is read in bounded time, however many blank lines it holds', () => {
+        const started = performance.now();
+
+        const issues = bodyIssues(`## [a] A${' \n'.repeat(24 * 1000)}## B`);
+
+        expect(issues).toHaveLength(1);
+        expect(performance.now() - started).toBeLessThan(BOUND_MS);
+      });
+
+      it('over its length, is refused for its length alone', () => {
+        const issues = bodyIssues(`## Untitled\n${'x'.repeat(50 * 1000)}`);
+
+        expect(issues).toHaveLength(1);
+        expect(issues[0].code).toBe('too_big');
+      });
+    });
+
     const TASK_SKILL = {
       skillId: 'qc.read-sending-report',
       title: 'Read a sending report',
       category: 'qc',
-      procedure: '## Steps\n\n1. Describe the report.',
+      procedure: '## [steps] Steps\n\n1. Describe the report.',
       changelog: 'First draft',
     };
     const storedSkill = () =>
@@ -715,7 +787,7 @@ describe('authoring', () => {
         expertiseId: 'design.button-contrast',
         title: 'Button contrast',
         category: 'design',
-        body: '## Contrast',
+        body: '## [contrast] Contrast',
         changelog: 'First draft',
       });
       findOne.mockRestore();

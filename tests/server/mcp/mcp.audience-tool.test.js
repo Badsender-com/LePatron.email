@@ -22,6 +22,8 @@ const taskSkill = (audience) => ({
   _id: '507f1f77bcf86cd799439903',
   skillId: WRITE_SUBJECT,
   title: 'Write a subject line',
+  // Needed to open it, as the expertises it opens with (ADR 0031).
+  pitch: 'Write the subject line of an email.',
   category: 'redaction',
   status: 'ACTIVE',
   audience,
@@ -41,7 +43,11 @@ const taskSkill = (audience) => ({
 const seedWith = (skillAudience) =>
   harness.seed({
     ...f.SEED,
-    expertises: f.EXPERTISES.map((e) => ({ ...e, audience: 'platform' })),
+    expertises: f.EXPERTISES.map((e) => ({
+      ...e,
+      audience: 'platform',
+      pitch: `What ${e.expertiseId} is for.`,
+    })),
     skills: [...f.SKILLS, taskSkill(skillAudience)],
   });
 
@@ -85,6 +91,21 @@ describe('set_audience, as the back office opens and closes', () => {
     });
     expect(stored('skill', WRITE_SUBJECT).audience).toBe('platform');
     expect(stored('expertise', SUBJECT_LINES).audience).toBe('platform');
+  });
+
+  // The pitch given is checked as the back office checks it (item-pitch.js).
+  it('refuses at the check to open with a blank pitch given, saying why', async () => {
+    seedWith('platform');
+
+    const answer = await ask(await connect(), {
+      kind: 'skill',
+      id: WRITE_SUBJECT,
+      audience: 'all',
+      pitch: '   ',
+    });
+
+    expect(answer.error).toMatch(/has no pitch/);
+    expect(stored('skill', WRITE_SUBJECT).audience).toBe('platform');
   });
 
   it('refuses a key checked for other expertises to open', async () => {

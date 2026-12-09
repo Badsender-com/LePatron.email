@@ -48,6 +48,7 @@ describe('rate limit', () => {
 
     expect(refusal.data).toEqual({ retryAfterSeconds: 15 });
     expect(refusal.message).toMatch(/retry in 15 seconds/i);
+    expect(refusal.message).toMatch(/Code: RATE_LIMITED\.$/);
   });
 
   // Anyone may register an application: more of them give a user no more.

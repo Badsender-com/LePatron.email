@@ -116,11 +116,13 @@ describe('list payloads leave the head CSS out', () => {
 // One projection for every list, so a heavy field added to it reaches all of
 // them at once.
 describe('the list projection', () => {
-  it('leaves out every field only the editor reads', () => {
+  // The library entries are shown to no one until #1546 (ADR 0027).
+  it('leaves out every field only the editor reads, and the library entries', () => {
     expect(MAILING_LIST_PROJECTION).toEqual({
       previewHtml: 0,
       data: 0,
       headCss: 0,
+      libraryEntries: 0,
     });
   });
 });

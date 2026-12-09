@@ -42,7 +42,13 @@ const app = () => loaded;
 const publish = (body) =>
   request(app())
     .post('/api/ai-skills/qc.review/versions/1.0/activate')
-    .send({ changelog: 'c', releaseNotes: 'r', ...body });
+    // The pitch it opens with, if it does (ADR 0031).
+    .send({
+      changelog: 'c',
+      releaseNotes: 'r',
+      pitch: 'Review an email before it is sent.',
+      ...body,
+    });
 const read = async (path) => (await request(app()).get(path)).body;
 const codes = (warnings) =>
   Object.fromEntries(warnings.map((w) => [w.code, w.expertiseIds]));

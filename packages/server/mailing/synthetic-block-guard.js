@@ -11,6 +11,14 @@ const {
   BUILDER_STATE_MAX_LENGTH,
   SYNTHETIC_CONTENT_MAX_LENGTH,
 } = require('../../shared/synthetic-blocks.js');
+const {
+  htmlOf,
+  stateOf,
+  locateSyntheticBlocks,
+  findSyntheticBlocks,
+  composedBlocksOf,
+  pairKeyOf,
+} = require('../../shared/synthetic-block-walk.js');
 
 // Server-side guards for the synthetic blocks — the "HTML code" block and the
 // block builder: where they sit in a content model, and whether the template
@@ -79,58 +87,9 @@ const descriptorOf = (block) =>
       null
     : null;
 
-const isSyntheticBlock = (block) => descriptorOf(block) !== null;
-
-/**
- * The raw markup a synthetic block holds, whoever wrote it.
- *
- * @param {Object} block
- * @returns {string}
- */
-function htmlOf(block) {
-  const descriptor = descriptorOf(block);
-  if (!descriptor) return '';
-  const html = block[descriptor.htmlProperty];
-  return typeof html === 'string' ? html : '';
-}
-
-/**
- * Every synthetic block of a Mosaico content model, with where it sits.
- *
- * Mosaico stores blocks in containers — `mainBlocks` by convention, but a
- * template may declare others — each a `{ blocks: [...] }` at the top level of
- * the model. Only that level is walked, so a deeply nested Mixed payload cannot
- * make this expensive, and a container other than `mainBlocks` cannot slip past.
- *
- * The position is what the translation of composed blocks keys its texts on
- * (translation/builder-block-texts.js); one walk for both, so the guard and
- * the translation can never disagree on which blocks a mailing holds.
- *
- * @param {Object} data mailing.data
- * @returns {Array<{container: string, index: number, block: Object}>}
- */
-function locateSyntheticBlocks(data) {
-  if (!data || typeof data !== 'object') return [];
-
-  return Object.entries(data)
-    .filter(([, value]) => value && Array.isArray(value.blocks))
-    .reduce((found, [container, value]) => {
-      value.blocks.forEach((block, index) => {
-        if (isSyntheticBlock(block)) found.push({ container, index, block });
-      });
-      return found;
-    }, []);
-}
-
-/**
- * Every synthetic block of a Mosaico content model, in document order.
- *
- * @param {Object} data mailing.data
- * @returns {Array<Object>}
- */
-function findSyntheticBlocks(data) {
-  return locateSyntheticBlocks(data).map(({ block }) => block);
-}
+// The walk of a content model and the pair key are shared with the editor
+// (packages/shared/synthetic-block-walk.js), re-exported below for the
+// server's modules.
 
 /**
  * One block — a personalized block's content — as a content model, so that
@@ -140,37 +99,6 @@ function findSyntheticBlocks(data) {
  * @returns {Object} a model holding `block`, or no block at all
  */
 const asModel = (block) => ({ blocks: { blocks: block ? [block] : [] } });
-
-/**
- * The serialised state a synthetic block stores next to its markup, or '' for
- * a block that keeps none.
- *
- * @param {Object} block
- * @returns {string}
- */
-function stateOf(block) {
-  const descriptor = descriptorOf(block);
-  if (!descriptor || !descriptor.stateProperty) return '';
-  const state = block[descriptor.stateProperty];
-  return typeof state === 'string' ? state : '';
-}
-
-/**
- * What identifies a stored synthetic block: its markup AND its state. A
- * builder block's markup is rebuilt from its state (builder-block-integrity.js),
- * so stored markup next to another state is not the stored block. One key for
- * the guard and the rebuild, so they cannot disagree on what "already stored"
- * means.
- *
- * Serialised as a pair rather than joined on a separator: both halves come
- * from the request, so any separator can appear in them, and a stored
- * ('a<sep>b', 'c') would then share its key with a crafted ('a', 'b<sep>c') —
- * a truncated markup let through as stored.
- *
- * @param {Object} block
- * @returns {string}
- */
-const pairKeyOf = (block) => JSON.stringify([htmlOf(block), stateOf(block)]);
 
 /**
  * The descriptor of the first block `data` brings that its flag disallows, or
@@ -244,12 +172,13 @@ function assertSyntheticHtmlAllowed(params) {
  * @returns {boolean}
  */
 function hasSyntheticBlock(data) {
-  return isSyntheticBlock(data) || findSyntheticBlocks(data).length > 0;
+  return descriptorOf(data) !== null || findSyntheticBlocks(data).length > 0;
 }
 
 module.exports = {
   descriptorOf,
   findSyntheticBlocks,
+  composedBlocksOf,
   locateSyntheticBlocks,
   findDisallowedSyntheticBlock,
   assertSyntheticHtmlAllowed,

@@ -7,6 +7,7 @@ import BsSelect from '~/components/form/bs-select.vue';
 import BsTextarea from '~/components/form/bs-textarea.vue';
 import BsCombobox from '~/components/form/bs-combobox.vue';
 import BsAiLanguagePicker from '~/components/ai-skill/bs-ai-language-picker.vue';
+import BsAiItemPitchField from '~/components/ai-skill/bs-ai-item-pitch-field.vue';
 import { emailTypeItems, emailTypeLabel } from '~/helpers/email-types.js';
 import {
   skillCategoryOptions,
@@ -18,6 +19,7 @@ import {
 export default {
   name: 'BsAiExpertiseDetailsForm',
   components: {
+    BsAiItemPitchField,
     BsTextField,
     BsSelect,
     BsTextarea,
@@ -89,6 +91,10 @@ export default {
       persistent-hint
       :rows="2"
       @input="update({ description: $event })"
+    />
+    <bs-ai-item-pitch-field
+      :value="value.pitch"
+      @input="update({ pitch: $event })"
     />
     <bs-select
       :value="value.category"

@@ -15,11 +15,13 @@ const {
   argumentsOf,
   inputOf,
   isSent,
-  usesExpertise,
-  EXPERTISE_NOTICE,
 } = require('./mcp-skill-catalog.js');
 const expertises = require('./mcp-expertises.js');
-const { draftNotice } = require('./mcp-drafts.js');
+const {
+  asMarkdown,
+  readableConsumed,
+  readerOf,
+} = require('./mcp-skill-text.js');
 
 function asPrompt(found) {
   return {
@@ -35,23 +37,23 @@ const text = (content) => ({
   content: { type: 'text', text: content },
 });
 
-// What a skill served from a draft says first (#1385).
-const noticed = (found, content) =>
-  [draftNotice(found), content].filter(Boolean).join('\n\n');
-
-// A task skill: its procedure, then the active version of each expertise it
-// consumes, in its order, embedded so it runs as the platform wrote it (ADR
-// 0013). One the company may not read, or no longer published, is left out.
-// In drafts mode, each is served at its open draft.
-async function taskMessages(found, group, drafts) {
-  const { doc, version } = found;
-  const consumed = await expertises.consumedExpertises(
-    version.consumedExpertiseIds,
-    group,
-    { content: true, drafts }
+// A task skill: its text as its resource says it (ADR 0034), then the active
+// version of each expertise it consumes, in its order, attached so it runs as
+// the platform wrote it (ADR 0013). One the company may not read, or no
+// longer published, is left out. In drafts mode, each is served at its open
+// draft.
+async function taskMessages(found, identity) {
+  const { group, drafts } = identity;
+  const consumed = await readableConsumed(found, group, drafts, {
+    content: true,
+  });
+  const framed = asMarkdown(
+    found,
+    consumed.map(({ doc }) => doc.expertiseId),
+    { reader: readerOf(identity), attached: true }
   );
   return [
-    text(`# ${doc.title}\n\n${noticed(found, version.procedure)}`),
+    text(framed),
     ...consumed.map((found) => ({
       role: 'user',
       content: {
@@ -66,11 +68,12 @@ async function taskMessages(found, group, drafts) {
   ];
 }
 
-// A feature skill: the instructions and the filled template the skill
-// invocation builds (prompt-builder.service.js), the user's input fenced, and
-// never its JSON output contract, which only LePatron reads. An MCP prompt has
-// no system role: the instructions come first, as the user's.
-function featureMessages(found, args) {
+// A feature skill: its text as its resource says it (ADR 0034), with the
+// template the skill invocation fills (prompt-builder.service.js), the user's
+// input fenced, and never its JSON output contract, which only LePatron
+// reads. An MCP prompt has no system role: the instructions come first, as
+// the user's.
+function featureMessages(found, args, identity) {
   const missing = argumentsOf(found).filter(
     (argument) =>
       argument.required && !(isSent(args, argument.name) && args[argument.name])
@@ -85,19 +88,16 @@ function featureMessages(found, args) {
     version: found.version,
     input: inputOf(found, args),
   });
-  const notice = draftNotice(found);
-  return [
-    ...(notice ? [text(notice)] : []),
-    ...messages.map((message) => text(message.content)),
-    ...(usesExpertise(found.version) ? [text(EXPERTISE_NOTICE)] : []),
-  ];
+  const filled = messages.find(({ role }) => role === 'user').content;
+  return [text(asMarkdown(found, [], { reader: readerOf(identity), filled }))];
 }
 
 async function listPrompts({ group, drafts }) {
   return { prompts: (await servedSkills(group, drafts)).map(asPrompt) };
 }
 
-async function getPrompt({ group, drafts }, request) {
+async function getPrompt(identity, request) {
+  const { group, drafts } = identity;
   const { name, arguments: input = {} } = request.params;
   const found = await servedSkill(name, group, drafts);
   if (!found) {
@@ -109,8 +109,8 @@ async function getPrompt({ group, drafts }, request) {
   return {
     description: found.doc.description || undefined,
     messages: isTask(found.version)
-      ? await taskMessages(found, group, drafts)
-      : featureMessages(found, input),
+      ? await taskMessages(found, identity)
+      : featureMessages(found, input, identity),
   };
 }
 

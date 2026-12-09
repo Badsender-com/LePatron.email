@@ -64,19 +64,38 @@ async function consenterOf(req) {
     .select('_id name isPlatform')
     .sort({ name: 1 })
     .lean();
+  // The platform company, named for whoever may manage the platform alone,
+  // and only when it is open to MCP: otherwise it is not offered either.
+  const platform =
+    isPlatform && groups.find((group) => group.isPlatform === true);
+  const platformGroupId = platform ? idOf(platform) : null;
   return {
     user,
     isPlatform,
     ownId: String(record._company),
     groups: groups.map((group) => ({ id: idOf(group), name: group.name })),
+    platformGroupId,
     // Writing skills and expertises is offered to whoever may manage the
     // platform (ADR 0014), on a connection to the platform company only
     // (ADR 0019): the company the work is done for.
     scopes: isPlatform ? [READ_SCOPE, WRITE_SCOPE] : [READ_SCOPE],
-    writableGroupIds: isPlatform
-      ? groups.filter((group) => group.isPlatform === true).map(idOf)
-      : [],
+    writableGroupIds: platformGroupId ? [platformGroupId] : [],
   };
 }
 
-module.exports = { consenterOf, refusalWithoutGroups, lackOfCompany };
+// The company the consent screen starts on: the only one offered, or else
+// the platform company, offered to whoever manages the platform. None
+// otherwise. The user may pick any other offered; the start grants nothing.
+function defaultGroupOf({ groups, platformGroupId }) {
+  if (groups.length === 1) return groups[0].id;
+  return groups.some((group) => group.id === platformGroupId)
+    ? platformGroupId
+    : null;
+}
+
+module.exports = {
+  consenterOf,
+  defaultGroupOf,
+  refusalWithoutGroups,
+  lackOfCompany,
+};

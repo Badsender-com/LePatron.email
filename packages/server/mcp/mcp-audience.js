@@ -4,14 +4,14 @@
 // amending ADR 0014): two calls, as a publication. The first changes nothing:
 // it answers which version clients will read and what the change leaves
 // behind, with a key bound to that change. The second applies it on that key,
-// only if what was checked is still so.
+// only if what was checked is still so; for a client that can show a form,
+// on the person's yes in it, the key its state (ADR 0035).
 
 const createError = require('http-errors');
 const expertiseService = require('../ai-skill/services/expertise.service.js');
 const skillService = require('../ai-skill/services/skill.service.js');
 const {
   findActiveVersion,
-  versionLabel: label,
 } = require('../ai-skill/services/version-helpers.js');
 const {
   Audiences,
@@ -25,18 +25,25 @@ const {
   openTaskSkillsConsuming,
 } = require('../ai-skill/services/audience-opening.js');
 const source = require('../ai-skill/services/skills-source-client.js');
+const {
+  checkedPitch,
+  assertPitchToOpen,
+} = require('../ai-skill/services/item-pitch.js');
 const ERROR_CODES = require('../constant/error-codes.js');
 const logger = require('../utils/logger.js');
-const { keyOf, claimsOf, isExpired } = require('./mcp-confirmation.js');
+const {
+  keyFor,
+  claimsFor,
+  changedSince,
+  assertKey,
+} = require('./mcp-audience-key.js');
+const confirm = require('./mcp-user-confirmation.js');
+const { openingForm, WARNING_UNCHECKED } = require('./mcp-opening-form.js');
+// The key of a check names the expertises to open in one order.
+const { byCodeUnit } = require('../utils/array.js');
 
-const PURPOSE = 'mcp-audience';
-
-// Said in an answer, when what the change leaves behind could not be read.
-const WARNING_UNCHECKED = 'WARNING_UNCHECKED';
-
-// Code-unit order, the one of `sort()` without a function: the key of a
-// check names the expertises to open in one order, whatever the locale.
-const byCodeUnit = (a, b) => (a < b ? -1 : Number(a > b));
+// A person who said no: nothing changed, and nothing asked again.
+const NOT_CONFIRMED = { changed: false, confirmed: false, warnings: [] };
 
 const getters = {
   skill: (id) => skillService.getSkill(id),
@@ -71,7 +78,7 @@ async function audienceNotes({ kind, id, active, opening, toOpen }) {
 
 // What the change is, refused before anything is checked or written when it
 // cannot be made.
-async function changeOf({ kind, id, audience, openExpertiseIds }) {
+async function changeOf({ kind, id, audience, openExpertiseIds, pitch }) {
   const doc = await getters[kind](id);
   const active = findActiveVersion(doc);
   const opening = audience === Audiences.ALL;
@@ -87,6 +94,7 @@ async function changeOf({ kind, id, audience, openExpertiseIds }) {
       `"${id}" was never published: publish a version before opening it.`
     );
   }
+  if (opening) assertPitched(doc, pitch, id);
   if (openExpertiseIds !== undefined && (kind !== 'skill' || !opening)) {
     throw createError(
       400,
@@ -95,79 +103,92 @@ async function changeOf({ kind, id, audience, openExpertiseIds }) {
   }
   const toOpen =
     kind === 'skill'
-      ? await assertOpenable(active, openExpertiseIds, opening)
+      ? await assertOpenable(active, openExpertiseIds, opening).catch(
+          toldOfPitches
+        )
       : [];
   return { doc, active, opening, toOpen: [...toOpen].sort(byCodeUnit) };
 }
 
-const isoOf = (date) => (date ? new Date(date).toISOString() : null);
-
-// What the key binds: the change asked, and the item it was checked on, as
-// it was then: any write since, a change of audience undone included, makes
-// the key fail.
-const claimsFor = ({ kind, id, audience }, { doc, active, toOpen }, user) => ({
-  kind,
-  id,
-  audience,
-  open: toOpen,
-  from: doc.audience,
-  reads: active ? label(active) : null,
-  updatedAt: isoOf(doc.updatedAt),
-  by: String(user.id),
-});
-
-const changedSince = (id) =>
-  createError(
-    409,
-    `"${id}" changed after the check: call set_audience without a confirmation to check it again.`
-  );
-
-function assertKey(claims, expected) {
-  const sameChange =
-    claims &&
-    ['kind', 'id', 'audience', 'by'].every(
-      (field) => claims[field] === expected[field]
-    ) &&
-    JSON.stringify(claims.open) === JSON.stringify(expected.open);
-  if (!sameChange) {
-    throw createError(
-      400,
-      'This confirmation key was not given for this change: call set_audience without one to check it first.'
+// An item opens with its pitch: the one given, or its own (ADR 0031),
+// checked as the back office checks it, the refusal said to the assistant.
+function assertPitched(doc, pitch, id) {
+  const written = pitch === undefined ? doc.pitch : checkedPitch(pitch);
+  try {
+    assertPitchToOpen(
+      { audience: doc.audience, pitch: written },
+      Audiences.ALL
     );
-  }
-  if (isExpired(claims)) {
+  } catch (err) {
+    if (err?.message !== ERROR_CODES.SKILL_OPEN_WITHOUT_PITCH) throw err;
     throw createError(
       409,
-      'This confirmation key has expired: call set_audience without one to check the change again.'
+      `"${id}" has no pitch: give one (pitch), the sentence that tells a person what it is for, to open it to every company.`
     );
   }
-  if (
-    ['from', 'reads', 'updatedAt'].some(
-      (field) => claims[field] !== expected[field]
-    )
-  ) {
-    throw changedSince(expected.id);
-  }
+}
+
+// The expertises chosen to open with a skill that have no pitch, said.
+function toldOfPitches(err) {
+  if (err?.message !== ERROR_CODES.SKILL_OPEN_WITHOUT_PITCH) throw err;
+  throw createError(
+    409,
+    `These expertises have no pitch, needed to open them to every company: ${err.expertiseIds.join(
+      ', '
+    )}. Write one for each in the back office, or open the skill without them.`,
+    { expertiseIds: err.expertiseIds }
+  );
 }
 
 // Written on the condition that the item is as checked, and on a copy kept
 // there, as the back office's publication keeps it (ADR 0019): the next
 // follow does not undo it.
-async function write({ kind, id, audience }, { toOpen }, options) {
+async function write({ kind, id, audience, pitch }, { toOpen }, options) {
+  // The pitch given is written with an opening only.
+  const withPitch =
+    pitch !== undefined && audience === Audiences.ALL ? { pitch } : {};
   if (kind === 'skill') {
     const { skill, warnings } = await skillService.updateSkill(
       id,
-      { audience, ...(toOpen.length && { openExpertiseIds: toOpen }) },
+      {
+        ...withPitch,
+        audience,
+        ...(toOpen.length && { openExpertiseIds: toOpen }),
+      },
       options
     );
     return { saved: skill, warnings };
   }
   const { expertise, warnings } = await expertiseService.updateExpertise(
     id,
-    { audience },
+    { ...withPitch, audience },
     options
   );
   return { saved: expertise, warnings };
+}
+
+// The person's yes, asked in their client when it can show a form (ADR
+// 0035): the key alone confirms for a client that cannot. The form names
+// what opens, the pitch every company will read, and what the change leaves
+// behind.
+function confirmationOf(args, change, expected, { user, ctx }) {
+  return confirm.confirmThrough(ctx, {
+    tool: 'set_audience',
+    key: args.confirmation,
+    user,
+    verify: () => assertKey(args.confirmation, expected),
+    form: async () => {
+      const notes = await audienceNotes({ ...args, ...change });
+      return openingForm(confirm.languageOf(user), {
+        ...args,
+        ...change,
+        ...notes,
+        reads: expected.reads,
+        alreadyOpen: change.opening && change.doc.audience === args.audience,
+        itemPitch: change.doc.pitch,
+      });
+    },
+  });
 }
 
 async function apply(args, change, user) {
@@ -197,7 +218,7 @@ async function apply(args, change, user) {
  * lists those it leaves kept, and, for an expertise kept again, the open task
  * skills that consume it. Without a confirmation, nothing changes.
  */
-async function setAudience(args, user) {
+async function setAudience(args, user, ctx) {
   const { kind, id, audience, confirmation } = args;
   const change = await changeOf(args);
   const expected = claimsFor(args, change, user);
@@ -223,10 +244,20 @@ async function setAudience(args, user) {
       changed: false,
       ...notes,
       warnings: notes.warnings || [],
-      confirmation: keyOf(PURPOSE, expected),
+      confirmation: keyFor(expected),
     };
   }
-  assertKey(claimsOf(PURPOSE, confirmation), expected);
+  const said = await confirmationOf(args, change, expected, { user, ctx });
+  if (said.asking) return said.asking;
+  if (!said.confirmed) {
+    const from = change.doc.audience;
+    return {
+      id,
+      audience: from,
+      clientsRead: expected.reads,
+      ...NOT_CONFIRMED,
+    };
+  }
   const { saved, warnings, keptOnCopy } = await apply(args, change, user);
   const notes = await audienceNotes({ kind, id, ...change });
   return {

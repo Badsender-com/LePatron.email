@@ -6,11 +6,17 @@ const {
 } = require('@modelcontextprotocol/server');
 const { Users, Groups } = require('../common/models.common.js');
 const logger = require('../utils/logger.js');
-const ERROR_CODES = require('../constant/error-codes.js');
 const permissions = require('../account/permissions.js');
 const { isObjectIdString } = require('../utils/model.js');
 const { CAPABILITIES } = require('../../shared/access/roles.js');
 const { isDraftsModeOn } = require('./mcp-connections.js');
+const {
+  REFUSAL_CODES,
+  SERVER_FAILED,
+  failure,
+  labelledText,
+} = require('./mcp-refusal-codes.js');
+const { toldToAssistant } = require('./mcp-service-refusals.js');
 
 // What a user consents to on the consent screen: reading, for everyone (ADR
 // 0012), and drafting skills and expertises, offered to who may manage the
@@ -31,6 +37,10 @@ function hasScope(authInfo, scope) {
   return (authInfo?.scopes || []).includes(scope);
 }
 
+// Whether the connection is to the platform company, the one skills are
+// written for (ADR 0019): writing them and reading their test cases ask it.
+const isPlatformConnection = (group) => group?.isPlatform === true;
+
 /**
  * Whether who calls may write skills and expertises, asked again on every
  * call, whatever the token says: the token was granted the write scope, the
@@ -47,7 +57,7 @@ function mayWrite(user, group, authInfo) {
   return (
     hasScope(authInfo, WRITE_SCOPE) &&
     permissions.can(user, CAPABILITIES.PLATFORM_MANAGE) &&
-    group?.isPlatform === true
+    isPlatformConnection(group)
   );
 }
 
@@ -77,97 +87,13 @@ const NO_ACCOUNT = 'This account can no longer use LePatron.';
 const NO_COMPANY = 'This connection is not bound to a company of this account.';
 const NO_MCP_MODULE = 'This company has no MCP module.';
 const NO_MCP_ACCESS = 'This company has no MCP access to LePatron.';
-const FAILED = 'LePatron could not answer this request. Try again later.';
 
+// Who calls may no longer use LePatron through this connection.
 function refuse(message) {
-  throw new ProtocolError(ProtocolErrorCode.InvalidRequest, message);
-}
-
-// The MCP error of a request the services refuse (`http-errors`), by status:
-// what was asked for is wrong or missing, which MCP answers as invalid
-// params (a resource not found too, as the SDK sends it); any other client
-// error is an invalid request.
-const CLIENT_ERRORS = Object.freeze({
-  400: ProtocolErrorCode.InvalidParams,
-  404: ProtocolErrorCode.InvalidParams,
-  422: ProtocolErrorCode.InvalidParams,
-});
-
-/**
- * Whether a service refused a request with a message meant to be shown: an
- * `http-errors` 4xx with `expose`. Anything else is not for the assistant.
- *
- * @param {Error} error
- * @returns {boolean}
- */
-function isRefusal(error) {
-  const status = error && error.status;
-  return (
-    Boolean(error) && error.expose === true && status >= 400 && status < 500
+  throw new ProtocolError(
+    ProtocolErrorCode.InvalidRequest,
+    labelledText(message, REFUSAL_CODES.ACCESS_REFUSED)
   );
-}
-
-// What an `http-errors` refusal carries besides its message and status: the
-// expertises at fault, a bound… (`createError(400, CODE, { max })`).
-const NOT_DETAILS = new Set([
-  'message',
-  'name',
-  'stack',
-  'status',
-  'statusCode',
-  'expose',
-  'headers',
-]);
-function detailsOf(error) {
-  const details = Object.fromEntries(
-    Object.entries(error).filter(([key]) => !NOT_DETAILS.has(key))
-  );
-  return Object.keys(details).length ? details : undefined;
-}
-
-/**
- * What the assistant may be told of a failure: a ProtocolError as the
- * handler threw it, or a refusal of a service (`isRefusal`), as the MCP
- * error of its status. Anything else is not for the assistant.
- *
- * @param {Error} error
- * @returns {ProtocolError|null}
- */
-function toldToAssistant(error) {
-  if (error instanceof ProtocolError) return error;
-  if (isRefusal(error)) {
-    return new ProtocolError(
-      CLIENT_ERRORS[error.status] || ProtocolErrorCode.InvalidRequest,
-      error.message,
-      detailsOf(error)
-    );
-  }
-  return null;
-}
-
-/**
- * A tool's answer to a request it refuses, which the assistant reads and can
- * act on, with what the refusal carries besides its message (the expertises
- * at fault, a bound) when there is any.
- *
- * @param {string} text
- * @param {Object} [details]
- * @returns {Object} the tool result
- */
-function failure(text, details) {
-  const said = details ? `${text} ${JSON.stringify(details)}` : text;
-  return { isError: true, content: [{ type: 'text', text: said }] };
-}
-
-/**
- * A tool's answer to a request a service refused (`isRefusal`): its message
- * and what it carries besides.
- *
- * @param {Error} error
- * @returns {Object} the tool result
- */
-function refused(error) {
-  return failure(error.message, detailsOf(error));
 }
 
 /**
@@ -182,25 +108,6 @@ function success(answer) {
     content: [{ type: 'text', text: JSON.stringify(answer) }],
     structuredContent: answer,
   };
-}
-
-// What a search out of its time answers (ADR 0007), in list_mailings and in
-// search alike: a search to narrow, which the assistant can act on.
-const SEARCH_TOO_LONG =
-  'The search took too long: narrow it down, with more filters or more precise words.';
-
-/**
- * The answer to a search the database could not finish in its time; any
- * other error is thrown again.
- *
- * @param {Error} error
- * @returns {Object} the tool result
- */
-function tooLongSearch(error) {
-  if (error && error.message === ERROR_CODES.SEARCH_TIMEOUT) {
-    return failure(SEARCH_TOO_LONG);
-  }
-  throw error;
 }
 
 /**
@@ -346,9 +253,30 @@ function withIdentity(handler) {
       }
       if (told) throw told;
       logger.error('[mcp] a request failed', error);
-      throw new ProtocolError(ProtocolErrorCode.InternalError, FAILED);
+      throw new ProtocolError(
+        ProtocolErrorCode.InternalError,
+        labelledText(SERVER_FAILED, REFUSAL_CODES.SERVER_ERROR)
+      );
     }
   };
+}
+
+/**
+ * A tool for whoever may manage the platform only, asked again on every
+ * call (`isConsultant`): anyone else is refused with `refusal`. The handler
+ * receives the tool's arguments, then the request user.
+ *
+ * @param {string} refusal what anyone else reads
+ * @returns {Function} `(handler) => the handler the SDK calls`
+ */
+function forPlatformManager(refusal) {
+  return (handler) =>
+    withIdentity(async ({ user }, args) => {
+      if (!isConsultant(user)) {
+        return failure(REFUSAL_CODES.NOT_ALLOWED, refusal);
+      }
+      return handler(args, user);
+    });
 }
 
 module.exports = {
@@ -358,12 +286,10 @@ module.exports = {
   withIdentity,
   hasScope,
   mayWrite,
+  isPlatformConnection,
   isConsultant,
-  isRefusal,
-  failure,
-  refused,
+  forPlatformManager,
   success,
-  tooLongSearch,
   READ_SCOPE,
   WRITE_SCOPE,
   SCOPES,

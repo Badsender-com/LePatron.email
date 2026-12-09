@@ -4,6 +4,7 @@ const {
   ProtocolError,
   ProtocolErrorCode,
 } = require('@modelcontextprotocol/server');
+const { REFUSAL_CODES, labelledText } = require('./mcp-refusal-codes.js');
 
 // The rate limit of the MCP server (ADR 0012), counted per minute.
 
@@ -95,7 +96,10 @@ function refusalOf({ scope, retryInMs }) {
   const seconds = Math.max(1, Math.ceil(retryInMs / 1000));
   return new ProtocolError(
     ProtocolErrorCode.InvalidRequest,
-    `Rate limit reached: LePatron answers about ${LIMITS[scope]} calls a minute ${SCOPES[scope]}. Retry in ${seconds} seconds.`,
+    labelledText(
+      `Rate limit reached: LePatron answers about ${LIMITS[scope]} calls a minute ${SCOPES[scope]}. Retry in ${seconds} seconds.`,
+      REFUSAL_CODES.RATE_LIMITED
+    ),
     { retryAfterSeconds: seconds }
   );
 }

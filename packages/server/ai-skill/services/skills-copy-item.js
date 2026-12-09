@@ -67,6 +67,7 @@ function copyItemOf(kind, doc, versions, { id, now, owner }) {
       ...version,
       status: index === last ? SkillStatuses.DRAFT : SkillStatuses.ARCHIVED,
       activatedAt: index === last ? null : version.activatedAt || null,
+      receivedAt: index === last ? null : version.receivedAt || null,
       updatedAt: laterThan(version.updatedAt, now),
     })),
   };

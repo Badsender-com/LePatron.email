@@ -172,6 +172,7 @@ async function consumedExpertiseWarnings(skill, version) {
 }
 
 module.exports = {
+  ConsumedWarningCodes,
   isExpertiseId,
   assertConsumedExpertises,
   consumedExpertiseWarnings,

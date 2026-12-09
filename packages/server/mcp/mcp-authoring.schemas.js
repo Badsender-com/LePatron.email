@@ -10,8 +10,22 @@ const {
   SkillIdRegex,
   MaxConsumedExpertises,
 } = require('../ai-skill/constant/skill-constants.js');
-const { addressesRetex, addressedRetex } = require('./mcp-authoring-retex.js');
+const { addressesRetex } = require('./mcp-authoring-retex.js');
+const {
+  untitledHeadingsOf,
+} = require('../ai-skill/services/expertise-parser.service.js');
 const { MAX_KEY_LENGTH } = require('./mcp-confirmation.js');
+const { MAX_PITCH_LENGTH } = require('../../shared/ai-skill/constants.js');
+const {
+  MAX_SOURCES,
+  MAX_SOURCE_URL_LENGTH,
+  MAX_SOURCE_TEXT_LENGTH,
+  MAX_SOURCE_DATE_LENGTH,
+  isWebLink,
+  isOneLine,
+} = require('../ai-skill/models/version-source.rules.js');
+const { testCases } = require('./mcp-test-cases.js');
+const { changelog, proposedChangelog } = require('./mcp-draft-changelog.js');
 
 const MAX_ID_LENGTH = 100;
 const MAX_TITLE_LENGTH = 200;
@@ -19,7 +33,6 @@ const MAX_DESCRIPTION_LENGTH = 1000;
 const MAX_TEXT_LENGTH = 50000;
 const MAX_EXAMPLES = 50;
 const MAX_EXAMPLE_LENGTH = 2000;
-const MAX_CHANGELOG_LENGTH = 2000;
 const MAX_SCOPES = 20;
 const MAX_SCOPE_LENGTH = 50;
 
@@ -28,24 +41,29 @@ const NEW_ID = ID.regex(SkillIdRegex);
 const TITLE = z.string().min(1).max(MAX_TITLE_LENGTH);
 const DESCRIPTION = z.string().max(MAX_DESCRIPTION_LENGTH);
 const TEXT = z.string().max(MAX_TEXT_LENGTH);
+// An expertise's body: every level-2 heading names its section, which a
+// retex points to. The back office only warns of one that does not; an
+// assistant is told, as for an id that is not a slug.
+// The headings are read as the expertise's sections are, once the text is
+// known to be within its length.
+const BODY = z
+  .string()
+  .max(MAX_TEXT_LENGTH, { abort: true })
+  .superRefine((body, ctx) => {
+    const untitled = untitledHeadingsOf(body);
+    if (untitled.length) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `Every level-2 heading starts with its section id, "## [section-id] Title": these have none: ${untitled
+          .map((title) => `"${title}"`)
+          .join(', ')}.`,
+      });
+    }
+  });
 const EXAMPLES = z.array(z.string().max(MAX_EXAMPLE_LENGTH)).max(MAX_EXAMPLES);
 const CONSUMED = z
   .array(z.string().regex(SkillIdRegex).max(MAX_ID_LENGTH))
   .max(MaxConsumedExpertises);
-const changelog = z
-  .string()
-  .min(1, 'A changelog is required')
-  .max(MAX_CHANGELOG_LENGTH)
-  .describe('What changes and why, in a sentence or two, in French.');
-
-const ANSWER = z.object({
-  expertiseId: z.string().optional(),
-  skillId: z.string().optional(),
-  version: z.string(),
-  status: z.enum(['draft']),
-  audience: z.string().optional(),
-  addressesRetex: addressedRetex,
-});
 const major = z
   .boolean()
   .optional()
@@ -63,11 +81,50 @@ const expertiseIds = CONSUMED.optional().describe(
   `The expertiseIds the procedure reads, in the order it reads them, ${MaxConsumedExpertises} at most.`
 );
 
+// The sources a version relies on (ADR 0031): a web link each, with what
+// names it, as the model takes them (version-source.rules.js). Left out, a
+// new draft keeps those of the version it starts from.
+const sourceName = z
+  .string()
+  .max(MAX_SOURCE_TEXT_LENGTH)
+  .refine(isOneLine, 'On one line.');
+const SOURCE = z.object({
+  url: z
+    .string()
+    .max(MAX_SOURCE_URL_LENGTH)
+    .refine(isWebLink, 'An http or https web address.')
+    .describe('Its web address, http or https.'),
+  title: sourceName.optional().describe('Its title, on one line.'),
+  author: sourceName
+    .optional()
+    .describe('Who wrote or published it, on one line.'),
+  date: z
+    .string()
+    .max(MAX_SOURCE_DATE_LENGTH)
+    .optional()
+    .describe(
+      'When it was published, as it gives it: a day, a month or a year.'
+    ),
+  isReference: z
+    .boolean()
+    .optional()
+    .describe(
+      'true for a reference the version relies on, false for an example or a tool.'
+    ),
+});
+const sources = z
+  .array(SOURCE)
+  .max(MAX_SOURCES)
+  .optional()
+  .describe(
+    'The whole list of the sources the version relies on, never written in its text. Left out: unchanged.'
+  );
+
 const PROPOSE_EXPERTISE_INPUT = z.object({
   expertiseId: ID.describe(
     'The expertise to change, as find_applicable_expertises gives it.'
   ),
-  body: TEXT.optional().describe(
+  body: BODY.optional().describe(
     'The whole new text, in Markdown. Left out: unchanged.'
   ),
   examplesGood: EXAMPLES.optional().describe(
@@ -76,7 +133,8 @@ const PROPOSE_EXPERTISE_INPUT = z.object({
   examplesBad: EXAMPLES.optional().describe(
     'The whole new list of bad examples. Left out: unchanged.'
   ),
-  changelog,
+  sources,
+  changelog: proposedChangelog,
   addressesRetex,
   major,
 });
@@ -93,7 +151,9 @@ const PROPOSE_SKILL_INPUT = z.object({
   inputTemplate: TEXT.optional().describe(
     'A feature skill: the whole new input template.'
   ),
-  changelog,
+  testCases,
+  sources,
+  changelog: proposedChangelog,
   addressesRetex,
   major,
 });
@@ -115,7 +175,7 @@ const CREATE_EXPERTISE_INPUT = z.object({
     .boolean()
     .optional()
     .describe('true if it applies to every part of the email.'),
-  body: TEXT.describe('Its text, in Markdown, in French.'),
+  body: BODY.describe('Its text, in Markdown, in French.'),
   changelog,
   addressesRetex,
 });
@@ -134,6 +194,10 @@ const CREATE_TASK_SKILL_INPUT = z.object({
   addressesRetex,
 });
 
+// The pitch of an item (ADR 0031), as publish_draft and set_audience take it.
+const PITCH_MEANING = `The pitch: one sentence, in French, ${MAX_PITCH_LENGTH} characters at most, saying what the item is for, written for a person who reads the catalog. It is not the description, which tells an assistant when to use the item.`;
+const PITCH = z.string().max(MAX_PITCH_LENGTH);
+
 // Opening or closing a skill or an expertise (ADR 0019).
 const SET_AUDIENCE_INPUT = z.object({
   kind: z.enum(['skill', 'expertise']).describe('One of: skill, expertise.'),
@@ -145,6 +209,9 @@ const SET_AUDIENCE_INPUT = z.object({
     .describe(
       'all: every company, in the editor and in the assistants of those with MCP access; platform: the platform company only.'
     ),
+  pitch: PITCH.optional().describe(
+    `${PITCH_MEANING} Opening only: needed to open an item that has none, written with the opening. Give the same at both calls.`
+  ),
   openExpertiseIds: CONSUMED.optional().describe(
     'Opening a task skill only: the expertises it consumes that are kept to the platform company, as platformOnlyExpertises listed them, to open to every company with it. Opening an expertise also applies it, at once, to the editor features of every company: ask the user for each one.'
   ),
@@ -167,6 +234,12 @@ const AUDIENCE_ANSWER = z.object({
     .boolean()
     .describe(
       'Whether this call changed the audience: false at the check, and when the audience already was the one asked, at either call.'
+    ),
+  confirmed: z
+    .boolean()
+    .optional()
+    .describe(
+      'false when the user said no in the form their client showed: nothing changed.'
     ),
   keptOnCopy: z
     .boolean()
@@ -204,7 +277,8 @@ const AUDIENCE_ANSWER = z.object({
 
 module.exports = {
   ID,
-  ANSWER,
+  PITCH,
+  PITCH_MEANING,
   PROPOSE_EXPERTISE_INPUT,
   PROPOSE_SKILL_INPUT,
   CREATE_EXPERTISE_INPUT,

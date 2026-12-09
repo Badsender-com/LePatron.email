@@ -13,6 +13,7 @@ const ko = require('knockout');
 const { userCan } = require('../../../packages/editor/src/js/ext/user-can.js');
 const { ROLES } = require('../../../packages/shared/access/roles.js');
 const { userOfRole } = require('../helpers/current-user.js');
+const widgetBlockBuilder = require('../../../packages/editor/src/js/ext/badsender-widget-block-builder.js');
 
 const TEMPLATE = fs.readFileSync(
   path.join(
@@ -38,16 +39,15 @@ const TOOLS_BY_ROLE = {
   [ROLES.REVIEWER]: ['comment'],
 };
 
-function toolsOf(role) {
-  const vm = { currentUser: userOfRole(role) };
+function toolsOf(role, firstBlock = { id: 'b1', _nextVariant: () => {} }) {
   const root = {
+    currentUser: userOfRole(role),
     blocks: ko.observableArray([
-      { id: 'b1', _nextVariant: () => {} },
+      firstBlock,
       { id: 'b2', _nextVariant: () => {} },
     ]),
     t: (key) => key,
-    userCan: (capability) => userCan(vm, capability),
-    metadata: { hasTranslationFeature: false },
+    metadata: { hasTranslationFeature: false, blockBuilderEnabled: true },
     moveBlock: () => {},
     duplicateBlock: () => {},
     saveBlock: () => {},
@@ -57,12 +57,15 @@ function toolsOf(role) {
     openContentFeedModal: () => {},
     isFeedMappableBlock: () => true,
   };
+  root.userCan = (capability) => userCan(root, capability);
+  // The library tool asks the Block Builder's predicate.
+  widgetBlockBuilder().viewModel(root);
   const host = document.createElement('div');
   host.innerHTML = `<div data-bind="foreach: blocks">${TOOLS}</div>`;
   document.body.appendChild(host);
   ko.applyBindings(root, host);
-  const firstBlock = host.querySelector('.tools');
-  return Array.from(firstBlock.querySelectorAll('.tool')).map(
+  const tools = host.querySelector('.tools');
+  return Array.from(tools.querySelectorAll('.tool')).map(
     (tool) => tool.className.replace('tool ', '').split(' ')[0]
   );
 }
@@ -80,5 +83,26 @@ describe('the tools of a block', () => {
 
   it.each(Object.entries(TOOLS_BY_ROLE))('for a %s', (role, expected) => {
     expect(toolsOf(role).sort()).toEqual(expected.slice().sort());
+  });
+});
+
+// The library tool on a composed block asks to compose as well, as the
+// server does (ADR 0027).
+describe('saving a composed block to the library', () => {
+  const composed = {
+    id: 'b1',
+    type: 'blockBuilderBlock',
+    builderHtml: '<p>composed</p>',
+  };
+
+  it.each([
+    [ROLES.SUPER_ADMIN, true],
+    [ROLES.GROUP_ADMIN_TECH, true],
+    [ROLES.GROUP_ADMIN, true],
+    [ROLES.REGULAR_USER, true],
+    [ROLES.WRITER, false],
+    [ROLES.REVIEWER, false],
+  ])('for a %s: %s', (role, offered) => {
+    expect(toolsOf(role, composed).includes('save')).toBe(offered);
   });
 });

@@ -33,7 +33,12 @@ const SEED = {
       email: 'olga@example.test',
     },
   ],
-  expertises: f.EXPERTISES.map((e) => ({ ...e, audience: 'platform' })),
+  // Each with the pitch it opens with (ADR 0031).
+  expertises: f.EXPERTISES.map((e) => ({
+    ...e,
+    audience: 'platform',
+    pitch: `What ${e.expertiseId} is for.`,
+  })),
 };
 
 const subjectLines = () =>

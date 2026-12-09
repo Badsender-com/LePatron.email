@@ -285,6 +285,17 @@ describe('the scopes a token carries', () => {
     );
   });
 
+  // The consent screen starts a super admin on the platform company: the
+  // start grants nothing, writing waits for the box.
+  it('keeps a super admin on the platform company to reading until they tick it', async () => {
+    const tokens = await oauth.connect(app, f.ALICE, {
+      group: f.PLATFORM_GROUP,
+      scope: 'mcp:read skills:write',
+    });
+
+    expect(tokens.scope).toBe('mcp:read');
+  });
+
   it('keeps a regular user to reading, though drafting was asked for and ticked', async () => {
     const tokens = await oauth.connect(app, f.FRANK, {
       group: f.CLIENT_GROUP,

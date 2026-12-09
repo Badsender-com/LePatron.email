@@ -76,3 +76,34 @@ describe.each([
     expect(description).toMatch(ownModel);
   });
 });
+
+// The consent screen tells what the assistant sends LePatron (ADR 0036): the
+// person's feedback, and its own reports on how the tools worked, which it is
+// asked to keep free of the conversation, said as an instruction, not a promise.
+describe.each([
+  [
+    'fr',
+    fr,
+    /avis/,
+    /signaler à LePatron comment ses outils/,
+    /il lui est demandé de n'y mettre rien de votre conversation/,
+  ],
+  [
+    'en',
+    en,
+    /feedback/,
+    /report to LePatron how its tools worked/,
+    /it is asked to leave your conversation out/,
+  ],
+])(
+  'the consent screen in %s',
+  (_lang, messages, feedback, reports, instruction) => {
+    it('says the assistant may report on the tools, without the conversation', () => {
+      const hint = messages.oauthConsent.rights.readOnlyHint;
+
+      expect(hint).toMatch(feedback);
+      expect(hint).toMatch(reports);
+      expect(hint).toMatch(instruction);
+    });
+  }
+);

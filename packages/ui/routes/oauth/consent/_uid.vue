@@ -115,6 +115,36 @@ export default {
     switchAccountUrl() {
       return `/account/logout?next=${encodeURIComponent(this.$route.path)}`;
     },
+    // The platform company is marked in the list, for whoever manages it to
+    // see the company the screen started on is not a client's.
+    groupItems() {
+      const { groups = [], platformGroupId } = this.interaction || {};
+      return groups.map((group) => ({
+        id: group.id,
+        label:
+          group.id === platformGroupId
+            ? this.$t('oauthConsent.platformGroup', { group: group.name })
+            : group.name,
+      }));
+    },
+    // On the platform company with clients' companies offered: the client's
+    // emails are one choice away, and the hint says so.
+    onPlatformAmongOthers() {
+      const { groups = [], platformGroupId } = this.interaction || {};
+      return (
+        groups.length > 1 &&
+        !!platformGroupId &&
+        this.groupId === platformGroupId
+      );
+    },
+    groupHint() {
+      if (this.onPlatformAmongOthers) {
+        return this.$t('oauthConsent.groupHintPlatform');
+      }
+      return this.managesPlatform
+        ? this.$t('oauthConsent.groupHintSuperAdmin')
+        : this.$t('oauthConsent.groupHint');
+    },
     groupName() {
       const group = (this.interaction?.groups || []).find(
         (candidate) => candidate.id === this.groupId
@@ -172,9 +202,13 @@ export default {
       this.interaction = await this.$axios.$get(
         apiRoutes.oauthInteraction(this.uid)
       );
-      // A choice of companies is the user's to make: none is picked for them.
-      const { groups } = this.interaction;
-      this.groupId = groups.length === 1 ? groups[0].id : null;
+      // The company the server starts on: the only one offered, or the
+      // platform company for whoever manages it. One it does not offer is
+      // never picked: the user chooses.
+      const { groups, defaultGroupId } = this.interaction;
+      this.groupId = groups.some((group) => group.id === defaultGroupId)
+        ? defaultGroupId
+        : null;
     } catch (err) {
       this.refused(err);
     } finally {
@@ -401,8 +435,8 @@ export default {
             <v-select
               v-if="interaction.groups.length > 1"
               v-model="groupId"
-              :items="interaction.groups"
-              item-text="name"
+              :items="groupItems"
+              item-text="label"
               item-value="id"
               :placeholder="$t('oauthConsent.pickGroup')"
               :aria-label="$t('oauthConsent.group')"
@@ -412,14 +446,10 @@ export default {
             />
             <div v-else class="bs-oauth-consent__company">
               <lucide-building2 :size="18" />
-              <strong>{{ interaction.groups[0].name }}</strong>
+              <strong>{{ groupItems[0].label }}</strong>
             </div>
             <p class="bs-oauth-consent__hint bs-oauth-consent__group-hint">
-              {{
-                managesPlatform
-                  ? $t('oauthConsent.groupHintSuperAdmin')
-                  : $t('oauthConsent.groupHint')
-              }}
+              {{ groupHint }}
             </p>
             <p
               v-if="managesPlatform"

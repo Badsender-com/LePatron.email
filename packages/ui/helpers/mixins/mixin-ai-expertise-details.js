@@ -46,6 +46,7 @@ export default {
         this.$axios.$patch(api.aiExpertise(this.exp.expertiseId), {
           title: this.exp.title,
           description: this.exp.description,
+          pitch: this.exp.pitch || '',
           category: this.exp.category,
           scope: this.exp.scope,
           isTransversal: this.exp.isTransversal,

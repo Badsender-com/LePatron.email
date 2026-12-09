@@ -28,7 +28,8 @@ const SEED = {
               versionMajor: 2,
               versionMinor: 2,
               status: 'DRAFT',
-              body: '## Length\n\nKeep the subject under 45 characters.',
+              body:
+                '## [length] Length\n\nKeep the subject under 45 characters.',
               changelog: '',
               releaseNotes: '',
               createdAt: f.daysFrom(-2),
@@ -138,7 +139,7 @@ describe('release note required at publication', () => {
 
       await call(client, 'propose_expertise_change', {
         expertiseId: 'deliverability.spam-words',
-        body: '## Words\n\nAvoid "free" and "win" in a subject.',
+        body: '## [words] Words\n\nAvoid "free" and "win" in a subject.',
         changelog: 'Win is a spam word too',
       });
 

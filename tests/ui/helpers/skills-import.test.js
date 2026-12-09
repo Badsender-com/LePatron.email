@@ -101,6 +101,7 @@ describe('the preview of an import', () => {
         'draft_open',
         'archived',
         'missing_schema',
+        'reserved_name',
         'not_in_file',
         'missing_expertises',
         'nature_differs',

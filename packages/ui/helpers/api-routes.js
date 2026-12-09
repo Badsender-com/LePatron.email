@@ -56,9 +56,6 @@ export function templatesItem(routeParams = {}) {
 export function templatesItemTrackingConfig(routeParams = {}) {
   return `/templates/${routeParams.templateId}/tracking-config`;
 }
-export function templatesItemPreview(routeParams = {}) {
-  return `/templates/${routeParams.templateId}/preview`;
-}
 export function templatesItemImages(routeParams = {}) {
   return `/templates/${routeParams.templateId}/images`;
 }
@@ -67,9 +64,6 @@ export function templatesItemMarkup(routeParams = {}) {
   return `${API_PREFIX}/templates/${routeParams.templateId}/markup`;
 }
 // this is not used by axios (SSE with EventSource)
-export function templatesItemEvents(routeParams = {}) {
-  return `${API_PREFIX}/templates/${routeParams.templateId}/events`;
-}
 export function templatesItemBlocksWithFields(routeParams = {}) {
   return `/templates/${routeParams.templateId}/blocks-with-fields`;
 }

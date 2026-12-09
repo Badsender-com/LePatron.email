@@ -310,6 +310,35 @@ describe('mailings list and status', () => {
       expect(answer.error).toMatch(/100/);
     });
 
+    it('says the largest page in its schema', async () => {
+      const client = await harness.connectAs(f.FRANK);
+      const { tools } = await client.listTools();
+
+      expect(
+        tools.find((t) => t.name === 'list_mailings').inputSchema.properties
+          .pageSize.maximum
+      ).toBe(100);
+    });
+
+    it('refuses a period that ends before it starts, or as it starts', async () => {
+      const created = await list(f.FRANK, {
+        createdAfter: '2026-07-01T00:00:00Z',
+        createdBefore: '2026-06-01T00:00:00Z',
+      });
+      const updated = await list(f.FRANK, {
+        updatedAfter: '2026-07-01T00:00:00Z',
+        updatedBefore: '2026-07-01T00:00:00Z',
+      });
+
+      expect(created.error).toMatch(
+        /createdAfter must come before createdBefore/
+      );
+      expect(created.error).toMatch(/ends before it starts/);
+      expect(updated.error).toMatch(
+        /starts and ends at the same instant, which finds nothing: updatedAfter must come before updatedBefore/
+      );
+    });
+
     it('refuses a page past the 10,000th, saying so', async () => {
       const answer = await list(f.FRANK, { page: 10001 });
 

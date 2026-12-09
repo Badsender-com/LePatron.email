@@ -11,7 +11,7 @@ Yarn 1 is no longer maintained, and Clever Cloud cannot key its dependency cache
 `.yarnrc.yml` holds them:
 
 - **`nodeLinker: node-modules`**: Plug'n'Play would break the Nuxt 2, gulp and browserify builds, which expect a hoisted `node_modules`.
-- **`enableScripts: false`**, the Yarn 4 default: dependencies' install scripts do not run. Three are allowed in `dependenciesMeta`, the ones the app needs at runtime: `puppeteer` (downloads Chrome, for template previews), `gifsicle` (downloads its binary, for GIF resizing) and `sharp` (checks its prebuilt binary). A new dependency whose install script matters gets its line in `dependenciesMeta`; `yarn install` lists the skipped ones (`YN0004`). The project's own `postinstall` (`husky install`) still runs.
+- **`enableScripts: false`**, the Yarn 4 default: dependencies' install scripts do not run. Two are allowed in `dependenciesMeta`, the ones the app needs at runtime: `gifsicle` (downloads its binary, for GIF resizing) and `sharp` (checks its prebuilt binary). A new dependency whose install script matters gets its line in `dependenciesMeta`; `yarn install` lists the skipped ones (`YN0004`). The project's own `postinstall` (`husky install`) still runs.
 - The other Yarn 4 defaults stay: no git dependencies, and a package version must be a day old to be resolved.
 
 `engines.yarn` (`<2`) is gone: `packageManager` replaces it.
@@ -26,9 +26,7 @@ The others only printed a message: `core-js`, `nodemon`, `nuxt`, `vuepress`, `es
 
 ### Puppeteer's install waited ten minutes for nothing
 
-Puppeteer's install script downloads Chrome in about 20 s, then stays alive until Google's servers close the connection, which they do after 610 s idle: `@puppeteer/browsers` 1.9.1 asks for `Connection: keep-alive` on an agent that never releases the socket. On Clever Cloud this was most of the install (`yarn install` took 659 s, its "Building fresh packages" step about ten minutes). Measured locally: the script exits at 610 s, 23 s with the fix.
-
-The fix is a Yarn patch, `.yarn/patches/@puppeteer-browsers-npm-1.9.1-*.patch`, applied through `resolutions`: `httpRequest` no longer asks for keep-alive by default. Version 3 of `@puppeteer/browsers` no longer has this code, but it comes with Puppeteer 25 and a newer Chrome (#1376). The `resolutions` entry names version 1.9.1: once Puppeteer is upgraded it matches nothing and nothing says so, remove it and the patch then.
+Puppeteer's install script downloaded Chrome in about 20 s, then stayed alive until Google's servers closed the connection, after 610 s idle. On Clever Cloud this was most of the install (`yarn install` took 659 s). A Yarn patch on `@puppeteer/browsers` cut it to 23 s; the generated template previews, and Puppeteer with them, were then removed (#1375), and the patch went too. The smoke-and-captures skill keeps `puppeteer-core`, a devDependency without a browser.
 
 ### Lockfile
 
@@ -48,7 +46,7 @@ On a MacBook, Node 24.22.1, without Chrome and Cypress downloads in either case:
 | Warm cache, no `node_modules`  | 25 s      | 22 s        |
 | `node_modules` up to date      | < 1 s     | 4 s         |
 
-`yarn test-ci` and `yarn build` pass; `sharp`, `gifsicle` and `ssh2-sftp-client` load and work, and Puppeteer's install script downloads Chrome. What staging checks: Chrome launching, through `POST /api/templates/:templateId/preview` (no screen calls it today, #1375), and the install time on Clever Cloud.
+`yarn test-ci` and `yarn build` pass; `sharp`, `gifsicle` and `ssh2-sftp-client` load and work. What staging checks: the install time on Clever Cloud.
 
 ### CI
 
@@ -65,7 +63,7 @@ On each application, just before the merge that deploys this change to it:
 - Where `CC_CACHE_DEPENDENCIES` is `true`, add `YARN_ENABLE_GLOBAL_CACHE=false` and `CC_CACHE_DEPENDENCIES_EXTRA_PATHS=.yarn/cache`. Yarn 4 keeps its package cache in the home directory, which the dependency cache does not keep: with `node_modules` restored and that cache empty, Yarn 4 downloads every package again (547 MiB). The setting stays out of `.yarnrc.yml` so that each local worktree shares the global cache.
 - Where `CC_CACHE_DEPENDENCIES` is not set, every deployment installs from scratch, Yarn 1 as Yarn 4: nothing to add.
 
-`.yarn/install-state.gz` stays out of the cached paths on purpose. Without it, a cached install runs the three allowed install scripts again (measured locally: 4 s, plus Chrome's download). Puppeteer keeps Chrome in the home directory, which no cache keeps: its script is what puts Chrome back on each deployment.
+`.yarn/install-state.gz` stays out of the cached paths: without it, a cached install runs the two allowed install scripts again, a few seconds.
 
 The first deployment after the switch installs from scratch either way.
 

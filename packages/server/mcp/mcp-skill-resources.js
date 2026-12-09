@@ -1,5 +1,6 @@
 'use strict';
 
+const { USAGE_POINTER } = require('./mcp-usage-skill.js');
 const { z } = require('zod');
 const {
   ResourceTemplate,
@@ -7,73 +8,39 @@ const {
 } = require('@modelcontextprotocol/server');
 const { withOpenRetex } = require('./mcp-retex-counts.js');
 const { withIdentity } = require('./mcp-identity.js');
+const { catalogTextOf } = require('./mcp-catalog-text.js');
 const { versionLabel } = require('../ai-skill/services/version-helpers.js');
 const {
   uriOf,
   natureOf,
-  isTask,
   servedSkills,
   servedSkill,
-  usesExpertise,
-  EXPERTISE_NOTICE,
 } = require('./mcp-skill-catalog.js');
-const expertises = require('./mcp-expertises.js');
 const {
   SkillNatureValues,
 } = require('../ai-skill/constant/skill-constants.js');
-const { draftNotice } = require('./mcp-drafts.js');
+const { publicationsOf } = require('./mcp-publication-state.js');
 const { READ_ONLY } = require('./mcp-tool-grammar.js');
-const {
-  publishedAtOf,
-  versionLine,
-  lastModifiedOf,
-} = require('./mcp-catalog-dates.js');
-
-// What an assistant reads of a skill: a task skill's procedure and the
-// expertises it consumes, a feature skill's instructions. An MCP prompt is only
-// chosen by the user; a resource lets the assistant pick a skill itself. It
-// lists only the consumed expertises the company may read, as the prompt does.
-function asMarkdown(found, readableIds = []) {
-  const { doc, version } = found;
-  const notice = draftNotice(found);
-  const body = isTask(version)
-    ? version.procedure
-    : [
-        version.systemPrompt,
-        version.skillBody,
-        usesExpertise(version) && EXPERTISE_NOTICE,
-      ]
-        .filter(Boolean)
-        .join('\n\n');
-  const consumed = readableIds.map((id) => `- ${expertises.uriOf(id)}`);
-  return [
-    `# ${doc.title}`,
-    '',
-    versionLine(version, found.draft),
-    '',
-    ...(notice ? [notice, ''] : []),
-    body,
-    ...(consumed.length
-      ? ['', '## Expertises to read first, in this order', '', ...consumed]
-      : []),
-  ].join('\n');
-}
+const { publishedAtOf, lastModifiedOf } = require('./mcp-catalog-dates.js');
+const { matchingSkills } = require('./mcp-skill-matching.js');
 
 /**
  * A skill the company is served, as Markdown, with the expertises to read
  * first among those it may read; null when it is not served to it. Read
- * through its resource, and through `fetch` (mcp-search.js).
+ * through its resource, and through `fetch` (mcp-search.js), in the drafts
+ * mode at its draft.
+ *
+ * @param {string} skillId
+ * @param {{ user: Object, group: Object, drafts?: boolean }} identity
  */
-async function readableSkill(skillId, group, drafts = false) {
+async function readableSkill(skillId, identity) {
+  const { group, drafts = false } = identity;
   const found = await servedSkill(skillId, group, drafts);
   if (!found) return null;
-  const readable = await expertises.consumedExpertises(
-    found.version.consumedExpertiseIds,
-    group,
-    { drafts }
-  );
-  const readableIds = readable.map(({ doc }) => doc.expertiseId);
-  return { found, text: asMarkdown(found, readableIds) };
+  return {
+    found,
+    text: await catalogTextOf('skill', found, identity, { drafts }),
+  };
 }
 
 function asResource({ doc, version, draft }) {
@@ -102,8 +69,8 @@ function registerSkillResources(server) {
         'Procedures written for an assistant, to run on what the user provides.',
       mimeType: 'text/markdown',
     },
-    withIdentity(async ({ group, drafts }, uri, { skillId }) => {
-      const read = await readableSkill(skillId, group, drafts);
+    withIdentity(async (identity, uri, { skillId }) => {
+      const read = await readableSkill(skillId, identity);
       if (!read) throw new ResourceNotFoundError(uri.href);
       return {
         contents: [
@@ -132,12 +99,30 @@ const FIND_INPUT = z.object({
       )
   ),
 });
+// Where a skill's publication stands, whatever version is listed (ADR 0031).
+const PUBLICATION = z
+  .object({
+    status: z.enum(['active', 'unpublished']),
+    version: z.string().nullable(),
+    publishedAt: z.string().nullable(),
+  })
+  .describe(
+    'Where its publication stands: active, with its active version and when it was published, in UTC; unpublished when no version was ever published.'
+  );
 const FIND_OUTPUT = z.object({
   skills: z.array(
     z.object({
       skillId: z.string(),
       title: z.string(),
-      description: z.string(),
+      description: z
+        .string()
+        .describe('When to use the skill: for the assistant to choose.'),
+      pitch: z
+        .string()
+        .nullable()
+        .describe(
+          'What the skill is for, one sentence for a person: show it to the user; null until written.'
+        ),
       nature: z.enum(SkillNatureValues),
       version: z.string(),
       publishedAt: z
@@ -147,6 +132,7 @@ const FIND_OUTPUT = z.object({
           'When this version was published, in UTC; null for a draft, or when it was never recorded.'
         ),
       draft: z.boolean().optional(),
+      publication: PUBLICATION,
       uri: z.string(),
       openRetex: z
         .number()
@@ -159,24 +145,12 @@ const FIND_OUTPUT = z.object({
   matched: z.boolean(),
 });
 
-// Every word of the query, in the identifier, the title or the description,
-// whatever the case.
-function matching(query) {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  return ({ doc }) => {
-    const haystack = `${doc.skillId} ${doc.title} ${
-      doc.description || ''
-    }`.toLowerCase();
-    return words.every((word) => haystack.includes(word));
-  };
-}
-
 function registerFindSkills(server) {
   server.registerTool(
     'find_skills',
     {
       title: 'Find skills',
-      description: `Finds the skills whose identifier, title or description match what the user wants to do, ${MAX_FOUND_SKILLS} at most. They are written in French: search with French words. When nothing matches, or without a query, every skill is listed (matched is false then): pick by their descriptions. Read the one that fits through its resource URI, then follow it.`,
+      description: `Finds the skills whose identifier, title or description match what the user wants to do, ${MAX_FOUND_SKILLS} at most, those holding the most meaningful words of the query first: the little words of French (le, un, n', est…) count for nothing, and a word matches the start of a word, whatever its case and accents. They are written in French: search with French words. When nothing matches, or without a query, every skill is listed (matched is false then): pick by their descriptions, which say when to use each. Each gives its pitch too, one sentence telling the user what it is for: show the pitch to the user, not the description. Read the one that fits through its resource URI, then follow it. ${USAGE_POINTER}`,
       inputSchema: FIND_INPUT,
       outputSchema: FIND_OUTPUT,
       annotations: READ_ONLY,
@@ -186,22 +160,24 @@ function registerFindSkills(server) {
       // Words of another language than the skills' match nothing: the whole
       // list is then answered, for the assistant to choose from (it is the
       // list of the skills' prompts and resources).
-      const found = query ? served.filter(matching(query)) : [];
+      const found = matchingSkills(served, query);
       const matched = found.length > 0;
+      const listed = matched ? found.slice(0, MAX_FOUND_SKILLS) : served;
+      const publications = await publicationsOf('skill', listed, group);
       const skills = await withOpenRetex(
         'skill',
-        (matched ? found.slice(0, MAX_FOUND_SKILLS) : served).map(
-          ({ doc, version, draft }) => ({
-            skillId: doc.skillId,
-            title: doc.title,
-            description: doc.description || '',
-            nature: natureOf(version),
-            version: versionLabel(version),
-            publishedAt: publishedAtOf(version, draft),
-            ...(draft && { draft: true }),
-            uri: uriOf(doc.skillId),
-          })
-        ),
+        listed.map(({ doc, version, draft }) => ({
+          skillId: doc.skillId,
+          title: doc.title,
+          description: doc.description || '',
+          pitch: doc.pitch || null,
+          nature: natureOf(version),
+          version: versionLabel(version),
+          publishedAt: publishedAtOf(version, draft),
+          ...(draft && { draft: true }),
+          publication: publications.get(doc.skillId),
+          uri: uriOf(doc.skillId),
+        })),
         'skillId',
         { user }
       );
@@ -214,4 +190,8 @@ function registerFindSkills(server) {
   );
 }
 
-module.exports = { registerSkillResources, registerFindSkills, readableSkill };
+module.exports = {
+  registerSkillResources,
+  registerFindSkills,
+  readableSkill,
+};
