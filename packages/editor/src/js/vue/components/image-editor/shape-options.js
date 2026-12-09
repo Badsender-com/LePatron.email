@@ -12,7 +12,8 @@ const template = require('./shape-options.template.js');
 module.exports = {
   template,
   mixins: [colorSettle],
-  components: { ColorField },
+  components: { ColorField, StrokeOptions: require('./stroke-options') },
+  data: () => ({ more: false }),
   props: {
     // the shape selected, or null
     layer: { type: Object, default: null },

@@ -21,6 +21,12 @@ const SHAPES = ['rectangle', 'ellipse'];
 const MIN_WIDTH = 20;
 const MIN_HEIGHT = 12;
 
+// The outline of a text or a shape, which is none when it has no width
+const strokeAttrs = (stroke) =>
+  stroke && stroke.width > 0
+    ? { stroke: stroke.color, strokeWidth: stroke.width }
+    : { strokeWidth: 0 };
+
 const fontStyle = ({ bold, italic }) =>
   [italic ? 'italic' : '', bold ? 'bold' : ''].filter(Boolean).join(' ') ||
   'normal';
@@ -67,7 +73,13 @@ function textNode(layer) {
     fill: layer.color,
     align: layer.align,
     verticalAlign: layer.verticalAlign,
-    lineHeight: LINE_HEIGHT,
+    lineHeight: layer.lineHeight || LINE_HEIGHT,
+    letterSpacing: layer.letterSpacing || 0,
+    textDecoration: layer.underline ? 'underline' : '',
+    // the outline is drawn behind the letters, so that it does not thin them
+    fillAfterStrokeEnabled: true,
+    lineJoin: 'round',
+    ...strokeAttrs(layer.stroke),
     ...(layer.width != null ? { width: layer.width } : {}),
     ...(layer.height != null ? { height: layer.height } : {}),
     wrap: layer.wrap ? 'word' : 'none',
@@ -106,6 +118,7 @@ function shapeNode(layer) {
     width,
     height,
     fill: color,
+    ...strokeAttrs(layer.stroke),
     ...shadowAttrs(layer.shadow),
     offsetX: width / 2,
     offsetY: height / 2,
