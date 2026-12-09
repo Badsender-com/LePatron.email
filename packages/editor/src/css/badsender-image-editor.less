@@ -249,7 +249,10 @@
   width: 240px;
   min-width: 0;
   min-height: 0;
-  overflow: hidden;
+  // what it holds (the list, the alignments, the details) scrolls when the
+  // window is short
+  overflow-x: hidden;
+  overflow-y: auto;
   background-color: @gallery-surface;
   border-left: 1px solid @gallery-border;
 }
@@ -263,7 +266,8 @@
 }
 
 .image-editor__layer-list {
-  flex: 1 1 auto;
+  flex: 0 0 auto;
+  max-height: 220px;
   margin: 0;
   padding: 0 8px 8px;
   overflow-y: auto;
@@ -1000,7 +1004,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding-top: 10px;
+  padding: 10px 12px 0;
   margin-top: 6px;
   border-top: 1px solid @gallery-border;
 
@@ -1031,7 +1035,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 2px;
-  padding-top: 10px;
+  padding: 10px 12px 0;
   margin-top: 6px;
   border-top: 1px solid @gallery-border;
 }
@@ -1063,7 +1067,13 @@
   min-height: 34px;
   max-height: 34px;
   padding-top: 6px;
-  line-height: 20px;
+  padding-bottom: 6px;
+  line-height: 22px;
   resize: none;
-  overflow-y: auto;
+  overflow: hidden;
+}
+
+// A number with a decimal, which the spinners of Firefox would cut in a short field
+.image-editor__input.image-editor__input--decimal {
+  width: 84px;
 }

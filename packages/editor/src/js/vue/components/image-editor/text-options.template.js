@@ -153,7 +153,7 @@ module.exports = `
             max="3"
             step="0.1"
             inputmode="decimal"
-            class="image-editor__input image-editor__input--short"
+            class="image-editor__input image-editor__input--decimal"
             data-editor-text-line-height
             :value="layer.lineHeight"
             @change="numberTo('lineHeight', $event, 0.8)"
@@ -167,7 +167,7 @@ module.exports = `
             max="100"
             step="0.5"
             inputmode="decimal"
-            class="image-editor__input image-editor__input--short"
+            class="image-editor__input image-editor__input--decimal"
             data-editor-text-letter-spacing
             :value="layer.letterSpacing"
             @change="numberTo('letterSpacing', $event, -10)"
