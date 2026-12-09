@@ -251,6 +251,8 @@ var start = function (
         editor_tool_resize: vm.t('editor-tool-resize'),
         editor_tool_crop: vm.t('editor-tool-crop'),
         editor_crop_ratio: vm.t('editor-crop-ratio'),
+        editor_crop_custom_ratio: vm.t('editor-crop-custom-ratio'),
+        editor_resize_presets: vm.t('editor-resize-presets'),
         editor_crop_portrait: vm.t('editor-crop-portrait'),
         editor_crop_portrait_unavailable: vm.t(
           'editor-crop-portrait-unavailable'

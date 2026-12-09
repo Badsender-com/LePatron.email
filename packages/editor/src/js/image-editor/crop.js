@@ -7,7 +7,29 @@
 
 // Landscape, as width:height. Portrait is the same ratio turned, which is
 // what the orientation switch is for: five choices instead of nine.
-const RATIOS = ['free', '1:1', '4:3', '3:2', '16:9'];
+const RATIOS = ['free', '1:1', '4:3', '3:2', '16:9', '2:1', '3:1'];
+
+// A ratio of the user's own, written width:height (5:2): two whole numbers, none
+// of them nought, small enough to be a ratio and not a size
+const CUSTOM_RATIO = /^([1-9]\d{0,2}):([1-9]\d{0,2})$/;
+
+/**
+ * The ratio a user typed, tidied (spaces, a slash or a x for the colon), or null
+ * when it is none.
+ * @param {string} typed
+ * @returns {string|null}
+ */
+function parseRatio(typed) {
+  const tidy = String(typed)
+    .trim()
+    .replace(/\s+/g, '')
+    .replace(/[/x×]/gi, ':');
+  return CUSTOM_RATIO.test(tidy) ? tidy : null;
+}
+
+/** Whether a ratio can be cropped to: 'free', one of the list, or a custom one */
+const isRatio = (ratio) =>
+  RATIOS.includes(ratio) || CUSTOM_RATIO.test(String(ratio));
 
 const size = require('./size');
 
@@ -93,4 +115,4 @@ function fit(frame, { ratio, orientation }, rect) {
   };
 }
 
-module.exports = { RATIOS, ratioValue, largestCentred, reach, fit };
+module.exports = { RATIOS, parseRatio, isRatio, ratioValue, largestCentred, reach, fit };

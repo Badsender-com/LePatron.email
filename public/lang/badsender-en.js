@@ -188,6 +188,8 @@ module.exports = {
   'editor-tool-resize': 'Resize',
   'editor-tool-crop': 'Crop',
   'editor-crop-ratio': 'Ratio',
+  'editor-crop-custom-ratio': 'Own ratio, for example 5:2',
+  'editor-resize-presets': 'Email widths',
   'editor-crop-portrait': 'Portrait',
   'editor-crop-portrait-unavailable':
     'Portrait or landscape: pick a 4:3, 3:2 or 16:9 format',

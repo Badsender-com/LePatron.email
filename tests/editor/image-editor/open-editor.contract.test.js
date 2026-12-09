@@ -140,6 +140,8 @@ const MESSAGES = {
   editor_tool_resize: 'Redimensionner',
   editor_tool_crop: 'Recadrer',
   editor_crop_ratio: 'Format',
+  editor_crop_custom_ratio: 'Own ratio',
+  editor_resize_presets: 'Email widths',
   editor_ratio_free: 'Libre',
   editor_crop_portrait: 'Portrait',
   editor_crop_portrait_unavailable: 'Pick a format first',
@@ -1896,6 +1898,18 @@ describe('image editor contract — resize', () => {
     return opened;
   };
 
+  it('resizes to the width of an email, 600 or 1200 px, in the ratio of the image', async () => {
+    await openResize();
+
+    await press('[data-editor-resize-preset="600"]');
+    expect($(WIDTH).value).toBe('600');
+    expect($(HEIGHT).value).toBe('400');
+
+    await press('[data-editor-resize-preset="1200"]');
+    expect($(WIDTH).value).toBe('1200');
+    expect($(HEIGHT).value).toBe('800');
+  });
+
   it('shows the size the image has, with the ratio locked', async () => {
     await openResize();
 
@@ -2132,6 +2146,47 @@ describe('image editor contract — crop', () => {
     await flush();
   };
 
+  it('crops to a ratio the user types, written 5:2, 5/2 or 5x2', async () => {
+    await openCrop();
+
+    await typeInto('[data-editor-crop-custom-ratio]', ' 2 x 1 ');
+    expect(lastDrawn().crop).toMatchObject({
+      ratio: '2:1',
+      width: 1200,
+      height: 600,
+    });
+
+    await typeInto('[data-editor-crop-custom-ratio]', '5/2');
+    expect(lastDrawn().crop).toMatchObject({
+      ratio: '5:2',
+      width: 1200,
+      height: 480,
+    });
+    expect($('[data-editor-crop-custom-ratio]').value).toBe('5:2');
+  });
+
+  it('keeps the ratio there is when what is typed is none', async () => {
+    await openCrop();
+    await press(ratio('4:3'));
+
+    await typeInto('[data-editor-crop-custom-ratio]', 'wide');
+    await typeInto('[data-editor-crop-custom-ratio]', '0:3');
+
+    expect(lastDrawn().crop.ratio).toBe('4:3');
+    expect($('[data-editor-crop-custom-ratio]').value).toBe('');
+  });
+
+  it('has the ratios of a banner among its buttons', async () => {
+    await openCrop();
+    await press(ratio('3:1'));
+
+    expect(lastDrawn().crop).toMatchObject({
+      ratio: '3:1',
+      width: 1200,
+      height: 400,
+    });
+  });
+
   it('starts with the whole image selected, free', async () => {
     await openCrop();
 
@@ -2147,13 +2202,21 @@ describe('image editor contract — crop', () => {
     expect($(ratio('free')).getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('offers free, 1:1, 4:3, 3:2 and 16:9, and nothing else', async () => {
+  it('offers free, 1:1, 4:3, 3:2, 16:9, 2:1 and 3:1', async () => {
     await openCrop();
 
     const offered = Array.from(
       document.querySelectorAll('[data-editor-crop-ratio]')
     ).map((button) => button.getAttribute('data-editor-crop-ratio'));
-    expect(offered).toEqual(['free', '1:1', '4:3', '3:2', '16:9']);
+    expect(offered).toEqual([
+      'free',
+      '1:1',
+      '4:3',
+      '3:2',
+      '16:9',
+      '2:1',
+      '3:1',
+    ]);
   });
 
   it('selects the largest centred square for 1:1', async () => {
