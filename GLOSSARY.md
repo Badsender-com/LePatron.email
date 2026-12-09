@@ -129,7 +129,7 @@ The new gallery image that editing an image produces, labelled after it with the
 _Avoid_: Version, revision, edited image
 
 **Image editor**:
-The full-screen modal where a gallery image is resized, cropped, transformed and composed with other elements, and saved as a numbered copy.
+The full-screen modal where a gallery image is resized, cropped, transformed and composed with other elements, and saved as a numbered copy. The user can rename the copy in its header; the extension follows the saved type.
 _UI_: Éditeur d'image
 _Avoid_: Image cropper, retouching tool
 
@@ -139,7 +139,7 @@ _UI_: Image de base
 _Avoid_: Original, background image
 
 **Layer**:
-An element of the composition, stacked above the base image: an added image, a text or a shape. The user reorders, hides and deletes layers.
+An element of the composition, stacked above the base image: an added image, a text or a shape (rectangle, ellipse, arrow or star). The user reorders, hides, locks, names, duplicates and deletes layers, and can give each an opacity.
 _UI_: Calque
 _Avoid_: Object, element, node
 
