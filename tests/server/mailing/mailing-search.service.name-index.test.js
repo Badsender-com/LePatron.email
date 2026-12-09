@@ -119,6 +119,45 @@ describe('searching every accessible workspace by name', () => {
     expect(fieldsOf(counted)).toEqual(['_id']);
   });
 
+  it('matches the name on the emails, as before the index, when the index is missing', async () => {
+    const missingIndex = Object.assign(
+      new Error('error processing query: planner returned error: bad hint'),
+      { code: 2 }
+    );
+    const originalFind = Mailings.find;
+    jest.spyOn(Mailings, 'find').mockImplementation((filter, projection) => {
+      const chain = originalFind(filter, projection);
+      if (filter && filter.name)
+        chain.lean = () => Promise.reject(missingIndex);
+      return chain;
+    });
+    const { warn } = require('../../../packages/server/utils/logger.js');
+
+    const result = await searchByName('spring');
+
+    expect(names(result)).toEqual([
+      'Spring archive',
+      'Spring old',
+      'Spring promo',
+      'Spring sale',
+      'Spring teaser',
+    ]);
+    expect(result.items.totalDocs).toBe(5);
+    expect(warn).toHaveBeenCalled();
+  });
+
+  it('lets any other error of the match through', async () => {
+    const broken = Object.assign(new Error('bad value'), { code: 2 });
+    const originalFind = Mailings.find;
+    jest.spyOn(Mailings, 'find').mockImplementation((filter, projection) => {
+      const chain = originalFind(filter, projection);
+      if (filter && filter.name) chain.lean = () => Promise.reject(broken);
+      return chain;
+    });
+
+    await expect(searchByName('spring')).rejects.toBe(broken);
+  });
+
   it('answers a 503 when matching the name runs out of its time', async () => {
     const outOfTime = Object.assign(new Error('operation exceeded time'), {
       code: 50,
