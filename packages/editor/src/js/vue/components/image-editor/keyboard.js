@@ -149,6 +149,33 @@ module.exports = {
       return width ? { width: width + dw } : {};
     },
 
+    // The arrows of a number field, clicked with Shift held, go by 10: the field
+    // is told where it started when the pointer goes down on it, and what the
+    // browser made of one step is made ten when the value changes without a
+    // key typed (a spinner, which has no `inputType`)
+    onNumberMouseDown(event) {
+      const field = event.target;
+      this.numberStart =
+        field && field.tagName === 'INPUT' && field.type === 'number' && this.$el.contains(field)
+          ? { field, value: Number(field.value) || 0, shift: event.shiftKey }
+          : null;
+    },
+    onNumberInput(event) {
+      const start = this.numberStart;
+      const field = event.target;
+      if (!start || start.field !== field) return;
+      if (event.inputType || !start.shift) {
+        start.value = Number(field.value) || 0;
+        return;
+      }
+      const delta = Number(field.value) - start.value;
+      if (!delta) return;
+      const min = field.min === '' ? -Infinity : Number(field.min);
+      const max = field.max === '' ? Infinity : Number(field.max);
+      start.value = Math.min(Math.max(start.value + Math.sign(delta) * BIG_STEP, min), max);
+      field.value = String(start.value);
+    },
+
     // Moves the value of a number field by 10 and commits it, as when it is left
     stepByTen(event) {
       const field = event.target;

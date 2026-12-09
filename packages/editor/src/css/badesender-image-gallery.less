@@ -372,13 +372,16 @@
   }
 }
 
-// Whether the image editor opens on every upload, under the upload zone
+// Whether the image editor opens on every upload: inside the frame of the upload
+// zone, under it, centred, since it is about what is dropped there
 .img-editor-preference {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  margin: 8px 2px 0;
+  margin: 10px 0 0;
   font-size: 13px;
+  color: rgba(0, 0, 0, 0.7);
   cursor: pointer;
 
   input {
