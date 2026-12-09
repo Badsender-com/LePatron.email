@@ -119,6 +119,14 @@ const MESSAGES = {
   editor_layer_forward: 'Bring forward',
   editor_layer_backward: 'Send backward',
   editor_layer_remove: 'Delete the layer',
+  editor_more_options: 'More options',
+  editor_stroke: 'Outline',
+  editor_stroke_color: 'Outline colour',
+  editor_stroke_width: 'Outline width (0: none)',
+  editor_text_line_height: 'Line height',
+  editor_text_letter_spacing: 'Letter spacing',
+  editor_text_underline: 'Underline',
+  editor_text_words_hint: 'Enter: new line. Click elsewhere to apply.',
   editor_align_image: 'Align the layer to the image',
   editor_align_selection: 'Align the layers to each other',
   editor_align_left: 'Align left',
@@ -768,6 +776,43 @@ describe('image editor contract — text and layers', () => {
 
     const layer = lastDrawn().layers[0];
     expect(layer.x + layer.width / 2).toBeCloseTo(600, 0);
+  });
+
+  it('keeps the second level of options shut until it is asked for, then edits the outline', async () => {
+    await openText();
+    await addText('A');
+    expect($('[data-editor-second-level]')).toBeNull();
+
+    await press('[data-editor-more]');
+    expect($('[data-editor-second-level]')).not.toBeNull();
+
+    await typeInto('[data-editor-stroke-width]', '4');
+    expect(lastDrawn().layers[0].stroke).toEqual({
+      color: '#000000',
+      width: 4,
+    });
+
+    await typeInto('[data-editor-text-line-height]', '1.8');
+    await typeInto('[data-editor-text-letter-spacing]', '3');
+    await press('[data-editor-text-underline]');
+    expect(lastDrawn().layers[0]).toMatchObject({
+      lineHeight: 1.8,
+      letterSpacing: 3,
+      underline: true,
+    });
+
+    await typeInto('[data-editor-stroke-width]', '0');
+    expect(lastDrawn().layers[0].stroke).toBeNull();
+  });
+
+  it('keeps the lines of the words, which are typed in a field of several lines', async () => {
+    await openText();
+    await addText('A');
+
+    expect($('[data-editor-text-words]').tagName).toBe('TEXTAREA');
+    await typeInto('[data-editor-text-words]', 'Soldes\n-30 %');
+
+    expect(lastDrawn().layers[0].text).toBe('Soldes\n-30 %');
   });
 
   it('undoes what was done to a text, one step at a time', async () => {

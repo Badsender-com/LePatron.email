@@ -92,6 +92,13 @@ module.exports = {
       this.sync();
     }
   },
+  // The outline of a text or a shape; `id` is the layer it was meant for
+  setStroke(stroke, id = this.selectedId) {
+    if (this.layers.some((layer) => layer.id === id)) {
+      this.session.setLayerStroke(id, stroke);
+      this.sync();
+    }
+  },
   // The text goes back to taking the room its words need
   fitTextBox() {
     this.session.setLayerBox(this.selectedId, { width: null, height: null });

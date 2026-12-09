@@ -33,6 +33,12 @@ const TEXT_DEFAULTS = Object.freeze({
   height: null,
   wrap: false,
   verticalAlign: 'top',
+  // the distance between two lines, in font sizes, and between two letters, in
+  // px; the words underlined or not; an outline round the letters, or none
+  lineHeight: LINE_HEIGHT,
+  letterSpacing: 0,
+  underline: false,
+  stroke: null,
   rotation: 0,
 });
 
@@ -51,7 +57,10 @@ function estimate(layer) {
     layer.width == null ? lines.length : Math.ceil(width / layer.width);
   return {
     width,
-    height: Math.max(wrapped, lines.length) * layer.fontSize * LINE_HEIGHT,
+    height:
+      Math.max(wrapped, lines.length) *
+      layer.fontSize *
+      (layer.lineHeight || LINE_HEIGHT),
   };
 }
 
@@ -145,6 +154,7 @@ function newShape(id, type, { x, y, width, height, color }) {
     color,
     rotation: 0,
     shadow: null,
+    stroke: null,
   };
   // an ellipse has no corners to round
   return type === 'rectangle' ? { ...shape, corners: corners.square() } : shape;

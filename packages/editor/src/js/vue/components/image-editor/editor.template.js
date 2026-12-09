@@ -251,6 +251,7 @@ module.exports = `
         @text="setLayerText"
         @box="fitTextBox"
         @style="setTextStyle"
+        @stroke="setStroke"
       />
 
       <shape-options
@@ -259,6 +260,7 @@ module.exports = `
         :messages="messages"
         @add="addShape"
         @style="setShapeStyle"
+        @stroke="setStroke"
       />
 
       <adjust-options
