@@ -43,9 +43,6 @@ router.get(
   GUARD_GROUP_ADMIN_TECH,
   templates.listBlocksWithFields
 );
-router.get('/:templateId/preview', GUARD_ADMIN, templates.previewMarkup);
-router.post('/:templateId/preview', GUARD_ADMIN, templates.generatePreviews);
-router.get('/:templateId/events', GUARD_ADMIN, templates.previewEvents);
 router.delete('/:templateId/images', GUARD_ADMIN, templates.destroyImages);
 router.delete('/:templateId', GUARD_ADMIN, templates.destroy);
 // Tracking config is editable by company_admin_tech of the template's company

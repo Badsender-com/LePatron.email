@@ -6,6 +6,7 @@ disableOutboundKeepAlive();
 
 const path = require('path');
 const chalk = require('chalk');
+const crypto = require('crypto');
 const bodyParser = require('body-parser');
 const express = require('express');
 const session = require('express-session');
@@ -24,8 +25,18 @@ const cluster = require('cluster');
 const config = require('./node.config.js');
 const { assertNoDevDefaults } = require('./config/dev-defaults.js');
 const { sessionCookieOptions, forceHttps } = require('./utils/https-only.js');
+const { shouldCompress } = require('./utils/compression-filter.js');
+const {
+  isReturnPath,
+  samlReturnPath,
+} = require('../shared/access/return-path.js');
 const nuxtConfig = require('../../nuxt.config.js');
 const logger = require('./utils/logger.js');
+const { connectDatabase } = require('./utils/connect-database.js');
+const {
+  openSessionStore,
+  deferMiddleware,
+} = require('./utils/session-store.js');
 const versionRouter = require('./version/version.routes');
 const groupRouter = require('./group/group.routes');
 const workspaceRouter = require('./workspace/workspace.routes');
@@ -61,7 +72,20 @@ const {
   skillsRouter: aiSkillsRouter,
   expertiseRouter: aiExpertiseRouter,
   invocationsRouter: aiInvocationsRouter,
+  skillsImportBodyParser: aiSkillsImportBodyParser,
+  skillsSourceRouter: aiSkillsSourceRouter,
 } = require('./ai-skill/ai-skill.routes');
+const mcpFeedbackRouter = require('./mcp/mcp-feedback.routes.js');
+const mcpClientRouter = require('./mcp/mcp-client.routes.js');
+const {
+  connectedApplicationsRouter,
+  groupConnectedApplicationsRouter,
+} = require('./mcp/connected-application.routes.js');
+const relayedImagesRouter = require('./mcp/mcp-relayed-images.routes.js');
+const { mountMcp } = require('./mcp/mcp-http.js');
+const { oauthBodyParsers, jwksOf } = require('./mcp/mcp-oauth.js');
+const { McpOAuthAdapter } = require('./mcp/mcp-oauth-adapter.js');
+const { siteOrigin } = require('./utils/site-origin.js');
 const aiPlaygroundRouter = require('./ai-playground/ai-playground.routes');
 const translationRouter = require('./translation/translation.routes');
 
@@ -99,41 +123,45 @@ if (cluster.isMaster) {
 } else {
   const app = express();
 
-  const store = new MongoDBStore({
-    uri: config.database,
-    collection: 'sessions',
+  // Resolved once Mongoose has connected, at the end of the startup below.
+  let databaseOpened;
+  const databaseOpen = new Promise((resolve) => {
+    databaseOpened = resolve;
   });
 
-  app.use(
-    session({
-      secret: config.sessionSecret,
-      name: 'badsender.sid',
-      resave: false,
-      saveUninitialized: false,
-      store: store,
-      rolling: true, // Reset cookie expiry on each request (idle timeout)
-      // The platform's proxy ends TLS: its X-Forwarded-Proto tells the
-      // session the request was HTTPS, so the secure cookie is set. For the
-      // session only, not `trust proxy`: req.ip stays as rate-limit.js reads it.
-      proxy: true,
-      cookie: sessionCookieOptions(config),
-    })
-  );
+  // The session store opens its own connection: started once the database
+  // answers, it no longer times out while the app is still loading.
+  const sessionReady = databaseOpen
+    .then(() =>
+      openSessionStore({
+        createStore: (callback) =>
+          new MongoDBStore(
+            { uri: config.database, collection: 'sessions' },
+            callback
+          ),
+        logger,
+      })
+    )
+    .then((store) =>
+      session({
+        secret: config.sessionSecret,
+        name: 'badsender.sid',
+        resave: false,
+        saveUninitialized: false,
+        store: store,
+        rolling: true, // Reset cookie expiry on each request (idle timeout)
+        // The platform's proxy ends TLS: its X-Forwarded-Proto tells the
+        // session the request was HTTPS, so the secure cookie is set. For the
+        // session only, not `trust proxy`: req.ip stays as rate-limit.js reads it.
+        proxy: true,
+        cookie: sessionCookieOptions(config),
+      })
+    );
+
+  app.use(deferMiddleware(sessionReady));
 
   mongoose.set('useFindAndModify', false);
   mongoose.set('useCreateIndex', true);
-  mongoose.connect(config.database, {
-    useNewUrlParser: true,
-    useUnifiedTopology: true,
-    // Bound the connection pool so a slow query can't starve every other
-    // request: without this a few heavy queries make the whole app hang.
-    maxPoolSize: 20,
-    // Fail fast instead of hanging when no server/connection is available.
-    serverSelectionTimeoutMS: 5000,
-    // Kill sockets stuck on a query that never returns, releasing the
-    // connection back to the pool.
-    socketTimeoutMS: 45000,
-  });
 
   const db = mongoose.connection;
   db.on('error', console.error.bind(console, 'connection error:'));
@@ -144,21 +172,25 @@ if (cluster.isMaster) {
   app.use(cookieParser());
   // fix size error while downloading a zip
   // https://stackoverflow.com/a/19965089
+  // The MCP endpoint takes tool calls, never files (ADR 0012): read before the
+  // app's own limit, which would let one call carry 50 MB of arguments.
+  app.use('/mcp', bodyParser.json({ limit: '1mb' }));
+  // Nor does the authorization server, which anyone may call.
+  app.use('/oauth', ...oauthBodyParsers());
+  // A skills export is 5 MB at most (ADR 0018).
+  app.use('/api/ai-skills/import', aiSkillsImportBodyParser);
   app.use(bodyParser.json({ limit: '50mb' }));
   app.use(bodyParser.urlencoded({ limit: '50mb', extended: false }));
 
   // enable gzip compression
   // • file manager uploads are omitted by this
-  // • Events routes are omitted from this due to SSE's response cut
-  //   https://github.com/expressjs/compression#chunksize
-  const EVENT_ROUTE_REGEX = /\/events$/;
   app.use(
     compression({
       // • this param was used for compression to play gracefully with SSE
       //   but it doesn't solve our chunksize issues
       //   https://github.com/expressjs/compression/issues/86#issuecomment-245377396
       // flush: zlib.Z_SYNC_FLUSH,
-      filter: (req) => !EVENT_ROUTE_REGEX.test(req.path),
+      filter: shouldCompress,
     })
   );
 
@@ -253,6 +285,11 @@ if (cluster.isMaster) {
   app.use(logger.logRequest());
   app.use(logger.logResponse());
 
+  // What a copy reads production's skills and expertises with (ADR 0019): a
+  // read token, before the session's user is read, so the route knows no one.
+  // The logs above keep the method and the path, never the token.
+  app.use('/api/skills-source', aiSkillsSourceRouter);
+
   app.use(passport.initialize());
   app.use(passport.session());
 
@@ -283,6 +320,15 @@ if (cluster.isMaster) {
       if (req.query.SAMLResponse || req.query.SAMLRequest || !req.query.email) {
         return res.redirect('/');
       }
+      // Where the callback sends the user back: the consent page of a
+      // connected application, or home (ADR 0012).
+      req.session.returnPath = isReturnPath(req.query.next)
+        ? req.query.next
+        : undefined;
+      // The identity provider posts its answer back cross-site, where the
+      // session's lax cookie does not travel: the path goes with the request,
+      // as its RelayState, which the identity provider sends back.
+      if (req.session.returnPath) req.query.RelayState = req.query.next;
       next();
     },
     passport.authenticate('saml', { failureRedirect: SSO_FAILED }),
@@ -299,7 +345,12 @@ if (cluster.isMaster) {
     async function (req, res) {
       // Update session tracking after SAML login
       await updateSessionTracking(req, req.user);
-      res.redirect('/');
+      const returnPath = samlReturnPath(
+        req.body && req.body.RelayState,
+        req.session.returnPath
+      );
+      delete req.session.returnPath;
+      res.redirect(returnPath || '/');
     },
     // A response that could not be read (signature, configuration…): the
     // login page says so too, rather than an error page.
@@ -318,7 +369,33 @@ if (cluster.isMaster) {
   app.get('/account/logout', (req, res) => {
     forgetSessionSelection(req);
     req.logout();
-    res.redirect('/account/login');
+    // Changing accounts on a consent page brings the user back to it.
+    const { next } = req.query;
+    res.redirect(
+      isReturnPath(next)
+        ? `/account/login?next=${encodeURIComponent(next)}`
+        : '/account/login'
+    );
+  });
+
+  // The MCP endpoint and LePatron's authorization server (ADR 0012), after
+  // the session: the consent reads the app's user.
+  mountMcp(app, {
+    origin: siteOrigin(),
+    // A key of its own, derived from the session's secret.
+    cookieKeys: [
+      crypto
+        .createHmac('sha256', config.sessionSecret)
+        .update('mcp-oauth-cookies')
+        .digest('base64'),
+    ],
+    adapter: McpOAuthAdapter,
+    // Required outside development, though nothing is signed with them
+    // today (opaque tokens, no ID token): without them the provider would
+    // use its public development keys, and they will sign the day something
+    // is. Do not remove them; changing them disconnects no assistant. See
+    // createAuthorizationServer.
+    ...(config.mcpOauthJwks && { jwks: jwksOf(config.mcpOauthJwks) }),
   });
 
   // Passport configuration
@@ -329,6 +406,13 @@ if (cluster.isMaster) {
   app.use('/api/profiles', profileRouter);
   app.use('/api/workspaces', workspaceRouter);
   app.use('/api/personalized-blocks', personalizedBlockRouter);
+  // A company's MCP settings MUST be before groups routes (groups has a
+  // catch-all)
+  app.use('/api/groups/:groupId/mcp-clients', mcpClientRouter);
+  app.use(
+    '/api/groups/:groupId/connected-applications',
+    groupConnectedApplicationsRouter
+  );
   app.use('/api/groups', groupRouter);
   // Comments routes MUST be before mailings routes (mailing has a catch-all)
   app.use('/api/mailings/:mailingId/comments', mailingCommentsRouter);
@@ -337,6 +421,8 @@ if (cluster.isMaster) {
   app.use('/api/users/me/selected-group', selectedGroupRouter);
   app.use('/api/users', userRouter);
   app.use('/api/images', imageRouter);
+  // The external images of an assistant's preview, relayed (ADR 0022).
+  app.use('/api/relayed-images', relayedImagesRouter);
   app.use('/api/emails-groups', EmailGroupRouter);
   app.use('/api/integrations', integrationRouter);
   app.use('/api/feed-mappings', feedMappingRouter);
@@ -344,6 +430,8 @@ if (cluster.isMaster) {
   app.use('/api/ai-features', aiFeatureRouter);
   app.use('/api/ai-skills', aiSkillsRouter);
   app.use('/api/ai-expertise', aiExpertiseRouter);
+  app.use('/api/mcp-feedbacks', mcpFeedbackRouter);
+  app.use('/api/connected-applications', connectedApplicationsRouter);
   app.use('/api/ai-invocations', aiInvocationsRouter);
   app.use('/api/ai-playground', aiPlaygroundRouter);
   app.use('/api/translation', translationRouter);
@@ -401,6 +489,27 @@ if (cluster.isMaster) {
     if (config.isDev) errorResponse.stack = errStack;
     res.status(errStatus).json(errorResponse);
   });
+
+  // Connect once the routes and Nuxt are loaded: that load runs without
+  // yielding, and on one CPU it can outlast the selection timeout, which then
+  // fires before the server's answer is read.
+  connectDatabase({
+    mongoose,
+    uri: config.database,
+    options: {
+      useNewUrlParser: true,
+      useUnifiedTopology: true,
+      // Bound the connection pool so a slow query can't starve every other
+      // request: without this a few heavy queries make the whole app hang.
+      maxPoolSize: 20,
+      // Fail fast instead of hanging when no server/connection is available.
+      serverSelectionTimeoutMS: 5000,
+      // Kill sockets stuck on a query that never returns, releasing the
+      // connection back to the pool.
+      socketTimeoutMS: 45000,
+    },
+    logger,
+  }).then(databaseOpened);
 
   const server = app.listen(config.PORT, () => {
     console.log(

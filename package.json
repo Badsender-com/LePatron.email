@@ -40,6 +40,8 @@
     "@easylogic/colorpicker": "1.9.64",
     "@kazupon/vue-i18n-loader": "0.5.0",
     "@mdi/font": "7.4.47",
+    "@modelcontextprotocol/node": "2.1.2",
+    "@modelcontextprotocol/server": "2.4.0",
     "@nuxtjs/axios": "5.12.5",
     "@nuxtjs/style-resources": "1.0.0",
     "@nuxtjs/vuetify": "1.12.3",
@@ -98,6 +100,7 @@
     "nodemailer": "6.4.16",
     "nodemailer-wellknown": "0.2.3",
     "nuxt": "2.17.4",
+    "oidc-provider": "~9.13.3",
     "otplib": "12.0.1",
     "parse5": "6.0.1",
     "passport": "0.4.1",
@@ -107,7 +110,6 @@
     "probe-image-size": "4.0.0",
     "promisify-child-process": "3.1.1",
     "pug": "2.0.4",
-    "puppeteer": "21.11.0",
     "qrcode": "1.5.4",
     "qs": "6.9.0",
     "rand-token": "0.4.0",
@@ -133,6 +135,7 @@
     "zod": "4.4.3"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "2.4.0",
     "@testing-library/cypress": "8.0.0",
     "@vue/compiler-sfc": "3.5.43",
     "aliasify": "2.1.0",
@@ -224,6 +227,7 @@
     "postcss": "8.5.28",
     "prettier": "2.2.1",
     "pug-loader": "2.4.0",
+    "puppeteer-core": "21.11.0",
     "readline": "1.3.0",
     "sass-loader": "10.1.1",
     "slick": "1.12.2",
@@ -248,7 +252,6 @@
     "yargs": "13.2.2"
   },
   "resolutions": {
-    "@nuxtjs/vuetify/**/sass": "1.32.13",
     "winston": "3.2.1",
     "vue-server-renderer": "2.6.14",
     "@types/bson": "4.0.5",
@@ -257,6 +260,14 @@
     "xml-crypto": "2.1.6",
     "xmldom": "npm:@xmldom/xmldom@0.7.13",
     "sib-api-v3-sdk/superagent": "10.3.0"
+  },
+  "dependenciesMeta": {
+    "gifsicle": {
+      "built": true
+    },
+    "sharp": {
+      "built": true
+    }
   },
   "license": "GPL-3.0",
   "licenseurl": "https://www.gnu.org/licenses/gpl-3.0.en.html",
@@ -292,12 +303,13 @@
     "check-skills": "node scripts/check-skill-usage.js --dry",
     "check-models": "node scripts/check-model-conformance.js --dry",
     "flag-platform-group": "node scripts/flag-platform-group.js",
+    "follow-production": "node scripts/follow-production.js",
+    "mcp:dev-stdio": "node scripts/mcp-dev-stdio.js",
     "test:e2e": "cypress",
     "test:e2e-ci": "cypress run"
   },
   "engines": {
-    "node": "24.22.1",
-    "yarn": "<2"
+    "node": "24.22.1"
   },
   "husky": {
     "hooks": {
@@ -308,5 +320,6 @@
     "*.{js,vue,css,scss,md}": "prettier --write",
     "*.{js,vue}": "eslint --cache --fix --ignore-pattern 'public/source/*'",
     "packages/shared/block-builder/components/*.{vue,slots.js}": "node scripts/compile-block-builder-components.js --stage"
-  }
+  },
+  "packageManager": "yarn@4.18.1+sha512.b2e1e7524f654f2749d32b4ebcb4622473cb5bcbc485df2007e12a154e50162a4d795526768bc5f5b8f81717bfd79deb2472813d86fb5ae2eb551fa9c872b08f"
 }

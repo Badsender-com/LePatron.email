@@ -4,6 +4,7 @@
 import BsTextarea from '~/components/form/bs-textarea.vue';
 import BsCombobox from '~/components/form/bs-combobox.vue';
 import BsTimestamp from '~/components/bs-timestamp.vue';
+import BsAiVersionSources from '~/components/ai-skill/bs-ai-version-sources.vue';
 import mixinVersionDrafts from '~/helpers/mixins/mixin-version-drafts.js';
 import { Plus, CheckCircle2, Copy, Trash2 } from 'lucide-vue';
 
@@ -22,6 +23,7 @@ export default {
     BsTextarea,
     BsCombobox,
     BsTimestamp,
+    BsAiVersionSources,
     LucidePlus: Plus,
     LucideCheckCircle2: CheckCircle2,
     LucideCopy: Copy,
@@ -163,16 +165,24 @@ export default {
               :clearable="v.status === 'DRAFT'"
               :readonly="v.status !== 'DRAFT'"
             />
+            <bs-ai-version-sources :sources="v.sources || []" />
+            <!-- Every draft, minor or major, is published with both (ADR 0031). -->
             <bs-textarea
-              v-if="isMajorDraft(v)"
+              v-if="v.status === 'DRAFT'"
               v-model="draftFor(v).changelog"
               :label="$t('aiSkills.version.changelog')"
+              :hint="$t('aiSkills.version.changelogHint')"
               :rows="2"
             />
             <bs-textarea
-              v-if="isMajorDraft(v)"
+              v-if="v.status === 'DRAFT'"
               v-model="draftFor(v).releaseNotes"
               :label="$t('aiSkills.version.releaseNotes')"
+              :hint="
+                $t('aiSkills.version.releaseNotesHint', { max: maxReleaseNote })
+              "
+              :error-messages="releaseNoteErrors(v)"
+              :counter="maxReleaseNote"
               :rows="2"
             />
             <div
@@ -193,6 +203,7 @@ export default {
                 text
                 color="primary"
                 :loading="saving"
+                :disabled="releaseNoteTooLong(v)"
                 @click="emitSaveVersion(v)"
               >
                 {{ $t('aiSkills.version.saveDraft') }}
@@ -201,6 +212,7 @@ export default {
                 color="accent"
                 elevation="0"
                 :loading="saving"
+                :disabled="releaseNoteTooLong(v)"
                 @click="emitActivateVersion(v)"
               >
                 <lucide-check-circle2 :size="18" class="mr-2" />

@@ -14,6 +14,8 @@ const MESSAGES = {
     'Les expertises sont ignorées.',
   'aiSkills.warnings.TEMPLATE_UNKNOWN_FIELDS':
     'Absents de « {schemaId} » : {fields}.',
+  'aiSkills.errors.SKILL_CONSUMED_EXPERTISES_NOT_FOUND':
+    'Ces Expertises consommées n’existent pas : {expertiseIds}.',
   'global.errors.errorOccured': 'Une erreur est survenue',
 };
 
@@ -43,6 +45,19 @@ describe('skillErrorMessage', () => {
     );
     expect(message).toBe(
       'Champs absents du schéma « genericTextInput » : brief, tone.'
+    );
+  });
+
+  it('joins any list it interpolates, the expertises consumed too', () => {
+    const message = skillErrorMessage(
+      vm,
+      axiosError({
+        message: 'SKILL_CONSUMED_EXPERTISES_NOT_FOUND',
+        expertiseIds: ['qc.gone', 'qc.never-was'],
+      })
+    );
+    expect(message).toBe(
+      'Ces Expertises consommées n’existent pas : qc.gone, qc.never-was.'
     );
   });
 
@@ -94,5 +109,33 @@ describe('skillWarningMessage', () => {
 
   it('returns an empty string for nothing', () => {
     expect(skillWarningMessage(vm, null)).toBe('');
+  });
+});
+
+// The longest pitch is the server's, never written in the wording.
+describe('the refusal of a pitch too long', () => {
+  const get = require('lodash/get');
+  const fr = require('~/helpers/locales/fr.js').default;
+  const en = require('~/helpers/locales/en.js').default;
+  // Any number: the wording follows what the server says.
+  const SENT_MAX = 123;
+
+  it.each([
+    ['fr', fr],
+    ['en', en],
+  ])('names the longest pitch the server sends, in %s', (_l, locale) => {
+    const localeVm = {
+      $t: (key, params = {}) =>
+        String(get(locale, key, key)).replace(/\{(\w+)\}/g, (_, name) =>
+          String(params[name])
+        ),
+    };
+
+    const message = skillErrorMessage(
+      localeVm,
+      axiosError({ message: 'SKILL_PITCH_TOO_LONG', max: SENT_MAX })
+    );
+
+    expect(message).toContain(String(SENT_MAX));
   });
 });
