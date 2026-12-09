@@ -8,6 +8,7 @@
  * @returns {string}
  */
 module.exports = function layerLabel(layer, messages) {
+  if (layer.name) return layer.name;
   if (layer.type === 'image') {
     return layer.label || messages.editor_image_layer;
   }
