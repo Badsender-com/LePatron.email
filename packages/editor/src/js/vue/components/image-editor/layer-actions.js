@@ -76,6 +76,30 @@ module.exports = {
     this.session.moveLayer(id, where);
     this.sync();
   },
+  // A layer dragged to a place of the list
+  moveLayerTo({ id, index }) {
+    this.session.moveLayerTo(id, index);
+    this.sync();
+  },
+  toggleLock(id) {
+    const layer = this.layers.find((candidate) => candidate.id === id);
+    this.session.setLocked(id, !layer.locked);
+    this.sync();
+  },
+  // The copy is what is picked next, which is what a user goes on with
+  duplicateLayer(id) {
+    this.selectedId = this.session.duplicateLayer(id);
+    this.sync();
+  },
+  nameLayer(name) {
+    this.session.setLayerName(this.selectedId, name);
+    this.sync();
+  },
+  // A slider being dragged is one step, not one for every value it passes
+  setOpacity({ value, live }) {
+    this.session.setLayerOpacity(this.selectedId, value, { live });
+    this.sync();
+  },
   toggleLayer(id) {
     const layer = this.layers.find((candidate) => candidate.id === id);
     this.session.setVisible(id, !layer.visible);
