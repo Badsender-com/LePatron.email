@@ -1010,3 +1010,100 @@ describe('image editor session — lining layers up', () => {
     expect([at(a).x, at(b).x]).toEqual([0, 300]);
   });
 });
+
+describe('image editor session — outline, line height, spacing and underline', () => {
+  let session;
+  let text;
+  let shape;
+
+  beforeEach(() => {
+    session = require(MODULE).createSession(photo());
+    text = session.addText({ text: 'A\nB', x: 0, y: 0 });
+    shape = session.addRectangle({
+      x: 0,
+      y: 0,
+      width: 100,
+      height: 50,
+      color: '#ff0000',
+    });
+  });
+
+  it('starts a text with the line height of 1.2, no spacing, no underline, no outline', () => {
+    expect(session.layer(text)).toMatchObject({
+      lineHeight: 1.2,
+      letterSpacing: 0,
+      underline: false,
+      stroke: null,
+    });
+    expect(session.layer(shape).stroke).toBeNull();
+  });
+
+  it('sets the line height and the spacing within what a text can bear', () => {
+    session.setTextStyle(text, { lineHeight: 1.55, letterSpacing: 2.5 });
+    expect(session.layer(text)).toMatchObject({
+      lineHeight: 1.55,
+      letterSpacing: 2.5,
+    });
+
+    session.setTextStyle(text, { lineHeight: 9, letterSpacing: -50 });
+    expect(session.layer(text)).toMatchObject({
+      lineHeight: 3,
+      letterSpacing: -10,
+    });
+
+    expect(() => session.setTextStyle(text, { lineHeight: 'tall' })).toThrow(
+      RangeError
+    );
+  });
+
+  it('underlines a text and takes it away', () => {
+    session.setTextStyle(text, { underline: true });
+    expect(session.layer(text).underline).toBe(true);
+    session.setTextStyle(text, { underline: false });
+    expect(session.layer(text).underline).toBe(false);
+  });
+
+  it('gives a text and a shape an outline, and takes it away with a width of 0', () => {
+    session.setLayerStroke(text, { color: '#ff0000', width: 3 });
+    session.setLayerStroke(shape, { color: '#00f', width: 2.26 });
+
+    expect(session.layer(text).stroke).toEqual({ color: '#ff0000', width: 3 });
+    expect(session.layer(shape).stroke).toEqual({
+      color: '#0000ff',
+      width: 2.3,
+    });
+
+    session.setLayerStroke(shape, { color: '#00f', width: 0 });
+    session.setLayerStroke(text, null);
+    expect(session.layer(shape).stroke).toBeNull();
+    expect(session.layer(text).stroke).toBeNull();
+  });
+
+  it('refuses an outline that is of no colour, or on a picture', () => {
+    const picture = session.addImage({
+      source: 'a.png',
+      x: 0,
+      y: 0,
+      width: 10,
+      height: 10,
+    });
+
+    expect(() =>
+      session.setLayerStroke(text, { color: 'nope', width: 2 })
+    ).toThrow(RangeError);
+    expect(() =>
+      session.setLayerStroke(picture, { color: '#000', width: 2 })
+    ).toThrow(RangeError);
+  });
+
+  it('makes a text taller with a larger line height, before it is drawn', () => {
+    const before = session.state().layers.length;
+    session.setTextStyle(text, { lineHeight: 2 });
+    const box = require('../../../packages/editor/src/js/image-editor/layers').boxOf(
+      session.layer(text)
+    );
+
+    expect(before).toBe(2);
+    expect(box.height).toBe(2 * 48 * 2);
+  });
+});

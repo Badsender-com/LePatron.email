@@ -13,13 +13,15 @@ const template = require('./text-options.template.js');
 module.exports = {
   template,
   mixins: [colorSettle],
-  components: { ColorField },
+  components: { ColorField, StrokeOptions: require('./stroke-options') },
   props: {
     // the text selected, or null
     layer: { type: Object, default: null },
     messages: { type: Object, required: true },
   },
   data: () => ({
+    // the second level of options, which the bar has no room for
+    more: false,
     aligns: ['left', 'center', 'right'],
     verticals: ['top', 'middle', 'bottom'],
     // the fonts, by style
@@ -41,6 +43,15 @@ module.exports = {
       const at = this.verticals.indexOf(this.layer.verticalAlign);
       const next = this.verticals[(at + 1) % this.verticals.length];
       this.$emit('style', { verticalAlign: next });
+    },
+    // a number of the second level, put back to the one there is when it is none
+    numberTo(name, event, min) {
+      const value = Number(event.target.value);
+      if (event.target.value.trim() === '' || !Number.isFinite(value) || value < min) {
+        event.target.value = this.layer[name];
+        return;
+      }
+      this.$emit('style', { [name]: value });
     },
     sizeTo(event) {
       const value = Number(event.target.value);

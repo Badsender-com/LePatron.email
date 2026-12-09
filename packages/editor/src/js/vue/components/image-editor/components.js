@@ -5,6 +5,7 @@
 // lists what it uses in one place.
 module.exports = {
   ShapeOptions: require('./shape-options'),
+  StrokeOptions: require('./stroke-options'),
   ImageOptions: require('./image-options'),
   TransformOptions: require('./transform-options'),
   CropOptions: require('./crop-options'),
