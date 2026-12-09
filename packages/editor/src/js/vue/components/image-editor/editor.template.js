@@ -147,8 +147,6 @@ module.exports = `
           @remove="removeLayer"
           @rotate="rotateLayer"
           @style="setTextStyle"
-          @stroke="setStroke"
-          @shape-color="setShapeStyle"
         />
       </div>
 
@@ -241,6 +239,8 @@ module.exports = `
         :layer="selectedShape"
         :messages="messages"
         @add="addShape"
+        @style="setShapeStyle"
+        @stroke="setStroke"
       />
 
       <adjust-options
