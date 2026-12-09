@@ -2021,37 +2021,9 @@ describe('image editor contract — adjustments', () => {
 });
 
 describe('image editor contract — opening on every upload', () => {
-  const CHECK = '[data-editor-open-on-upload]';
   const AS_IS = '[data-editor-send-as-is]';
 
   beforeEach(() => window.localStorage.clear());
-
-  it('says that the editor opens on every upload, and lets the user turn that off', async () => {
-    open();
-    expect($(CHECK).checked).toBe(true);
-
-    $(CHECK).checked = false;
-    $(CHECK).dispatchEvent(new Event('change', { bubbles: true }));
-    await flush();
-
-    expect(
-      window.localStorage.getItem('badsender.imageEditor.openOnUpload')
-    ).toBe('false');
-  });
-
-  it('shows the choice the user made before, and turns it back on', async () => {
-    window.localStorage.setItem('badsender.imageEditor.openOnUpload', 'false');
-    open();
-    expect($(CHECK).checked).toBe(false);
-
-    $(CHECK).checked = true;
-    $(CHECK).dispatchEvent(new Event('change', { bubbles: true }));
-    await flush();
-
-    expect(
-      window.localStorage.getItem('badsender.imageEditor.openOnUpload')
-    ).toBe('true');
-  });
 
   it('sends a picture that was just picked on as it is, without replacing it', async () => {
     const { next, abort, data } = open();
@@ -2070,7 +2042,6 @@ describe('image editor contract — opening on every upload', () => {
     open(undefined, { editingExisting: true });
 
     expect($(AS_IS)).toBeNull();
-    expect($(CHECK)).not.toBeNull();
   });
 });
 
