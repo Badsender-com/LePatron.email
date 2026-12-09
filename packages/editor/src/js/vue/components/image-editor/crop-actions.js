@@ -3,10 +3,22 @@
 // What the editor does with the crop tool: the methods of the component, kept
 // apart so that the component stays readable. They run on it: `this` is the
 // editor, with its session and its `sync`.
+const { parseRatio } = require('../../../image-editor/crop');
+
 module.exports = {
     chooseRatio(ratio) {
       this.session.startCrop({ ratio, orientation: this.crop.orientation });
       this.sync();
+    },
+    // A ratio typed in the field: kept when it is one, the field is put back
+    // to the ratio there is when it is not
+    customRatio(event) {
+      const ratio = parseRatio(event.target.value);
+      if (!ratio) {
+        event.target.value = '';
+        return;
+      }
+      this.chooseRatio(ratio);
     },
     toggleOrientation() {
       this.session.setCropOrientation(

@@ -200,8 +200,16 @@ describe('image editor session — crop', () => {
     session = createSession(photo());
   });
 
-  it('offers free, 1:1, 4:3, 3:2 and 16:9, and no mistyped ratio', () => {
-    expect(session.cropRatios()).toEqual(['free', '1:1', '4:3', '3:2', '16:9']);
+  it('offers free, 1:1, 4:3, 3:2, 16:9, and the banners 2:1 and 3:1', () => {
+    expect(session.cropRatios()).toEqual([
+      'free',
+      '1:1',
+      '4:3',
+      '3:2',
+      '16:9',
+      '2:1',
+      '3:1',
+    ]);
   });
 
   it('starts a square crop as the largest centred square', () => {
@@ -361,8 +369,12 @@ describe('image editor session — crop, with the rest of the editing', () => {
     session = createSession(photo());
   });
 
-  it('refuses a ratio it does not offer', () => {
-    expect(() => session.startCrop({ ratio: '19:9' })).toThrow(RangeError);
+  it('takes a ratio of the user, and refuses what is not one', () => {
+    session.startCrop({ ratio: '19:9' });
+    expect(session.state().crop.ratio).toBe('19:9');
+
+    expect(() => session.startCrop({ ratio: 'wide' })).toThrow(RangeError);
+    expect(() => session.startCrop({ ratio: '0:9' })).toThrow(RangeError);
   });
 
   it('turns a cropped image about its own middle', () => {
