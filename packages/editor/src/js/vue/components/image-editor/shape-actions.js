@@ -1,7 +1,10 @@
 'use strict';
 
+const { brandColors } = require('../../../image-editor/brand');
+
 // A shape starts this size, in shares of the image, in the middle of it
 const SHARE_OF_IMAGE = { width: 0.4, height: 0.25 };
+// when the company has no brand colour to give
 const FIRST_COLOR = '#3b82f6';
 
 // What the editor does with the shape tool: the methods of the component, kept
@@ -18,7 +21,8 @@ module.exports = {
       y: Math.round((height - shapeHeight) / 2),
       width: shapeWidth,
       height: shapeHeight,
-      color: FIRST_COLOR,
+      // the accent colour of the company, which is what a brand shows first
+      color: brandColors().accent || FIRST_COLOR,
     });
     this.sync();
   },
