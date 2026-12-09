@@ -472,6 +472,7 @@ module.exports = {
     'This block already holds HTML that was not composed here. Applying will replace it with your composition.',
   'block-builder-block-name': 'Composed block',
   'block-builder-block-empty': 'Composed block — double-click to compose',
+  'saved-block-origin-composed-tooltip': 'Opens in the Block Builder',
   'widget-block-builder-compose': 'Compose a block',
   'block-builder-tool-compose': 'Compose block',
   'widget-block-builder-disabled':
@@ -481,7 +482,48 @@ module.exports = {
   'block-builder-drop-here': 'Drag an element here or click one in the palette',
   'block-builder-starter-text': 'Type your text…',
   'block-builder-starter-button': 'Your button',
+  'block-builder-rows': 'Rows',
+  'block-builder-row-label': 'Row __n__ · __count__ columns — __first__',
+  'block-builder-row-label-one': 'Row __n__ · 1 column — __first__',
+  'block-builder-row-label-empty': 'Row __n__ · __count__ columns — empty',
+  'block-builder-row-label-empty-one': 'Row __n__ · 1 column — empty',
+  'block-builder-column-width': 'Column __n__ width',
+  'block-builder-row-layout': 'Widths and gutters (desktop), in px',
+  'block-builder-column-label': 'Column __n__',
+  'block-builder-gutter-label': 'Gutter __n__',
+  'block-builder-gutter-width': 'Gutter __n__ width',
+  'block-builder-stack-spacing': 'Spacing when stacked (mobile)',
+  'block-builder-elements-folded':
+    '__count__ elements moved to column __column__.',
+  'block-builder-elements-folded-one': '1 element moved to column __column__.',
+  'block-builder-move-row-up': 'Move the row up',
+  'block-builder-move-row-down': 'Move the row down',
+  'block-builder-duplicate-row': 'Duplicate the row',
+  'block-builder-delete-row': 'Delete the row',
+  'block-builder-element-blank': 'empty',
+  'block-builder-blank-elements':
+    '__count__ empty elements — no text, no image or no label — will not be sent.',
+  'block-builder-blank-elements-one':
+    'An empty element — no text, no image or no label — will not be sent.',
+  'block-builder-row-more': '+__count__',
+  'block-builder-row-title': 'Row __n__',
+  'block-builder-row-settings': 'Row settings',
+  'block-builder-add-into': 'Add into',
+  'block-builder-add-row': 'Add a row',
+  'block-builder-row-limit': 'A block holds at most __max__ rows.',
+  'block-builder-row-limit-reached': '__max__ rows at most',
+  'block-builder-too-many-rows':
+    'This composition has more than __max__ rows and could not be read back. Remove rows before applying.',
+  'block-builder-structure': 'Row structure',
+  'block-builder-structure-full': 'One column',
+  'block-builder-structure-halves': 'Two equal columns',
+  'block-builder-structure-two-thirds-left': 'Two thirds left, one third right',
+  'block-builder-structure-two-thirds-right':
+    'One third left, two thirds right',
+  'block-builder-structure-thirds': 'Three equal columns',
+  'block-builder-structure-quarters': 'Four equal columns',
   'block-builder-elements': 'Elements',
+  'block-builder-elements-column': 'Row __row__ · Column __column__',
   'block-builder-empty': 'No element yet. Add one to start.',
   'block-builder-desktop': 'Desktop',
   'block-builder-mobile': 'Mobile',
@@ -527,6 +569,10 @@ module.exports = {
     'Save refused: the HTML code block is not enabled on this template.',
   'save-message-block-builder-disabled':
     'Save refused: the block builder is not enabled on this template.',
+  'save-message-block-builder-not-permitted':
+    'Save refused: your role does not allow composing a block or changing a composed one. Undo the change to that block, or ask an administrator to change your role.',
+  'save-message-block-builder-stale':
+    'Save refused: a composed block was changed since this email was opened. Reload the email? Your unsaved changes will be lost.',
   'save-message-html-code-too-large':
     'Save refused: an HTML code block exceeds the maximum size.',
   'save-message-block-builder-too-large':

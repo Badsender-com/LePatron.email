@@ -11,6 +11,7 @@ const { recordConnection, revokeConnections } = require('./mcp-connections.js');
 const { companyOfClient } = require('./mcp-clients.js');
 const {
   consenterOf,
+  defaultGroupOf,
   refusalWithoutGroups,
   lackOfCompany,
 } = require('./mcp-consenter.js');
@@ -158,6 +159,10 @@ function createInteractionsRouter(provider, resource) {
         redirectHost: new URL(params.redirect_uri).host,
         scopes: req.granted,
         groups: req.consenter.groups,
+        // The company the screen starts on, and the platform company it
+        // marks as such.
+        defaultGroupId: defaultGroupOf(req.consenter),
+        platformGroupId: req.consenter.platformGroupId,
         // Where writing may be ticked: the platform company (ADR 0019).
         writableGroupIds: req.consenter.writableGroupIds,
         // Whose rights the application gets, for the user to check.

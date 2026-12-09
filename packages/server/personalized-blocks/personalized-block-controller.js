@@ -4,6 +4,9 @@ const asyncHandler = require('express-async-handler');
 const ERROR_CODES = require('../constant/error-codes.js');
 const personalizedBlockService = require('./personalized-block-service');
 const createHttpError = require('http-errors');
+const { offeredEntries } = require('./library-offers.js');
+const { can } = require('../account/permissions.js');
+const { CAPABILITIES } = require('../../shared/access/roles.js');
 
 module.exports = {
   listPersonalizedBlocks: asyncHandler(listPersonalizedBlocks),
@@ -14,7 +17,7 @@ module.exports = {
 
 /**
  * @api {get} /personalized-blocks list of personalized blocks
- * @apiPermission group_admin
+ * @apiPermission user
  * @apiName GetPersonalizedBlocks
  * @apiGroup PersonalizedBlocks
  *
@@ -36,12 +39,19 @@ async function listPersonalizedBlocks(req, res, next) {
     templateId,
     searchTerm
   );
-  return res.json({ items: personalizedBlocks });
+  return res.json({
+    items: await offeredEntries({
+      entries: personalizedBlocks,
+      user: req.user,
+      groupId,
+      templateId,
+    }),
+  });
 }
 
 /**
  * @api {post} /personalized-blocks personalized block creation
- * @apiPermission group_admin
+ * @apiPermission block-library.add
  * @apiName CreatePersonalizedBlock
  * @apiGroup PersonalizedBlocks
  *
@@ -70,7 +80,8 @@ async function createPersonalizedBlock(req, res, next) {
     { name, category, content },
     groupId,
     templateId,
-    user.id
+    user.id,
+    { mayCompose: can(user, CAPABILITIES.BLOCK_COMPOSE) }
   );
 
   res.json(newPersonalizedBlock);
@@ -78,7 +89,7 @@ async function createPersonalizedBlock(req, res, next) {
 
 /**
  * @api {put} /personalized-blocks/:id personalized block update
- * @apiPermission group_admin
+ * @apiPermission block-library.manage
  * @apiName UpdatePersonalizedBlock
  * @apiGroup PersonalizedBlocks
  *
@@ -95,7 +106,8 @@ async function updatePersonalizedBlock(req, res) {
     const updatedBlockResult = await personalizedBlockService.updatePersonalizedBlock(
       id,
       groupId,
-      updatedBlock
+      updatedBlock,
+      { mayCompose: can(req.user, CAPABILITIES.BLOCK_COMPOSE) }
     );
     res.json(updatedBlockResult);
   } catch (error) {
@@ -108,7 +120,7 @@ async function updatePersonalizedBlock(req, res) {
 
 /**
  * @api {delete} /personalized-blocks/:id personalized block delete
- * @apiPermission group_admin
+ * @apiPermission block-library.manage
  * @apiName DeletePersonalizedBlock
  * @apiGroup PersonalizedBlocks
  *

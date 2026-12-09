@@ -17,6 +17,7 @@ jest.doMock(
 
 const f = require('../../helpers/mcp-fixtures');
 const format = require('../../../packages/server/ai-skill/services/skills-follow.format');
+const FORMAT_2_ANSWER = require('../../helpers/fixtures/follow-format-2-prospect.json');
 
 // Every field of an item set, so that the answer carries all it can.
 const FULL_EXPERTISE = {
@@ -24,10 +25,14 @@ const FULL_EXPERTISE = {
   description: 'Every field',
   isTransversal: true,
   appliesToEmailTypes: ['newsletter'],
+  pitch: 'Write subject lines that are read.',
   versions: f.EXPERTISES[0].versions.map((v) => ({
     ...v,
     changelog: 'Changed',
     releaseNotes: 'Notes',
+    // Its author travels by name, its sources with it (ADR 0031).
+    createdBy: f.ALICE,
+    sources: [{ url: 'https://example.test/study', isReference: true }],
   })),
 };
 const FULL_SKILL = {
@@ -38,12 +43,14 @@ const FULL_SKILL = {
   status: 'ACTIVE',
   audience: 'all',
   servedToAssistants: true,
+  pitch: 'Write any text.',
   activeVersion: { major: 1, minor: 0 },
   versions: [
     {
       versionMajor: 1,
       versionMinor: 0,
       status: 'ACTIVE',
+      createdBy: f.ALICE,
       nature: 'feature',
       systemPrompt: 'System',
       skillBody: 'Body',
@@ -79,7 +86,11 @@ const clone = (value) => JSON.parse(JSON.stringify(value));
 describe("production's answer to a copy", () => {
   let answer;
   beforeAll(async () => {
-    store.seed({ expertises: [FULL_EXPERTISE], skills: [FULL_SKILL] });
+    store.seed({
+      users: f.SEED.users,
+      expertises: [FULL_EXPERTISE],
+      skills: [FULL_SKILL],
+    });
     answer = clone(
       await format.exportForCopies({ origin: 'prod', by: 'Staging' })
     );
@@ -119,14 +130,45 @@ describe("production's answer to a copy", () => {
       format.FOLLOW_FORMAT,
       format.FOLLOW_FORMAT - 1,
     ]);
-    const { followFormat: _ours, ...older } = clone(answer);
 
-    expect(
-      format.readProductionAnswer({
-        ...older,
-        followFormat: format.FOLLOW_FORMAT - 1,
-      }).expertises
-    ).toHaveLength(1);
+    const read = format.readProductionAnswer(clone(FORMAT_2_ANSWER));
+
+    expect(read.rejected).toEqual([]);
+    expect(read.expertises).toHaveLength(1);
+  });
+
+  // An answer is read by its own format (ADR 0018, ADR 0019): a format 2
+  // answer knows no pitch, previous version, source nor author.
+  it.each([
+    ['a pitch', (item) => Object.assign(item, { pitch: 'What it is for.' })],
+    ['previous versions', (item) => Object.assign(item, { pastVersions: [] })],
+    [
+      'sources',
+      (item) =>
+        Object.assign(item.version, { sources: [{ url: 'https://a' }] }),
+    ],
+    [
+      'an author',
+      (item) => Object.assign(item.version, { authorName: 'Alice' }),
+    ],
+  ])('refuses an item of a format 2 answer that carries %s', (_case, add) => {
+    const older = clone(FORMAT_2_ANSWER);
+    add(older.expertises[0]);
+
+    const read = format.readProductionAnswer(older);
+
+    expect(read.expertises).toEqual([]);
+    expect(read.rejected).toEqual([
+      expect.objectContaining({ code: 'SKILLS_FOLLOW_ITEM_UNREADABLE' }),
+    ]);
+  });
+
+  it("no longer reads production's first answers, before the format had its number", () => {
+    const { followFormat: _ours, ...first } = clone(answer);
+
+    expect(() => format.readProductionAnswer({ ...first, format: 1 })).toThrow(
+      expect.objectContaining({ reason: 'unreadable' })
+    );
   });
 
   it('refuses an item carrying a field it does not know, alone', () => {
@@ -143,6 +185,23 @@ describe("production's answer to a copy", () => {
         id: 'redaction.full',
         code: 'SKILLS_FOLLOW_ITEM_UNREADABLE',
       }),
+    ]);
+  });
+
+  it.each([
+    ['whose address is no web link', { url: 'mailto:someone@example.test' }],
+    ['carrying a key it does not know', { extra: 'from a newer production' }],
+  ])('refuses an item with a source %s, alone', (_case, change) => {
+    const changed = clone(answer);
+    const [source] = changed.expertises[0].version.sources;
+    changed.expertises[0].version.sources = [{ ...source, ...change }];
+
+    const read = format.readProductionAnswer(changed);
+
+    expect(read.expertises).toEqual([]);
+    expect(read.skills).toHaveLength(1);
+    expect(read.rejected).toEqual([
+      expect.objectContaining({ kind: 'expertise' }),
     ]);
   });
 

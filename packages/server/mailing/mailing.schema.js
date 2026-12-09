@@ -14,6 +14,7 @@ const {
   FolderModel,
   CommentModel,
   TaxonomyItemModel,
+  PersonalizedBlocksModel,
 } = require('../constant/model.names');
 const logger = require('../utils/logger.js');
 const { EmailTriggerValues } = require('../constant/email-trigger');
@@ -32,6 +33,7 @@ const {
 const {
   MAILING_LIST_PROJECTION,
 } = require('../constant/mailing-list-projection.js');
+const { deriveLibraryEntries } = require('./library-entries.js');
 
 const { Schema, Types } = mongoose;
 const { ObjectId } = Schema.Types;
@@ -188,6 +190,17 @@ const MailingSchema = Schema(
     espIds: {
       type: [],
     },
+    // The library entries the email's composed blocks were inserted from
+    // (ADR 0027), each once: derived by the model from `data` at every write
+    // of it (library-entries.js), never taken from a request. Outside `data`,
+    // so checkModel never sees it. Kept out of every response until #1546
+    // decides who may see where an entry is used: unselected by default, and
+    // dropped by toJSON for a document that just derived it.
+    libraryEntries: {
+      type: [{ type: ObjectId, ref: PersonalizedBlocksModel }],
+      default: [],
+      select: false,
+    },
   },
   {
     timestamps: true,
@@ -195,14 +208,22 @@ const MailingSchema = Schema(
       virtuals: true,
       // The ignored quality findings reach the editor with its own metadata
       // (findOneForMosaico) and nowhere else: no API answer carries them, nor
-      // the ids of who ignored them.
-      transform: (doc, ret) => {
+      // the ids of who ignored them. The library entries are shown to no one
+      // until #1546 (ADR 0027).
+      transform: (_doc, ret) => {
         delete ret.qualityIgnores;
+        delete ret.libraryEntries;
         return ret;
       },
     },
+    // Derived, so never a reason to refuse a save: setting an array would
+    // otherwise make every save of the content check and bump the version,
+    // and turn two saves in a row into a VersionError.
+    skipVersioning: { libraryEntries: true },
   }
 );
+
+deriveLibraryEntries(MailingSchema);
 
 MailingSchema.pre('find', function () {
   this._startTime = Date.now();
@@ -264,6 +285,9 @@ MailingSchema.index({ tags: -1 });
 MailingSchema.index({ _company: 1, tags: 1 });
 MailingSchema.index({ _company: 1, _parentFolder: 1, updatedAt: -1 });
 MailingSchema.index({ _company: 1, _workspace: 1, updatedAt: -1 });
+// The same, by creation: list_mailings sorts by either (MCP, #1804).
+MailingSchema.index({ _company: 1, _parentFolder: 1, createdAt: -1 });
+MailingSchema.index({ _company: 1, _workspace: 1, createdAt: -1 });
 // Admin group-wide listing (GET /groups/:groupId/mailings → group.controller
 // readMailings) sorts ALL of a company's mailings by one column. Without a
 // composite { _company, <sortField> } index, Mongo scans a global single-field
@@ -294,6 +318,9 @@ MailingSchema.index({ _company: 1, _emailType: 1 });
 MailingSchema.index({ _company: 1, plannedSendDate: -1 });
 MailingSchema.index({ _user: 1 });
 MailingSchema.index({ _parentFolder: 1 });
+// "Which emails use library entry X" (ADR 0027), for synchronised blocks
+// (#1545) and usage statistics (#1546). Multikey.
+MailingSchema.index({ libraryEntries: 1 });
 
 MailingSchema.statics.findForApi = async function findForApi(query = {}) {
   return this.find(query, MAILING_LIST_PROJECTION);

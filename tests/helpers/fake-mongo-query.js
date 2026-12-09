@@ -77,6 +77,11 @@ function matchesCondition(actual, condition, how) {
         return (
           Array.isArray(actual) && actual.some((item) => matches(item, operand))
         );
+      case '$type':
+        if (operand !== 'string') {
+          throw new Error(`fake models: $type ${operand} is not supported`);
+        }
+        return typeof actual === 'string';
       case '$size':
         return Array.isArray(actual) && actual.length === operand;
       case '$options':

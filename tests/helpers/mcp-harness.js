@@ -12,6 +12,18 @@
  *   otherwise, as for a super admin), the consented `scopes` and the
  *   `clientId` of the connected application, and the `grantId` of its
  *   connection. Resolves with the SDK client.
+ * - `connectModernAs(userId, options)` connects the same way, through the MCP
+ *   endpoint's handler in the 2026 protocol, as a client of today does over
+ *   HTTP: a server per request, the cache hints of what it answers, and the
+ *   changes it publishes (`client.listen`). Resolves with the SDK client.
+ * - Both take `elicitation`, a function answering each form the server asks
+ *   the person to fill in (ADR 0035), as a person would in their client:
+ *   the client then declares the form elicitation, and keeps every form it
+ *   was shown in `client.forms`; `elicitationModes` declares other modes
+ *   than the form (`{ url: {} }`). With `manual: true`, the 2026 client
+ *   answers no form by itself: a call that needs one resolves with what the
+ *   server asked (`resultType: 'input_required'`), for the test to call
+ *   again with the answer and the state of its choosing.
  * - `update(collection, id, changes)` changes a stored record between two
  *   calls, the way the app would (a role changed, an account deactivated, MCP
  *   access turned off).
@@ -45,21 +57,33 @@ jest.doMock('../../packages/server/utils/logger.js', () => ({
   debug: jest.fn(),
 }));
 
-const { Client, InMemoryTransport } = require('@modelcontextprotocol/client');
+const {
+  Client,
+  InMemoryTransport,
+  StreamableHTTPClientTransport,
+} = require('@modelcontextprotocol/client');
 
 let clients = [];
+let handlers = [];
 
 // Required where used, as everything of the server the tests reach.
 const rateLimit = () => require('../../packages/server/mcp/mcp-rate-limit.js');
+const retexForms = () =>
+  require('../../packages/server/mcp/mcp-retex-forms.js');
 const callLog = () => require('../../packages/server/mcp/mcp-call-log.js');
+const catalogEvents = () =>
+  require('../../packages/server/ai-skill/services/catalog-events.js');
 
-// Every test starts at the real time, with no call counted.
+// Every test starts at the real time, with no call counted, and no change of
+// the catalog waiting to be told.
 function seed(records) {
   store.seed(records);
   const limit = rateLimit();
   limit.forgetCounts();
   limit.clock.now = Date.now;
+  retexForms().forgetRetexForms();
   callLog().forgetRetentions();
+  catalogEvents().forgetWaitingChange();
 }
 
 function stored(collection) {
@@ -83,9 +107,11 @@ async function boundGroupOf(userId, options) {
   return user ? String(user._company) : null;
 }
 
-async function connectAs(userId, options = {}) {
+// The validated access token a request carries, as the MCP endpoint hands it
+// to the server once checked.
+async function authInfoOf(userId, options) {
   const { scopes = ['mcp:read'], clientId = 'test-client' } = options;
-  const authInfo = {
+  return {
     token: `token-of-${userId}`,
     clientId,
     scopes,
@@ -96,6 +122,35 @@ async function connectAs(userId, options = {}) {
       ...(options.grantId && { grantId: options.grantId }),
     },
   };
+}
+
+// A client of the acceptance tests, with the form elicitation when the test
+// answers the forms, and `protocol` the options of its version negotiation.
+function clientOf(options, protocol = {}) {
+  const client = new Client(
+    { name: 'mcp-acceptance-tests', version: '1.0.0' },
+    {
+      ...protocol,
+      ...((options.elicitation || options.elicitationModes) && {
+        capabilities: {
+          elicitation: options.elicitationModes || { form: {} },
+        },
+      }),
+      ...(options.manual && { inputRequired: { autoFulfill: false } }),
+    }
+  );
+  client.forms = [];
+  if (options.elicitation) {
+    client.setRequestHandler('elicitation/create', async (request) => {
+      client.forms.push(request.params);
+      return options.elicitation(request.params);
+    });
+  }
+  return client;
+}
+
+async function connectAs(userId, options = {}) {
+  const authInfo = await authInfoOf(userId, options);
 
   // Required here: the server reads the models, which must be the stand-ins.
   const {
@@ -120,8 +175,42 @@ async function connectAs(userId, options = {}) {
     send(message, { ...sendOptions, authInfo });
 
   await server.connect(serverSide);
-  const client = new Client({ name: 'mcp-acceptance-tests', version: '1.0.0' });
+  const client = clientOf(options);
   await client.connect(clientSide);
+  clients.push(client);
+  return client;
+}
+
+/**
+ * A client of the MCP endpoint in the 2026 protocol, its requests handed to
+ * the endpoint's handler with the token, as the HTTP endpoint does once the
+ * token is checked: every request builds its own server, for the identity
+ * resolved then (mcp-http.js).
+ */
+async function connectModernAs(userId, options = {}) {
+  const authInfo = await authInfoOf(userId, options);
+  const {
+    createLePatronMcpHandler,
+  } = require('../../packages/server/mcp/mcp-handler.js');
+  const {
+    resolveIdentity,
+  } = require('../../packages/server/mcp/mcp-identity.js');
+  const handler = createLePatronMcpHandler();
+  handlers.push(handler);
+  const fetch = async (url, init) => {
+    const identity = await resolveIdentity(authInfo).catch(() => undefined);
+    return handler.fetch(new Request(url, init), {
+      authInfo: { ...authInfo, identity },
+    });
+  };
+  const client = clientOf(options, {
+    versionNegotiation: { mode: { pin: '2026-07-28' } },
+  });
+  await client.connect(
+    new StreamableHTTPClientTransport(new URL('http://lepatron.test/mcp'), {
+      fetch,
+    })
+  );
   clients.push(client);
   return client;
 }
@@ -135,8 +224,11 @@ function advanceClock(ms) {
 // Each test leaves no call log still being written for the next one to find.
 async function disconnect() {
   const open = clients;
+  const served = handlers;
   clients = [];
+  handlers = [];
   await Promise.all(open.map((client) => client.close()));
+  await Promise.all(served.map((handler) => handler.close()));
   await callLog().callLogsWritten();
 }
 
@@ -150,9 +242,20 @@ function answerOf(result) {
   return result.structuredContent;
 }
 
+// What a person answers to a form (ADR 0035): yes, no, or the form closed.
+const YES = () => ({ action: 'accept', content: { confirm: 'yes' } });
+const NO = () => ({ action: 'accept', content: { confirm: 'no' } });
+const DECLINE = () => ({ action: 'decline' });
+const CANCEL = () => ({ action: 'cancel' });
+
 module.exports = {
+  YES,
+  NO,
+  DECLINE,
+  CANCEL,
   seed,
   connectAs,
+  connectModernAs,
   update,
   stored,
   callLogs,

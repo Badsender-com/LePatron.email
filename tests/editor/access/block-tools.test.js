@@ -16,6 +16,7 @@ const { userOfRole } = require('../helpers/current-user.js');
 const {
   pressByKey,
 } = require('../../../packages/editor/src/js/ext/press-by-key.js');
+const widgetBlockBuilder = require('../../../packages/editor/src/js/ext/badsender-widget-block-builder.js');
 
 const TEMPLATE = fs.readFileSync(
   path.join(
@@ -41,16 +42,19 @@ const TOOLS_BY_ROLE = {
   [ROLES.REVIEWER]: ['comment'],
 };
 
-function renderTools(role, overrides = {}) {
-  const vm = { currentUser: userOfRole(role) };
+function renderTools(
+  role,
+  overrides = {},
+  firstBlock = { id: 'b1', _nextVariant: () => {} }
+) {
   const root = {
+    currentUser: userOfRole(role),
     blocks: ko.observableArray([
-      { id: 'b1', _nextVariant: () => {} },
+      firstBlock,
       { id: 'b2', _nextVariant: () => {} },
     ]),
     t: (key) => key,
-    userCan: (capability) => userCan(vm, capability),
-    metadata: { hasTranslationFeature: false },
+    metadata: { hasTranslationFeature: false, blockBuilderEnabled: true },
     moveBlock: () => {},
     duplicateBlock: () => {},
     saveBlock: () => {},
@@ -62,6 +66,9 @@ function renderTools(role, overrides = {}) {
     pressToolByKey: pressByKey,
     ...overrides,
   };
+  root.userCan = (capability) => userCan(root, capability);
+  // The library tool asks the Block Builder's predicate.
+  widgetBlockBuilder().viewModel(root);
   const host = document.createElement('div');
   host.innerHTML = `<div data-bind="foreach: blocks">${TOOLS}</div>`;
   document.body.appendChild(host);
@@ -69,9 +76,9 @@ function renderTools(role, overrides = {}) {
   return host.querySelector('.tools');
 }
 
-function toolsOf(role) {
-  const firstBlock = renderTools(role);
-  return Array.from(firstBlock.querySelectorAll('.tool')).map(
+function toolsOf(role, firstBlock) {
+  const tools = renderTools(role, {}, firstBlock);
+  return Array.from(tools.querySelectorAll('.tool')).map(
     (tool) => tool.className.replace('tool ', '').split(' ')[0]
   );
 }
@@ -194,4 +201,25 @@ describe('the tools of a block outside the list of blocks', () => {
       expect(tools.querySelectorAll('.tool')).toHaveLength(0);
     }
   );
+});
+
+// The library tool on a composed block asks to compose as well, as the
+// server does (ADR 0027).
+describe('saving a composed block to the library', () => {
+  const composed = {
+    id: 'b1',
+    type: 'blockBuilderBlock',
+    builderHtml: '<p>composed</p>',
+  };
+
+  it.each([
+    [ROLES.SUPER_ADMIN, true],
+    [ROLES.GROUP_ADMIN_TECH, true],
+    [ROLES.GROUP_ADMIN, true],
+    [ROLES.REGULAR_USER, true],
+    [ROLES.WRITER, false],
+    [ROLES.REVIEWER, false],
+  ])('for a %s: %s', (role, offered) => {
+    expect(toolsOf(role, composed).includes('save')).toBe(offered);
+  });
 });

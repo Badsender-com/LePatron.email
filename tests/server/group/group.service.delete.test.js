@@ -22,6 +22,8 @@ jest.mock('../../../packages/server/common/models.common.js', () => ({
   AISkillInvocations: { deleteMany: jest.fn().mockResolvedValue({}) },
   AIPlaygroundScenarios: { updateMany: jest.fn().mockResolvedValue({}) },
   McpFeedbacks: { deleteMany: jest.fn().mockResolvedValue({}) },
+  McpUsageReports: { deleteMany: jest.fn().mockResolvedValue({}) },
+  McpCallLogs: { deleteMany: jest.fn().mockResolvedValue({}) },
   McpRetexes: {
     deleteMany: jest.fn().mockResolvedValue({}),
     updateMany: jest.fn().mockResolvedValue({}),
@@ -41,6 +43,8 @@ const groupService = require('../../../packages/server/group/group.service.js');
 const {
   McpFeedbacks,
   McpRetexes,
+  McpUsageReports,
+  McpCallLogs,
 } = require('../../../packages/server/common/models.common.js');
 
 describe('deleting a company', () => {
@@ -52,6 +56,20 @@ describe('deleting a company', () => {
 
     expect(next).not.toHaveBeenCalled();
     [McpFeedbacks, McpRetexes].forEach((model) => {
+      expect(model.deleteMany).toHaveBeenCalledTimes(1);
+      expect(String(model.deleteMany.mock.calls[0][0]._company)).toBe(groupId);
+    });
+  });
+
+  it('deletes its usage reports and its call log (ADR 0036)', async () => {
+    const groupId = String(new Types.ObjectId());
+    [McpUsageReports, McpCallLogs].forEach((model) =>
+      model.deleteMany.mockClear()
+    );
+
+    await groupService.deleteGroup(groupId, {}, jest.fn());
+
+    [McpUsageReports, McpCallLogs].forEach((model) => {
       expect(model.deleteMany).toHaveBeenCalledTimes(1);
       expect(String(model.deleteMany.mock.calls[0][0]._company)).toBe(groupId);
     });

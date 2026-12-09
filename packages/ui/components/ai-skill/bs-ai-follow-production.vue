@@ -12,6 +12,7 @@ import {
   followLastKey,
   followLockKey,
   followOutcomes,
+  followRemovedKey,
   followStatusColor,
   followWroteNothing,
 } from '~/helpers/skills-follow.js';
@@ -59,6 +60,7 @@ export default {
     this.fetchData();
   },
   methods: {
+    followRemovedKey,
     ...mapMutations(PAGE, { showSnackbar: SHOW_SNACKBAR }),
     followStatusColor,
     followFailureKey,
@@ -286,11 +288,7 @@ export default {
             :key="item.key"
             class="bs-ai-follow__removed"
           >
-            {{
-              item.version
-                ? $t('aiSkills.follow.removedDraft', item)
-                : $t('aiSkills.follow.removedItem', item)
-            }}
+            {{ $t(followRemovedKey(item), item) }}
           </li>
         </ul>
       </div>

@@ -925,7 +925,8 @@ export default {
       read: 'Read the expertises, the skills and your mailings',
       readHint: 'With your rights, exactly as in the app.',
       readOnly: 'Change, publish or delete nothing',
-      readOnlyHint: 'It can only send your feedback on what LePatron gave you.',
+      readOnlyHint:
+        'It can only send your feedback on what LePatron gave you, and report to LePatron how its tools worked: it is asked to leave your conversation out.',
     },
     registration: {
       dynamicTitle: 'Unverified application',
@@ -943,8 +944,11 @@ export default {
       'The assistant will only see this company. To read another one, connect it again.',
     groupHintSuperAdmin:
       'The assistant will only read the mailings of this company. To work in another one, connect it again.',
+    groupHintPlatform:
+      'The assistant will only read the mailings of this company. To work on a client\'s emails, choose its company.',
     superAdminHint:
       'As a super admin: your retex go to the platform company, whatever company you pick, and the assistant can read and dismiss those of every company. Writing skills and expertises is only offered on a connection to the platform company.',
+    platformGroup: '{group} (platform company)',
     pickGroup: 'Pick a company',
     footnote:
       'Valid for 90 days, revocable at any time from Connected applications. Once allowed, you will be sent back to {host}.',
@@ -2077,11 +2081,16 @@ export default {
       archived: 'Archived here.',
       version_exists: 'This version already exists here, without being the active one.',
       missing_schema: 'Its schema does not exist on this instance: it is not up to date.',
+      reserved_name: 'Its identifier is reserved: it names the skill that explains how to use LePatron, which ships with its code.',
       not_in_file: 'Not in the imported file.',
     },
     warnings: {
       missing_expertises: 'Expertises missing here and from the file: {ids}',
       nature_differs: 'Another nature here: the imported version will be a "{nature}" draft, and publishing it will change this skill\'s nature.',
+    },
+    pastVersions: {
+      added: 'Previous versions added, archived: {versions}',
+      kept: 'Previous versions already here, left as they are: {versions}',
     },
   },
   aiSkills: {
@@ -2128,6 +2137,8 @@ export default {
         moved:
           '{count} piece of the copy\'s work set aside | {count} pieces of the copy\'s work set aside',
         removedDrafts: '{count} draft removed | {count} drafts removed',
+        removedVersions:
+          '{count} version withdrawn | {count} versions withdrawn',
         removed: '{count} item removed | {count} items removed',
         upToDate: '{count} item already up to date | {count} items already up to date',
         kept: '{count} item kept on this copy | {count} items kept on this copy',
@@ -2139,6 +2150,7 @@ export default {
       productionChanged: 'production changed',
       removedLabel: 'Removed: production no longer has them',
       removedDraft: 'draft {version} of "{id}" removed',
+      removedVersion: 'version {version} of "{id}" withdrawn',
       removedItem: '"{id}" removed',
       warningsLabel: 'To check',
       warnings: {
@@ -2280,6 +2292,9 @@ export default {
     servedToAssistants: 'Offered to AI assistants',
     servedToAssistantsHint:
       'Served through MCP to connected assistants, without its output contract. Leave unchecked for a skill whose input the editor builds.',
+    pitch: 'Pitch',
+    pitchHint:
+      'One sentence saying what it is for, for the people who browse the catalog. Required to open it to all companies. The description tells the assistant when to use it.',
     audience: 'Audience',
     audienceHint:
       'Who may use it. A new one stays with the platform company while it is proven: then open it to all companies.',
@@ -2368,6 +2383,11 @@ export default {
         'These expertises consumed do not exist: {expertiseIds}. Remove them from the version.',
       SKILL_OPEN_EXPERTISES_INVALID:
         'Only the published expertises this version consumes that are kept to the platform company open with the skill, and only when the skill opens to all companies.',
+      SKILL_OPEN_WITHOUT_PITCH:
+        'Write the pitch of this item, and of each Expertise opened with it, before opening it to all companies: it tells them what it is for.',
+      SKILL_PITCH_TOO_LONG: 'The pitch is limited to {max} characters.',
+      SKILL_ID_RESERVED:
+        'This identifier is reserved: it names the skill that explains how to use LePatron, which ships with its code. Choose another one.',
       SKILL_OPEN_ARCHIVED:
         'This item is archived: publish a version again before opening it to all companies.',
       SKILL_OPEN_NEVER_PUBLISHED:
@@ -2404,6 +2424,8 @@ export default {
         'This file is not a readable skills export: the field "{field}" is empty or too small.',
       SKILLS_EXPORT_FIELD_DUPLICATE:
         'This file is not a readable skills export: the field "{field}" repeats an item already there.',
+      SKILLS_EXPORT_PAST_VERSION_NOT_BEFORE:
+        'This file is not a readable skills export: the previous version "{field}" is not older than its item\'s version.',
       SKILLS_SELECTION_INVALID:
         'The selection is not a list of ids: "{field}".',
       SKILLS_IMPORT_ARCHIVED:
@@ -2412,6 +2434,8 @@ export default {
         'A draft is open on {id}: publish or delete it, then import version {version} again.',
       SKILLS_IMPORT_VERSION_NOT_AHEAD:
         'Version {version} of {id} is not newer than the versions here: it was not imported.',
+      SKILLS_IMPORT_PAST_VERSION_NOT_BEFORE:
+        'A previous version of {id} is repeated or not older than version {version}: it was not imported.',
       SKILLS_IMPORT_CHANGED:
         '{id} changed during the import: import version {version} again.',
       SKILL_SCHEMA_NOT_IN_CODE:
@@ -2464,6 +2488,8 @@ export default {
         'A task skill has no test case: no feature calls it.',
       SKILL_TEST_CASE_INVALID:
         'A test case is incomplete: each case needs a name and an input.',
+      SKILL_TEST_CASE_INPUT_NOT_OBJECT:
+        'A test case\'s input is an object of named fields, as the skill\'s input schema declares them.',
       SKILL_PUBLICATION_GUARD_REQUIRED:
         'A feature uses this version: check it before publishing it.',
       SKILL_PUBLICATION_KIND_INVALID:
@@ -2768,6 +2794,8 @@ export default {
       changelogPlaceholder:
         'What changes vs the previous version — e.g. "Added the urgency rule, reworded the length criterion"',
       releaseNotes: 'Release note',
+      sources: 'Sources',
+      sourceReference: 'Reference',
       releaseNotesHint:
         'What changes for whoever uses this item, in {max} characters at most: every company that reads it will see it.',
       releaseNotesTooLong: 'No more than {max} characters.',

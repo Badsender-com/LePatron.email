@@ -4,6 +4,7 @@ const { Schema } = require('mongoose');
 const createError = require('http-errors');
 const { ObjectId, Mixed } = Schema.Types;
 const { UserModel } = require('../../constant/model.names.js');
+const ERROR_CODES = require('../../constant/error-codes.js');
 const { GuardRecordSchema } = require('./guard-record.schema.js');
 const { UsageChangeSchema } = require('./usage-change.schema.js');
 const { hasSchema } = require('../schemas');
@@ -16,9 +17,12 @@ const {
   SkillNatureValues,
   SkillIdRegex,
   MaxSkillIdLength,
+  isReservedSkillId,
 } = require('../constant/skill-constants.js');
 const { newItemAudience } = require('../services/audience.js');
 const { followFields } = require('./follow-fields.js');
+const { versionSourcesField } = require('./version-source.schema.js');
+const { pitchField } = require('./pitch-field.js');
 const { audienceHistoryFields } = require('./audience-change.schema.js');
 
 const INPUT_PLACEHOLDER_REGEX = /\{\{\s*input\b[^}]*\}\}/;
@@ -81,11 +85,19 @@ const SkillVersionSchema = new Schema(
     modelHints: { type: ModelHintsSchema, default: () => ({}) },
     changelog: { type: String, default: '' },
     releaseNotes: { type: String, default: '' },
+    ...versionSourcesField,
     createdAt: { type: Date, default: Date.now },
     createdBy: { type: ObjectId, ref: UserModel },
+    // Who wrote it, by name, on a version a follow of production brought
+    // (ADR 0031): the copy holds no account of production.
+    authorName: { type: String },
     updatedAt: { type: Date, default: Date.now },
     updatedBy: { type: ObjectId, ref: UserModel },
     activatedAt: { type: Date, default: null },
+    // When it arrived here as a version published elsewhere, by a follow
+    // or an import (ADR 0031): received, not published here, so no catalog
+    // change tells of it.
+    receivedAt: { type: Date },
     // When a follow of production brought it (ADR 0019): unset on a version
     // written on this instance.
     followedAt: { type: Date },
@@ -113,9 +125,16 @@ const LePatronSkillSchema = new Schema(
       unique: true,
       maxlength: MaxSkillIdLength,
       match: [SkillIdRegex, 'skillId must match ^[a-z0-9._-]+$'],
+      // The usage skill's name, whichever way a skill comes in: created,
+      // imported, followed or copied (ADR 0038).
+      validate: {
+        validator: (skillId) => !isReservedSkillId(skillId),
+        message: ERROR_CODES.SKILL_ID_RESERVED,
+      },
     },
     title: { type: String, required: true },
     description: { type: String, default: '' },
+    ...pitchField,
     category: {
       type: String,
       enum: SkillCategoryValues,
@@ -160,11 +179,13 @@ LePatronSkillSchema.index({ status: 1 });
 
 /**
  * Validation hook:
- * - Per version but a draft: if schemas are set, ensure inputSchemaId /
+ * - On the active version alone: if schemas are set, ensure inputSchemaId /
  *   outputSchemaId exist in the zod registry. A draft may name a schema the
  *   code does not hold yet: production writes a feature skill before the
  *   code that calls it ships (ADR 0019), and its publication is refused
- *   until it does (skill.service.js).
+ *   until it does (skill.service.js). An archived version serves nothing:
+ *   one that names a schema since removed from the code is kept as it is,
+ *   and the item still follows production and imports.
  * - Ensure `{{input.*}}` placeholders never appear outside `inputTemplate`
  *   (prompt-injection guard — see PLAN §4.4).
  * Either refuses the save as a request error whose message is meant to be
@@ -173,8 +194,8 @@ LePatronSkillSchema.index({ status: 1 });
 LePatronSkillSchema.pre('validate', function preValidate(next) {
   for (const version of this.versions || []) {
     const label = `${version.versionMajor}.${version.versionMinor}`;
-    const draft = version.status === 'DRAFT';
-    if (!draft && version.inputSchemaId && !hasSchema(version.inputSchemaId)) {
+    const active = version.status === SkillStatuses.ACTIVE;
+    if (active && version.inputSchemaId && !hasSchema(version.inputSchemaId)) {
       return next(
         createError(
           400,
@@ -183,7 +204,7 @@ LePatronSkillSchema.pre('validate', function preValidate(next) {
       );
     }
     if (
-      !draft &&
+      active &&
       version.outputSchemaId &&
       !hasSchema(version.outputSchemaId)
     ) {
@@ -216,3 +237,4 @@ LePatronSkillSchema.pre('validate', function preValidate(next) {
 
 module.exports = LePatronSkillSchema;
 module.exports.INPUT_PLACEHOLDER_REGEX = INPUT_PLACEHOLDER_REGEX;
+module.exports.ModelHintsSchema = ModelHintsSchema;

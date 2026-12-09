@@ -250,6 +250,9 @@ describe('drafts mode', () => {
         version: '3.0',
         publishedAt: null,
         draft: true,
+        sources: [],
+        // The active publication, apart from the draft read (ADR 0031).
+        publication: { status: 'active', version: '2.1', publishedAt: null },
       });
     });
 

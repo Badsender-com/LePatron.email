@@ -15,6 +15,8 @@ const {
   AIPlaygroundScenarios,
   McpFeedbacks,
   McpRetexes,
+  McpUsageReports,
+  McpCallLogs,
 } = require('../common/models.common.js');
 const { revokeConnections } = require('../mcp/mcp-connections.js');
 const { forgetCompanyClients } = require('../mcp/mcp-clients.js');
@@ -190,6 +192,12 @@ async function deleteGroup(groupId) {
     // and the retex, open ones included (ADR 0012, ADR 0021).
     McpFeedbacks.deleteMany({ _company: mongoose.Types.ObjectId(groupId) }),
     McpRetexes.deleteMany({ _company: mongoose.Types.ObjectId(groupId) }),
+    // What its assistants reported of their own use, and its calls (ADR 0012,
+    // ADR 0036): they expire with its log retention, which ends with it.
+    McpUsageReports.deleteMany({
+      _company: mongoose.Types.ObjectId(groupId),
+    }),
+    McpCallLogs.deleteMany({ _company: mongoose.Types.ObjectId(groupId) }),
     // A consultant's retex written for it belongs to the platform company:
     // it stays, without the name of the company it was written for.
     McpRetexes.updateMany(

@@ -111,3 +111,31 @@ describe('skillWarningMessage', () => {
     expect(skillWarningMessage(vm, null)).toBe('');
   });
 });
+
+// The longest pitch is the server's, never written in the wording.
+describe('the refusal of a pitch too long', () => {
+  const get = require('lodash/get');
+  const fr = require('~/helpers/locales/fr.js').default;
+  const en = require('~/helpers/locales/en.js').default;
+  // Any number: the wording follows what the server says.
+  const SENT_MAX = 123;
+
+  it.each([
+    ['fr', fr],
+    ['en', en],
+  ])('names the longest pitch the server sends, in %s', (_l, locale) => {
+    const localeVm = {
+      $t: (key, params = {}) =>
+        String(get(locale, key, key)).replace(/\{(\w+)\}/g, (_, name) =>
+          String(params[name])
+        ),
+    };
+
+    const message = skillErrorMessage(
+      localeVm,
+      axiosError({ message: 'SKILL_PITCH_TOO_LONG', max: SENT_MAX })
+    );
+
+    expect(message).toContain(String(SENT_MAX));
+  });
+});

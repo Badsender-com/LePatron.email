@@ -14,7 +14,11 @@
  * read of them (`mcp-list-changes.js`).
  */
 
-const { versionLabel } = require('../ai-skill/services/version-helpers.js');
+const {
+  versionLabel,
+  compareVersions,
+  wasPublished,
+} = require('../ai-skill/services/version-helpers.js');
 const {
   releaseNoteOf,
   changeLogOf,
@@ -28,12 +32,19 @@ const { isoOf } = require('./mcp-catalog-dates.js');
 
 const time = (date) => new Date(date).getTime();
 
-/** The versions of an item ever published, the first first. */
-function publications(item) {
-  return (item.versions || [])
-    .filter((version) => version.activatedAt)
-    .sort((a, b) => time(a.activatedAt) - time(b.activatedAt));
-}
+/**
+ * The publications of an item, the first first: the versions published here,
+ * dated by their publication, and the active version a follow of production
+ * brought, by its arrival. A previous version received by a follow or an
+ * import (ADR 0031) was published elsewhere: it is no publication here.
+ */
+const publications = (item) =>
+  (item.versions || [])
+    .filter((version) => wasPublished(version) && version.activatedAt)
+    .sort(
+      (a, b) =>
+        time(a.activatedAt) - time(b.activatedAt) || compareVersions(a, b)
+    );
 
 // A version published as the item opened is told by the opening.
 const within = (spans, at) => spans.some((s) => s.from < at && at < s.to);
@@ -139,6 +150,7 @@ function asChange(kind, item, found, reader) {
     kind,
     id: item.id,
     title: item.title,
+    pitch: item.pitch || null,
     category: item.category,
     change: found.change,
     at: isoOf(found.at),
@@ -153,6 +165,7 @@ function asChange(kind, item, found, reader) {
     }),
     ...(reader.everyAudience && { audience: item.audience }),
     ...(item.uri && { uri: item.uri }),
+    ...(item.fetchId && { fetchId: item.fetchId }),
   };
 }
 

@@ -1497,7 +1497,7 @@ export default {
       readHint: 'Avec vos droits, exactement comme dans l\'application.',
       readOnly: 'Rien modifier, publier ni supprimer',
       readOnlyHint:
-        'Il peut seulement envoyer vos avis sur ce que LePatron vous a donné.',
+        'Il peut seulement envoyer vos avis sur ce que LePatron vous a donné, et signaler à LePatron comment ses outils ont fonctionné : il lui est demandé de n\'y mettre rien de votre conversation.',
     },
     registration: {
       dynamicTitle: 'Application non vérifiée',
@@ -1515,8 +1515,11 @@ export default {
       'L\'assistant ne verra que cette entreprise. Pour en lire une autre, connectez-le à nouveau.',
     groupHintSuperAdmin:
       'L\'assistant ne lira les mailings que de cette entreprise. Pour travailler dans une autre, connectez-le à nouveau.',
+    groupHintPlatform:
+      'L\'assistant ne lira les mailings que de cette entreprise. Pour travailler sur les emails d\'un client, choisissez son entreprise.',
     superAdminHint:
       'Super admin : vos retours d\'expérience vont à l\'entreprise plateforme, quelle que soit l\'entreprise choisie, et l\'assistant peut lire et écarter ceux de toutes les entreprises. Écrire les skills et expertises n\'est proposé qu\'en connexion à l\'entreprise plateforme.',
+    platformGroup: '{group} (entreprise plateforme)',
     pickGroup: 'Choisissez une entreprise',
     footnote:
       'Valable 90 jours, révocable à tout moment depuis Applications connectées. Après accord, vous serez renvoyé vers {host}.',
@@ -2104,11 +2107,16 @@ export default {
       archived: 'Archivé ici.',
       version_exists: 'Cette version existe déjà ici, sans être la version active.',
       missing_schema: 'Son schéma n\'existe pas sur cette instance : elle n\'est pas à jour.',
+      reserved_name: 'Son identifiant est réservé : il nomme le Skill qui explique comment utiliser LePatron, livré avec son code.',
       not_in_file: 'Absent du fichier importé.',
     },
     warnings: {
       missing_expertises: 'Expertises absentes ici et du fichier : {ids}',
       nature_differs: 'Autre nature ici : la version importée sera un brouillon « {nature} », et la publier changera la nature de ce skill.',
+    },
+    pastVersions: {
+      added: 'Versions précédentes ajoutées, archivées : {versions}',
+      kept: 'Versions précédentes déjà ici, laissées telles quelles : {versions}',
     },
   },
   aiSkills: {
@@ -2156,6 +2164,8 @@ export default {
         moved:
           '{count} travail de la copie mis de côté | {count} travaux de la copie mis de côté',
         removedDrafts: '{count} brouillon supprimé | {count} brouillons supprimés',
+        removedVersions:
+          '{count} version retirée | {count} versions retirées',
         removed: '{count} élément supprimé | {count} éléments supprimés',
         upToDate: '{count} élément déjà à jour | {count} éléments déjà à jour',
         kept:
@@ -2168,6 +2178,7 @@ export default {
       productionChanged: 'la production a changé',
       removedLabel: 'Supprimés : la production ne les a plus',
       removedDraft: 'brouillon {version} de « {id} » supprimé',
+      removedVersion: 'version {version} de « {id} » retirée',
       removedItem: '« {id} » supprimé',
       warningsLabel: 'À vérifier',
       warnings: {
@@ -2310,6 +2321,9 @@ export default {
     servedToAssistants: 'Proposé aux assistants IA',
     servedToAssistantsHint:
       'Servi via MCP aux assistants connectés, sans son contrat de sortie. À laisser décoché pour un Skill dont l\'entrée est construite par l\'éditeur.',
+    pitch: 'Accroche',
+    pitchHint:
+      'Une phrase qui dit à quoi sert la fiche, pour les personnes qui parcourent le catalogue. Obligatoire pour l\'ouvrir à toutes les entreprises. La description, elle, dit à l\'assistant quand s\'en servir.',
     audience: 'Audience',
     audienceHint:
       'Qui peut s\'en servir. Une nouvelle fiche reste réservée à l\'entreprise plateforme le temps de l\'éprouver : ouvrez-la ensuite à toutes les entreprises.',
@@ -2399,6 +2413,11 @@ export default {
         'Ces Expertises consommées n\'existent pas : {expertiseIds}. Retirez-les de la version.',
       SKILL_OPEN_EXPERTISES_INVALID:
         'Seules les Expertises publiées que cette version consomme et qui sont réservées à l\'entreprise plateforme s\'ouvrent avec le Skill, et seulement quand le Skill s\'ouvre à toutes les entreprises.',
+      SKILL_OPEN_WITHOUT_PITCH:
+        'Écrivez l\'accroche de cet élément, et de chaque Expertise ouverte avec lui, avant de l\'ouvrir à toutes les entreprises : elle leur dit à quoi il sert.',
+      SKILL_PITCH_TOO_LONG: 'L\'accroche est limitée à {max} caractères.',
+      SKILL_ID_RESERVED:
+        'Cet identifiant est réservé : il nomme le Skill qui explique comment utiliser LePatron, livré avec son code. Choisissez-en un autre.',
       SKILL_OPEN_ARCHIVED:
         'Cet élément est archivé : republiez une version avant de l\'ouvrir à toutes les entreprises.',
       SKILL_OPEN_NEVER_PUBLISHED:
@@ -2435,6 +2454,8 @@ export default {
         'Ce fichier n\'est pas un export de skills lisible : le champ « {field} » est vide ou trop petit.',
       SKILLS_EXPORT_FIELD_DUPLICATE:
         'Ce fichier n\'est pas un export de skills lisible : le champ « {field} » répète un élément déjà présent.',
+      SKILLS_EXPORT_PAST_VERSION_NOT_BEFORE:
+        'Ce fichier n\'est pas un export de skills lisible : la version précédente « {field} » n\'est pas plus ancienne que la version de son élément.',
       SKILLS_SELECTION_INVALID:
         'La sélection n\'est pas une liste d\'identifiants : « {field} ».',
       SKILLS_IMPORT_ARCHIVED:
@@ -2443,6 +2464,8 @@ export default {
         'Un brouillon est ouvert sur {id} : publiez-le ou supprimez-le, puis importez de nouveau la version {version}.',
       SKILLS_IMPORT_VERSION_NOT_AHEAD:
         'La version {version} de {id} n\'est pas plus récente que celles d\'ici : elle n\'a pas été importée.',
+      SKILLS_IMPORT_PAST_VERSION_NOT_BEFORE:
+        'Une version précédente de {id} est répétée ou n\'est pas plus ancienne que la version {version} : elle n\'a pas été importée.',
       SKILLS_IMPORT_CHANGED:
         '{id} a été modifié pendant l\'import : importez de nouveau la version {version}.',
       SKILL_SCHEMA_NOT_IN_CODE:
@@ -2495,6 +2518,8 @@ export default {
         'Une skill de tâche n\'a pas de cas de test : aucune fonctionnalité ne l\'appelle.',
       SKILL_TEST_CASE_INVALID:
         'Un cas de test est incomplet : chaque cas a besoin d\'un nom et d\'une entrée.',
+      SKILL_TEST_CASE_INPUT_NOT_OBJECT:
+        'L\'entrée d\'un cas de test est un objet de champs nommés, ceux que déclare le schéma d\'entrée de la skill.',
       SKILL_PUBLICATION_GUARD_REQUIRED:
         'Une fonctionnalité utilise cette version : vérifiez-la avant de la publier.',
       SKILL_PUBLICATION_KIND_INVALID:
@@ -2802,6 +2827,8 @@ export default {
       changelogPlaceholder:
         'Ce qui change par rapport à la version précédente — ex. « Ajout de la règle d\'urgence, reformulation du critère de longueur »',
       releaseNotes: 'Note de version',
+      sources: 'Sources',
+      sourceReference: 'Référence',
       releaseNotesHint:
         'Ce qui change pour qui utilise cet élément, en {max} caractères au plus : chaque entreprise qui le lit la verra.',
       releaseNotesTooLong: 'Pas plus de {max} caractères.',

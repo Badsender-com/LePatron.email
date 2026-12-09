@@ -4,6 +4,7 @@ const cheerio = require('cheerio');
 const {
   VARIABLE_NAME_PATTERNS,
 } = require('../translation/variable-placeholder.utils.js');
+const { templateTagsOf } = require('./mcp-template-tags.js');
 
 // What an assistant reads of a mailing (#1304): its words in reading order,
 // headings and links kept as Markdown, never a tag nor a style. Read from the
@@ -147,27 +148,54 @@ function textOfHtml(html) {
   return { preheader, body: blocks.join('\n\n') };
 }
 
+// The template's own preheader (`preheaderText` in its data), when it holds
+// one: an empty field leaves the inbox showing what the HTML opens with.
+function declaredPreheader(mailing) {
+  const declared = mailing.data && mailing.data.preheaderText;
+  return typeof declared === 'string' ? tidy(declared) : '';
+}
+
 /**
- * A mailing's text: its subject and preheader, then its body. The preheader
- * is the template's own field when it has one (`preheaderText` in its data),
- * read from the HTML otherwise.
+ * A mailing's preheader, the text an inbox shows after the subject: the
+ * template's own field when it holds one, else the hidden text its HTML opens
+ * with; empty when there is none (#1803), null when the HTML was not read and
+ * the field holds nothing: what the inbox shows is then unknown.
+ *
+ * @param {{ data?: Object }} mailing
+ * @param {{ preheader: string|null }|null} read its HTML read (`htmlText`),
+ *   null when it was not
+ * @returns {string|null}
+ */
+function preheaderOf(mailing, read) {
+  const declared = declaredPreheader(mailing);
+  if (declared) return declared;
+  if (!read) return null;
+  return read.preheader || '';
+}
+
+/**
+ * A mailing's text: its subject and preheader, then its body.
  *
  * @param {{ subject?: string|null, data?: Object }} mailing
- * @param {string} html its sanitised preview
+ * @param {{ preheader: string|null, body: string }} read its HTML read
+ *   (`htmlText`)
  * @returns {string}
  */
-function mailingText(mailing, html) {
-  const { preheader: shown, body } = textOfHtml(html);
-  const declared = mailing.data && mailing.data.preheaderText;
-  const preheader = typeof declared === 'string' ? tidy(declared) : shown;
+function mailingText(mailing, read) {
+  const preheader = preheaderOf(mailing, read);
   return [
     mailing.subject && `Subject: ${tidy(mailing.subject)}`,
     preheader && `Preheader: ${preheader}`,
-    body,
+    read.body,
   ]
     .filter(Boolean)
     .join('\n\n');
 }
+
+// What a mailing's variables and template tags are read in: its subject and
+// its HTML.
+const mailingContent = (mailing, html) =>
+  `${mailing.subject || ''}\n${html || ''}`;
 
 // The control words of a template language, not variables.
 const CONTROL = /^[#/^!>]|^else\b/;
@@ -177,20 +205,34 @@ const CONTROL = /^[#/^!>]|^else\b/;
  * order they appear: in its subject and its HTML, text and attributes alike,
  * whatever format is read. Their syntaxes are the ones a translation keeps
  * intact: `{{firstname}}` or `{{{firstname}}}`, `%%FirstName%%`,
- * `[[firstname]]`.
+ * `[[firstname]]`; then the expressions Adobe Campaign prints,
+ * `<%= recipient.firstName %>`.
  *
  * @param {{ subject?: string|null }} mailing
  * @param {string|null} html its sanitised preview
+ * @param {{ expressions: string[] }} [tags] its template tags, when they are
+ *   already read
  * @returns {string[]}
  */
-function variablesOf(mailing, html) {
-  const content = `${mailing.subject || ''}\n${html || ''}`;
+function variablesOf(mailing, html, tags) {
+  const content = mailingContent(mailing, html);
   const found = VARIABLE_NAME_PATTERNS.flatMap((pattern) => [
     ...content.matchAll(pattern),
   ])
     .sort((a, b) => a.index - b.index)
     .map((match) => match[1].trim());
-  return [...new Set(found.filter((name) => name && !CONTROL.test(name)))];
+  return [
+    ...new Set([
+      ...found.filter((name) => name && !CONTROL.test(name)),
+      ...(tags || templateTagsOf(content)).expressions,
+    ]),
+  ];
 }
 
-module.exports = { mailingText, variablesOf };
+module.exports = {
+  htmlText: textOfHtml,
+  mailingText,
+  preheaderOf,
+  variablesOf,
+  mailingContent,
+};

@@ -13,12 +13,14 @@ const REPORT_LISTS = [
 ];
 
 // The outcomes of a follow, in the order the tab shows them: a draft
-// production removed is counted apart from a whole item it removed.
+// production removed, and a previous version it no longer holds, are each
+// counted apart from a whole item it removed.
 export const FOLLOW_OUTCOMES = [
   'created',
   'updated',
   'moved',
   'removedDrafts',
+  'removedVersions',
   'removed',
   'upToDate',
   'kept',
@@ -29,15 +31,34 @@ export const FOLLOW_OUTCOMES = [
 const countOf = (value) =>
   Array.isArray(value) ? value.length : Number(value) || 0;
 
-// A removed entry names the draft removed by its `version`; none, the
-// whole item went.
+// What a removed entry removed: a previous version (`scope: 'version'`), a
+// draft (another entry with a `version`), or the whole item.
+const REMOVALS = {
+  removedVersions: 'version',
+  removedDrafts: 'draft',
+  removed: 'item',
+};
+const removalOf = ({ version, scope }) => {
+  if (!version) return 'item';
+  return scope === 'version' ? 'version' : 'draft';
+};
+
+// The words of a removal the report details.
+const REMOVED_KEYS = {
+  item: 'removedItem',
+  draft: 'removedDraft',
+  version: 'removedVersion',
+};
+export const followRemovedKey = ({ removal }) =>
+  `aiSkills.follow.${REMOVED_KEYS[removal] || REMOVED_KEYS.item}`;
+
 function countIn(last, outcome) {
-  if (outcome !== 'removed' && outcome !== 'removedDrafts') {
-    return countOf(last[outcome]);
+  if (!REMOVALS[outcome]) return countOf(last[outcome]);
+  if (!Array.isArray(last.removed)) {
+    return outcome === 'removed' ? countOf(last.removed) : 0;
   }
-  const drafts = outcome === 'removedDrafts';
-  if (!Array.isArray(last.removed)) return drafts ? 0 : countOf(last.removed);
-  return last.removed.filter(({ version }) => !!version === drafts).length;
+  return last.removed.filter((entry) => removalOf(entry) === REMOVALS[outcome])
+    .length;
 }
 
 // The outcomes the last follow holds, the empty ones left out.
@@ -135,7 +156,8 @@ const listOf = (report, name) =>
  * What a follow's report says item by item, beyond its counts:
  * - `moved`: the copy's work set aside in a new item of the copy, linked;
  * - `removed`: what production no longer has, gone from the copy: a draft
- *   (its `version`) or the whole item (no version), each with a unique `key`;
+ *   or a previous version (its `version`, and what it was as `removal`) or
+ *   the whole item (no version), each with a unique `key`;
  * - `kept`: an item kept on the copy that production changed since;
  * - `warnings`: what an item written brings that the copy lacks, each said
  *   once though an item stands in several lists.
@@ -175,11 +197,12 @@ export function followDetails(report) {
       copyId,
       to: itemPath(kind, copyId),
     })),
-    removed: listOf(report, 'removed').map(({ kind, id, version }) => ({
-      kind,
-      id,
-      version: version || null,
-      key: `${kind}:${id}:${version || ''}`,
+    removed: listOf(report, 'removed').map((entry) => ({
+      kind: entry.kind,
+      id: entry.id,
+      version: entry.version || null,
+      removal: removalOf(entry),
+      key: `${entry.kind}:${entry.id}:${entry.version || ''}`,
     })),
     kept: listOf(report, 'kept')
       .filter(

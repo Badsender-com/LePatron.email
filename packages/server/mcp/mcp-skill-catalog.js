@@ -4,12 +4,18 @@ const { LePatronSkills } = require('../common/models.common.js');
 const {
   findServed,
 } = require('../ai-skill/repositories/published.repository.js');
-const { SkillNatures } = require('../ai-skill/constant/skill-constants.js');
+const {
+  SkillNatures,
+  isReservedSkillId,
+} = require('../ai-skill/constant/skill-constants.js');
 const { describeSchema } = require('../ai-skill/schemas/describe-schema.js');
 const {
   PLACEHOLDER_REGEX,
 } = require('../ai-skill/services/prompt-builder.service.js');
 const { audienceFilter } = require('../ai-skill/services/audience.js');
+const {
+  ModelHintsSchema,
+} = require('../ai-skill/models/le-patron-skill.schema.js');
 const { seenBy, DATING_FIELDS } = require('./mcp-catalog-dates.js');
 
 // The expertise a feature skill applies is composed by the feature that calls
@@ -40,6 +46,7 @@ const LISTED = {
     'skillId',
     'title',
     'description',
+    'pitch',
     'servedToAssistants',
     ...DATING_FIELDS,
   ],
@@ -53,28 +60,34 @@ const READ = {
     'skillBody',
     'procedure',
     'consumedExpertiseIds',
+    'sources',
   ],
 };
 
 // What reaches assistants (ADR 0013): a published skill the company may use,
 // a task skill always, a feature skill only when the skill is marked so; in
 // drafts mode, at its open draft, one never published too (#1385). The nature
-// is the one of the version served.
+// is the one of the version served. Never a skill stored under the usage
+// skill's name, which the code alone serves (ADR 0038).
 const isServed = ({ doc, version }) =>
-  isTask(version) || doc.servedToAssistants === true;
+  !isReservedSkillId(doc.skillId) &&
+  (isTask(version) || doc.servedToAssistants === true);
 
 /**
  * The skills a company is served, at their active version, or in drafts mode
- * at their open draft (#1385).
+ * at their open draft (#1385), by their skillId.
  *
  * @param {Object} group
  * @param {boolean} [drafts]
+ * @param {{ content?: boolean, skillId?: RegExp }} [options] whether each
+ *   is read to be run, not only listed; which skillIds, all by default
  */
-async function servedSkills(group, drafts = false) {
+async function servedSkills(group, drafts = false, options = {}) {
+  const { content = false, skillId } = options;
   const found = await findServed(
     LePatronSkills,
-    audienceFilter(group),
-    LISTED,
+    { ...(skillId && { skillId }), ...audienceFilter(group) },
+    content ? READ : LISTED,
     { drafts }
   );
   return found
@@ -106,6 +119,47 @@ async function servedSkill(skillId, group, drafts = false) {
     { drafts }
   );
   return found && isServed(found) ? seenBy(group)(found) : null;
+}
+
+/**
+ * What a feature skill's version holds of its skill contract (ADR 0037),
+ * beside its test cases, which are read apart (`findTestCases`): what a
+ * change of code touches. Read whole by whoever manages the platform, and
+ * with every version read by its number.
+ */
+const CONTRACT_FIELDS = [
+  'inputTemplate',
+  'inputSchemaId',
+  'outputSchemaId',
+  'modelHints',
+];
+
+/** The model parameters a version may set, as the model declares them. */
+const MODEL_HINTS = Object.keys(ModelHintsSchema.paths);
+
+// What whoever manages the platform reads of a skill (ADR 0037): what is
+// served, and the rest of a feature skill's contract.
+const MANAGED = {
+  doc: READ.doc,
+  version: [...new Set([...READ.version, ...CONTRACT_FIELDS])],
+};
+
+/**
+ * A skill as whoever manages the platform reads it (ADR 0037): at its active
+ * version, served to assistants or not, among the skills the connected
+ * company may read. Never for anyone else: the caller checks who reads.
+ *
+ * @param {string} skillId
+ * @param {Object} group the connected company
+ * @returns {Promise<{ doc, version, draft: false }|null>}
+ */
+async function managedSkill(skillId, group) {
+  const [found] = await findServed(
+    LePatronSkills,
+    { skillId: String(skillId), ...audienceFilter(group) },
+    MANAGED
+  );
+  return found ? seenBy(group)(found) : null;
 }
 
 // The paths a template places: `{{input.brand.name}}` gives `brand.name`.
@@ -216,10 +270,13 @@ module.exports = {
   isServed,
   servedSkills,
   servedSkill,
+  managedSkill,
   namedSkills,
   argumentsOf,
   inputOf,
   isSent,
   usesExpertise,
   EXPERTISE_NOTICE,
+  CONTRACT_FIELDS,
+  MODEL_HINTS,
 };

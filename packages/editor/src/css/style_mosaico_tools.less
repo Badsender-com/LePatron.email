@@ -905,6 +905,50 @@
     }
   }
 
+  // Origin mark of a saved composed block (ADR 0027): an outlined chip, the
+  // palette entry's icon beside its label, so the entry reads as the one that
+  // reopens in the Block Builder. Template entries have none.
+  //
+  // The accent is white-label and can be light, so it only draws the icon and
+  // the border; the label is --gray-700, 5.93:1 on the card's #fafafa
+  // (--gray-50), past AA's 4.5:1 at 11px. Geometry is the editor's other chip
+  // (.gallery-vue-chip: 11px, line-height 1.4, 3px 9px, 12px radius), which
+  // makes it a full pill like Vuetify's v-chip.
+  .saved-block-origin {
+    // Above .handle (z-index 120), which covers the card, so the tooltip that
+    // says what the mark means can be reached.
+    position: relative;
+    z-index: 121;
+    display: inline-flex;
+    align-items: center;
+    // Stays a compact chip in a flex-column card too.
+    align-self: flex-start;
+    max-width: 100%;
+    box-sizing: border-box;
+    gap: 4px;
+    margin-bottom: 4px;
+    padding: 3px 9px;
+    border: 1px solid var(--v-accent-base, #00acdc);
+    border-radius: 12px;
+    color: var(--gray-700, #616161);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.4;
+    white-space: nowrap;
+
+    .lucide {
+      flex-shrink: 0;
+      color: var(--v-accent-base, #00acdc);
+      font-size: 12px;
+    }
+
+    span:last-child {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
   #tooltabs.ui-tabs {
     overflow: hidden;
     .ui-tabs-panel {

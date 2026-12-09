@@ -41,18 +41,48 @@ describe('LePatronSkill model', () => {
     await expect(skill.validate()).rejects.toThrow(/skillId/);
   });
 
+  // The usage skill's name (ADR 0038), however a skill comes in: created,
+  // imported, followed or copied. A dot or an underscore reads as a hyphen
+  // once the skill is installed.
+  it.each(['using-lepatron', 'using_lepatron', 'using.lepatron'])(
+    'refuses the skillId %s, which names the usage skill',
+    async (skillId) => {
+      const error = await buildSkill({ skillId })
+        .validate()
+        .catch((err) => err);
+
+      expect(error.errors.skillId.message).toBe('SKILL_ID_RESERVED');
+    }
+  );
+
+  it('takes a skillId that only starts like the usage skill', async () => {
+    await expect(
+      buildSkill({ skillId: 'using-lepatron.notes' }).validate()
+    ).resolves.toBeUndefined();
+  });
+
   it('rejects unknown inputSchemaId on a published version', async () => {
     const skill = buildSkill({}, { inputSchemaId: 'nope', status: 'ACTIVE' });
     await expect(skill.validate()).rejects.toThrow(/inputSchemaId/);
   });
 
   it('rejects unknown outputSchemaId on a published version', async () => {
-    const skill = buildSkill(
-      {},
-      { outputSchemaId: 'nope', status: 'ARCHIVED' }
-    );
+    const skill = buildSkill({}, { outputSchemaId: 'nope', status: 'ACTIVE' });
     await expect(skill.validate()).rejects.toThrow(/outputSchemaId/);
   });
+
+  // A schema removed from the code leaves the archived versions that named
+  // it behind: they serve nothing, and the item still follows and imports.
+  it.each(['inputSchemaId', 'outputSchemaId'])(
+    'saves an archived version whose %s the code no longer holds',
+    async (field) => {
+      const skill = buildSkill(
+        {},
+        { [field]: 'removedFromCode', status: 'ARCHIVED' }
+      );
+      await expect(skill.validate()).resolves.toBeUndefined();
+    }
+  );
 
   // Production writes a feature skill before the code that calls it ships
   // (ADR 0019): its draft may name a schema this code does not hold yet.
@@ -151,5 +181,22 @@ describe('LePatronSkill model', () => {
   it('defaults status to DRAFT', () => {
     const skill = buildSkill();
     expect(skill.status).toBe('DRAFT');
+  });
+
+  // The pitch: one sentence for a person, as it is written (ADR 0031).
+  it('keeps a pitch trimmed, and refuses one too long', async () => {
+    const {
+      MAX_PITCH_LENGTH,
+    } = require('../../../../packages/shared/ai-skill/constants');
+    const skill = buildSkill({ pitch: '  What it is for.  ' });
+    await expect(skill.validate()).resolves.toBeUndefined();
+    expect(skill.pitch).toBe('What it is for.');
+
+    await expect(
+      buildSkill({ pitch: 'x'.repeat(MAX_PITCH_LENGTH) }).validate()
+    ).resolves.toBeUndefined();
+    await expect(
+      buildSkill({ pitch: 'x'.repeat(MAX_PITCH_LENGTH + 1) }).validate()
+    ).rejects.toThrow(/pitch/);
   });
 });

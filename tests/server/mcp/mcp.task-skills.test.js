@@ -17,6 +17,11 @@ const models = require('../../../packages/server/common/models.common.js');
 const {
   buildOutputContract,
 } = require('../../../packages/server/ai-skill/schemas/output-contract.js');
+const {
+  LANGUAGE_RULE,
+  RETEX_RULE,
+} = require('../../../packages/server/mcp/mcp-guidance.js');
+const { ATTACHED } = require('../../../packages/server/mcp/mcp-skill-text.js');
 
 const REPORT = 'qc.read-sending-report';
 const TASK_SKILL = {
@@ -139,6 +144,40 @@ describe('task skills', () => {
       );
     });
 
+    // ADR 0034: the prompt, the resource and the installed skill say the same.
+    it('frames its prompt as its resource, the expertises still attached', async () => {
+      const { messages } = await client.getPrompt({ name: REPORT });
+      const [framed, ...attached] = messages.map((m) => m.content);
+
+      expect(framed.text.split('\n')[0]).toBe('# Read a sending report');
+      expect(framed.text).toContain(LANGUAGE_RULE);
+      expect(framed.text).toContain(`Skill \`${REPORT}\`. Version 1.0`);
+      expect(framed.text).toContain('Never guess a missing value.');
+      expect(framed.text).toContain(ATTACHED);
+      expect(framed.text.trim().endsWith(RETEX_RULE)).toBe(true);
+      expect(attached.map((content) => content.type)).toEqual([
+        'resource',
+        'resource',
+      ]);
+    });
+
+    it('says in its prompt what its resource says, but that the expertises are attached', async () => {
+      const { messages } = await client.getPrompt({ name: REPORT });
+      const { contents } = await client.readResource({
+        uri: `lepatron://skills/${REPORT}`,
+      });
+      // Where each expertise is found, whatever the address.
+      const unlinked = (text) =>
+        text.replace(/^- \S*?([\w-]+\.[\w-]+)(\.md)?$/gm, '- $1');
+
+      expect(
+        unlinked(messages[0].content.text.replace(`${ATTACHED}\n\n`, ''))
+      ).toBe(unlinked(contents[0].text));
+      expect(messages[0].content.text).toContain(
+        `${ATTACHED}\n\n- lepatron://expertises/deliverability.spam-words\n- lepatron://expertises/redaction.subject-line`
+      );
+    });
+
     it('reads the expertises it consumes in one query, whatever their number', async () => {
       const reads = jest.spyOn(models.Expertises, 'aggregate');
 
@@ -161,6 +200,33 @@ describe('task skills', () => {
       expect(contents[0].text).toContain(
         'lepatron://expertises/deliverability.spam-words'
       );
+    });
+
+    // A procedure that opens on its own title reads it once.
+    it('tells its title once, when the procedure opens on it', async () => {
+      harness.seed({
+        ...f.SEED,
+        skills: [
+          {
+            ...TASK_SKILL,
+            versions: [
+              {
+                ...TASK_SKILL.versions[0],
+                procedure: `# Read a sending report\n\n${TASK_SKILL.versions[0].procedure}`,
+              },
+            ],
+          },
+        ],
+      });
+
+      const { contents } = await (
+        await harness.connectAs(f.FRANK)
+      ).readResource({ uri: `lepatron://skills/${REPORT}` });
+
+      expect(
+        contents[0].text.match(/^# Read a sending report$/gm)
+      ).toHaveLength(1);
+      expect(contents[0].text).toContain('## Steps');
     });
 
     it('is found by intent, from its title or its description', async () => {

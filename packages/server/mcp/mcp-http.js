@@ -1,13 +1,10 @@
 'use strict';
 
-const {
-  createMcpHandler,
-  ProtocolError,
-} = require('@modelcontextprotocol/server');
+const { ProtocolError } = require('@modelcontextprotocol/server');
 const { toNodeHandler } = require('@modelcontextprotocol/node');
 const logger = require('../utils/logger.js');
 const { createRateLimiter, clientIp } = require('../utils/rate-limit.js');
-const { createMcpServer } = require('./mcp-server.js');
+const { createLePatronMcpHandler } = require('./mcp-handler.js');
 const { resolveIdentity, READ_SCOPE } = require('./mcp-identity.js');
 const { createAuthorizationServer, identityOf } = require('./mcp-oauth.js');
 const { McpOAuthAdapter } = require('./mcp-oauth-adapter.js');
@@ -175,7 +172,7 @@ function mountMcp(
   );
 
   const mcpHandler = toNodeHandler(
-    createMcpHandler(({ authInfo }) => createMcpServer({ authInfo }), {
+    createLePatronMcpHandler({
       onerror: (error) => logger.error('[mcp]', error.message),
     })
   );

@@ -16,14 +16,18 @@
  *   condition set on the document (`doc.$where`) is checked against the
  *   stored record first: a record it does not match is not found, as
  *   Mongoose's DocumentNotFoundError.
- * - `create(record)` stores a copy, with an `_id` when it has none.
+ * - `create(record)` stores a copy, with an `_id` when it has none. The
+ *   unique indexes of the schemas in `UNIQUE` hold, partial ones included:
+ *   a record they refuse throws MongoDB's duplicate key error (11000).
  * - `validate()` runs no schema: the hooks are tested on the real schemas
  *   (tests/server/ai-skill/models/).
  * - A query's `cursor()` yields its documents to a `for await`.
  * - `bulkWrite` takes `updateOne` operations of a `$set` only.
  * - `updateMany` takes a `$set`, and a `$push` of one value; `findOneAndUpdate`
- *   a `$set`, a `$push` (of one value, or of `$each`) and an `$addToSet` (of
- *   `$each`), and answers the
+ *   a `$set`, a `$push` (of one value, or of `$each`), an `$addToSet` (of
+ *   `$each`), an `$inc`, and with `{ upsert: true }` a `$setOnInsert`, the
+ *   record then created from the filter's values when none matches; it
+ *   answers the
  *   document before
  *   the update, or after it with `{ new: true }`, or null when nothing
  *   matches. A path through `array.$` reaches the first element the filter's
@@ -65,6 +69,16 @@ const {
 const {
   CommentModel,
 } = require('../../packages/server/constant/model.names.js');
+const McpUsageReportSchema = require('../../packages/server/mcp/mcp-usage-report.schema.js');
+const McpUsageReportCountSchema = require('../../packages/server/mcp/mcp-usage-report-count.schema.js');
+
+// The collections whose unique indexes hold, as their schema declares them.
+const UNIQUE = {
+  usageReports: McpUsageReportSchema,
+  usageReportCounts: McpUsageReportCountSchema,
+};
+const uniqueIndexesOf = (schema) =>
+  schema ? schema.indexes().filter(([, options]) => options.unique) : [];
 
 // Collection → the name `models.common.js` exports it under.
 const MODELS = {
@@ -80,6 +94,9 @@ const MODELS = {
   // The retex loop (ADR 0021).
   retex: 'McpRetexes',
   callLogs: 'McpCallLogs',
+  // What an assistant reports of its own use (ADR 0036).
+  usageReports: 'McpUsageReports',
+  usageReportCounts: 'McpUsageReportCounts',
   clients: 'McpClients',
   connections: 'McpConnections',
   securityEvents: 'SecurityEvents',
@@ -215,9 +232,17 @@ function addToSetPositional(record, path, { $each }, filter) {
   array[index][sub] = values;
 }
 
-// `{ $set, $push, $addToSet }`, as findOneAndUpdate takes them.
+// `{ $set, $push, $addToSet, $inc, $setOnInsert }`, as findOneAndUpdate
+// takes them; `$setOnInsert` only for a record it creates.
 function applyUpdate(record, update, filter) {
-  const { $set = {}, $push = {}, $addToSet = {}, ...others } = update;
+  const {
+    $set = {},
+    $push = {},
+    $addToSet = {},
+    $inc = {},
+    $setOnInsert: _onInsert,
+    ...others
+  } = update;
   if (Object.keys(others).length) {
     throw new Error(
       `fake MCP models: ${Object.keys(others).join(', ')} is not supported`
@@ -233,6 +258,36 @@ function applyUpdate(record, update, filter) {
   Object.entries($push).forEach(([key, value]) => {
     const added = value && Array.isArray(value.$each) ? value.$each : [value];
     record[key] = [...(record[key] || []), ...added.map(copy)];
+  });
+  Object.entries($inc).forEach(([key, by]) => {
+    record[key] = (record[key] || 0) + by;
+  });
+}
+
+// The values a filter sets by equality: what an upsert creates its record
+// from.
+const valuesOf = (filter) =>
+  Object.fromEntries(
+    Object.entries(filter).filter(
+      ([key, value]) =>
+        !key.startsWith('$') &&
+        (value === null || typeof value !== 'object' || value instanceof Date)
+    )
+  );
+
+// The unique index a record breaks among those of its collection, if any.
+function breaksUnique(records, record, indexes) {
+  return indexes.some(([fields, { partialFilterExpression }]) => {
+    if (partialFilterExpression && !matches(record, partialFilterExpression)) {
+      return false;
+    }
+    return records.some(
+      (held) =>
+        (!partialFilterExpression || matches(held, partialFilterExpression)) &&
+        Object.keys(fields).every((field) =>
+          isDeepStrictEqual(String(held[field]), String(record[field]))
+        )
+    );
   });
 }
 
@@ -301,7 +356,7 @@ function query(list, shape) {
   return chain;
 }
 
-function model(records) {
+function model(records, uniqueIndexes = []) {
   const matching = (filter) => () =>
     records.filter((record) => matches(record, filter));
   return {
@@ -319,6 +374,11 @@ function model(records) {
     },
     create: async (record) => {
       const stored = { _id: newId(), ...copy(record) };
+      if (breaksUnique(records, stored, uniqueIndexes)) {
+        throw Object.assign(new Error('E11000 duplicate key error'), {
+          code: 11000,
+        });
+      }
       records.push(stored);
       return toDocument(stored, stored);
     },
@@ -390,6 +450,16 @@ function model(records) {
       query(
         () => {
           const [record] = matching(filter)();
+          if (!record && options.upsert) {
+            const created = {
+              _id: newId(),
+              ...valuesOf(filter),
+              ...copy(update.$setOnInsert || {}),
+            };
+            applyUpdate(created, update, filter);
+            records.push(created);
+            return options.new ? [created] : [];
+          }
           if (!record) return [];
           const before = copy(record);
           applyUpdate(record, update, filter);
@@ -432,7 +502,10 @@ function createMcpStore() {
   const models = {};
   Object.entries(MODELS).forEach(([collection, name]) => {
     collections[collection] = [];
-    models[name] = model(collections[collection]);
+    models[name] = model(
+      collections[collection],
+      uniqueIndexesOf(UNIQUE[collection])
+    );
   });
   models.Mailings.findForApiWithPagination =
     MailingSchema.statics.findForApiWithPagination;

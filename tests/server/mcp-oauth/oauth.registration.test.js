@@ -535,6 +535,19 @@ describe('a client registered by a company', () => {
     expect(details.body.message).toBe('MCP_CONSENT_NO_ACCESS');
   });
 
+  it('starts a super admin on its company, not the platform company', async () => {
+    const agent = oauth.signIn(app, f.ALICE);
+    const uid = await oauth.startConsent(
+      agent,
+      asClient(),
+      oauth.pkce().challenge
+    );
+
+    const { body } = await agent.get(`/oauth/consent/${uid}/details`);
+
+    expect(body.defaultGroupId).toBe(f.CLIENT_GROUP);
+  });
+
   it('offers a super admin its company alone', async () => {
     const agent = oauth.signIn(app, f.ALICE);
     const uid = await oauth.startConsent(

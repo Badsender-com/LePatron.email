@@ -4,9 +4,9 @@ const logger = require('../utils/logger.js');
 const mail = require('../mailing/mail.service.js');
 const {
   composeEmail,
-  resolveLanguage,
   siteOrigin,
 } = require('../email-templates/email-template.js');
+const { resolveLanguage } = require('../utils/account-language.js');
 
 // The emails that tell a member about their two-factor authentication
 // (ADR 0008). None names who acted: the security event keeps that. The one to

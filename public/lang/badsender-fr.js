@@ -487,6 +487,7 @@ module.exports = {
     "Ce bloc contient déjà du code HTML qui n'a pas été composé ici. Si vous validez, il sera remplacé par votre composition.",
   'block-builder-block-name': 'Bloc composé',
   'block-builder-block-empty': 'Bloc composé — double-cliquez pour composer',
+  'saved-block-origin-composed-tooltip': "S'ouvre dans le Block Builder",
   'widget-block-builder-compose': 'Composer un bloc',
   'block-builder-tool-compose': 'Composer le bloc',
   'widget-block-builder-disabled':
@@ -497,7 +498,50 @@ module.exports = {
     'Glissez un élément ici ou cliquez-en un dans la palette',
   'block-builder-starter-text': 'Saisissez votre texte…',
   'block-builder-starter-button': 'Votre bouton',
+  'block-builder-rows': 'Lignes',
+  'block-builder-row-label': 'Ligne __n__ · __count__ colonnes — __first__',
+  'block-builder-row-label-one': 'Ligne __n__ · 1 colonne — __first__',
+  'block-builder-row-label-empty': 'Ligne __n__ · __count__ colonnes — vide',
+  'block-builder-row-label-empty-one': 'Ligne __n__ · 1 colonne — vide',
+  'block-builder-column-width': 'Largeur de la colonne __n__',
+  'block-builder-row-layout': 'Largeurs et gouttières (bureau), en px',
+  'block-builder-column-label': 'Colonne __n__',
+  'block-builder-gutter-label': 'Gouttière __n__',
+  'block-builder-gutter-width': 'Largeur de la gouttière __n__',
+  'block-builder-stack-spacing': 'Espacement empilé (mobile)',
+  'block-builder-elements-folded':
+    '__count__ éléments déplacés dans la colonne __column__.',
+  'block-builder-elements-folded-one':
+    '1 élément déplacé dans la colonne __column__.',
+  'block-builder-move-row-up': 'Monter la ligne',
+  'block-builder-move-row-down': 'Descendre la ligne',
+  'block-builder-duplicate-row': 'Dupliquer la ligne',
+  'block-builder-delete-row': 'Supprimer la ligne',
+  'block-builder-element-blank': 'vide',
+  'block-builder-blank-elements':
+    '__count__ éléments vides — sans texte, sans image ou sans libellé — ne seront pas envoyés.',
+  'block-builder-blank-elements-one':
+    'Un élément vide — sans texte, sans image ou sans libellé — ne sera pas envoyé.',
+  'block-builder-row-more': '+__count__',
+  'block-builder-row-title': 'Ligne __n__',
+  'block-builder-row-settings': 'Régler la ligne',
+  'block-builder-add-into': 'Ajouter dans',
+  'block-builder-add-row': 'Ajouter une ligne',
+  'block-builder-row-limit': 'Un bloc compte au plus __max__ lignes.',
+  'block-builder-row-limit-reached': '__max__ lignes au maximum',
+  'block-builder-too-many-rows':
+    "Cette composition dépasse __max__ lignes et ne pourrait pas être relue. Supprimez des lignes avant d'appliquer.",
+  'block-builder-structure': 'Structure de la ligne',
+  'block-builder-structure-full': 'Une colonne',
+  'block-builder-structure-halves': 'Deux colonnes égales',
+  'block-builder-structure-two-thirds-left':
+    'Deux tiers à gauche, un tiers à droite',
+  'block-builder-structure-two-thirds-right':
+    'Un tiers à gauche, deux tiers à droite',
+  'block-builder-structure-thirds': 'Trois colonnes égales',
+  'block-builder-structure-quarters': 'Quatre colonnes égales',
   'block-builder-elements': 'Éléments',
+  'block-builder-elements-column': 'Ligne __row__ · Colonne __column__',
   'block-builder-empty': 'Aucun élément. Ajoutez-en un pour commencer.',
   'block-builder-desktop': 'Bureau',
   'block-builder-mobile': 'Mobile',
@@ -543,6 +587,10 @@ module.exports = {
     "Enregistrement refusé : le bloc Code HTML n'est pas activé sur ce template.",
   'save-message-block-builder-disabled':
     "Enregistrement refusé : le block builder n'est pas activé sur ce template.",
+  'save-message-block-builder-not-permitted':
+    'Enregistrement refusé : votre rôle ne permet pas de composer un bloc ni de modifier un bloc composé. Annulez la modification de ce bloc ou demandez à un administrateur de changer votre rôle.',
+  'save-message-block-builder-stale':
+    "Enregistrement refusé : un bloc composé a été modifié depuis l'ouverture de cet email. Recharger l'email ? Vos modifications non enregistrées seront perdues.",
   'save-message-html-code-too-large':
     'Enregistrement refusé : un bloc Code HTML dépasse la taille maximale.',
   'save-message-block-builder-too-large':

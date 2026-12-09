@@ -43,7 +43,8 @@
       </label>
       <p class="left-bar-empty" role="status" data-bind="text: $root.noBlockMatches() ? $root.t('left-bar-block-search-empty') : ''"></p>
       <div class="block-list" data-bind="foreach: blockDefs">
-        <div class="draggable-item" data-bind="withProperties: { templateMode: 'show' }, visible: $root.matchesBlockSearch($data)">
+        <!-- The composed block's entry needs the right to compose, on top of its template flag -->
+        <div class="draggable-item" data-bind="withProperties: { templateMode: 'show' }, visible: $root.matchesBlockSearch($data) && $root.isOfferedInPalette($data)">
           <div class="block"
             data-bind="extdraggable: { connectClass: 'sortable-blocks-edit', data: $data, dropContainer: '#main-wysiwyg-area', dragging: $root.dragging, 'options': { handle: '.handle', distance: 10, 'appendTo': '#page' } }, click: $root.addBlock"
             style="position: relative;">
@@ -98,6 +99,18 @@
             </div>
             <span class="block-name"
               data-bind="text: ko.utils.unwrapObservable(blockInformation.name)">__name__</span>
+            <!-- A composed entry is the one that reopens in the Block Builder (ADR 0027):
+                 the only difference of origin the list shows. Template entries, and the
+                 saved HTML code block, carry no mark. Icon and label are the palette's own
+                 (the block's descriptor); the tooltip says what the mark means. -->
+            <!-- ko if: $root.isComposedBlock($data) -->
+            <div class="saved-block-origin" data-saved-block-origin="composed"
+              title="Opens in the Block Builder"
+              data-bind="attr: { title: $root.t('saved-block-origin-composed-tooltip') }, tooltips: {}">
+              <span class="lucide" aria-hidden="true" data-bind="css: $root.syntheticBlockIcon($data)"></span>
+              <span data-bind="text: $root.t($root.syntheticBlockLabelKey($data))">Composed block</span>
+            </div>
+            <!-- /ko -->
             <div class="block-content-custom">
               <span class="block-content-custom-text"
                 data-bind="text: ko.utils.unwrapObservable(blockInformation.category)">__name__</span>
@@ -109,12 +122,12 @@
           </div>
           <div class="addblockbutton custom">
             <div class="buttons-container">
-              <div data-bind="if: $root.managesCurrentGroup()">
+              <div data-bind="if: $root.managesBlockLibrary()">
                 <a href="javascript:void(0)" class="ui-button" data-bind="click: $root.deleteBlock">
                   <span class="lucide lucide-trash-2"></span>
                 </a>
               </div>
-              <div data-bind="if: $root.managesCurrentGroup()">
+              <div data-bind="if: $root.managesBlockLibrary()">
                 <a href="javascript:void(0)" class="ui-button" data-bind="click: $root.editBlock">
                   <span class="lucide lucide-pencil"></span>
                 </a>

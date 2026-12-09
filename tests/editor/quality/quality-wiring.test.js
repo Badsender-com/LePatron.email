@@ -48,6 +48,9 @@ function editorWithReview(review) {
   };
   vm.metadata.name = () => 'Soldes';
   vm.headCss = () => '';
+  // The storage reads the content as loaded, to tell a composed block changed
+  // elsewhere (stale-composition.js): an email without one here.
+  vm.exportJS = () => ({});
   vm.quality = { review };
   return vm;
 }

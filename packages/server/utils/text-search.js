@@ -21,7 +21,27 @@ const FOLDS = {
   y: 'yýÿ',
 };
 
-const bare = (text) => String(text).normalize('NFD').replace(COMBINING, '');
+// The ligatures French writes, and the letters they stand for: "coeur"
+// finds "cœur", and "cœur" finds "coeur".
+const LIGATURES = { œ: 'oe', Œ: 'OE', æ: 'ae', Æ: 'AE' };
+
+/**
+ * A text without its accents and its ligatures, its case kept.
+ *
+ * @param {string} text
+ * @returns {string}
+ */
+const bare = (text) =>
+  String(text)
+    .normalize('NFD')
+    .replace(COMBINING, '')
+    .replace(/[œŒæÆ]/g, (ligature) => LIGATURES[ligature]);
+
+// Every way a letter may be written, as a character class.
+const foldOf = (letter) => {
+  const variants = FOLDS[letter.toLowerCase()];
+  return variants ? `[${variants}${variants.toUpperCase()}]` : letter;
+};
 
 /**
  * The pattern matching a text anywhere, every accent of its letters allowed.
@@ -33,9 +53,10 @@ const bare = (text) => String(text).normalize('NFD').replace(COMBINING, '');
 function containingPattern(text) {
   return bare(text)
     .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    .replace(/[aceinouy]/gi, (letter) => {
-      const variants = FOLDS[letter.toLowerCase()];
-      return `[${variants}${variants.toUpperCase()}]`;
+    .replace(/oe|ae|[aceinouy]/gi, (letters) => {
+      if (letters.length === 1) return foldOf(letters);
+      const ligature = letters.toLowerCase() === 'oe' ? 'œŒ' : 'æÆ';
+      return `(?:${foldOf(letters[0])}${foldOf(letters[1])}|[${ligature}])`;
     });
 }
 
@@ -57,4 +78,4 @@ function containingRegExp(text) {
   return new RegExp(containingPattern(text), 'i');
 }
 
-module.exports = { containing, containingRegExp };
+module.exports = { bare, containing, containingRegExp };

@@ -23,6 +23,7 @@ const { KINDS, readProductionAnswer } = require('./skills-follow.format.js');
 const { followedItem, withdrawnItem } = require('./skills-follow-apply.js');
 const { createCopyItem } = require('./skills-copy.service.js');
 const { takeLock, record } = require('./skills-follow-lock.js');
+const { catalogChanged } = require('./catalog-events.js');
 
 const modelOf = (kind) => ENTITIES[kind].model();
 
@@ -48,7 +49,12 @@ const asRead = (idField, read) => ({
 // rules (an expertise derives its sections), on the condition that it was
 // not written since. The fields production no longer has are unset, and
 // the audience history is added to.
-async function writeIfUnchanged(kind, doc, read, { fields, unset, history }) {
+async function writeIfUnchanged(
+  kind,
+  doc,
+  read,
+  { fields, unset, audienceHistory }
+) {
   const { idField } = ENTITIES[kind];
   Object.assign(doc, fields);
   unset.forEach((field) => {
@@ -61,8 +67,8 @@ async function writeIfUnchanged(kind, doc, read, { fields, unset, history }) {
     update.$unset = Object.fromEntries(unset.map((field) => [field, '']));
   }
   // Added to, never written over (audience-history.js).
-  if (history && history.length) {
-    update.$push = { audienceHistory: { $each: history } };
+  if (audienceHistory && audienceHistory.length) {
+    update.$push = { audienceHistory: { $each: audienceHistory } };
   }
   const written = await modelOf(kind).findOneAndUpdate(
     asRead(idField, read),
@@ -134,6 +140,10 @@ function codeOf(err) {
   if (err && Object.values(ERROR_CODES).includes(err.message)) {
     return err.message;
   }
+  // The model's refusal of a name only the code may hold (ADR 0038).
+  if (err?.errors?.skillId?.message === ERROR_CODES.SKILL_ID_RESERVED) {
+    return ERROR_CODES.SKILL_ID_RESERVED;
+  }
   if (err && (err.status === 400 || err.name === 'ValidationError')) {
     return ERROR_CODES.SKILLS_FOLLOW_ITEM_INVALID;
   }
@@ -150,9 +160,15 @@ const emptyReport = () => ({
   failed: [],
 });
 
+// Whether the follow changed anything a client may list: an item kept as
+// it is, or failed, changed nothing.
+const appliedAny = ({ created, updated, moved, removed }) =>
+  [created, updated, moved, removed].some((items) => items.length > 0);
+
 // What one item did, into the report. An item's warnings are said once,
 // with its outcome; a removal says whether it is a draft (`scope: 'draft'`,
-// with its `version`) or the whole item (`scope: 'item'`).
+// with its `version`), a previous version (`scope: 'version'`, with its
+// `version`) or the whole item (`scope: 'item'`).
 function report(into, entry, result) {
   const { outcome, reason, productionChanged, copyId } = result;
   if (outcome === 'kept') {
@@ -170,8 +186,8 @@ function report(into, entry, result) {
     into[outcome].push(entry);
   }
   if (copyId) into.moved.push({ ...item, copyId });
-  (result.removed || []).forEach((version) =>
-    into.removed.push({ ...item, version, scope: 'draft' })
+  (result.removed || []).forEach((removal) =>
+    into.removed.push({ ...item, ...removal })
   );
 }
 
@@ -290,6 +306,8 @@ async function followProduction({ fetchExport, actor, trigger = 'manual' }) {
     // Unforeseen, past any one item: the follow ends, recorded with what it
     // did, and its lock is released.
     logger.error('[skills-follow] the follow stopped', err);
+    // What it applied before it stopped is served already.
+    if (appliedAny(into)) catalogChanged();
     return record(lock, {
       ...into,
       status: 'failed',
@@ -299,6 +317,8 @@ async function followProduction({ fetchExport, actor, trigger = 'manual' }) {
     });
   }
   into.status = into.failed.length ? 'partial' : 'succeeded';
+  // What production changed, this copy serves now (ADR 0034).
+  if (appliedAny(into)) catalogChanged();
   return record(lock, into);
 }
 

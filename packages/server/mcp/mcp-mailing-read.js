@@ -15,9 +15,17 @@ const {
   PREVIEW_CACHE_MAX_ENTRY,
 } = require('../mailing/mailing.service.js');
 const { Mailings } = require('../common/models.common.js');
-const { withIdentity, failure } = require('./mcp-identity.js');
+const { withIdentity } = require('./mcp-identity.js');
+const { REFUSAL_CODES, failure } = require('./mcp-refusal-codes.js');
 const { approvedMailingIds } = require('./mcp-mailing-status.js');
-const { mailingText, variablesOf } = require('./mcp-mailing-text.js');
+const {
+  htmlText,
+  mailingText,
+  preheaderOf,
+  variablesOf,
+  mailingContent,
+} = require('./mcp-mailing-text.js');
+const { templateTagsOf } = require('./mcp-template-tags.js');
 const { MAILING, asItem, bareMailingId } = require('./mcp-mailings.js');
 const { READ_ONLY } = require('./mcp-tool-grammar.js');
 const { PREVIEW_TOOL_META, withPreview } = require('./mcp-preview-app.js');
@@ -117,19 +125,33 @@ async function readMailing(mailingId, { user }, format = 'text') {
     { ...mailing, approved }
   );
   const { html = null, previewKey, missing } = await contentOf(mailing);
+  const tags = html && templateTagsOf(mailingContent(mailing, html));
+  // Parsed once, for the text and the preheader: about a second a megabyte.
+  const read = html ? htmlText(html) : null;
   const content =
     format === 'html'
       ? { html }
-      : { text: html ? mailingText(mailing, html) : null };
+      : { text: read ? mailingText(mailing, read) : null };
   return {
     answer: {
       ...facts,
+      preheader: preheaderOf(mailing, read),
       ...content,
       ...(missing && { contentMissing: missing }),
-      variables: html ? variablesOf(mailing, html) : [],
+      variables: html ? variablesOf(mailing, html, tags) : [],
+      ...(html && templateOf(tags)),
     },
     html,
     previewKey,
+  };
+}
+
+// The code an ESP runs in the mailing, and its broken tags (Adobe Campaign),
+// each said only when there is some.
+function templateOf({ codeBlocks, broken }) {
+  return {
+    ...(codeBlocks && { templateCode: codeBlocks }),
+    ...(broken.length && { brokenTags: broken }),
   };
 }
 
@@ -154,10 +176,28 @@ const GET_INPUT = z.object({
     ),
 });
 const GET_OUTPUT = MAILING.extend({
+  preheader: z
+    .string()
+    .nullable()
+    .describe(
+      "The preheader, the text an inbox shows after the subject: the template's own field when it holds one (it wins over the HTML), else the hidden text the email opens with; empty when it has none; null when the content was not read (contentMissing) and the template's field holds none."
+    ),
   text: z.string().nullable().optional(),
   html: z.string().nullable().optional(),
   contentMissing: z.enum(Object.values(NO_CONTENT)).optional(),
   variables: z.array(z.string()),
+  templateCode: z
+    .number()
+    .optional()
+    .describe(
+      'How many template tags the ESP runs when it sends, other than the variables: code (<% … %>, a condition or a loop decides what each recipient reads), directives (<%@ … %>) and printed expressions that are not a plain variable (<%= a ? b : c %>).'
+    ),
+  brokenTags: z
+    .array(z.string())
+    .optional()
+    .describe(
+      'Template tags left open or mistyped, such as <;%= or <% without %>: the ESP will fail on them. Tell the user.'
+    ),
 });
 
 function registerGetMailing(server) {
@@ -166,7 +206,7 @@ function registerGetMailing(server) {
     {
       title: 'Read a mailing',
       description:
-        'Reads one mailing the user may read in LePatron: its facts and status, as list_mailings gives them, and its content. By default its text, in reading order: subject, preheader, headings after #, paragraphs, links as [label](href), images by their alternative text. With format html, its HTML instead, as the app previews it. Personalization variables ({{firstname}}, %%FIRSTNAME%%, [[firstname]]) are kept where they stand and listed in variables: never fill them in. A mailing without content (null) says why in contentMissing: never saved in the editor, or too large to read here.',
+        'Reads one mailing the user may read in LePatron: its facts and status, as list_mailings gives them, its preheader (its own field, else the hidden text the email opens with; empty when it has none, null when the content was not read, beside the subject), and its content. By default its text, in reading order: subject, preheader, headings after #, paragraphs, links as [label](href), images by their alternative text. With format html, its HTML instead, as the app previews it. Personalization variables ({{firstname}}, %%FIRSTNAME%%, [[firstname]], <%= recipient.firstName %>) are kept where they stand and listed in variables: never fill them in. Code the ESP runs (<% … %>, <%@ … %>, or <%= %> around anything but a variable) is counted in templateCode, and broken tags are listed in brokenTags: tell the user of those. A mailing without content (null) says why in contentMissing: never saved in the editor, or too large to read here.',
       inputSchema: GET_INPUT,
       outputSchema: GET_OUTPUT,
       annotations: READ_ONLY,
@@ -179,7 +219,7 @@ function registerGetMailing(server) {
         identity,
         format
       );
-      if (!read) return failure(MAILING_NOT_FOUND);
+      if (!read) return failure(REFUSAL_CODES.NOT_FOUND, MAILING_NOT_FOUND);
       // The preview travels for the app only: the assistant reads the answer.
       return withPreview(
         {
@@ -211,6 +251,9 @@ function asPlainText(mailing) {
     `Status: ${mailing.status}. In ${where}.`,
     ...(mailing.variables.length
       ? [`Personalization variables: ${mailing.variables.join(', ')}.`]
+      : []),
+    ...(mailing.brokenTags
+      ? [`Broken template tags: ${mailing.brokenTags.join(' ; ')}.`]
       : []),
     '',
     mailing.text || NO_CONTENT_TEXT[mailing.contentMissing],

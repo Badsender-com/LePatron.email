@@ -59,8 +59,11 @@ function inMemory(Model) {
     async findOneAndUpdate(filter, { $push }) {
       const record = find(filter);
       if (!record) return null;
-      const cast = new Model({ ...record, versions: [$push.versions] });
-      record.versions.push(copy(cast.toObject().versions[0]));
+      // One version, or several (`$each`): the past versions an import
+      // adds before its draft (ADR 0031).
+      const added = $push.versions.$each || [$push.versions];
+      const cast = new Model({ ...record, versions: added });
+      record.versions.push(...copy(cast.toObject().versions));
       return Model.hydrate(copy(record));
     },
   };

@@ -11,7 +11,13 @@ const { normalizeScopes } = require('./expertise-scope.js');
 const { idsUsedByFeatures } = require('./feature-use.js');
 const { archiveUsage, watchUsage } = require('./usage-change.js');
 const { setAudience } = require('./audience-history.js');
+const { checkedPitch, assertPitchToOpen } = require('./item-pitch.js');
 const { saveItem } = require('./item-save.js');
+const {
+  catalogChanged,
+  listingOf,
+  listChangedSince,
+} = require('./catalog-events.js');
 const {
   createVersionedEntityService,
 } = require('./versioned-entity.service.js');
@@ -117,6 +123,8 @@ async function getFacets() {
  * @param {Object} [options.initialVersion] replaces the v1.0 draft: an
  *   imported version, at its own number, written with the document in one
  *   go (ADR 0018)
+ * @param {Object[]} [options.pastVersions] the versions published before it
+ *   where it comes from, archived here (ADR 0031)
  * @returns {Promise<Object>} the expertise
  * @throws {HttpError} 409 when the expertiseId exists, 400 when the version
  *   is refused
@@ -125,13 +133,15 @@ async function createExpertise(
   data,
   userId,
   firstVersion = {},
-  { initialVersion } = {}
+  { initialVersion, pastVersions = [] } = {}
 ) {
   const now = new Date();
   const payload = {
     expertiseId: data.expertiseId,
     title: data.title,
     description: data.description || '',
+    // What it is for, for a person (ADR 0031).
+    pitch: data.pitch ? checkedPitch(data.pitch) : '',
     category: data.category,
     // Normalised so `CTA` typed in the UI matches `cta` written in a
     // findApplicable call — the match is a strict string equality (R2).
@@ -149,6 +159,8 @@ async function createExpertise(
     // Seed a v1.0 DRAFT (empty content — expertise has no schemas) so the
     // author lands straight in the version editor, parity with skills (§4).
     versions: [
+      // The versions an export published before it, archived (ADR 0031).
+      ...pastVersions.map((past) => versioned.importedPast(past, now)),
       initialVersion
         ? versioned.importedDraft(initialVersion, userId)
         : {
@@ -187,6 +199,8 @@ const PATCHABLE_FIELDS = [
   'isTransversal',
   'appliesToEmailTypes',
   'appliesToLanguages',
+  // Before the audience: an item opens with the pitch sent with it.
+  'pitch',
   'audience',
 ];
 
@@ -196,14 +210,21 @@ async function updateExpertise(expertiseId, patch, options = {}) {
   const exp = await getExpertise(expertiseId);
   // Its scope and its category decide which features load it (ADR 0019).
   const settle = watchUsage('expertise', exp);
+  const listed = listingOf(exp);
   for (const key of PATCHABLE_FIELDS) {
     if (patch[key] === undefined) continue;
     // Its changes are kept (ADR 0031).
-    if (key === 'audience') setAudience(exp, patch.audience, options.userId);
+    if (key === 'audience') {
+      const was = { audience: exp.audience, pitch: exp.pitch };
+      setAudience(exp, patch.audience, options.userId);
+      assertPitchToOpen(was, patch.audience);
+    } else if (key === 'pitch') exp.pitch = checkedPitch(patch.pitch);
     else exp[key] = key === 'scope' ? normalizeScopes(patch[key]) : patch[key];
   }
   const warnings = settle(exp, options.userId);
   await saveItem(exp, options);
+  // What a client lists of it may have changed (ADR 0034).
+  if (listChangedSince(listed, exp)) catalogChanged();
   return { expertise: exp, warnings };
 }
 
@@ -220,6 +241,8 @@ const VERSION_CONTENT_FIELDS = [
   { name: 'body', default: () => '' },
   { name: 'examplesGood', default: () => [], deep: true },
   { name: 'examplesBad', default: () => [], deep: true },
+  // What the version relies on (ADR 0031): a new version starts from them.
+  { name: 'sources', default: () => [], deep: true },
 ];
 
 // The versioning state machine lives in versioned-entity.service.js, shared
@@ -242,9 +265,25 @@ const {
   createVersionAt,
   updateVersion,
   deleteVersion,
-  activateVersion,
   checkPublishable,
 } = versioned;
+
+/**
+ * Publish a draft (versioned-entity.service.js), and tell the clients: a new
+ * version for whoever reads it (ADR 0034).
+ *
+ * @returns {Promise<Object>} the expertise
+ */
+async function activateVersion(expertiseId, ref, payload, userId) {
+  const expertise = await versioned.activateVersion(
+    expertiseId,
+    ref,
+    payload,
+    userId
+  );
+  catalogChanged();
+  return expertise;
+}
 
 /**
  * Archive an expertise. One a feature loads warns that it stops, and the
@@ -254,13 +293,17 @@ const {
  */
 async function archiveExpertise(expertiseId, { userId } = {}) {
   let warnings = [];
+  let listed;
   const expertise = await versioned.archive(
     expertiseId,
     (doc) => {
       warnings = archiveUsage('expertise', doc, { userId });
+      listed = listingOf(doc);
     },
     userId
   );
+  // Withdrawn from the lists that showed it.
+  if (listChangedSince(listed, expertise)) catalogChanged();
   return { expertise, warnings };
 }
 

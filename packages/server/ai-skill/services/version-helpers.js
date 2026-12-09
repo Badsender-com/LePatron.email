@@ -80,6 +80,22 @@ function compareVersions(a, b) {
 const isAfter = (a, b) => compareVersions(a, b) > 0;
 
 /**
+ * Whether a version was published, here or on the instance it came from:
+ * the active one, or one archived once it was published here
+ * (`activatedAt`) or received as published by a follow or an import
+ * (`receivedAt`, ADR 0031). A draft never was, nor a version archived
+ * without ever being published. Only a version published here, or the
+ * active one a follow brought, has a publication date (`activatedAt`).
+ *
+ * @param {Object} version as stored
+ * @returns {boolean}
+ */
+const wasPublished = (version) =>
+  version.status === 'ACTIVE' ||
+  (version.status === 'ARCHIVED' &&
+    Boolean(version.activatedAt || version.receivedAt));
+
+/**
  * The draft being written: the latest DRAFT version, provided it is newer
  * than the active one. A draft left behind by a later publication is not
  * open any more: publishing archives only the previous active version.
@@ -120,4 +136,5 @@ module.exports = {
   maxMinorFor,
   assertDraft,
   openDraftOf,
+  wasPublished,
 };

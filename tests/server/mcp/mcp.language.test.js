@@ -88,3 +88,106 @@ describe('the language of the skills and expertises', () => {
     expect(idsOf(answer)).toEqual(['redaction.subject-ideas']);
   });
 });
+
+// An assistant searches with a sentence of French, accented or not.
+describe('find_skills with a sentence', () => {
+  const skill = (_id, skillId, title, description) => ({
+    ...REPORT,
+    _id,
+    skillId,
+    title,
+    description,
+  });
+  const SKILLS = [
+    skill(
+      '507f1f77bcf86cd799439951',
+      'redaction.ecrire-newsletter',
+      'Rédiger une newsletter',
+      'Écrire le texte de chaque bloc.'
+    ),
+    skill(
+      '507f1f77bcf86cd799439952',
+      'redaction.objets',
+      "Rédiger l'objet d'un email",
+      'Proposer des objets.'
+    ),
+    skill(
+      '507f1f77bcf86cd799439953',
+      'qc.orthographe',
+      "Corriger l'orthographe",
+      'Relire un email.'
+    ),
+    skill(
+      '507f1f77bcf86cd799439954',
+      'strategie.coeur-de-cible',
+      'Viser le cœur de cible',
+      'Choisir à qui parler en premier.'
+    ),
+  ];
+  let client;
+  beforeEach(async () => {
+    harness.seed({ ...f.SEED, skills: SKILLS });
+    client = await harness.connectAs(f.FRANK);
+  });
+  afterEach(() => harness.disconnect());
+
+  const idsFor = async (query) => {
+    const answer = harness.answerOf(
+      await client.callTool({ name: 'find_skills', arguments: { query } })
+    );
+    return {
+      matched: answer.matched,
+      ids: answer.skills.map((s) => s.skillId),
+    };
+  };
+
+  it('leaves the little words out, and puts first the skill holding the most words', async () => {
+    expect(await idsFor('rédiger un objet')).toEqual({
+      matched: true,
+      ids: ['redaction.objets', 'redaction.ecrire-newsletter'],
+    });
+  });
+
+  it('matches whatever the accents of the query', async () => {
+    expect(await idsFor('corriger l’orthographe')).toEqual({
+      matched: true,
+      ids: ['qc.orthographe'],
+    });
+    expect((await idsFor('REDIGER newsletter')).ids[0]).toBe(
+      'redaction.ecrire-newsletter'
+    );
+  });
+
+  it('lists every skill for a query of little words only', async () => {
+    const { matched, ids } = await idsFor('un le des');
+
+    expect(matched).toBe(false);
+    expect(ids).toHaveLength(SKILLS.length);
+  });
+
+  // An elided letter or a short word is in nearly every text.
+  it.each(["n'importe quoi", 'il est', "c'est tout"])(
+    'lists every skill for "%s", which says nothing of a task',
+    async (query) => {
+      const { matched, ids } = await idsFor(query);
+
+      expect(matched).toBe(false);
+      expect(ids).toHaveLength(SKILLS.length);
+    }
+  );
+
+  it('matches a word at the start of a word, never in its middle', async () => {
+    expect(await idsFor('objet')).toEqual({
+      matched: true,
+      ids: ['redaction.objets'],
+    });
+    expect((await idsFor('mail')).matched).toBe(false);
+  });
+
+  it('reads a ligature as its letters', async () => {
+    expect((await idsFor('coeur')).ids).toEqual(['strategie.coeur-de-cible']);
+    expect((await idsFor('cœur de cible')).ids).toEqual([
+      'strategie.coeur-de-cible',
+    ]);
+  });
+});

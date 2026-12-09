@@ -62,6 +62,16 @@ const CAPABILITIES = Object.freeze({
   GALLERY_MANAGE: 'gallery.manage',
   // Save a block to the company's library.
   BLOCK_LIBRARY_ADD: 'block-library.add',
+  // Rename, edit or delete an entry of the company's library: its curation,
+  // held by the roles that manage the company.
+  BLOCK_LIBRARY_MANAGE: 'block-library.manage',
+  // Compose a block in the Block Builder: its rows, columns, elements and
+  // settings, in an email or in the library. Held by the roles that edit a
+  // structure, but a capability of its own (ADR 0027): the two gestures are
+  // unrelated, and who may compose can now move alone. The texts of a composed
+  // block are content; until inline editing tells them apart, the server
+  // judges the whole block, texts included.
+  BLOCK_COMPOSE: 'block.compose',
 });
 
 const ALL_CAPABILITIES = Object.freeze(
@@ -104,12 +114,14 @@ const REGULAR_USER_CAPABILITIES = WRITER_CAPABILITIES.concat([
   C.MAILING_EDIT_STYLE,
   C.FOLDER_DELETE,
   C.BLOCK_LIBRARY_ADD,
+  C.BLOCK_COMPOSE,
 ]);
 
 // The admins approve, as the reviewer does (ADR 0020).
 const GROUP_ADMIN_CAPABILITIES = REGULAR_USER_CAPABILITIES.concat([
   C.GROUP_MANAGE,
   C.MAILING_APPROVE,
+  C.BLOCK_LIBRARY_MANAGE,
 ]);
 
 // A company admin with the technical settings on top (product decision of

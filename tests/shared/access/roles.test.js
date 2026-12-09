@@ -60,6 +60,12 @@ const MATRIX = {
   // reviewer, who reads the gallery only.
   [CAPABILITIES.GALLERY_MANAGE]: [...AUTHORS, WRITER],
   [CAPABILITIES.BLOCK_LIBRARY_ADD]: AUTHORS,
+  [CAPABILITIES.BLOCK_LIBRARY_MANAGE]: [
+    SUPER_ADMIN,
+    GROUP_ADMIN_TECH,
+    GROUP_ADMIN,
+  ],
+  [CAPABILITIES.BLOCK_COMPOSE]: AUTHORS,
 };
 
 describe('the rights matrix', () => {

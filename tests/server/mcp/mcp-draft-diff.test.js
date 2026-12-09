@@ -97,6 +97,127 @@ describe('the difference of a draft', () => {
     expect(diff).toMatch(/…$/);
   });
 
+  // A long line changed past its cut: both sides cut alike around the
+  // first difference, so the person sees what changes.
+  it('shows a change made past the cut of a long line', () => {
+    const start = `3. ${'Rédige trois objets, chacun sur un angle. '.repeat(
+      5
+    )}`;
+    const end = ' Donne-leur un nom court.';
+    const diff = draftDiff(
+      { skillBody: `${start}${end}` },
+      {
+        skillBody: `${start} Écris-les dans la langue de l’utilisateur.${end}`,
+      },
+      ['skillBody']
+    );
+
+    const [, removed, added] = diff.split('\n');
+    expect(start.length).toBeGreaterThan(200);
+    expect(added).toContain('Écris-les dans la langue de l’utilisateur.');
+    expect(removed).not.toContain('Écris-les');
+    expect(removed.slice(2, 60)).toBe(added.slice(2, 60));
+  });
+
+  // The start of the line says which step changed; neither cut falls
+  // within a word.
+  it('keeps the start of a long line cut, and cuts between words', () => {
+    const start = `3. ${'Rédige trois objets, chacun sur un angle. '.repeat(
+      5
+    )}`;
+    const end = ' Donne-leur un nom court.';
+    const diff = draftDiff(
+      { skillBody: `${start}${end}` },
+      { skillBody: `${start} Écris-les dans la langue.${end}` },
+      ['skillBody']
+    );
+
+    const [, removed, added] = diff.split('\n');
+    expect(removed).toMatch(/^- 3\. Rédige trois… [^ …]/);
+    expect(added).toMatch(/^\+ 3\. Rédige trois… [^ …]/);
+    const shown = added.slice(added.indexOf('… ') + 2);
+    expect(`${start} Écris-les`).toContain(` ${shown.split(' ')[0]} `);
+    expect(added.length).toBeLessThanOrEqual(2 + 200 + 2);
+  });
+
+  it('cuts a long line changed early from its start', () => {
+    const tail = 'x'.repeat(400);
+    const diff = draftDiff(
+      { body: `Avant ${tail}` },
+      { body: `Après ${tail}` },
+      ['body']
+    );
+
+    expect(diff.split('\n').slice(1)).toEqual([
+      `- Avant ${'x'.repeat(194)}…`,
+      `+ Après ${'x'.repeat(194)}…`,
+    ]);
+  });
+
+  // A lone half of a character written in two UTF-16 units is no character:
+  // a cut never leaves one.
+  const loneHalf = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?:[^\uD800-\uDBFF]|^)[\uDC00-\uDFFF]/;
+
+  it('never cuts an emoji in two at the end of a line', () => {
+    const diff = draftDiff(
+      { body: 'a' },
+      { body: `${'x'.repeat(199)}${'😀'.repeat(10)}` },
+      ['body']
+    );
+
+    expect(diff).not.toMatch(loneHalf);
+    expect(diff).toContain(`+ ${'x'.repeat(199)}…`);
+  });
+
+  it('never cuts an emoji in two where a long line changed far in is cut', () => {
+    const emojis = '😀'.repeat(200);
+    const diff = draftDiff(
+      { body: `${emojis}avant` },
+      { body: `${emojis}après` },
+      ['body']
+    );
+
+    const [, removed, added] = diff.split('\n');
+    expect(diff).not.toMatch(loneHalf);
+    expect(removed).toMatch(/avant$/);
+    expect(added).toMatch(/après$/);
+  });
+
+  // An address, a token: no space to cut between words, so the cut falls
+  // within the word, the change shown all the same.
+  it('cuts a long line without spaces within its word, the change shown', () => {
+    const word = 'a'.repeat(300);
+    const diff = draftDiff(
+      { body: `${word}-avant` },
+      { body: `${word}-apres` },
+      ['body']
+    );
+
+    const [, removed, added] = diff.split('\n');
+    expect(removed).toMatch(/^- a{20}… a+-avant$/);
+    expect(added).toMatch(/^\+ a{20}… a+-apres$/);
+    expect(added.length).toBeLessThanOrEqual(2 + 200);
+  });
+
+  it('shows what a long line gains when the line removed is its start', () => {
+    const start = `3. ${'Rédige trois objets, chacun sur un angle. '.repeat(
+      6
+    )}`.trimEnd();
+    const diff = draftDiff(
+      { skillBody: start },
+      { skillBody: `${start} Écris-les dans la langue de l’utilisateur.` },
+      ['skillBody']
+    );
+
+    const [, removed, added] = diff.split('\n');
+    expect(start.length).toBeGreaterThan(200);
+    expect(removed).toMatch(/^- 3\. Rédige trois… .*sur un angle\.$/);
+    expect(added).toMatch(
+      /^\+ 3\. Rédige trois… .*Écris-les dans la langue de l’utilisateur\.$/
+    );
+    expect(removed.slice(2, 60)).toBe(added.slice(2, 60));
+  });
+
   // Four fields of 50 000 characters, every line changed: the diff of each
   // stops at its bound instead of comparing every line with every other.
   it('stays bounded when every line of large fields changes', () => {

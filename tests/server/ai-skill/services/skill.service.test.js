@@ -235,6 +235,7 @@ describe('skill.service', () => {
     it('patches the audience', async () => {
       const doc = mockSkillDoc({
         audience: 'platform',
+        pitch: 'Write any text of an email.',
         status: 'ACTIVE',
         activeVersion: { major: 1, minor: 0 },
         versions: [{ versionMajor: 1, versionMinor: 0, status: 'ACTIVE' }],
