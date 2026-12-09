@@ -11,11 +11,13 @@ var console = require('console');
 var performanceAwareCaller = require('./timed-call.js').timedCall;
 const {
   isSyntheticBlock,
+  isComposedBlock,
   offersBlockTranslation,
   isEmptySyntheticBlock,
   emptyLabelKeyFor,
   paletteLabelKeyFor,
   paletteIconFor,
+  templateLabel,
 } = require('./ext/synthetic-blocks/block-state.js');
 const {
   stripEmptySyntheticBlocks,
@@ -152,6 +154,12 @@ function initializeEditor(content, blockDefs, thumbPathConverter, galleryUrl) {
   viewModel.syntheticBlockLabelKey = paletteLabelKeyFor;
   viewModel.syntheticBlockIcon = paletteIconFor;
 
+  // The saved-block list marks a composed entry (toolbox.tmpl.html, ADR 0027):
+  // it is the one that reopens in the Block Builder. Not canComposeBlock, which
+  // also asks for the right to compose: the mark says where a block comes from,
+  // whoever looks at it.
+  viewModel.isComposedBlock = isComposedBlock;
+
   // A synthetic block with no markup yet renders nothing at all — its content
   // is wrapped in a `ko if` by data-ko-display — and
   // `#main-edit-area .editable` has no min-height, so the block would be flat
@@ -204,8 +212,10 @@ function initializeEditor(content, blockDefs, thumbPathConverter, galleryUrl) {
   // currently called by editor.html to translate template-defined keys (label, help, descriptions)
   // the editor always uses the "template" category for that strings.
   // you can override this method as you like in order to provide translation or change the strings in any way.
+  // The synthetic blocks' own labels are LePatron's, in English: they are
+  // read in the user's language (ext/synthetic-blocks/block-state.js).
   viewModel.ut = function (category, key) {
-    return key;
+    return templateLabel(viewModel.t, key);
   };
 
   viewModel.templatePath = thumbPathConverter;
@@ -828,10 +838,10 @@ function initializeEditor(content, blockDefs, thumbPathConverter, galleryUrl) {
 
     // After the substitution, so the stylesheet cannot be mistaken for a marker,
     // and after every regex above, so it reaches the export exactly as written.
-    // A mailing without head CSS gets the very same string as before — and so
-    // does one without any HTML code block left: the CSS follows the blocks it
-    // exists to style, and stays stored for when one comes back
-    // (ext/head-css/exported-css.js).
+    // What is injected is the exported head stylesheet: the rules the composed
+    // blocks derive, and the author's CSS while an HTML code block is there to
+    // style (ext/head-css/exported-css.js). A mailing that needs neither gets
+    // the very same string as before; the author's CSS stays stored either way.
     return injectHeadCss(content, viewModel.exportedHeadCss());
   };
 
