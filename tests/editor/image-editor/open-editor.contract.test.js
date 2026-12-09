@@ -905,6 +905,29 @@ describe('image editor contract — text and layers', () => {
     size.dispatchEvent(new Event('input', { bubbles: true }));
     expect(size.value).toBe('20');
 
+    // Firefox calls the step of a spinner a replacement
+    size.dispatchEvent(
+      new MouseEvent('mousedown', { bubbles: true, shiftKey: true })
+    );
+    size.value = '21';
+    size.dispatchEvent(
+      new InputEvent('input', {
+        bubbles: true,
+        inputType: 'insertReplacementText',
+      })
+    );
+    expect(size.value).toBe('30');
+
+    // typing a digit is not a step
+    size.dispatchEvent(
+      new MouseEvent('mousedown', { bubbles: true, shiftKey: true })
+    );
+    size.value = '31';
+    size.dispatchEvent(
+      new InputEvent('input', { bubbles: true, inputType: 'insertText' })
+    );
+    expect(size.value).toBe('31');
+
     // without Shift it is one
     size.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
     size.value = '21';

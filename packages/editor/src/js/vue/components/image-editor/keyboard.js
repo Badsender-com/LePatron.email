@@ -164,7 +164,9 @@ module.exports = {
       const start = this.numberStart;
       const field = event.target;
       if (!start || start.field !== field) return;
-      if (event.inputType || !start.shift) {
+      // Firefox gives a spinner's step the type of a replacement; typing is another
+      const typed = event.inputType && event.inputType !== 'insertReplacementText';
+      if (typed || !start.shift) {
         start.value = Number(field.value) || 0;
         return;
       }
