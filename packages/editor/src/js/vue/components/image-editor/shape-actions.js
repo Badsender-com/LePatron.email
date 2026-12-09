@@ -4,12 +4,10 @@ const { brandColors } = require('../../../image-editor/brand');
 
 // A shape starts this size, in shares of the image, in the middle of it
 const SHARE_OF_IMAGE = { width: 0.4, height: 0.25 };
-const LINE_THICKNESS = 6;
 const ARROW_SHARE_OF_HEIGHT = 0.15;
 const ADDERS = {
   rectangle: 'addRectangle',
   ellipse: 'addEllipse',
-  line: 'addLine',
   arrow: 'addArrow',
   star: 'addStar',
 };
@@ -25,10 +23,8 @@ module.exports = {
     let shapeWidth = Math.max(Math.round(width * SHARE_OF_IMAGE.width), 1);
     let shapeHeight = Math.max(
       Math.round(
-        // a line is a thin bar, an arrow is not as high as a rectangle
-        type === 'line'
-          ? LINE_THICKNESS
-          : height * (type === 'arrow' ? ARROW_SHARE_OF_HEIGHT : SHARE_OF_IMAGE.height)
+        // an arrow is not as high as a rectangle
+        height * (type === 'arrow' ? ARROW_SHARE_OF_HEIGHT : SHARE_OF_IMAGE.height)
       ),
       1
     );
@@ -53,6 +49,14 @@ module.exports = {
   setShapeStyle({ color }, id = this.selectedId) {
     if (this.layers.some((layer) => layer.id === id)) {
       this.session.setShapeColor(id, color);
+      this.sync();
+    }
+  },
+
+  // How many points the star has; `id` is the star the number was meant for
+  setStarPoints(count, id = this.selectedId) {
+    if (this.layers.some((layer) => layer.id === id)) {
+      this.session.setStarPoints(id, count);
       this.sync();
     }
   },
