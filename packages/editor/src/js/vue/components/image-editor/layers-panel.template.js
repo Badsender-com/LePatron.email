@@ -11,15 +11,17 @@ module.exports = `
         v-for="(layer, index) in inFront"
         :key="layer.id"
         class="image-editor__layer"
-        :class="{ 'image-editor__layer--selected': selectedIds.includes(layer.id), 'image-editor__layer--hidden': !layer.visible }"
+        :class="{ 'image-editor__layer--selected': selectedIds.includes(layer.id), 'image-editor__layer--hidden': !layer.visible, 'image-editor__layer--over': dragged && overIndex === index && dragged !== layer.id }"
         data-editor-layer
         :data-editor-layer-id="layer.id"
-        draggable="true"
-        @dragstart="dragStart($event, layer.id)"
-        @dragover.prevent
-        @drop.prevent="dropOn(index)"
+        :data-editor-layer-index="index"
       >
-        <span class="lucide lucide-grip-vertical image-editor__layer-grip" aria-hidden="true"></span>
+        <span
+          class="lucide lucide-grip-vertical image-editor__layer-grip"
+          data-editor-layer-grip
+          aria-hidden="true"
+          @pointerdown.prevent="startDrag($event, layer.id)"
+        ></span>
         <button
           type="button"
           class="image-editor__layer-name"
@@ -129,6 +131,16 @@ module.exports = `
         <span class="lucide lucide-align-vertical-distribute-center" aria-hidden="true"></span>
       </button>
     </div>
+    <angle-control
+      v-if="selected"
+      class="image-editor__layer-angle"
+      :value="selected.rotation"
+      :label="messages.editor_angle_layer"
+      :min="0"
+      :max="360"
+      :messages="messages"
+      @commit="$emit('rotate', $event)"
+    />
     <div v-if="selected" class="image-editor__layer-details" data-editor-layer-details>
       <label class="image-editor__field">
         <span class="image-editor__field-label">{{ messages.editor_layer_name }}</span>
@@ -163,15 +175,5 @@ module.exports = `
         {{ messages.editor_layer_duplicate }}
       </button>
     </div>
-    <angle-control
-      v-if="selected"
-      class="image-editor__layer-angle"
-      :value="selected.rotation"
-      :label="messages.editor_angle_layer"
-      :min="0"
-      :max="360"
-      :messages="messages"
-      @commit="$emit('rotate', $event)"
-    />
   </aside>
 `;

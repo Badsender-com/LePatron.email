@@ -835,8 +835,7 @@
 .image-editor__layer-angle {
   flex: 0 0 auto;
   flex-wrap: wrap;
-  padding: 10px 12px;
-  border-top: 1px solid @gallery-border;
+  padding: 8px 12px 10px;
 
   .image-editor__field-label {
     flex: 1 0 100%;
@@ -995,7 +994,10 @@
 
 .image-editor__layer-grip {
   flex: 0 0 auto;
-  width: 14px;
+  width: 20px;
+  height: 24px;
+  touch-action: none;
+  user-select: none;
   color: @gallery-text-muted;
   cursor: grab;
 }
@@ -1004,7 +1006,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 10px 12px 0;
+  padding: 10px 12px 12px;
   margin-top: 6px;
   border-top: 1px solid @gallery-border;
 
@@ -1076,4 +1078,9 @@
 // A number with a decimal, which the spinners of Firefox would cut in a short field
 .image-editor__input.image-editor__input--decimal {
   width: 84px;
+}
+
+// Where a layer being dragged would land
+.image-editor__layer--over {
+  box-shadow: 0 -2px 0 0 @gallery-accent;
 }
