@@ -20,6 +20,19 @@ module.exports = `
         :aria-pressed="crop.ratio === ratio ? 'true' : 'false'"
         @click="$emit('ratio', ratio)"
       >{{ ratioLabel(ratio) }}</button>
+      <input
+        type="text"
+        class="image-editor__input image-editor__input--short"
+        data-editor-crop-custom-ratio
+        inputmode="text"
+        autocomplete="off"
+        maxlength="7"
+        placeholder="5:2"
+        :aria-label="messages.editor_crop_custom_ratio"
+        :title="messages.editor_crop_custom_ratio"
+        :value="isCustom ? crop.ratio : ''"
+        @change="$emit('custom-ratio', $event)"
+      />
     </div>
     <button
       type="button"

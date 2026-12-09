@@ -55,6 +55,8 @@ module.exports = {
     // the size of the saved image, and what the user should know about it
     size: { width: 0, height: 0 },
     ratioLocked: true,
+    // the width of an email (600 px) and the same for a screen that is twice as sharp
+    presetWidths: [600, 1200],
     warnings: [],
     // the crop being drawn, or null
     crop: null,

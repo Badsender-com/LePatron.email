@@ -158,6 +158,7 @@ module.exports = `
         :ratios="session.cropRatios()"
         :messages="messages"
         @ratio="chooseRatio"
+        @custom-ratio="customRatio"
         @orientation="toggleOrientation"
         @size="cropSizeTo"
         @apply="applyCrop"
@@ -212,6 +213,16 @@ module.exports = `
             @change="resizeTo('height', $event)"
           />
         </label>
+        <div class="image-editor__ratios" role="group" :aria-label="messages.editor_resize_presets">
+          <button
+            v-for="width in presetWidths"
+            :key="width"
+            type="button"
+            class="image-editor__ratio"
+            :data-editor-resize-preset="width"
+            @click="resizeToPreset(width)"
+          >{{ width }} px</button>
+        </div>
         <p v-if="warningText" class="image-editor__warning" data-editor-resize-warning role="status">{{ warningText }}</p>
       </div>
 

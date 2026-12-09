@@ -16,6 +16,13 @@ module.exports = {
       this.session.resize({ [side]: value });
       this.sync();
     },
+    // A width an email is made for: its width, in the ratio of the image
+    resizeToPreset(width) {
+      this.session.setRatioLocked(true);
+      this.ratioLocked = true;
+      this.session.resize({ width });
+      this.sync();
+    },
     toggleRatio() {
       this.session.setRatioLocked(!this.session.isRatioLocked());
       this.ratioLocked = this.session.isRatioLocked();
