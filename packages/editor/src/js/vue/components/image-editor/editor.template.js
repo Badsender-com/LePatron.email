@@ -240,6 +240,7 @@ module.exports = `
         :messages="messages"
         @add="addShape"
         @style="setShapeStyle"
+        @points="setStarPoints"
         @stroke="setStroke"
       />
 

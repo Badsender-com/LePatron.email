@@ -5,11 +5,14 @@
 // They are the box's own, so a shape is moved, resized and turned as any other.
 
 // The kinds of layer that are a shape, in the order the tool offers them
-const SHAPE_TYPES = ['rectangle', 'ellipse', 'line', 'arrow', 'star'];
+const SHAPE_TYPES = ['rectangle', 'ellipse', 'arrow', 'star'];
 // the kinds that are drawn as a polygon
 const POLYGONS = ['arrow', 'star'];
 
+// how many points a star has to begin with, and the fewest and the most it can have
 const STAR_POINTS = 5;
+const MIN_STAR_POINTS = 3;
+const MAX_STAR_POINTS = 12;
 // how deep the notches of the star go: the inner radius, in shares of the outer
 const STAR_NOTCH = 0.4;
 // the shaft of an arrow, in shares of its height
@@ -29,14 +32,14 @@ function arrowPoints(width, height) {
 }
 
 /**
- * A star of five points that fills its box as an ellipse would, one point up.
+ * A star that fills its box as an ellipse would, one point up.
  * @returns {number[]} x, y, x, y, ...
  */
-function starPoints(width, height) {
+function starPoints(width, height, count = STAR_POINTS) {
   const points = [];
-  for (let i = 0; i < STAR_POINTS * 2; i += 1) {
+  for (let i = 0; i < count * 2; i += 1) {
     const radius = i % 2 === 0 ? 1 : STAR_NOTCH;
-    const angle = (Math.PI * i) / STAR_POINTS - Math.PI / 2;
+    const angle = (Math.PI * i) / count - Math.PI / 2;
     points.push(
       (width / 2) * (1 + radius * Math.cos(angle)),
       (height / 2) * (1 + radius * Math.sin(angle))
@@ -46,10 +49,17 @@ function starPoints(width, height) {
 }
 
 /** The corners of a polygon shape, or null for the shapes that are not one. */
-function pointsOf(type, width, height) {
+function pointsOf(type, width, height, count) {
   if (type === 'arrow') return arrowPoints(width, height);
-  if (type === 'star') return starPoints(width, height);
+  if (type === 'star') return starPoints(width, height, count);
   return null;
 }
 
-module.exports = { SHAPE_TYPES, POLYGONS, pointsOf };
+module.exports = {
+  SHAPE_TYPES,
+  POLYGONS,
+  STAR_POINTS,
+  MIN_STAR_POINTS,
+  MAX_STAR_POINTS,
+  pointsOf,
+};

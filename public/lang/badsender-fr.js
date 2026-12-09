@@ -149,7 +149,7 @@ module.exports = {
   'editor-tool-shape': 'Forme',
   'editor-shape-rectangle': 'Rectangle',
   'editor-shape-ellipse': 'Ellipse',
-  'editor-shape-line': 'Ligne',
+  'editor-star-points': 'Branches',
   'editor-shape-arrow': 'Flèche',
   'editor-shape-star': 'Étoile',
   'editor-shape-color': 'Couleur de la forme',

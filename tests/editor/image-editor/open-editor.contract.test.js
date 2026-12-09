@@ -98,7 +98,7 @@ const MESSAGES = {
   editor_tool_shape: 'Shape',
   editor_shape_rectangle: 'Rectangle',
   editor_shape_ellipse: 'Ellipse',
-  editor_shape_line: 'Line',
+  editor_star_points: 'Points',
   editor_shape_arrow: 'Arrow',
   editor_shape_star: 'Star',
   editor_shape_color: 'Shape colour',

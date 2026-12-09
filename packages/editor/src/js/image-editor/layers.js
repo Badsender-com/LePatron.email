@@ -44,6 +44,7 @@ const TEXT_DEFAULTS = Object.freeze({
 
 // What every layer has, whatever it is: how much of it shows (1 all, 0 none),
 // whether it is held in place, and the name its user gave it, if any
+const { STAR_POINTS } = require('./shape-geometry');
 const COMMON = Object.freeze({ opacity: 1, locked: false, name: '' });
 
 const modulo = (value, by) => ((value % by) + by) % by;
@@ -136,9 +137,9 @@ function newImage(id, { source, label = '', x, y, width, height }) {
 }
 
 /**
- * A new shape: a rectangle, an ellipse, a line, an arrow or a star of one colour, in a box.
+ * A new shape: a rectangle, an ellipse, an arrow or a star of one colour, in a box.
  * @param {string} id
- * @param {'rectangle'|'ellipse'|'line'|'arrow'|'star'} type
+ * @param {'rectangle'|'ellipse'|'arrow'|'star'} type
  * @param {{x: number, y: number, width: number, height: number, color: string}} options
  */
 function newShape(id, type, { x, y, width, height, color }) {
@@ -156,8 +157,10 @@ function newShape(id, type, { x, y, width, height, color }) {
     shadow: null,
     stroke: null,
   };
-  // only a rectangle has corners to round
-  return type === 'rectangle' ? { ...shape, corners: corners.square() } : shape;
+  // only a rectangle has corners to round, and only a star has points to count
+  if (type === 'rectangle') return { ...shape, corners: corners.square() };
+  if (type === 'star') return { ...shape, points: STAR_POINTS };
+  return shape;
 }
 
 /**
