@@ -422,6 +422,7 @@ module.exports = {
     "Ce bloc contient déjà du code HTML qui n'a pas été composé ici. Si vous validez, il sera remplacé par votre composition.",
   'block-builder-block-name': 'Bloc composé',
   'block-builder-block-empty': 'Bloc composé — double-cliquez pour composer',
+  'saved-block-origin-composed-tooltip': "S'ouvre dans le Block Builder",
   'widget-block-builder-compose': 'Composer un bloc',
   'block-builder-tool-compose': 'Composer le bloc',
   'widget-block-builder-disabled':
@@ -521,6 +522,10 @@ module.exports = {
     "Enregistrement refusé : le bloc Code HTML n'est pas activé sur ce template.",
   'save-message-block-builder-disabled':
     "Enregistrement refusé : le block builder n'est pas activé sur ce template.",
+  'save-message-block-builder-not-permitted':
+    'Enregistrement refusé : votre rôle ne permet pas de composer un bloc ni de modifier un bloc composé. Annulez la modification de ce bloc ou demandez à un administrateur de changer votre rôle.',
+  'save-message-block-builder-stale':
+    "Enregistrement refusé : un bloc composé a été modifié depuis l'ouverture de cet email. Recharger l'email ? Vos modifications non enregistrées seront perdues.",
   'save-message-html-code-too-large':
     'Enregistrement refusé : un bloc Code HTML dépasse la taille maximale.',
   'save-message-block-builder-too-large':

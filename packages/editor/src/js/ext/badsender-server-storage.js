@@ -10,6 +10,7 @@ const {
 } = require('../utils/editor-only-metadata-keys');
 const { errorKeyFor } = require('../utils/email-metadata');
 const { saveErrorKeyFor } = require('./synthetic-blocks/save-error.js');
+const { staleComposition } = require('./synthetic-blocks/stale-composition.js');
 const {
   getErrorsForControlQuality,
   displayErrors,
@@ -43,6 +44,9 @@ function loader(opts) {
       name: 'Save', // l10n happens in the template
       enabled: ko.observable(true),
     };
+    // The composed blocks as loaded, to tell a block changed elsewhere since
+    // from one changed here (stale-composition.js).
+    const compositions = staleComposition(viewModel, viewModel.exportJS());
 
     /**
      * The email settings, PATCHed on their own route, before the email itself.
@@ -123,6 +127,7 @@ function loader(opts) {
           // viewModel.headCss. Always sent, so clearing it is a save like any
           // other; the server only writes the field when it is present.
           headCss: viewModel.headCss(),
+          composedBlocksAsLoaded: compositions.asLoaded(data.data),
         };
         // force JSON for bodyparser to catch up
         // => keep types server side
@@ -131,14 +136,20 @@ function loader(opts) {
           method: 'PUT',
           contentType: 'application/json',
           data: JSON.stringify(data),
-          success: onPostSuccess,
+          success: function () {
+            // The pairs sent, not those the server stored after its rebuild, on
+            // purpose: only a composer's save brings a pair to rebuild, and the
+            // gate does not judge a composer; anyone else sends stored pairs.
+            compositions.saved(data.data);
+            onPostSuccess();
+          },
           error: onPostError,
         });
       }
 
       // use callback for easier jQuery updates
       // => Deprecation notice for .success(), .error(), and .complete()
-      function onPostSuccess(data, textStatus, jqXHR) {
+      function onPostSuccess() {
         // The email content IS saved here, metadata failure or not. Showing the
         // metadata error alone would leave the user reading a failure with no way
         // to know their work went through — and the natural reaction, clicking
@@ -162,6 +173,8 @@ function loader(opts) {
         if (metadataErrorKey) {
           viewModel.notifier.error(viewModel.t(metadataErrorKey));
         }
+        // Changed since it was opened: offers to reload rather than a message.
+        if (compositions.refused(jqXHR)) return;
         // A refusal that names its reason (the HTML code block is disabled on
         // the template, or too large) says so instead of the generic message.
         viewModel.notifier.error(

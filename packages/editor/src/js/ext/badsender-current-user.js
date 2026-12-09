@@ -32,18 +32,26 @@ module.exports = (opts) => {
     viewModel.canSave = function () {
       return userCan(viewModel, CAPABILITIES.MAILING_EDIT_CONTENT);
     };
-    // Whoever manages the email's group: the platform, which manages every
-    // group (ADR 0002, amended), or a manager of its own group when it is the
-    // email's. Deletes any comment, edits and deletes the group's saved
-    // blocks.
-    viewModel.managesCurrentGroup = function () {
+    // `capability` in the email's group: anywhere for the platform, which
+    // manages every group (ADR 0002, amended), in its own group for anyone
+    // else, as the server checks the group from the request.
+    const holdsInCurrentGroup = function (capability) {
       if (userCan(viewModel, CAPABILITIES.PLATFORM_MANAGE)) return true;
       const user = viewModel.currentUser();
       return (
-        userCan(viewModel, CAPABILITIES.GROUP_MANAGE) &&
+        userCan(viewModel, capability) &&
         !!user.group &&
         user.group.id === currentGroupId
       );
+    };
+    // Whoever manages the email's group: deletes any comment.
+    viewModel.managesCurrentGroup = function () {
+      return holdsInCurrentGroup(CAPABILITIES.GROUP_MANAGE);
+    };
+    // Renames and deletes the group's saved blocks: the capability the
+    // library's routes ask for.
+    viewModel.managesBlockLibrary = function () {
+      return holdsInCurrentGroup(CAPABILITIES.BLOCK_LIBRARY_MANAGE);
     };
     // Nothing to edit anywhere: the toolbox drops its tabs and shows a single
     // message instead of one per panel. Only once the user is known, so the

@@ -409,6 +409,7 @@ module.exports = {
     'This block already holds HTML that was not composed here. Applying will replace it with your composition.',
   'block-builder-block-name': 'Composed block',
   'block-builder-block-empty': 'Composed block — double-click to compose',
+  'saved-block-origin-composed-tooltip': 'Opens in the Block Builder',
   'widget-block-builder-compose': 'Compose a block',
   'block-builder-tool-compose': 'Compose block',
   'widget-block-builder-disabled':
@@ -505,6 +506,10 @@ module.exports = {
     'Save refused: the HTML code block is not enabled on this template.',
   'save-message-block-builder-disabled':
     'Save refused: the block builder is not enabled on this template.',
+  'save-message-block-builder-not-permitted':
+    'Save refused: your role does not allow composing a block or changing a composed one. Undo the change to that block, or ask an administrator to change your role.',
+  'save-message-block-builder-stale':
+    'Save refused: a composed block was changed since this email was opened. Reload the email? Your unsaved changes will be lost.',
   'save-message-html-code-too-large':
     'Save refused: an HTML code block exceeds the maximum size.',
   'save-message-block-builder-too-large':
