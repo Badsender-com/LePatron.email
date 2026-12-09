@@ -6,6 +6,10 @@ const SHAPES = ['rectangle', 'ellipse'];
 // computed properties of the editor, kept apart so that it stays readable. They
 // run on it: `this` is the editor, with its `layers`, `selectedId` and session.
 module.exports = {
+    // every layer that is picked: the one the tools follow, then the others
+    selection() {
+      return this.selectedId ? [this.selectedId, ...this.alsoSelected] : [];
+    },
     selectedLayer() {
       return this.layers.find((layer) => layer.id === this.selectedId) || null;
     },

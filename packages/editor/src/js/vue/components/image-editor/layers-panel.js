@@ -17,6 +17,8 @@ module.exports = {
     // from the back to the front, as the session has them
     layers: { type: Array, required: true },
     selectedId: { type: String, default: null },
+    // all the layers that are picked, the one the tools follow among them
+    selectedIds: { type: Array, default: () => [] },
     // the selected layer, to turn by hand
     selected: { type: Object, default: null },
     messages: { type: Object, required: true },
@@ -33,6 +35,14 @@ module.exports = {
     },
   }),
   computed: {
+    alignEdges: () => [
+      ['left', 'lucide-align-start-vertical'],
+      ['center', 'lucide-align-center-vertical'],
+      ['right', 'lucide-align-end-vertical'],
+      ['top', 'lucide-align-start-horizontal'],
+      ['middle', 'lucide-align-center-horizontal'],
+      ['bottom', 'lucide-align-end-horizontal'],
+    ],
     inFront() {
       return [...this.layers].reverse();
     },
