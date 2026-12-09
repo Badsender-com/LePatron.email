@@ -887,6 +887,31 @@ describe('image editor contract — text and layers', () => {
     expect(lastDrawn().layers[0].fontSize).toBe(10);
   });
 
+  it('goes by 10 when the spinner of a number field is clicked with Shift', async () => {
+    await openText();
+    await addText('A');
+    const size = $('[data-editor-text-size]');
+    size.value = '20';
+
+    // the pointer goes down on the field with Shift, the browser then steps by 1
+    size.dispatchEvent(
+      new MouseEvent('mousedown', { bubbles: true, shiftKey: true })
+    );
+    size.value = '21';
+    size.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(size.value).toBe('30');
+
+    size.value = '29';
+    size.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(size.value).toBe('20');
+
+    // without Shift it is one
+    size.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    size.value = '21';
+    size.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(size.value).toBe('21');
+  });
+
   it('undoes what was done to a text, one step at a time', async () => {
     await openText();
     await addText('A');
