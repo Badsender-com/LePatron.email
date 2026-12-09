@@ -66,6 +66,12 @@ module.exports = `
           >{{ family }}</option>
         </optgroup>
       </select>
+      <color-field
+        :value="layer.color"
+        :label="messages.editor_text_color"
+        data-editor-text-color
+        @input="colorTo"
+      />
       <button
         type="button"
         class="image-editor__icon-button"
@@ -87,6 +93,33 @@ module.exports = `
         @click="$emit('style', { italic: !layer.italic })"
       >
         <span class="lucide lucide-italic" aria-hidden="true"></span>
+      </button>
+      <div class="image-editor__ratios" role="group" :aria-label="messages.editor_text_align">
+        <button
+          v-for="align in aligns"
+          :key="align"
+          type="button"
+          class="image-editor__icon-button"
+          :data-editor-text-align="align"
+          :title="messages['editor_text_align_' + align]"
+          :aria-label="messages['editor_text_align_' + align]"
+          :aria-pressed="layer.align === align ? 'true' : 'false'"
+          @click="$emit('style', { align: align })"
+        >
+          <span class="lucide" :class="'lucide-align-' + align" aria-hidden="true"></span>
+        </button>
+      </div>
+      <button
+        v-if="layer.height != null"
+        type="button"
+        class="image-editor__icon-button"
+        data-editor-text-valign
+        :data-editor-text-valign-is="layer.verticalAlign"
+        :title="valignTitle"
+        :aria-label="valignTitle"
+        @click="nextVerticalAlign"
+      >
+        <span class="lucide" :class="'lucide-valign-' + layer.verticalAlign" aria-hidden="true"></span>
       </button>
       <button
         v-if="layer.width != null || layer.height != null"
