@@ -42,6 +42,7 @@ Before creating a PR, verify:
 - [ ] CI is passing (no failing tests)
 - [ ] Linting passes on the touched files
 - [ ] Files respect 300-line limit
+- [ ] « Test manuel » and « Captures » filled: a smoke on the branch, and before/after captures of what changed ([smoke-and-captures.md](./agents/smoke-and-captures.md)), or « aucune » with the reason
 - [ ] « Droits touchés » filled: the table of [rights-review.md](./agents/rights-review.md) for every role, or « aucun » with the reason
 - [ ] New feature: the PR maps to one ticket of the epic, and PR 1 holds the ADR and the skipped tests
 

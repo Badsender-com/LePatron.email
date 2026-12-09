@@ -252,6 +252,9 @@ MailingSchema.index({ tags: -1 });
 MailingSchema.index({ _company: 1, tags: 1 });
 MailingSchema.index({ _company: 1, _parentFolder: 1, updatedAt: -1 });
 MailingSchema.index({ _company: 1, _workspace: 1, updatedAt: -1 });
+// The same, by creation: list_mailings sorts by either (MCP, #1804).
+MailingSchema.index({ _company: 1, _parentFolder: 1, createdAt: -1 });
+MailingSchema.index({ _company: 1, _workspace: 1, createdAt: -1 });
 // Admin group-wide listing (GET /groups/:groupId/mailings → group.controller
 // readMailings) sorts ALL of a company's mailings by one column. Without a
 // composite { _company, <sortField> } index, Mongo scans a global single-field
@@ -264,7 +267,16 @@ MailingSchema.index({ _company: 1, createdAt: -1 });
 // listings sort them with `_id` as a tie-break (findForApiWithPagination), and
 // an index that stops before it cannot serve that sort, so MongoDB would read
 // and sort every email instead of the first page.
-MailingSchema.index({ _company: 1, name: 1, _id: 1 });
+// It also holds where each email is: the search across workspaces (ADR 0007)
+// matches a name and checks its location on the keys alone, without reading
+// an email. Its first three fields still serve the sort by name.
+MailingSchema.index({
+  _company: 1,
+  name: 1,
+  _id: 1,
+  _parentFolder: 1,
+  _workspace: 1,
+});
 MailingSchema.index({ _company: 1, wireframe: 1, _id: 1 });
 MailingSchema.index({ _company: 1, author: 1, _id: 1 });
 // Editorial metadata filters on the mailing listing, same reasoning as above:
@@ -287,7 +299,16 @@ const TIED_SORT_KEYS = ['name', 'author', 'wireframe'];
 MailingSchema.statics.findForApiWithPagination = async function findForApiWithPagination(
   query = {}
 ) {
-  const { paginationJSON, filtersJSON, maxTimeMS, ...restQuery } = query;
+  // `countScope`, when set, stands for the scope of the query in its count
+  // (the listing's filters still apply): a narrower one an index serves alone.
+  const {
+    paginationJSON,
+    filtersJSON,
+    maxTimeMS,
+    countScope,
+    ...restQuery
+  } = query;
+  const filters = {};
   const additionalQueryParams = {};
 
   if (paginationJSON && paginationJSON.page && paginationJSON.itemsPerPage) {
@@ -330,44 +351,47 @@ MailingSchema.statics.findForApiWithPagination = async function findForApiWithPa
         /[.*+?^${}()|[\]\\]/g,
         '\\$&'
       );
-      restQuery.name = { $regex: escapedName, $options: 'i' };
+      filters.name = { $regex: escapedName, $options: 'i' };
     }
 
     if (
       Array.isArray(filtersJSON.templates) &&
       filtersJSON.templates?.length > 0
     ) {
-      restQuery._wireframe = { $in: filtersJSON.templates };
+      filters._wireframe = { $in: filtersJSON.templates };
     }
 
     if (Array.isArray(filtersJSON.tags) && filtersJSON.tags?.length > 0) {
-      restQuery.tags = { $in: filtersJSON.tags };
+      filters.tags = { $in: filtersJSON.tags };
     }
 
     if (filtersJSON.createdAtStart) {
-      restQuery.createdAt = { $gte: new Date(filtersJSON.createdAtStart) };
+      filters.createdAt = { $gte: new Date(filtersJSON.createdAtStart) };
     }
 
     if (filtersJSON.createdAtEnd) {
-      restQuery.createdAt = {
-        ...(restQuery.createdAt || {}),
+      filters.createdAt = {
+        ...(filters.createdAt || {}),
         $lt: new Date(filtersJSON.createdAtEnd),
       };
     }
 
     if (filtersJSON.updatedAtStart) {
-      restQuery.updatedAt = { $gte: new Date(filtersJSON.updatedAtStart) };
+      filters.updatedAt = { $gte: new Date(filtersJSON.updatedAtStart) };
     }
 
     if (filtersJSON.updatedAtEnd) {
-      restQuery.updatedAt = {
-        ...(restQuery.updatedAt || {}),
+      filters.updatedAt = {
+        ...(filters.updatedAt || {}),
         $lt: new Date(filtersJSON.updatedAtEnd),
       };
     }
   }
 
-  const result = await this.paginate(restQuery, {
+  const pageQuery = { ...restQuery, ...filters };
+  const countQuery = countScope ? { ...countScope, ...filters } : pageQuery;
+
+  const result = await this.paginate(pageQuery, {
     projection: {
       id: '$_id',
       name: 1,
@@ -380,6 +404,9 @@ MailingSchema.statics.findForApiWithPagination = async function findForApiWithPa
       _workspace: 1,
       _parentFolder: 1,
       espIds: 1,
+      // What a mailing's status reads besides its approval (MCP, ADR 0012).
+      subject: 1,
+      plannedSendDate: 1,
       updatedAt: 1,
       createdAt: 1,
     },
@@ -389,7 +416,7 @@ MailingSchema.statics.findForApiWithPagination = async function findForApiWithPa
     ...(maxTimeMS && {
       options: { maxTimeMS },
       useCustomCountFn: () =>
-        this.countDocuments(restQuery).maxTimeMS(maxTimeMS).exec(),
+        this.countDocuments(countQuery).maxTimeMS(maxTimeMS).exec(),
     }),
   });
 

@@ -7,12 +7,19 @@ import BsSelect from '~/components/form/bs-select.vue';
 import BsTextarea from '~/components/form/bs-textarea.vue';
 import BsCombobox from '~/components/form/bs-combobox.vue';
 import BsAiLanguagePicker from '~/components/ai-skill/bs-ai-language-picker.vue';
+import BsAiItemPitchField from '~/components/ai-skill/bs-ai-item-pitch-field.vue';
 import { emailTypeItems, emailTypeLabel } from '~/helpers/email-types.js';
-import { skillCategoryOptions } from '~/helpers/ai-skill-categories.js';
+import {
+  skillCategoryOptions,
+  audienceOptions,
+  AUDIENCE_ITEM_KINDS,
+  AUDIENCES,
+} from '~/helpers/ai-skill-categories.js';
 
 export default {
   name: 'BsAiExpertiseDetailsForm',
   components: {
+    BsAiItemPitchField,
     BsTextField,
     BsSelect,
     BsTextarea,
@@ -29,6 +36,14 @@ export default {
   computed: {
     categoryOptions() {
       return skillCategoryOptions(this);
+    },
+    audienceOptions() {
+      return audienceOptions(this, AUDIENCE_ITEM_KINDS.EXPERTISE);
+    },
+    // One stored before audiences has none until the migration opens it, and
+    // no client uses it meanwhile: shown as the platform company's.
+    audience() {
+      return this.value.audience || AUDIENCES.PLATFORM;
     },
     emailTypeItems() {
       return emailTypeItems(this.emailTypeFacets);
@@ -77,6 +92,10 @@ export default {
       :rows="2"
       @input="update({ description: $event })"
     />
+    <bs-ai-item-pitch-field
+      :value="value.pitch"
+      @input="update({ pitch: $event })"
+    />
     <bs-select
       :value="value.category"
       :items="categoryOptions"
@@ -86,6 +105,16 @@ export default {
       :hint="$t('aiSkills.expertise.categoryHelp')"
       persistent-hint
       @input="update({ category: $event })"
+    />
+    <bs-select
+      :value="audience"
+      :items="audienceOptions"
+      item-text="text"
+      item-value="value"
+      :label="$t('aiSkills.audience')"
+      :hint="$t('aiSkills.audienceHint')"
+      persistent-hint
+      @input="update({ audience: $event })"
     />
     <v-checkbox
       :input-value="value.isTransversal"

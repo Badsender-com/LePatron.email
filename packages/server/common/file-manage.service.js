@@ -142,9 +142,8 @@ function parseMultipart(req, options) {
     }
     // What the user actually named the file, before the slug flattened its
     // spaces and its case. `originalName` below cannot carry it: it keys the
-    // template assets map, and generate-preview.controller rebuilds that key
-    // with slugFilename too, so the two must stay spelled the same way. The
-    // gallery label reads this one instead — a search for "mon image" has to
+    // template assets map, which the templates already saved spell with
+    // slugFilename. The gallery label reads this one instead — a search for "mon image" has to
     // find a file called "Mon Image.jpg".
     //
     // It doubles as the mark that this upload was accepted: handleEditorUpload

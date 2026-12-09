@@ -2,7 +2,7 @@
 
 LePatron.email is an open-source email builder based on Mosaico: users build responsive HTML emails by drag and drop, manage templates, and export to Email Service Providers (ESP).
 
-Yarn monorepo, Node 24 LTS (exact version in `.nvmrc`):
+Yarn 4 monorepo (through Corepack, see `docs/package-manager.md`), Node 24 LTS (exact version in `.nvmrc`):
 
 ```
 /packages
@@ -34,6 +34,7 @@ npx prettier --write <files>      # Format the files you touched
 - **Read first.** Before exploring the code for any task, read `GLOSSARY.md` and the ADRs in `docs/adr/` that touch the area. Use the glossary's terms in code, tests and issues. A change that contradicts an ADR says so explicitly.
 - **Rights.** Ask for a capability, never compare roles (see "Rights" below). A diff that touches rights gets the review in [docs/agents/rights-review.md](docs/agents/rights-review.md).
 - **One PR, one intent.** Agent instruction files go in their own PR ([docs/AI_POLICIES.md](docs/AI_POLICIES.md)).
+- **Show it running.** A PR opened by an agent carries a smoke of the app on its branch and captures of what changed (before/after, new state, or a video for an interaction), per [docs/agents/smoke-and-captures.md](docs/agents/smoke-and-captures.md).
 - **Public repository.** No client name, secret or vulnerability in an issue, a PR, a commit, a code comment or a test. A security fix names the behavior it brings, never the gap it closes or where traces of it remain: the gap stays open in production until the deploy. A vulnerability found in a review goes to the user, not to GitHub.
 - **Done means** `yarn test-ci` green, ESLint and Prettier clean on the touched files, and a test for each behavior the change adds or fixes (a bug fix starts with a failing test).
 - **English** in code, comments, logs and tests. French only in user-facing strings, which are always translated (`packages/ui/helpers/locales/`, `public/lang/badsender-*.js`).
@@ -130,7 +131,7 @@ Roles, capabilities and the list of each role are defined once, in `packages/sha
 ## Testing
 
 - Jest; `tests/` mirrors `packages/` ([tests/README.md](tests/README.md)). Shared helpers in `tests/helpers/`; `tests/editor/helpers/current-user.js` gives an editor user of any role.
-- Headless, always: Jest runs in Node and jsdom, and Puppeteer and sharp are mocked. A test that needs a real browser (Vitest browser mode, Playwright, Cypress) runs it headless, locally as in CI, never in a window. The Cypress specs in `cypress/` are not run by the CI.
+- Headless, always: Jest runs in Node and jsdom, and sharp is mocked. A test that needs a real browser (Vitest browser mode, Playwright, Cypress) runs it headless, locally as in CI, never in a window. The Cypress specs in `cypress/` are not run by the CI.
 - CI (`.github/workflows/develop.yml`) runs `yarn build` and `yarn test-ci` on every pull request, stacked ones included. SonarCloud's settings are in `.sonarcloud.properties`: duplication is not counted in tests nor locale files.
 - Before adding a test file, look for the one that already covers the surface and add the case there.
 - A test that checks a right covers every role, not only the one the change is about.
