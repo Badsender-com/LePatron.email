@@ -12,7 +12,11 @@ const template = require('./layers-panel.template.js');
  */
 module.exports = {
   template,
-  components: { AngleControl, StrokeOptions: require('./stroke-options') },
+  components: {
+    AngleControl,
+    ColorField: require('./color-field'),
+    StrokeOptions: require('./stroke-options'),
+  },
   props: {
     // from the back to the front, as the session has them
     layers: { type: Array, required: true },
@@ -37,6 +41,7 @@ module.exports = {
     },
   }),
   beforeDestroy() {
+    this.settleShapeColor();
     this.cancelDrag();
   },
   computed: {
@@ -53,6 +58,20 @@ module.exports = {
     },
   },
   methods: {
+    // A colour dragged through the picker is one colour chosen: the shape is
+    // given it when the user has stopped for a moment, with the id of the shape
+    shapeColorTo(color) {
+      this.pendingColor = { color, id: this.selected.id };
+      clearTimeout(this.colorTimer);
+      this.colorTimer = setTimeout(this.settleShapeColor, 300);
+    },
+    settleShapeColor() {
+      clearTimeout(this.colorTimer);
+      if (!this.pendingColor) return;
+      const { color, id } = this.pendingColor;
+      this.pendingColor = null;
+      this.$emit('shape-color', { color }, id);
+    },
     // a number of the text, put back to the one there is when it is none
     numberTo(name, event, min) {
       const value = Number(event.target.value);
