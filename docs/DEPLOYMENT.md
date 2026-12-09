@@ -97,6 +97,12 @@ After deploying a copy whose nightly follow is on, check that the scheduled line
    - `This copy does not follow production at night (SKILLS_SOURCE_NIGHTLY): nothing to do.`: `SKILLS_SOURCE_NIGHTLY` is not `true` on this app.
 3. The next morning, the app's logs show the 3:00 UTC run: one instance follows, and any other instance says it found a follow running or a nightly follow that started less than 60 minutes ago.
 
+## The Activity rollups every night
+
+The Platform view of the Activity page reads rollups (ADR 0030). The web server runs no timer: the hosting platform's scheduler runs `node scripts/activity-rollups.js` every night at 4:00 UTC, an hour after the follow of production so that the two do not overlap, on every app deployed from this repository. `clevercloud/cron.json` (Clever Cloud) holds `0 4 * * * /bin/bash -l -c 'cd $ROOT && node scripts/activity-rollups.js'`, `cron.json` (Scalingo) `0 4 * * * node scripts/activity-rollups.js`; elsewhere, schedule the same command with the platform's own scheduler.
+
+The command recomputes the last two months of every company and upserts them: it is idempotent, so that the instances of a Clever Cloud app that each start it rewrite the same documents. It exits 1 on failure, so the scheduler's logs show it. The history before the release is built once, by hand, with `node scripts/activity-rollups-backfill.js`.
+
 ## Text generation in the editor
 
 Each AI action of the editor calls one skill: generating the subject `redaction.objet`, generating the preheader `redaction.pre-header`, correcting a text `redaction.correction` (`packages/server/text-generation/skill-manifest.js`). A company sees an action when text generation is on for it, with an active integration, and the skill that action calls is published (it has an active version) and open to it: every company, or the platform company alone while it is tried (ADR 0013). The « Actions IA » button shows while at least one of these actions is offered.

@@ -487,11 +487,14 @@ class AdobeProvider {
       errorResponseData: error?.response?.data,
     });
 
-    const log = await createLog({
-      query: JSON.stringify(config),
-      responseStatus: response?.status,
-      response: JSON.stringify(response?.data),
-    });
+    const log = await createLog(
+      {
+        query: JSON.stringify(config),
+        responseStatus: response?.status,
+        response: JSON.stringify(response?.data),
+      },
+      this.userId
+    );
 
     error.logId = log?.id;
     error.response.data.message = errorCode;

@@ -62,6 +62,12 @@ const CAPABILITIES = Object.freeze({
   GALLERY_MANAGE: 'gallery.manage',
   // Save a block to the company's library.
   BLOCK_LIBRARY_ADD: 'block-library.add',
+  // The Activity page, company view: the usage figures of one's own company
+  // (ADR 0030). Independent of group.manage, so a later read-only role can
+  // hold it without admin rights.
+  ACTIVITY_READ: 'activity.read',
+  // The Activity page, platform view: every company and the comparison.
+  ACTIVITY_READ_PLATFORM: 'activity.read-platform',
   // Rename, edit or delete an entry of the company's library: its curation,
   // held by the roles that manage the company.
   BLOCK_LIBRARY_MANAGE: 'block-library.manage',
@@ -120,6 +126,7 @@ const REGULAR_USER_CAPABILITIES = WRITER_CAPABILITIES.concat([
 // The admins approve, as the reviewer does (ADR 0020).
 const GROUP_ADMIN_CAPABILITIES = REGULAR_USER_CAPABILITIES.concat([
   C.GROUP_MANAGE,
+  C.ACTIVITY_READ,
   C.MAILING_APPROVE,
   C.BLOCK_LIBRARY_MANAGE,
 ]);

@@ -106,3 +106,19 @@
     0 1px 2px rgba(9, 48, 64, 0.05);
   --shadow-modal: 0 12px 32px rgba(13, 43, 62, 0.18);
 }
+
+// The lightened brand colour of the activity's custom blocks. A browser that
+// does not know color-mix() (before Chrome 111, Firefox 113, Safari 16.2)
+// keeps the primary: the icon and the figure still carry the metric.
+:root {
+  --metric-custom-blocks: var(--v-primary-base);
+}
+@supports (color: color-mix(in srgb, red 50%, white)) {
+  :root {
+    --metric-custom-blocks: color-mix(
+      in srgb,
+      var(--v-primary-base) 55%,
+      white
+    );
+  }
+}

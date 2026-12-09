@@ -9,6 +9,8 @@ export const ACL_USER = 'ACL_USER';
 export const ACL_PLATFORM_MANAGE = CAPABILITIES.PLATFORM_MANAGE;
 export const ACL_GROUP_MANAGE = CAPABILITIES.GROUP_MANAGE;
 export const ACL_GROUP_MANAGE_TECH = CAPABILITIES.GROUP_MANAGE_TECH;
+export const ACL_ACTIVITY_READ = CAPABILITIES.ACTIVITY_READ;
+export const ACL_ACTIVITY_READ_PLATFORM = CAPABILITIES.ACTIVITY_READ_PLATFORM;
 // Manages its own company, not the platform: the page writes to the user's
 // own group, which a super admin and the bootstrap account do not have.
 export const ACL_OWN_GROUP_MANAGE = 'ACL_OWN_GROUP_MANAGE';

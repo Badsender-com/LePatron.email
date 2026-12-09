@@ -202,7 +202,9 @@ async function updateMailEspIds(mailingId, espId) {
   const mailing = await findOne(mailingId);
 
   const mailEspIds = [...(mailing?.espIds || [])];
-  mailEspIds.push(espId);
+  // The day of the export is stored with it: the Activity page lists it. The
+  // exports made before this one hold none.
+  mailEspIds.push({ ...espId, exportedAt: new Date() });
 
   return Mailings.updateOne(
     { _id: mongoose.Types.ObjectId(mailingId) },

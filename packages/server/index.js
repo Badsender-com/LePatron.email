@@ -63,6 +63,7 @@ const integrationRouter = require('./integration/integration.routes.js');
 const feedMappingRouter = require('./feed-mapping/feed-mapping.routes.js');
 const taxonomyRouter = require('./taxonomy/taxonomy.routes.js');
 const dashboardRouter = require('./dashboard/dashboard.routes.js');
+const { activityRouter } = require('./activity/activity.routes.js');
 const sessionValidationMiddleware = require('./account/session-validation.middleware.js');
 const {
   updateSessionTracking,
@@ -446,6 +447,7 @@ if (cluster.isMaster) {
   app.use('/api/comments', commentsRouter);
   app.use('/api/crm-intelligence', crmIntelligenceRouter);
   app.use('/api/dashboards', dashboardRouter);
+  app.use('/api/activity', activityRouter);
 
   // Mosaico's editor route
   const mosaicoEditor = require('./mailing/mosaico-editor.controller.js');

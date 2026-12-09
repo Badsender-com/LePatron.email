@@ -5,6 +5,10 @@ import mixinPageTitle from '~/helpers/mixins/mixin-page-title.js';
 import * as acls from '~/helpers/pages-acls.js';
 import * as apiRoutes from '~/helpers/api-routes.js';
 import { groupCreationPayload } from '~/helpers/taxonomy.js';
+import {
+  groupStatusColor,
+  groupStatusLabelKey,
+} from '~/helpers/group-status.js';
 import BsGroupLoading from '~/components/loadingBar';
 import BsPageHeader from '~/components/layout/bs-page-header.vue';
 import BsModalCreateGroup from '~/components/group/modal-create-group.vue';
@@ -252,16 +256,11 @@ export default {
       }
     },
     getStatusColor(status) {
-      const colors = { active: 'success', demo: 'info', inactive: 'grey' };
-      return colors[status] || 'grey';
+      return groupStatusColor(status);
     },
     getStatusLabel(status) {
-      const labels = {
-        active: this.$t('forms.group.status.active'),
-        demo: this.$t('forms.group.status.demo'),
-        inactive: this.$t('forms.group.status.inactive'),
-      };
-      return labels[status] || status;
+      const key = groupStatusLabelKey(status);
+      return key ? this.$t(key) : status;
     },
   },
 };

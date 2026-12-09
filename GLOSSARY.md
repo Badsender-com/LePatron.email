@@ -98,6 +98,55 @@ _Avoid_: Disable two-factor, remove two-factor
 A record, kept a year, of an action on an account's two-factor authentication, or of a company's MCP module opened or closed, its MCP access turned on or off, its retex allowed or stopped, a client registered by hand or deleted, named by its id and its name, or all its connections revoked: who did it, to whom, when.
 _Avoid_: Audit log, activity log
 
+### Activity
+
+**Activity page**:
+The page that shows how a company uses the platform over a period: active users, templates available, emails and custom blocks created, with the lists behind the figures and a CSV export of each. A company's view reads the database live, the platform's view reads rollups. It lives in the settings navigation; the Metabase dashboards of the CRM module are another thing.
+_UI_: Activité
+_Avoid_: Dashboard, statistics page, analytics
+
+**Company view**:
+The Activity page of one company, which a company admin or a tech admin opens locked to their own company, and a super admin opens by clicking a company in the Platform view. It charts the emails created, by month, or by day when the period is a single month.
+_UI_: Vue entreprise
+
+**Platform view**:
+The Activity page across every company, with a comparison between companies. A super admin lands on it by default, whatever their selected company; it lists the active companies unless other statuses are ticked.
+_UI_: Vue plateforme
+_Avoid_: Global view, admin view
+
+**Active user**:
+A user who, in the Paris month, signed in at least once or created an email, a custom block, a comment or a review decision; counted once a month, whatever the conditions met. Sign-ins come from the sign-in events (recorded since the release day); contributions give a history before that. Over a period of several months the page shows the figure of the period's last month, never a sum.
+_UI_: Utilisateur actif
+_Avoid_: Last activity (that date says when a user was last seen, not which months they were active)
+
+**Sign-in event**:
+A record, kept two years, of one sign-in: which user, which company, when. It holds no other data.
+_Avoid_: Login log, session
+
+**ESP export**:
+One entry of an email's `espIds`: the email was sent to an ESP, through a profile, as a campaign the provider identifies. It stores the date of the export (`exportedAt`) for the exports made since it was added; an older export holds none, and the Activity page shows a dash, never a date made up from the email. The page lists both the creation date of the email and the date of the export, and shows a connector it cannot name as Unknown. An email sent to two profiles has two exports.
+_UI_: Export ESP
+_Avoid_: sending
+
+**Call error**:
+A record (`Log`) of a call to an ESP that failed, written by the Adobe connector only when the call fails, never for a successful call: the status of the response, its start, the request, the user who made the call and that user's company at the time. A call error with no user belongs to no company (older records, or an error written without one) and is not listed by the Activity page. The page lists a company's call errors, by the company they hold, shortened and with secrets hidden.
+_UI_: Erreur d'appel API et ESP
+_Avoid_: Call log, API log (the record is an error log, not a journal of all calls)
+
+**Period**:
+The range of Paris calendar months the Activity page shows, from a first to a last month, both included, 20 years at most (a safety limit). It opens on the current month. Chosen in one select: presets (this month, previous month, this quarter, current year, previous year, since the start, which begins at the first month that holds data) or a custom range of months.
+_UI_: Période
+_Avoid_: Time window, date range
+
+**Templates available**:
+The number of templates a company can use now, a total with no period; the template filter of the page does not narrow it.
+_UI_: Templates disponibles
+_Avoid_: Templates created
+
+**Rollup**:
+The count of one metric for one company in one month, computed ahead of time so that the Platform view reads small documents instead of scanning every company's emails.
+_Avoid_: Aggregate, snapshot, cache
+
 ### Image gallery
 
 **Gallery**:
