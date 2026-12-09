@@ -862,6 +862,31 @@ describe('image editor contract — text and layers', () => {
     ]);
   });
 
+  it('steps a number field by 10 with Shift and the arrows, within its limits', async () => {
+    await openText();
+    await addText('A');
+    const size = $('[data-editor-text-size]');
+    const key = (name) =>
+      size.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: name,
+          shiftKey: true,
+          bubbles: true,
+          cancelable: true,
+        })
+      );
+
+    size.value = '20';
+    key('ArrowUp');
+    await flush();
+    expect(lastDrawn().layers[0].fontSize).toBe(30);
+
+    key('ArrowDown');
+    key('ArrowDown');
+    await flush();
+    expect(lastDrawn().layers[0].fontSize).toBe(10);
+  });
+
   it('undoes what was done to a text, one step at a time', async () => {
     await openText();
     await addText('A');

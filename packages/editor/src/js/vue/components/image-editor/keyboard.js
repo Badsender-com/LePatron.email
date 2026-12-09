@@ -149,6 +149,28 @@ module.exports = {
       return width ? { width: width + dw } : {};
     },
 
+    // Moves the value of a number field by 10 and commits it, as when it is left
+    stepByTen(event) {
+      const field = event.target;
+      if (
+        !event.shiftKey ||
+        !['ArrowUp', 'ArrowDown'].includes(event.key) ||
+        !field ||
+        field.tagName !== 'INPUT' ||
+        field.type !== 'number'
+      ) {
+        return false;
+      }
+      event.preventDefault();
+      const direction = event.key === 'ArrowUp' ? 1 : -1;
+      const min = field.min === '' ? -Infinity : Number(field.min);
+      const max = field.max === '' ? Infinity : Number(field.max);
+      const value = Number(field.value) || 0;
+      field.value = String(Math.min(Math.max(value + direction * BIG_STEP, min), max));
+      field.dispatchEvent(new Event('change', { bubbles: true }));
+      return true;
+    },
+
     onKeydown(event) {
       if (event.defaultPrevented) return;
       if (event.key === 'Tab') {
@@ -159,6 +181,9 @@ module.exports = {
         this.onEscape(event);
         return;
       }
+      // In a number field, Shift with the up and down arrows goes by 10, as it
+      // does on the canvas: the radius of a corner, a size, an angle
+      if (this.stepByTen(event)) return;
       if (event.target && event.target.closest && event.target.closest(TYPING_IN)) {
         return;
       }
