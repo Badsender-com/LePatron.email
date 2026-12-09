@@ -28,6 +28,13 @@ module.exports = `
       data-editor-shape-color
       @input="colorTo"
     />
+    <stroke-options
+      v-if="layer"
+      :layer="layer"
+      :label="messages.editor_stroke"
+      :messages="messages"
+      @stroke="(stroke, id) => $emit('stroke', stroke, id)"
+    />
     <label v-if="layer && layer.type === 'star'" class="image-editor__field">
       <span class="image-editor__field-label">{{ messages.editor_star_points }}</span>
       <input
@@ -42,13 +49,6 @@ module.exports = `
         @change="pointsTo($event)"
       />
     </label>
-    <stroke-options
-      v-if="layer"
-      :layer="layer"
-      :label="messages.editor_stroke"
-      :messages="messages"
-      @stroke="(stroke, id) => $emit('stroke', stroke, id)"
-    />
     <p v-if="!layer" class="image-editor__hint" data-editor-shape-hint>{{ messages.editor_shape_hint }}</p>
   </div>
 `;
