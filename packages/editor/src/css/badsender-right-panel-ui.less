@@ -325,6 +325,17 @@
       flex-basis: 100%;
       padding-left: 20px; // the icon and the gap
     }
+
+    // A link in a notice: the accent is 2.3:1 on the tint, under AA. It takes
+    // the notice's own colour (5:1) and is underlined, so it reads as a link
+    // by more than its colour.
+    .qc-link-button {
+      color: inherit;
+      font-weight: 600;
+      text-decoration: underline;
+    }
+
+    &--error .qc-link-button { color: @qc-error-text; }
   }
 
   // ===== Spinner =====
