@@ -211,6 +211,14 @@ module.exports = `
         @style="setShapeStyle"
       />
 
+      <adjust-options
+        v-if="tool === 'adjust'"
+        :adjustments="adjustments"
+        :messages="messages"
+        @adjust="setAdjustments"
+        @reset="resetAdjustments"
+      />
+
       <shadow-options
         v-if="tool === 'shadow'"
         :base="baseShadow"

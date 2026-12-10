@@ -53,6 +53,11 @@ const MESSAGES = {
   editor_tools: 'Outils',
   editor_tool_transform: 'Transformer',
   editor_tool_text: 'Text',
+  editor_tool_adjust: 'Adjust',
+  editor_adjust_grayscale: 'Black and white',
+  editor_adjust_brightness: 'Brightness',
+  editor_adjust_contrast: 'Contrast',
+  editor_adjust_reset: 'Reset the adjustments',
   editor_shadow_target: 'Shadow of…',
   editor_tool_shadow: 'Shadow',
   editor_shadow_add: 'Add a shadow',
@@ -1617,6 +1622,114 @@ describe('image editor contract — shadow', () => {
     await flush();
 
     expect(data.files[0].type).toBe('image/jpeg');
+  });
+});
+
+describe('image editor contract — adjustments', () => {
+  // Turned on by #1732 (black and white, brightness and contrast)
+  const GRAY = '[data-editor-adjust-grayscale]';
+  const RESET = '[data-editor-adjust-reset]';
+  const slider = (name) => `[data-editor-adjust="${name}"]`;
+  const NONE = { grayscale: false, brightness: 0, contrast: 0 };
+  const openAdjust = async () => {
+    const opened = open();
+    await press('[data-editor-tool="adjust"]');
+    return opened;
+  };
+  const drag = async (name, value, end = false) => {
+    $(slider(name)).value = String(value);
+    $(slider(name)).dispatchEvent(
+      new Event(end ? 'change' : 'input', { bubbles: true })
+    );
+    await flush();
+  };
+
+  it('offers black and white, brightness and contrast, and nothing else', async () => {
+    await openAdjust();
+
+    expect($(GRAY)).not.toBeNull();
+    expect($(slider('brightness'))).not.toBeNull();
+    expect($(slider('contrast'))).not.toBeNull();
+    expect(
+      document.querySelectorAll('[data-editor-options] input[type="range"]')
+    ).toHaveLength(2);
+    // blur, pixelation and inversion are gone
+    ['blur', 'pixelate', 'invert'].forEach((name) => {
+      expect($(`[data-editor-adjust="${name}"]`)).toBeNull();
+    });
+    expect($(RESET).disabled).toBe(true);
+  });
+
+  it('turns the image to black and white, and back', async () => {
+    await openAdjust();
+
+    await press(GRAY);
+    expect(lastDrawn().adjustments.grayscale).toBe(true);
+    expect($(GRAY).getAttribute('aria-pressed')).toBe('true');
+
+    await press(GRAY);
+    expect(lastDrawn().adjustments.grayscale).toBe(false);
+  });
+
+  it('follows the sliders as they are dragged, and shows the value with its sign', async () => {
+    await openAdjust();
+
+    await drag('brightness', 0.2);
+    await drag('contrast', -30);
+
+    expect(lastDrawn().adjustments).toMatchObject({
+      brightness: 0.2,
+      contrast: -30,
+    });
+    expect($('[data-editor-adjust-value="brightness"]').textContent).toBe(
+      '+20'
+    );
+    expect($('[data-editor-adjust-value="contrast"]').textContent).toBe('-30');
+  });
+
+  it('makes a slider dragged through many values one step of the history', async () => {
+    await openAdjust();
+
+    await drag('brightness', 0.1);
+    await drag('brightness', 0.2);
+    await drag('brightness', 0.3);
+    await drag('brightness', 0.3, true);
+    await press('[data-editor-undo]');
+
+    expect(lastDrawn().adjustments).toEqual(NONE);
+    expect($('[data-editor-undo]').disabled).toBe(true);
+  });
+
+  it('resets the adjustments alone, and undoes the reset', async () => {
+    await openAdjust();
+    await press(GRAY);
+    await drag('contrast', 40, true);
+
+    await press(RESET);
+    expect(lastDrawn().adjustments).toEqual(NONE);
+    expect($(RESET).disabled).toBe(true);
+
+    await press('[data-editor-undo]');
+    expect(lastDrawn().adjustments).toEqual({
+      grayscale: true,
+      brightness: 0,
+      contrast: 40,
+    });
+  });
+
+  it('is saved with its adjustments, and a JPEG stays a JPEG', async () => {
+    const { data } = await openAdjust();
+    await press(GRAY);
+
+    click('[data-editor-save]');
+    await flush();
+
+    expect(data.files[0].type).toBe('image/jpeg');
+    expect(mockCanvas.toBlob).toHaveBeenCalledWith(
+      expect.objectContaining({
+        adjustments: { grayscale: true, brightness: 0, contrast: 0 },
+      })
+    );
   });
 });
 
