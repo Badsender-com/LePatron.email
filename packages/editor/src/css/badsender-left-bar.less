@@ -208,3 +208,11 @@
     font-weight: 400;
   }
 }
+
+// ===== « Styles »: a group with no style option shows no title =====
+// An element with nothing to style (a text, a title with no font) keeps in
+// Mosaico's markup its title and labels of height 0: the title alone, over
+// nothing, read as an option that failed to load.
+#main-toolbox #toolstyles .objEdit.level1:not(:has(> :not(.objLabel):not(.notused))) {
+  display: none;
+}
