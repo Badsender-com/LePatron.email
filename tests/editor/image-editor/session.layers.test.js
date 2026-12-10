@@ -757,3 +757,256 @@ describe('image editor session — turning a layer by hand', () => {
     expect(session.layer(id).rotation).toBe(30);
   });
 });
+
+describe('image editor session — what a layer can be given besides its place', () => {
+  let session;
+  let a;
+  let b;
+
+  beforeEach(() => {
+    session = require(MODULE).createSession(photo());
+    a = session.addText({ text: 'A', x: 100, y: 100 });
+    b = session.addRectangle({
+      x: 10,
+      y: 10,
+      width: 200,
+      height: 100,
+      color: '#ff0000',
+    });
+  });
+
+  it('shows all of a layer, which is free and has no name of its own, to begin with', () => {
+    expect(session.layer(a)).toMatchObject({
+      opacity: 1,
+      locked: false,
+      name: '',
+    });
+    expect(session.layer(b)).toMatchObject({
+      opacity: 1,
+      locked: false,
+      name: '',
+    });
+  });
+
+  it('gives a layer an opacity from 0 to 1, and holds it there', () => {
+    session.setLayerOpacity(a, 0.4);
+    expect(session.layer(a).opacity).toBe(0.4);
+
+    session.setLayerOpacity(a, 7);
+    expect(session.layer(a).opacity).toBe(1);
+    session.setLayerOpacity(a, -3);
+    expect(session.layer(a).opacity).toBe(0);
+    expect(() => session.setLayerOpacity(a, 'much')).toThrow(RangeError);
+  });
+
+  it('makes a slider dragged one step of the history, not one for each value', () => {
+    session.setLayerOpacity(a, 0.9, { live: true });
+    session.setLayerOpacity(a, 0.7, { live: true });
+    session.setLayerOpacity(a, 0.5, { live: true });
+
+    session.undo();
+
+    expect(session.layer(a).opacity).toBe(1);
+  });
+
+  it('names a layer, and gives the name back with an empty one', () => {
+    session.setLayerName(a, '  Titre  ');
+    expect(session.layer(a).name).toBe('Titre');
+
+    session.setLayerName(a, '');
+    expect(session.layer(a).name).toBe('');
+  });
+
+  it('holds a locked layer in place: no move, no resize, no turn', () => {
+    session.setLocked(b, true);
+
+    session.setLayerBox(b, { x: 500, y: 500, width: 10, height: 10 });
+    session.setLayerRotation(b, 45);
+
+    expect(session.layer(b)).toMatchObject({
+      x: 10,
+      y: 10,
+      width: 200,
+      height: 100,
+      rotation: 0,
+      locked: true,
+    });
+
+    session.setLocked(b, false);
+    session.setLayerBox(b, { x: 500 });
+    expect(session.layer(b).x).toBe(500);
+  });
+
+  it('copies a layer in front of it, a little aside and free, as one step', () => {
+    session.setLocked(b, true);
+    session.setLayerName(b, 'Bandeau');
+
+    const copy = session.duplicateLayer(b);
+
+    expect(session.layerOrder()).toEqual([a, b, copy]);
+    expect(session.layer(copy)).toMatchObject({
+      type: 'rectangle',
+      x: 30,
+      y: 30,
+      width: 200,
+      height: 100,
+      color: '#ff0000',
+      name: 'Bandeau',
+      locked: false,
+    });
+    expect(copy).not.toBe(b);
+
+    session.undo();
+    expect(session.layerOrder()).toEqual([a, b]);
+  });
+
+  it('puts a layer at a place of the stack, 0 being the back, and no step when it is there', () => {
+    const c = session.addText({ text: 'C', x: 0, y: 0 });
+
+    session.moveLayerTo(c, 0);
+    expect(session.layerOrder()).toEqual([c, a, b]);
+
+    session.moveLayerTo(c, 99);
+    expect(session.layerOrder()).toEqual([a, b, c]);
+
+    session.moveLayerTo(c, 2);
+    session.undo();
+    expect(session.layerOrder()).toEqual([c, a, b]);
+  });
+});
+
+describe('image editor session — lining layers up', () => {
+  let session;
+  const rect = (x, y, width, height) =>
+    session.addRectangle({ x, y, width, height, color: '#00ff00' });
+  const at = (id) => {
+    const { x, y } = session.layer(id);
+    return { x, y };
+  };
+
+  beforeEach(() => {
+    session = require(MODULE).createSession(photo());
+  });
+
+  it('lines layers up on the left, the right, the top and the bottom of the whole they make', () => {
+    const a = rect(100, 50, 200, 100);
+    const b = rect(400, 300, 100, 100);
+
+    session.alignLayers([a, b], 'left');
+    expect([at(a).x, at(b).x]).toEqual([100, 100]);
+
+    session.alignLayers([a, b], 'right');
+    // the whole ends at 300: a is 200 wide, b 100
+    expect([at(a).x, at(b).x]).toEqual([100, 200]);
+
+    session.alignLayers([a, b], 'top');
+    expect([at(a).y, at(b).y]).toEqual([50, 50]);
+
+    session.alignLayers([a, b], 'bottom');
+    expect([at(a).y, at(b).y]).toEqual([50, 50]);
+  });
+
+  it('lines layers up on a centre', () => {
+    const a = rect(0, 0, 100, 100);
+    const b = rect(300, 300, 100, 100);
+
+    session.alignLayers([a, b], 'center');
+    expect([at(a).x, at(b).x]).toEqual([150, 150]);
+
+    session.alignLayers([a, b], 'middle');
+    expect([at(a).y, at(b).y]).toEqual([150, 150]);
+  });
+
+  it('aligns a layer alone to the image: its centre, its edges', () => {
+    const a = rect(0, 0, 200, 100);
+
+    session.alignLayers([a], 'center');
+    session.alignLayers([a], 'middle');
+    expect(at(a)).toEqual({ x: 500, y: 350 });
+
+    session.alignLayers([a], 'right');
+    session.alignLayers([a], 'bottom');
+    expect(at(a)).toEqual({ x: 1000, y: 700 });
+  });
+
+  it('aligns what is seen of a turned layer, not its box', () => {
+    const a = rect(0, 0, 200, 100);
+    session.setLayerRotation(a, 90);
+
+    // turned a quarter it is 100 wide and 200 high about its middle (100, 50),
+    // so it is seen from x = 50: its box goes 50 to the left for that to be 0
+    session.alignLayers([a], 'left');
+
+    expect(at(a)).toEqual({ x: -50, y: 0 });
+  });
+
+  it('leaves a locked layer where it is, and is one step', () => {
+    const a = rect(100, 0, 100, 100);
+    const b = rect(300, 0, 100, 100);
+    const c = rect(500, 0, 100, 100);
+    session.setLocked(c, true);
+
+    session.alignLayers([a, b, c], 'left');
+
+    expect([at(a).x, at(b).x, at(c).x]).toEqual([100, 100, 500]);
+    session.undo();
+    expect([at(a).x, at(b).x, at(c).x]).toEqual([100, 300, 500]);
+  });
+
+  it('is no step when everything is already aligned', () => {
+    const a = rect(100, 0, 100, 100);
+    const b = rect(100, 300, 100, 100);
+
+    session.alignLayers([a, b], 'left');
+    session.undo();
+
+    expect(session.layerOrder()).toEqual([a]);
+  });
+
+  it('refuses an edge that is none', () => {
+    const a = rect(0, 0, 10, 10);
+    expect(() => session.alignLayers([a], 'diagonal')).toThrow(RangeError);
+  });
+
+  it('spreads three layers so that the gaps between them are the same', () => {
+    const a = rect(0, 0, 100, 100);
+    const b = rect(150, 0, 100, 100);
+    const c = rect(700, 0, 100, 100);
+
+    session.distributeLayers([a, b, c], 'horizontal');
+
+    // 800 wide in all, 300 of it layers: two gaps of 250
+    expect([at(a).x, at(b).x, at(c).x]).toEqual([0, 350, 700]);
+  });
+
+  it('spreads along the vertical, whatever the order they were picked in', () => {
+    const a = rect(0, 0, 100, 100);
+    const b = rect(0, 500, 100, 100);
+    const c = rect(0, 100, 100, 100);
+
+    session.distributeLayers([b, a, c], 'vertical');
+
+    expect([at(a).y, at(c).y, at(b).y]).toEqual([0, 250, 500]);
+  });
+
+  it('spreads nothing with fewer than three', () => {
+    const a = rect(0, 0, 100, 100);
+    const b = rect(500, 0, 100, 100);
+
+    session.distributeLayers([a, b], 'horizontal');
+
+    expect([at(a).x, at(b).x]).toEqual([0, 500]);
+  });
+
+  it('moves several layers by the same distance, a run of nudges being one step', () => {
+    const a = rect(0, 0, 100, 100);
+    const b = rect(300, 0, 100, 100);
+
+    session.moveLayersBy([a, b], 1, 0, { live: true });
+    session.moveLayersBy([a, b], 1, 0, { live: true });
+
+    expect([at(a).x, at(b).x]).toEqual([2, 302]);
+    session.undo();
+    expect([at(a).x, at(b).x]).toEqual([0, 300]);
+  });
+});

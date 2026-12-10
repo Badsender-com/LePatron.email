@@ -36,6 +36,10 @@ const TEXT_DEFAULTS = Object.freeze({
   rotation: 0,
 });
 
+// What every layer has, whatever it is: how much of it shows (1 all, 0 none),
+// whether it is held in place, and the name its user gave it, if any
+const COMMON = Object.freeze({ opacity: 1, locked: false, name: '' });
+
 const modulo = (value, by) => ((value % by) + by) % by;
 
 // What a text takes before it has been drawn
@@ -91,6 +95,7 @@ function newText(id, { text, x, y, ...style }) {
     text,
     x,
     y,
+    ...COMMON,
     ...TEXT_DEFAULTS,
     ...style,
     shadow: null,
@@ -107,6 +112,7 @@ function newImage(id, { source, label = '', x, y, width, height }) {
   return {
     id,
     type: 'image',
+    ...COMMON,
     visible: true,
     source,
     label,
@@ -130,6 +136,7 @@ function newShape(id, type, { x, y, width, height, color }) {
   const shape = {
     id,
     type,
+    ...COMMON,
     visible: true,
     x,
     y,
@@ -141,6 +148,91 @@ function newShape(id, type, { x, y, width, height, color }) {
   };
   // an ellipse has no corners to round
   return type === 'rectangle' ? { ...shape, corners: corners.square() } : shape;
+}
+
+/**
+ * The smallest upright rectangle that holds a layer, turned as it is: what a
+ * user sees of it, and what is aligned.
+ * @returns {{left: number, top: number, right: number, bottom: number}}
+ */
+function boundsOf(layer, measured) {
+  const box = boxOf(layer, measured);
+  const [cx, cy] = middleOf(box);
+  const radians = ((layer.rotation || 0) * Math.PI) / 180;
+  const cos = Math.abs(Math.cos(radians));
+  const sin = Math.abs(Math.sin(radians));
+  const width = box.width * cos + box.height * sin;
+  const height = box.width * sin + box.height * cos;
+  return {
+    left: cx - width / 2,
+    top: cy - height / 2,
+    right: cx + width / 2,
+    bottom: cy + height / 2,
+  };
+}
+
+const EDGES = ['left', 'center', 'right', 'top', 'middle', 'bottom'];
+
+/**
+ * How far each layer moves to be aligned on an edge, in px: to the edge of the
+ * whole they make, or of the image when `within` is given.
+ * @param {object[]} picked the layers to align
+ * @param {'left'|'center'|'right'|'top'|'middle'|'bottom'} edge
+ * @param {{width: number, height: number}} [within] the image, when it is what
+ *   they are aligned to
+ * @returns {Object<string, {dx: number, dy: number}>} by layer id
+ */
+function alignment(picked, edge, within, measured) {
+  const bounds = picked.map((layer) => boundsOf(layer, measured));
+  const frame = within
+    ? { left: 0, top: 0, right: within.width, bottom: within.height }
+    : {
+        left: Math.min(...bounds.map((b) => b.left)),
+        top: Math.min(...bounds.map((b) => b.top)),
+        right: Math.max(...bounds.map((b) => b.right)),
+        bottom: Math.max(...bounds.map((b) => b.bottom)),
+      };
+  const moves = {};
+  picked.forEach((layer, index) => {
+    const b = bounds[index];
+    const target = {
+      left: [frame.left - b.left, 0],
+      center: [(frame.left + frame.right) / 2 - (b.left + b.right) / 2, 0],
+      right: [frame.right - b.right, 0],
+      top: [0, frame.top - b.top],
+      middle: [0, (frame.top + frame.bottom) / 2 - (b.top + b.bottom) / 2],
+      bottom: [0, frame.bottom - b.bottom],
+    }[edge];
+    moves[layer.id] = { dx: Math.round(target[0]), dy: Math.round(target[1]) };
+  });
+  return moves;
+}
+
+/**
+ * How far each layer moves to be spread out evenly along an axis: the first and
+ * the last stay, the others are put so that the gaps between them are the same.
+ * @param {object[]} picked three or more
+ * @param {'horizontal'|'vertical'} axis
+ * @returns {Object<string, {dx: number, dy: number}>}
+ */
+function distribution(picked, axis, measured) {
+  const horizontal = axis === 'horizontal';
+  const items = picked
+    .map((layer) => ({ layer, b: boundsOf(layer, measured) }))
+    .sort((p, q) => (horizontal ? p.b.left - q.b.left : p.b.top - q.b.top));
+  const start = (item) => (horizontal ? item.b.left : item.b.top);
+  const end = (item) => (horizontal ? item.b.right : item.b.bottom);
+  const span = end(items[items.length - 1]) - start(items[0]);
+  const filled = items.reduce((sum, item) => sum + end(item) - start(item), 0);
+  const gap = (span - filled) / (items.length - 1);
+  const moves = {};
+  let cursor = start(items[0]);
+  items.forEach((item) => {
+    const shift = Math.round(cursor - start(item));
+    moves[item.layer.id] = horizontal ? { dx: shift, dy: 0 } : { dx: 0, dy: shift };
+    cursor += end(item) - start(item) + gap;
+  });
+  return moves;
 }
 
 /**
@@ -263,6 +355,10 @@ module.exports = {
   LINE_HEIGHT,
   TEXT_DEFAULTS,
   boxOf,
+  boundsOf,
+  EDGES,
+  alignment,
+  distribution,
   newText,
   newImage,
   newShape,

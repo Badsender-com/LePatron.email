@@ -165,13 +165,13 @@ function createCanvas({
     // Draws the image as the session says, with the selection of a crop if
     // there is one. The size can have changed (a quarter turn swaps it, a crop
     // makes it smaller), so the image is shown again as fitted.
-    render(state, selectedId = null) {
+    render(state, selectedId = null, alsoIds = []) {
       const before = shown;
       shown = state;
       // a font that is not there yet is drawn again once it has come
       ensureFonts(state.layers).then((fresh) => {
         if (fresh && !destroyed && shown === state) {
-          this.render(state, selectedId);
+          this.render(state, selectedId, alsoIds);
           onFontsLoaded();
         }
       });
@@ -191,7 +191,8 @@ function createCanvas({
       selection.update(
         state.crop || resizeMode.active || tiltMode ? null : selectedId,
         state.layers,
-        drawn.nodes
+        drawn.nodes,
+        state.crop || resizeMode.active || tiltMode ? [] : alsoIds
       );
       crop.update(state.crop, state);
       handles.update(resizeMode, state);

@@ -11,17 +11,22 @@ module.exports = `
         v-for="(layer, index) in inFront"
         :key="layer.id"
         class="image-editor__layer"
-        :class="{ 'image-editor__layer--selected': layer.id === selectedId, 'image-editor__layer--hidden': !layer.visible }"
+        :class="{ 'image-editor__layer--selected': selectedIds.includes(layer.id), 'image-editor__layer--hidden': !layer.visible }"
         data-editor-layer
         :data-editor-layer-id="layer.id"
+        draggable="true"
+        @dragstart="dragStart($event, layer.id)"
+        @dragover.prevent
+        @drop.prevent="dropOn(index)"
       >
+        <span class="lucide lucide-grip-vertical image-editor__layer-grip" aria-hidden="true"></span>
         <button
           type="button"
           class="image-editor__layer-name"
           data-editor-layer-select
           :title="label(layer)"
-          :aria-pressed="layer.id === selectedId ? 'true' : 'false'"
-          @click="$emit('select', layer.id)"
+          :aria-pressed="selectedIds.includes(layer.id) ? 'true' : 'false'"
+          @click="$emit('select', layer.id, $event.shiftKey || $event.ctrlKey || $event.metaKey)"
         >
           <span class="lucide" :class="icons[layer.type]" aria-hidden="true"></span>
           <span class="image-editor__layer-label">{{ label(layer) }}</span>
@@ -36,6 +41,17 @@ module.exports = `
           @click="$emit('toggle', layer.id)"
         >
           <span class="lucide" :class="layer.visible ? 'lucide-eye' : 'lucide-eye-off'" aria-hidden="true"></span>
+        </button>
+        <button
+          type="button"
+          class="image-editor__icon-button"
+          data-editor-layer-locked
+          :title="layer.locked ? messages.editor_layer_unlock : messages.editor_layer_lock"
+          :aria-label="layer.locked ? messages.editor_layer_unlock : messages.editor_layer_lock"
+          :aria-pressed="layer.locked ? 'true' : 'false'"
+          @click="$emit('lock', layer.id)"
+        >
+          <span class="lucide" :class="layer.locked ? 'lucide-lock' : 'lucide-lock-open'" aria-hidden="true"></span>
         </button>
         <button
           type="button"
@@ -71,6 +87,82 @@ module.exports = `
         </button>
       </li>
     </ul>
+    <div
+      v-if="selectedIds.length"
+      class="image-editor__align"
+      data-editor-align
+      role="group"
+      :aria-label="selectedIds.length > 1 ? messages.editor_align_selection : messages.editor_align_image"
+    >
+      <button
+        v-for="[edge, icon] in alignEdges"
+        :key="edge"
+        type="button"
+        class="image-editor__icon-button"
+        :data-editor-align-edge="edge"
+        :title="messages['editor_align_' + edge]"
+        :aria-label="messages['editor_align_' + edge]"
+        @click="$emit('align', edge)"
+      >
+        <span class="lucide" :class="icon" aria-hidden="true"></span>
+      </button>
+      <button
+        type="button"
+        class="image-editor__icon-button"
+        data-editor-distribute="horizontal"
+        :disabled="selectedIds.length < 3"
+        :title="messages.editor_distribute_horizontal"
+        :aria-label="messages.editor_distribute_horizontal"
+        @click="$emit('distribute', 'horizontal')"
+      >
+        <span class="lucide lucide-align-horizontal-distribute-center" aria-hidden="true"></span>
+      </button>
+      <button
+        type="button"
+        class="image-editor__icon-button"
+        data-editor-distribute="vertical"
+        :disabled="selectedIds.length < 3"
+        :title="messages.editor_distribute_vertical"
+        :aria-label="messages.editor_distribute_vertical"
+        @click="$emit('distribute', 'vertical')"
+      >
+        <span class="lucide lucide-align-vertical-distribute-center" aria-hidden="true"></span>
+      </button>
+    </div>
+    <div v-if="selected" class="image-editor__layer-details" data-editor-layer-details>
+      <label class="image-editor__field">
+        <span class="image-editor__field-label">{{ messages.editor_layer_name }}</span>
+        <input
+          type="text"
+          class="image-editor__input"
+          data-editor-layer-name
+          maxlength="60"
+          :value="selected.name"
+          :placeholder="label({ ...selected, name: '' })"
+          @change="$emit('name', $event.target.value)"
+        />
+      </label>
+      <label class="image-editor__field">
+        <span class="image-editor__field-label">{{ messages.editor_layer_opacity }}</span>
+        <input
+          type="range"
+          min="0"
+          max="100"
+          step="1"
+          class="image-editor__range"
+          data-editor-layer-opacity
+          :value="Math.round((selected.opacity == null ? 1 : selected.opacity) * 100)"
+          :aria-valuetext="Math.round((selected.opacity == null ? 1 : selected.opacity) * 100) + ' %'"
+          @input="$emit('opacity', { value: $event.target.value / 100, live: true })"
+          @change="$emit('opacity', { value: $event.target.value / 100, live: false })"
+        />
+        <output class="image-editor__range-value">{{ Math.round((selected.opacity == null ? 1 : selected.opacity) * 100) }} %</output>
+      </label>
+      <button type="button" class="image-editor__secondary" data-editor-layer-duplicate @click="$emit('duplicate', selected.id)">
+        <span class="lucide lucide-copy" aria-hidden="true"></span>
+        {{ messages.editor_layer_duplicate }}
+      </button>
+    </div>
     <angle-control
       v-if="selected"
       class="image-editor__layer-angle"

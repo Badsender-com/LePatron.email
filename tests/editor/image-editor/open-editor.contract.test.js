@@ -119,6 +119,21 @@ const MESSAGES = {
   editor_layer_forward: 'Bring forward',
   editor_layer_backward: 'Send backward',
   editor_layer_remove: 'Delete the layer',
+  editor_align_image: 'Align the layer to the image',
+  editor_align_selection: 'Align the layers to each other',
+  editor_align_left: 'Align left',
+  editor_align_center: 'Centre horizontally',
+  editor_align_right: 'Align right',
+  editor_align_top: 'Align top',
+  editor_align_middle: 'Centre vertically',
+  editor_align_bottom: 'Align bottom',
+  editor_distribute_horizontal: 'Distribute horizontally (3 layers or more)',
+  editor_distribute_vertical: 'Distribute vertically (3 layers or more)',
+  editor_layer_lock: 'Lock the layer',
+  editor_layer_unlock: 'Unlock the layer',
+  editor_layer_name: 'Name',
+  editor_layer_opacity: 'Opacity',
+  editor_layer_duplicate: 'Duplicate',
   editor_text_default: 'Your text',
   editor_text_empty: '(empty text)',
   editor_text_add: 'Add a text',
@@ -664,6 +679,95 @@ describe('image editor contract — text and layers', () => {
 
     expect(lastDrawn().layers).toEqual([]);
     expect($('[data-editor-layers]')).toBeNull();
+  });
+
+  it('names, locks, thins and copies the layer that is picked', async () => {
+    await openText();
+    await addText('A');
+
+    await typeInto('[data-editor-layer-name]', 'Titre');
+    expect(lastDrawn().layers[0].name).toBe('Titre');
+    expect($('[data-editor-layer-select]').textContent).toContain('Titre');
+
+    $('[data-editor-layer-opacity]').value = '40';
+    $('[data-editor-layer-opacity]').dispatchEvent(
+      new Event('change', { bubbles: true })
+    );
+    await flush();
+    expect(lastDrawn().layers[0].opacity).toBe(0.4);
+
+    await press('[data-editor-layer-locked]');
+    expect(lastDrawn().layers[0].locked).toBe(true);
+    expect($('[data-editor-layer-locked]').getAttribute('aria-pressed')).toBe(
+      'true'
+    );
+
+    await press('[data-editor-layer-duplicate]');
+    expect(lastDrawn().layers).toHaveLength(2);
+    expect(lastDrawn().layers[1]).toMatchObject({
+      name: 'Titre',
+      locked: false,
+    });
+  });
+
+  it('picks several layers with shift, lines them up, and spreads three evenly', async () => {
+    await openText();
+    await addText('A');
+    await addText('B');
+    await addText('C');
+    const rows = () => document.querySelectorAll('[data-editor-layer-select]');
+    const shiftClick = async (row) => {
+      row.dispatchEvent(
+        new MouseEvent('click', { bubbles: true, shiftKey: true })
+      );
+      await flush();
+    };
+
+    // the list shows the front first: C, B, A; C is picked after the last add
+    await shiftClick(rows()[1]);
+    await shiftClick(rows()[2]);
+    expect(
+      document.querySelectorAll('.image-editor__layer--selected')
+    ).toHaveLength(3);
+    expect(mockCanvas.render.mock.calls.slice(-1)[0][2]).toHaveLength(2);
+
+    await press('[data-editor-align-edge="left"]');
+    const xs = lastDrawn().layers.map((layer) => layer.x);
+    expect(new Set(xs).size).toBe(1);
+
+    expect($('[data-editor-distribute="horizontal"]').disabled).toBe(false);
+  });
+
+  it('takes a layer out of the picked ones with another shift click, and spreads none below three', async () => {
+    await openText();
+    await addText('A');
+    await addText('B');
+    const rows = () => document.querySelectorAll('[data-editor-layer-select]');
+
+    rows()[1].dispatchEvent(
+      new MouseEvent('click', { bubbles: true, shiftKey: true })
+    );
+    await flush();
+    expect($('[data-editor-distribute="vertical"]').disabled).toBe(true);
+
+    rows()[1].dispatchEvent(
+      new MouseEvent('click', { bubbles: true, shiftKey: true })
+    );
+    await flush();
+    expect(
+      document.querySelectorAll('.image-editor__layer--selected')
+    ).toHaveLength(1);
+  });
+
+  it('puts a layer alone at the middle of the image, from the same tools', async () => {
+    await openText();
+    await addText('A');
+
+    await press('[data-editor-align-edge="center"]');
+    await press('[data-editor-align-edge="middle"]');
+
+    const layer = lastDrawn().layers[0];
+    expect(layer.x + layer.width / 2).toBeCloseTo(600, 0);
   });
 
   it('undoes what was done to a text, one step at a time', async () => {

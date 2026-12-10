@@ -40,12 +40,37 @@ module.exports = {
       this.chooseTool(tool);
     }
     this.selectedId = id;
+    this.alsoSelected = [];
+    this.sync();
+  },
+  // A layer picked in the panel or on the canvas: alone, or, with shift or ctrl,
+  // added to those that are (or taken away from them)
+  pickLayer(id, extend = false) {
+    if (!id) {
+      this.unselectLayer();
+      return;
+    }
+    if (!extend || !this.selectedId) {
+      this.selectLayer(id);
+      return;
+    }
+    if (id === this.selectedId) {
+      // the one the tools follow goes: the next of the others takes its place
+      const [next, ...rest] = this.alsoSelected;
+      this.selectedId = next || null;
+      this.alsoSelected = rest;
+    } else if (this.alsoSelected.includes(id)) {
+      this.alsoSelected = this.alsoSelected.filter((other) => other !== id);
+    } else {
+      this.alsoSelected = [...this.alsoSelected, id];
+    }
     this.sync();
   },
   // The empty canvas was picked: no layer is
   unselectLayer() {
     if (this.selectedId === null) return;
     this.selectedId = null;
+    this.alsoSelected = [];
     this.sync();
   },
   // A layer was moved, or given another width, on the canvas
@@ -74,6 +99,38 @@ module.exports = {
   },
   moveLayer({ id, where }) {
     this.session.moveLayer(id, where);
+    this.sync();
+  },
+  // A layer dragged to a place of the list
+  moveLayerTo({ id, index }) {
+    this.session.moveLayerTo(id, index);
+    this.sync();
+  },
+  toggleLock(id) {
+    const layer = this.layers.find((candidate) => candidate.id === id);
+    this.session.setLocked(id, !layer.locked);
+    this.sync();
+  },
+  // The copy is what is picked next, which is what a user goes on with
+  duplicateLayer(id) {
+    this.selectedId = this.session.duplicateLayer(id);
+    this.sync();
+  },
+  nameLayer(name) {
+    this.session.setLayerName(this.selectedId, name);
+    this.sync();
+  },
+  // A slider being dragged is one step, not one for every value it passes
+  setOpacity({ value, live }) {
+    this.session.setLayerOpacity(this.selectedId, value, { live });
+    this.sync();
+  },
+  alignSelection(edge) {
+    this.session.alignLayers(this.selection, edge);
+    this.sync();
+  },
+  distributeSelection(axis) {
+    this.session.distributeLayers(this.selection, axis);
     this.sync();
   },
   toggleLayer(id) {

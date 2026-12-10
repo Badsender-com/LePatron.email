@@ -984,3 +984,54 @@
     outline-offset: 2px;
   }
 }
+
+// --------------------------------------------------------------------------
+// The layers panel: what a layer can be given besides its place
+// --------------------------------------------------------------------------
+
+.image-editor__layer-grip {
+  flex: 0 0 auto;
+  width: 14px;
+  color: @gallery-text-muted;
+  cursor: grab;
+}
+
+.image-editor__layer-details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  margin-top: 6px;
+  border-top: 1px solid @gallery-border;
+
+  .image-editor__field {
+    flex-wrap: wrap;
+  }
+
+  .image-editor__input {
+    width: 100%;
+  }
+}
+
+.image-editor__range {
+  flex: 1 1 100px;
+  min-width: 0;
+  accent-color: @gallery-accent;
+}
+
+.image-editor__range-value {
+  min-width: 3.2em;
+  font-size: 13px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+// The tools that line layers up, over the details of the one that is picked
+.image-editor__align {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding-top: 10px;
+  margin-top: 6px;
+  border-top: 1px solid @gallery-border;
+}

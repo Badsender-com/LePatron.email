@@ -48,6 +48,9 @@ const STYLE = {
   },
 };
 
+// how far a copy is put from what it copies, in px
+const DUPLICATE_OFFSET = 20;
+
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 /**
@@ -74,6 +77,20 @@ function layerActions({ transient, state, change }) {
       );
       return next;
     }, options);
+  }
+
+  // Layers moved, each by its own distance, as one step, unless none moves
+  function applyMoves(moves) {
+    if (!Object.values(moves).some(({ dx, dy }) => dx || dy)) return;
+    change((next) => {
+      next.layers = next.layers.map((layer) => {
+        const move = moves[layer.id];
+        return move
+          ? { ...layer, x: layer.x + move.dx, y: layer.y + move.dy }
+          : layer;
+      });
+      return next;
+    });
   }
 
   function addShape(type, options) {
@@ -138,6 +155,119 @@ function layerActions({ transient, state, change }) {
         next.layers.splice(to, 0, moved);
         return next;
       });
+    },
+
+    /**
+     * Puts a layer at a place of the stack, 0 being the back
+     * @param {string} id
+     * @param {number} index
+     */
+    moveLayerTo(id, index) {
+      find(id);
+      const order = state().layers.map((layer) => layer.id);
+      const at = order.indexOf(id);
+      const to = Math.min(Math.max(Math.round(index), 0), order.length - 1);
+      if (to === at) return;
+      change((next) => {
+        const [moved] = next.layers.splice(at, 1);
+        next.layers.splice(to, 0, moved);
+        return next;
+      });
+    },
+
+    /**
+     * A copy of a layer, just in front of it and a little aside so that it can
+     * be told from it, and free to be moved.
+     * @param {string} id
+     * @returns {string} the id of the copy
+     */
+    duplicateLayer(id) {
+      const original = find(id);
+      transient.lastId += 1;
+      const copyId = `layer-${transient.lastId}`;
+      const copy = {
+        ...JSON.parse(JSON.stringify(original)),
+        id: copyId,
+        x: original.x + DUPLICATE_OFFSET,
+        y: original.y + DUPLICATE_OFFSET,
+        locked: false,
+      };
+      change((next) => {
+        const at = next.layers.findIndex((layer) => layer.id === id);
+        next.layers.splice(at + 1, 0, copy);
+        return next;
+      });
+      return copyId;
+    },
+
+    // How much of a layer shows: 0 (nothing) to 1 (all of it)
+    setLayerOpacity(id, opacity, { live = false } = {}) {
+      const value = Number(opacity);
+      if (!Number.isFinite(value)) {
+        throw new RangeError('an opacity is a number, from 0 to 1');
+      }
+      update(id, { opacity: Math.min(Math.max(value, 0), 1) }, { merge: live });
+    },
+
+    // A layer that is locked cannot be moved, resized or turned
+    setLocked(id, locked) {
+      update(id, { locked: Boolean(locked) });
+    },
+
+    // The name its user gave a layer, which the panel shows in place of what it
+    // is made of; empty gives it back
+    setLayerName(id, name) {
+      update(id, { name: String(name).trim().slice(0, 60) });
+    },
+
+    /**
+     * Moves layers by the same distance, as one step: what the arrow keys do to
+     * a selection of several. A locked layer stays.
+     * @param {string[]} ids
+     * @param {number} dx
+     * @param {number} dy
+     */
+    moveLayersBy(ids, dx, dy, { live = false } = {}) {
+      const moving = ids.filter((id) => !find(id).locked);
+      if (!moving.length || (!dx && !dy)) return;
+      change((next) => {
+        next.layers = next.layers.map((layer) =>
+          moving.includes(layer.id)
+            ? { ...layer, x: layer.x + dx, y: layer.y + dy }
+            : layer
+        );
+        return next;
+      }, { merge: live });
+    },
+
+    /**
+     * Lines layers up on one edge or on a centre: of the whole they make, or, a
+     * layer alone, of the image. A locked layer stays where it is.
+     * @param {string[]} ids
+     * @param {'left'|'center'|'right'|'top'|'middle'|'bottom'} edge
+     */
+    alignLayers(ids, edge) {
+      if (!layers.EDGES.includes(edge)) {
+        throw new RangeError(`cannot align on ${edge}`);
+      }
+      const picked = ids.map(find).filter((layer) => !layer.locked);
+      if (!picked.length) return;
+      const within = ids.length === 1 ? state() : null;
+      applyMoves(layers.alignment(picked, edge, within, transient.measured));
+    },
+
+    /**
+     * Spreads three or more layers evenly along an axis.
+     * @param {string[]} ids
+     * @param {'horizontal'|'vertical'} axis
+     */
+    distributeLayers(ids, axis) {
+      if (!['horizontal', 'vertical'].includes(axis)) {
+        throw new RangeError(`cannot distribute ${axis}`);
+      }
+      const picked = ids.map(find).filter((layer) => !layer.locked);
+      if (picked.length < 3) return;
+      applyMoves(layers.distribution(picked, axis, transient.measured));
     },
 
     setVisible(id, visible) {
@@ -214,6 +344,7 @@ function layerActions({ transient, state, change }) {
 
     // Turns a layer by any angle, about its middle: its place does not change
     setLayerRotation(id, degrees) {
+      if (find(id).locked) return;
       update(id, { rotation: layers.normalizeRotation(degrees) });
     },
 
@@ -222,6 +353,7 @@ function layerActions({ transient, state, change }) {
     // which the text is aligned; none (null) gives back the room the words need.
     // A picture or a shape has both sides.
     setLayerBox(id, { x, y, width, height, rotation }, { live = false } = {}) {
+      if (find(id).locked) return;
       const patch = {};
       if (rotation !== undefined) {
         patch.rotation = layers.normalizeRotation(rotation);
