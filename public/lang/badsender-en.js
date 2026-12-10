@@ -100,6 +100,11 @@ module.exports = {
   'editor-tools': 'Tools',
   'editor-tool-transform': 'Transform',
   'editor-tool-text': 'Text',
+  'editor-text-fit': 'Fit the box to the text',
+  'editor-text-valign': 'Vertical alignment',
+  'editor-text-valign-top': 'Top',
+  'editor-text-valign-middle': 'Middle',
+  'editor-text-valign-bottom': 'Bottom',
   'editor-canvas': 'Image being edited',
   'editor-keys-hint':
     'Arrow keys: move the layer or the crop selection, Shift for 10 px, Alt to resize. Delete: remove the layer. Ctrl+Z: undo.',
@@ -120,7 +125,7 @@ module.exports = {
   'editor-tool-background': 'Background',
   'editor-background-none': 'No background',
   'editor-background-hint':
-    'Fills what is transparent: rounded corners, empty corners, a PNG image.',
+    'Fills what is transparent: rounded corners, empty corners, room added by a crop, a PNG image.',
   'editor-saved-as-png': 'Saved as PNG to keep the transparency',
   'editor-angle-base': 'Rotation of the image',
   'editor-angle-layer': 'Rotation of the layer',

@@ -16,6 +16,23 @@ const { ensureFonts } = require('./font-loader');
 
 // Room kept around the image when it is shown at 100 %
 const PADDING = 32;
+// While a crop is drawn, the selection can go past the image: this much of it,
+// on each side, is shown too, so that there is room to drag it out
+const CROP_ROOM = 0.2;
+
+// What is shown: the whole of what is saved, and, while a crop is drawn, room
+// around it for the selection to go out into
+function viewOf(state) {
+  const area = extentOf(state);
+  if (!state.crop) return area;
+  const around = { x: area.width * CROP_ROOM, y: area.height * CROP_ROOM };
+  return {
+    x: area.x - around.x,
+    y: area.y - around.y,
+    width: area.width + 2 * around.x,
+    height: area.height + 2 * around.y,
+  };
+}
 
 /**
  * @param {object} options
@@ -115,7 +132,7 @@ function createCanvas({
       width: Math.max(stage.width() - PADDING * 2, 1),
       height: Math.max(stage.height() - PADDING * 2, 1),
     };
-    const area = extentOf(shown);
+    const area = viewOf(shown);
     return Math.min(1, room.width / area.width, room.height / area.height);
   }
 
@@ -123,7 +140,7 @@ function createCanvas({
     const scale = fitScale() * factor;
     stage.scale({ x: scale, y: scale });
     // the whole of what is saved, the room of the shadow of the image included
-    const area = extentOf(shown);
+    const area = viewOf(shown);
     stage.position({
       x: (stage.width() - area.width * scale) / 2 - area.x * scale,
       y: (stage.height() - area.height * scale) / 2 - area.y * scale,

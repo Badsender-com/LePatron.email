@@ -211,6 +211,7 @@ module.exports = `
         :messages="messages"
         @add="addText"
         @text="setLayerText"
+        @box="fitTextBox"
         @style="setTextStyle"
       />
 

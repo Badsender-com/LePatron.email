@@ -9,7 +9,8 @@
 const FOLLOWS_THE_PICK = ['corners', 'shadow'];
 
 module.exports = {
-  // A text in the middle of the left side, in a size the image can carry
+  // A text in a box in the middle of the left side, in a size the image can
+  // carry: a box, so that the way it is aligned can be seen from the start
   addText() {
     const { width, height } = this.size;
     const id = this.session.addText({
@@ -17,6 +18,8 @@ module.exports = {
       x: Math.round(width * 0.1),
       y: Math.round(height * 0.4),
       fontSize: Math.max(16, Math.round(height * 0.08)),
+      width: Math.round(width * 0.5),
+      wrap: true,
     });
     this.selectedId = id;
     this.sync();
@@ -59,6 +62,11 @@ module.exports = {
       this.session.setTextStyle(id, style);
       this.sync();
     }
+  },
+  // The text goes back to taking the room its words need
+  fitTextBox() {
+    this.session.setLayerBox(this.selectedId, { width: null, height: null });
+    this.sync();
   },
   moveLayer({ id, where }) {
     this.session.moveLayer(id, where);

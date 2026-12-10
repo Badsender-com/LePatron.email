@@ -99,6 +99,9 @@ describe('image editor translations — names built in the markup', () => {
   } = require('../../../packages/editor/src/js/image-editor/fonts');
   const built = [
     ...GROUPS.map((group) => `editor_font_group_${group}`),
+    ...['top', 'middle', 'bottom'].map(
+      (where) => `editor_text_valign_${where}`
+    ),
     ...['mailing', 'template'].map((type) => `editor_gallery_${type}`),
     ...['rectangle', 'ellipse'].map((type) => `editor_shape_${type}`),
     ...['offsetX', 'offsetY', 'blur'].map((field) => `editor_shadow_${field}`),

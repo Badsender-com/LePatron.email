@@ -27,9 +27,12 @@ const TEXT_DEFAULTS = Object.freeze({
   italic: false,
   align: 'left',
   fontFamily: 'Arial',
-  // a text takes the room it needs, until its box is given a width
+  // a text takes the room it needs, until its box is given a width and a height,
+  // in which it wraps and is aligned: a null is the room its words need
   width: null,
+  height: null,
   wrap: false,
+  verticalAlign: 'top',
   rotation: 0,
 });
 
@@ -63,7 +66,8 @@ function boxOf(layer, measured = {}) {
     x: layer.x,
     y: layer.y,
     width: layer.width != null ? layer.width : known.width || guess.width,
-    height: known.height || guess.height,
+    height:
+      layer.height != null ? layer.height : known.height || guess.height,
   };
 }
 
@@ -190,10 +194,12 @@ function scaled(layers, x, y, measured) {
       // the box of a text that takes the room it needs grows with its font
       const sized = layer.width != null;
       const width = sized ? layer.width * along : box.width * glyph;
-      const next = { width: sized ? width : null };
+      // a box with a height keeps it in proportion; with none, the words' own
+      const height = layer.height != null ? layer.height * across : null;
+      const next = { width: sized ? width : null, height };
       return centredAt(
         layer,
-        { width, height: box.height * glyph },
+        { width, height: height != null ? height : box.height * glyph },
         [cx * x, cy * y],
         {
           ...next,

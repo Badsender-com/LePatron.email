@@ -327,7 +327,7 @@
 }
 
 // The words of a text, wider than a number
-.image-editor__input--words {
+.image-editor__input.image-editor__input--words {
   flex: 1 1 96px;
   min-width: 96px;
   width: auto;
@@ -365,7 +365,8 @@
 }
 
 // A size, a few digits
-.image-editor__input--short {
+// (with the class twice: the rule of every field, further down, would win)
+.image-editor__input.image-editor__input--short {
   width: 60px;
 }
 
@@ -899,4 +900,37 @@
 
 .image-editor:focus {
   outline: none;
+}
+
+// A thin line between the groups of tools in the dock: discreet, not a gap
+.image-editor__dock-line {
+  flex: 0 0 auto;
+  align-self: center;
+  width: 1px;
+  height: 28px;
+  margin: 0 6px;
+  background-color: @gallery-border-strong;
+}
+
+// The options of the text have the most controls: closer together, so that they
+// stay on one line in a narrow window, like the options of every other tool
+.image-editor__options--dense {
+  gap: 4px;
+
+  .image-editor__icon-button {
+    width: 32px;
+  }
+
+  .image-editor__select {
+    width: 100px;
+  }
+
+  .image-editor__input.image-editor__input--words {
+    flex: 1 1 76px;
+    min-width: 76px;
+  }
+
+  .image-editor__ratios {
+    gap: 0;
+  }
 }

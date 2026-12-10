@@ -5,7 +5,7 @@
 // template, like the editor (see editor.template.js).
 module.exports = `
   <div
-    class="image-editor__options"
+    class="image-editor__options image-editor__options--dense"
     data-editor-options
     role="group"
     :aria-label="messages.editor_tool_text"
@@ -108,6 +108,29 @@ module.exports = `
           <span class="lucide" :class="'lucide-align-' + align" aria-hidden="true"></span>
         </button>
       </div>
+      <button
+        v-if="layer.height != null"
+        type="button"
+        class="image-editor__icon-button"
+        data-editor-text-valign
+        :data-editor-text-valign-is="layer.verticalAlign"
+        :title="valignTitle"
+        :aria-label="valignTitle"
+        @click="nextVerticalAlign"
+      >
+        <span class="lucide" :class="'lucide-valign-' + layer.verticalAlign" aria-hidden="true"></span>
+      </button>
+      <button
+        v-if="layer.width != null || layer.height != null"
+        type="button"
+        class="image-editor__icon-button"
+        data-editor-text-fit
+        :title="messages.editor_text_fit"
+        :aria-label="messages.editor_text_fit"
+        @click="$emit('box')"
+      >
+        <span class="lucide lucide-scaling" aria-hidden="true"></span>
+      </button>
     </template>
     <p v-else class="image-editor__hint" data-editor-text-hint>{{ messages.editor_text_hint }}</p>
   </div>

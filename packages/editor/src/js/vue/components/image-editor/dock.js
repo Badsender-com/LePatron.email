@@ -2,19 +2,19 @@
 
 const template = require('./dock.template.js');
 
-// The tools, in the order of the dock: what is done to the image, then what is
-// put on it
+// The tools, in the order of the dock, in three groups that a thin line sets
+// apart: what is done to the image, what is put on it, and how it looks
 const TOOLS = [
-  { id: 'crop', icon: 'crop' },
-  { id: 'resize', icon: 'scaling' },
-  { id: 'transform', icon: 'refresh-cw' },
-  { id: 'text', icon: 'type' },
-  { id: 'image', icon: 'image' },
-  { id: 'shape', icon: 'square' },
-  { id: 'corners', icon: 'corner-radius' },
-  { id: 'shadow', icon: 'shadow' },
-  { id: 'adjust', icon: 'sliders-horizontal' },
-  { id: 'background', icon: 'paintbrush' },
+  { id: 'crop', icon: 'crop', group: 1 },
+  { id: 'resize', icon: 'scaling', group: 1 },
+  { id: 'transform', icon: 'refresh-cw', group: 1 },
+  { id: 'text', icon: 'type', group: 2 },
+  { id: 'image', icon: 'image', group: 2 },
+  { id: 'shape', icon: 'square', group: 2 },
+  { id: 'corners', icon: 'corner-radius', group: 3 },
+  { id: 'shadow', icon: 'shadow', group: 3 },
+  { id: 'background', icon: 'paintbrush', group: 3 },
+  { id: 'adjust', icon: 'sliders-horizontal', group: 3 },
 ];
 
 /**
@@ -29,4 +29,10 @@ module.exports = {
     messages: { type: Object, required: true },
   },
   data: () => ({ tools: TOOLS }),
+  methods: {
+    // whether a line sets this tool apart from the one before it
+    startsGroup(index) {
+      return index > 0 && TOOLS[index].group !== TOOLS[index - 1].group;
+    },
+  },
 };

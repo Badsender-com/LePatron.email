@@ -53,6 +53,11 @@ const MESSAGES = {
   editor_tools: 'Outils',
   editor_tool_transform: 'Transformer',
   editor_tool_text: 'Text',
+  editor_text_fit: 'Fit the box to the text',
+  editor_text_valign: 'Vertical alignment',
+  editor_text_valign_top: 'Top',
+  editor_text_valign_middle: 'Middle',
+  editor_text_valign_bottom: 'Bottom',
   editor_background_color: 'Background colour',
   editor_canvas: 'Image being edited',
   editor_keys_hint:
@@ -516,6 +521,58 @@ describe('image editor contract — text and layers', () => {
       text: 'Your text',
     });
     expect($(WORDS).value).toBe('Your text');
+  });
+
+  it('adds a text in a box, half the width of the image, so that its alignment shows', async () => {
+    await openText();
+
+    await press(ADD);
+
+    expect(lastDrawn().layers[0]).toMatchObject({
+      width: 600,
+      height: null,
+      wrap: true,
+      align: 'left',
+    });
+  });
+
+  it('offers to take the room the words need, only while there is a box', async () => {
+    await openText();
+    await press(ADD);
+    expect($('[data-editor-text-fit]')).not.toBeNull();
+
+    await press('[data-editor-text-fit]');
+
+    expect(lastDrawn().layers[0]).toMatchObject({ width: null, wrap: false });
+    expect($('[data-editor-text-fit]')).toBeNull();
+  });
+
+  it('offers a vertical alignment only when the box has a height of its own', async () => {
+    await openText();
+    await press(ADD);
+    expect($('[data-editor-text-valign]')).toBeNull();
+
+    // the canvas gives the box a height, by the handle on its top or its bottom
+    const {
+      createCanvas,
+    } = require('../../../packages/editor/src/js/image-editor/canvas');
+    createCanvas.mock.calls
+      .slice(-1)[0][0]
+      .onLayerBox(lastDrawn().layers[0].id, {
+        height: 200,
+      });
+    await flush();
+
+    // one button for the three places: each click is the next one
+    expect(
+      $('[data-editor-text-valign]').getAttribute('data-editor-text-valign-is')
+    ).toBe('top');
+    await press('[data-editor-text-valign]');
+    expect(lastDrawn().layers[0].verticalAlign).toBe('middle');
+    await press('[data-editor-text-valign]');
+    expect(lastDrawn().layers[0].verticalAlign).toBe('bottom');
+    await press('[data-editor-text-valign]');
+    expect(lastDrawn().layers[0].verticalAlign).toBe('top');
   });
 
   it('changes the words of the text', async () => {
@@ -2504,7 +2561,7 @@ describe('image editor contract — dialog', () => {
       });
     });
 
-    it('moves the selection of a crop, which stays inside the image', async () => {
+    it('moves the selection of a crop, which can go past the image but keeps a pixel of it', async () => {
       open();
       await press('[data-editor-tool="crop"]');
       await press('[data-editor-crop-ratio="1:1"]');
@@ -2514,9 +2571,10 @@ describe('image editor contract — dialog', () => {
       await flush();
       expect(lastDrawn().crop.x).toBe(start.x - 10);
 
-      for (let i = 0; i < 30; i += 1) arrow('Left', { shiftKey: true });
+      for (let i = 0; i < 120; i += 1) arrow('Left', { shiftKey: true });
       await flush();
-      expect(lastDrawn().crop.x).toBe(0);
+      // all of the selection but its last column is past the left of the image
+      expect(lastDrawn().crop.x).toBe(-(start.width - 1));
     });
 
     it('leaves the arrows to a field that is being typed in', async () => {

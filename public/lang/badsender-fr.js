@@ -104,6 +104,11 @@ module.exports = {
   'editor-tools': 'Outils',
   'editor-tool-transform': 'Transformer',
   'editor-tool-text': 'Texte',
+  'editor-text-fit': 'Ajuster la zone au texte',
+  'editor-text-valign': 'Alignement vertical',
+  'editor-text-valign-top': 'En haut',
+  'editor-text-valign-middle': 'Au milieu',
+  'editor-text-valign-bottom': 'En bas',
   'editor-canvas': 'Image en cours de retouche',
   'editor-keys-hint':
     'Flèches : déplacer le calque ou la sélection du recadrage, Maj pour 10 px, Alt pour redimensionner. Suppr : supprimer le calque. Ctrl+Z : annuler.',
@@ -124,7 +129,7 @@ module.exports = {
   'editor-tool-background': 'Fond',
   'editor-background-none': 'Sans fond',
   'editor-background-hint':
-    'Remplit ce qui est transparent : coins arrondis, angles vides, image PNG.',
+    'Remplit ce qui est transparent : coins arrondis, angles vides, zone ajoutée au recadrage, image PNG.',
   'editor-saved-as-png': 'Enregistré en PNG pour garder la transparence',
   'editor-angle-base': 'Rotation de l’image',
   'editor-angle-layer': 'Rotation du calque',

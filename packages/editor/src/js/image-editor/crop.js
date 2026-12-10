@@ -9,6 +9,8 @@
 // what the orientation switch is for: five choices instead of nine.
 const RATIOS = ['free', '1:1', '4:3', '3:2', '16:9'];
 
+const size = require('./size');
+
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
 /**
@@ -49,30 +51,46 @@ function largestCentred(frame, ratio, orientation) {
 }
 
 /**
- * A rectangle made into a selection that can be: whole pixels, at least one,
- * no larger than the frame, in the ratio when there is one (the width leads),
- * and moved inside the frame rather than cut.
+ * Where a selection of a size can be: it can go past the image, to take in what
+ * is empty, but not so far that none of the image is left in it.
+ * @param {{width: number, height: number}} frame
+ * @param {{width: number, height: number}} selection its size
+ * @returns {{x: [number, number], y: [number, number]}} the least and the most
+ *   its corner can be
+ */
+function reach(frame, selection) {
+  return {
+    x: [-(selection.width - 1), frame.width - 1],
+    y: [-(selection.height - 1), frame.height - 1],
+  };
+}
+
+/**
+ * A rectangle made into a selection that can be: whole pixels, at least one, no
+ * larger than the ceiling of an image, in the ratio when there is one (the width
+ * leads), and holding at least a pixel of the image. It can go past the frame.
  * @param {{width: number, height: number}} frame
  * @param {{ratio: string, orientation: string}} selection
  * @param {{x: number, y: number, width: number, height: number}} rect
  */
 function fit(frame, { ratio, orientation }, rect) {
-  let width = clamp(Math.round(rect.width), 1, frame.width);
-  let height = clamp(Math.round(rect.height), 1, frame.height);
+  let width = clamp(Math.round(rect.width), 1, size.MAX_SIZE);
+  let height = clamp(Math.round(rect.height), 1, size.MAX_SIZE);
   if (ratio !== 'free') {
     const value = ratioValue(ratio, orientation);
     height = Math.max(1, Math.round(width / value));
-    if (height > frame.height) {
-      height = frame.height;
+    if (height > size.MAX_SIZE) {
+      height = size.MAX_SIZE;
       width = Math.max(1, Math.round(height * value));
     }
   }
+  const room = reach(frame, { width, height });
   return {
-    x: clamp(Math.round(rect.x), 0, frame.width - width),
-    y: clamp(Math.round(rect.y), 0, frame.height - height),
+    x: clamp(Math.round(rect.x), ...room.x),
+    y: clamp(Math.round(rect.y), ...room.y),
     width,
     height,
   };
 }
 
-module.exports = { RATIOS, ratioValue, largestCentred, fit };
+module.exports = { RATIOS, ratioValue, largestCentred, reach, fit };
