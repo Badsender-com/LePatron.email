@@ -25,7 +25,7 @@ function cropActions({ transient, frame, state, change }) {
      * @param {{ratio?: string, orientation?: 'landscape'|'portrait'}} options
      */
     startCrop({ ratio = 'free', orientation = 'landscape' } = {}) {
-      if (!crop.RATIOS.includes(ratio)) {
+      if (!crop.isRatio(ratio)) {
         throw new RangeError(`there is no crop ratio ${ratio}`);
       }
       transient.selection = {

@@ -59,6 +59,16 @@ function createCropOverlay(layer, { onCrop }) {
     bottom.setAttrs({ x: -FAR, y: y + height, width: 2 * FAR, height: FAR });
     left.setAttrs({ x: -FAR, y, width: FAR + x, height });
     right.setAttrs({ x: x + width, y, width: FAR, height });
+    layoutThirds({ x, y, width, height });
+  }
+
+  // The rule of thirds: two lines each way, a guide to frame what is kept
+  function layoutThirds({ x, y, width, height }) {
+    const [v1, v2, h1, h2] = nodes.thirds;
+    v1.points([x + width / 3, y, x + width / 3, y + height]);
+    v2.points([x + (2 * width) / 3, y, x + (2 * width) / 3, y + height]);
+    h1.points([x, y + height / 3, x + width, y + height / 3]);
+    h2.points([x, y + (2 * height) / 3, x + width, y + (2 * height) / 3]);
   }
 
   // A rectangle held by the user: the scale a handle puts on it becomes its
@@ -96,6 +106,16 @@ function createCropOverlay(layer, { onCrop }) {
     const dim = [0, 1, 2, 3].map(
       () => new Konva.Rect({ fill: DIM, listening: false })
     );
+    const thirds = [0, 1, 2, 3].map(
+      () =>
+        new Konva.Line({
+          points: [0, 0, 0, 0],
+          stroke: 'rgba(255, 255, 255, 0.55)',
+          strokeWidth: 1,
+          strokeScaleEnabled: false,
+          listening: false,
+        })
+    );
     const rect = new Konva.Rect({
       // a fill is what lets the inside of the rectangle be grabbed
       fill: 'rgba(255, 255, 255, 0.01)',
@@ -131,8 +151,8 @@ function createCropOverlay(layer, { onCrop }) {
       strokeScaleEnabled: false,
       listening: false,
     });
-    layer.add(...dim, image, rect, transformer);
-    nodes = { dim, image, rect, transformer };
+    layer.add(...dim, image, ...thirds, rect, transformer);
+    nodes = { dim, image, thirds, rect, transformer };
   }
 
   return {
@@ -142,6 +162,7 @@ function createCropOverlay(layer, { onCrop }) {
       if (!selection) {
         if (nodes) {
           nodes.dim.forEach((band) => band.destroy());
+          nodes.thirds.forEach((line) => line.destroy());
           nodes.image.destroy();
           nodes.transformer.destroy();
           nodes.rect.destroy();

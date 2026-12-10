@@ -17,6 +17,12 @@ module.exports = {
     ratios: { type: Array, required: true },
     messages: { type: Object, required: true },
   },
+  computed: {
+    // a ratio the user typed: not one of the buttons
+    isCustom() {
+      return !this.ratios.includes(this.crop.ratio);
+    },
+  },
   methods: {
     ratioLabel(ratio) {
       return ratio === 'free' ? this.messages.editor_ratio_free : ratio;
