@@ -200,6 +200,29 @@
     white-space: nowrap;
   }
 
+  // « Enregistrés »: the last line of a card is the author's, and the card's
+  // buttons sit on it, at its right. 8px of air under its rule, then the
+  // buttons' 30px, the name centred on them; it stops before them.
+  .block-content-custom:last-of-type {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: 39px; // the rule, 8px, the buttons' 30px
+    padding: 8px 148px 0 0;
+  }
+
+  .block-content-custom-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  #toolblocks-saved .draggable-item .addblockbutton {
+    // On the line's bottom, the card's padding (10px) in from its edge.
+    right: 10px;
+    bottom: 10px;
+  }
+
   // « Cover (largecoverBlock) »: the type in mono, quieter.
   .block-name__type {
     color: var(--gray-600);
