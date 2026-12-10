@@ -934,3 +934,53 @@
     gap: 0;
   }
 }
+
+// --------------------------------------------------------------------------
+// The strip under the top bar: whether the editor opens on every upload
+// --------------------------------------------------------------------------
+
+.image-editor__strip {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+  padding: 4px 20px;
+  font-size: 13px;
+  color: @gallery-text-muted;
+  background-color: @gallery-surface-alt;
+  border-bottom: 1px solid @gallery-border;
+}
+
+.image-editor__check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  cursor: pointer;
+
+  input {
+    margin: 0;
+    accent-color: @gallery-accent;
+  }
+}
+
+// A button that reads as a link: a way out, not the main action
+.image-editor__link {
+  flex: 0 0 auto;
+  padding: 2px 4px;
+  font-size: 13px;
+  color: @gallery-primary;
+  text-decoration: underline;
+  white-space: nowrap;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid @gallery-accent;
+    outline-offset: 2px;
+  }
+}

@@ -107,6 +107,25 @@ module.exports = `
         </div>
       </header>
 
+      <div class="image-editor__strip" data-editor-strip>
+        <label class="image-editor__check">
+          <input
+            type="checkbox"
+            data-editor-open-on-upload
+            :checked="opensOnUpload"
+            @change="toggleOpensOnUpload"
+          />
+          {{ messages.editor_open_on_upload }}
+        </label>
+        <button
+          v-if="fresh"
+          type="button"
+          class="image-editor__link"
+          data-editor-send-as-is
+          @click="sendAsIs"
+        >{{ messages.editor_send_as_is }}</button>
+      </div>
+
       <div class="image-editor__workspace">
         <div
           class="image-editor__canvas"

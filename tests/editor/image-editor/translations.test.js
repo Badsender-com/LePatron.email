@@ -34,6 +34,7 @@ const SOURCES = [
   'vue/components/image-editor/text-options.template.js',
   'vue/components/image-editor/dock.template.js',
   'vue/components/image-editor/image-actions.js',
+  'vue/components/image-editor/upload-preference.js',
   'vue/components/image-editor/image-options.template.js',
   'vue/components/image-editor/shape-options.template.js',
   'vue/components/image-editor/angle-control.template.js',
