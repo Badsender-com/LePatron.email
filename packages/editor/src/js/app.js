@@ -159,6 +159,7 @@ var start = function (
         input_width: vm.t('input-width'),
         input_height: vm.t('input-height'),
         editor_title: vm.t('editor-title'),
+        editor_file_name: vm.t('editor-file-name'),
         editor_ratio_free: vm.t('editor-ratio-free'),
         editor_text_color: vm.t('editor-text-color'),
         editor_text_size: vm.t('editor-text-size'),
@@ -296,7 +297,6 @@ var start = function (
         editor_background_color: vm.t('editor-background-color'),
         cancel: vm.t('cancel'),
         upload: vm.t('upload'),
-        upload_as_new: vm.t('upload-as-new-file'),
       },
     };
     // fileUpload options.

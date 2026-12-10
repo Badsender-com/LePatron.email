@@ -94,14 +94,48 @@
 
 .image-editor__title {
   flex: 1 1 0;
+  min-width: 0;
   margin: 0;
-  overflow: hidden;
+  // not hidden: it would cut the ring of the field it holds
+  overflow: visible;
   font-size: 16px;
   font-weight: 600;
   line-height: 1.25;
   text-overflow: ellipsis;
   white-space: nowrap;
   color: @gallery-primary;
+}
+
+// The name of the file, in the place of a title: a field that reads as text
+// until it is hovered or focused
+.image-editor__title-input {
+  box-sizing: border-box;
+  max-width: calc(100% - 4ch);
+  padding: 4px 8px;
+  font: inherit;
+  color: inherit;
+  text-overflow: ellipsis;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+
+  &:hover {
+    border-color: @gallery-border-strong;
+  }
+
+  // the same ring as the other fields, not a border and a ring on top of each other
+  &:focus {
+    background: @gallery-surface;
+    border-color: transparent;
+    outline: 2px solid @gallery-accent;
+    outline-offset: 1px;
+    box-shadow: none;
+  }
+}
+
+.image-editor__title-extension {
+  font-weight: 400;
+  color: @gallery-text-muted;
 }
 
 .image-editor__zoom {

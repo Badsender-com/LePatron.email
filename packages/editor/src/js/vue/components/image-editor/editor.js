@@ -1,5 +1,6 @@
 'use strict';
 
+const { splitName, savedName } = require('../../../image-editor/file-name');
 const { createSession } = require('../../../image-editor/session');
 const { createCanvas } = require('../../../image-editor/canvas');
 const template = require('./editor.template.js');
@@ -81,6 +82,10 @@ module.exports = {
     imageError: '',
     // whether the copy will be a PNG, though the image is not: it needs transparency
     changedType: false,
+    // the name the saved copy is given, which the user can change, and the
+    // extension it keeps, which is the type of the file
+    name: '',
+    extension: '',
     confirmingDiscard: false,
     saving: false,
     failed: false,
@@ -91,12 +96,14 @@ module.exports = {
   },
   created() {
     // Not in `data`: nothing in the markup reads them, and Vue would walk them
+    this.name = splitName(this.file.name).base;
     this.session = createSession({
       width: this.image.naturalWidth,
       height: this.image.naturalHeight,
       mimeType: this.file.type,
       label: this.file.name,
     });
+    this.extension = splitName(this.session.output().label).extension;
     this.canvas = null;
     // numbers the pictures taken from the computer
     this.fileCount = 0;
@@ -162,7 +169,9 @@ module.exports = {
       this.background = state.background;
       this.baseShadow = state.base.shadow;
       this.adjustments = state.adjustments;
-      this.changedType = this.session.output().changedForTransparency;
+      const output = this.session.output();
+      this.changedType = output.changedForTransparency;
+      this.extension = splitName(output.label).extension;
       // an undo can take the layer selected away
       if (!state.layers.some((layer) => layer.id === this.selectedId)) {
         this.selectedId = null;
@@ -253,7 +262,9 @@ module.exports = {
         .then((blob) => {
           this.$emit(
             'save',
-            new File([blob], output.label, { type: output.mimeType })
+            new File([blob], savedName(this.name, output.label), {
+              type: output.mimeType,
+            })
           );
         })
         .catch((error) => {
