@@ -103,8 +103,19 @@ describe('the comments list', () => {
     ]);
     expect(texts(root, '.comment-item__target')).toEqual([
       'comments-whole-email',
-      'Block b1 · comments-go-to-block',
+      'Block b1',
     ]);
+  });
+
+  it('puts the way to a block at the end of the actions, not after its name', () => {
+    const { root } = mount({ comments: [comment({ blockId: 'b1' })] });
+    const actions = root.querySelector('.comment-item__actions');
+    expect(
+      actions.lastElementChild.classList.contains('comment-item__go')
+    ).toBe(true);
+    expect(
+      root.querySelector('.comment-item__target .comment-item__go')
+    ).toBeNull();
   });
 
   it('says a block was deleted, with no way to go to it', () => {

@@ -261,8 +261,19 @@
       margin-left: -2px;
     }
 
+    // The block's name, cut by an ellipsis rather than pushing anything.
+    &__block {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    // At the right end of the actions, wherever the block's name stops.
     &__go {
+      margin-left: auto;
       font-size: 12px;
+      white-space: nowrap;
     }
 
     &__replies {
@@ -276,6 +287,7 @@
 
     &__actions {
       display: flex;
+      align-items: center;
       gap: 4px;
     }
   }

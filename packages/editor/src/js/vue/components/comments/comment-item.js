@@ -92,12 +92,8 @@ const CommentItem = Vue.component('CommentItem', {
         <p class="comment-item__target">
           <template v-if="onBlock">
             <span class="lucide lucide-box" aria-hidden="true"></span>
-            <span>{{ labelOf(comment.blockId) }}</span>
-            <template v-if="blockExists(comment.blockId)">
-              <span aria-hidden="true">·</span>
-              <button type="button" class="qc-link-button comment-item__go" @click="$emit('go-to-block', comment)">{{ t('comments-go-to-block') }}</button>
-            </template>
-            <span v-else class="comment-item__gone">· {{ t('comments-block-deleted') }}</span>
+            <span class="comment-item__block">{{ labelOf(comment.blockId) }}</span>
+            <span v-if="!blockExists(comment.blockId)" class="comment-item__gone">· {{ t('comments-block-deleted') }}</span>
           </template>
           <template v-else>
             <span class="lucide lucide-mail" aria-hidden="true"></span>
@@ -141,6 +137,11 @@ const CommentItem = Vue.component('CommentItem', {
           </button>
           <button v-if="can('delete', comment)" type="button" class="qc-icon-button qc-icon-button--danger" :aria-label="t('comments-delete')" :aria-describedby="authorId" :title="t('comments-delete')" @click="$emit('delete', comment)">
             <span class="lucide lucide-trash-2" aria-hidden="true"></span>
+          </button>
+          <!-- At the end of the actions, whatever the block is called: the
+               design system's comment card puts its link there. -->
+          <button v-if="onBlock && blockExists(comment.blockId)" type="button" class="qc-link-button comment-item__go" :aria-describedby="authorId" @click="$emit('go-to-block', comment)">
+            {{ t('comments-go-to-block') }}<span class="lucide lucide-arrow-right" aria-hidden="true"></span>
           </button>
         </div>
       </div>
