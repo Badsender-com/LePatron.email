@@ -60,6 +60,17 @@ describe('image editor fonts — the catalogue', () => {
     hosted.forEach((entry) => expect(licences).toContain(entry.family));
     expect(licences).toContain('SIL Open Font License');
   });
+
+  it('ships the text of each licence with the files, and names the one family that is not under the OFL', () => {
+    const read = (name) =>
+      fs.readFileSync(path.join(PUBLIC, 'fonts/image-editor', name), 'utf8');
+
+    expect(read('OFL-1.1.txt')).toContain('SIL OPEN FONT LICENSE Version 1.1');
+    expect(read('Apache-2.0.txt')).toContain('Apache License');
+    expect(read('LICENSES.md')).toMatch(
+      /Satisfy: .*Apache License, Version 2\.0/
+    );
+  });
 });
 
 describe('image editor fonts — the face a text is drawn with', () => {
