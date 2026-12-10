@@ -79,8 +79,8 @@
             </span>
             <!-- /ko -->
           </div>
-          <a href="javascript:void(0)" class="addblockbutton"
-            data-bind="click: $root.addBlock, button: { label: $root.t('Add') }">Add</a>
+          <a href="javascript:void(0)" class="addblockbutton" role="button"
+            data-bind="click: $root.addBlock, event: { keydown: $root.pressOnSpace }, attr: { 'aria-label': $root.blockActionLabel('left-bar-add-block', $root.blockDisplayName($data)) }, button: { label: $root.t('Add') }">Add</a>
         </div>
 
       </div>
@@ -123,16 +123,16 @@
           <div class="addblockbutton custom">
             <div class="buttons-container">
               <div data-bind="if: $root.managesBlockLibrary()">
-                <a href="javascript:void(0)" class="ui-button" data-bind="click: $root.deleteBlock">
-                  <span class="lucide lucide-trash-2"></span>
-                </a>
+                <button type="button" class="ui-button" data-bind="click: $root.deleteBlock, attr: { 'aria-label': $root.blockActionLabel('left-bar-delete-block', $root.savedBlockName($data)), title: $root.blockActionLabel('left-bar-delete-block', $root.savedBlockName($data)) }, tooltips: {}">
+                  <span class="lucide lucide-trash-2" aria-hidden="true"></span>
+                </button>
               </div>
               <div data-bind="if: $root.managesBlockLibrary()">
-                <a href="javascript:void(0)" class="ui-button" data-bind="click: $root.editBlock">
-                  <span class="lucide lucide-pencil"></span>
-                </a>
+                <button type="button" class="ui-button" data-bind="click: $root.editBlock, attr: { 'aria-label': $root.blockActionLabel('left-bar-edit-block', $root.savedBlockName($data)), title: $root.blockActionLabel('left-bar-edit-block', $root.savedBlockName($data)) }, tooltips: {}">
+                  <span class="lucide lucide-pencil" aria-hidden="true"></span>
+                </button>
               </div>
-              <a href="javascript:void(0)" data-bind="click: $root.addBlock, button: { label: $root.t('Add') }">Add</a>
+              <a href="javascript:void(0)" role="button" data-bind="click: $root.addBlock, event: { keydown: $root.pressOnSpace }, attr: { 'aria-label': $root.blockActionLabel('left-bar-add-block', $root.savedBlockName($data)) }, button: { label: $root.t('Add') }">Add</a>
             </div>
           </div>
         </div>
@@ -251,7 +251,7 @@
   </div>
 </div>
 
-<div id="toolimages" class="slidebar" data-bind="scrollable: true, css: { hidden: $root.showGallery() === false }">
+<div id="toolimages" class="slidebar" data-bind="scrollable: true, css: { hidden: $root.showGallery() === false }, attr: { inert: $root.showGallery() === false ? '' : null }">
   <!-- The left bar's « Images » tab: its sub-tabs are the left bar's. -->
   <!-- ko if: $root.showGallery() -->
   <div id="toolimagestab" class="tabs_horizontal" data-bind="tabs: { active: $root.selectedImageTab }">
@@ -303,7 +303,8 @@
 
 </div>
 
-<div id="tooldebug" class="slidebar" data-bind="css: { hidden: $root.debug() === false }">
+<!-- Off screen when hidden: inert, so Tab does not walk into it. -->
+<div id="tooldebug" class="slidebar" data-bind="css: { hidden: $root.debug() === false }, attr: { inert: $root.debug() === false ? '' : null }">
   <div class="close" data-bind="click: $root.debug.bind($element, false);">X</div>
 
   <!-- ko if: $root.debug -->
@@ -322,7 +323,7 @@
   <textarea id="outputhtml" rows="10" style="width: 100%;"></textarea>
 </div>
 
-<div id="tooltheme" class="ui-widget slidebar" data-bind="css: { hidden: $root.showTheme() === false }">
+<div id="tooltheme" class="ui-widget slidebar" data-bind="css: { hidden: $root.showTheme() === false }, attr: { inert: $root.showTheme() === false ? '' : null }">
   <div class="close" data-bind="click: $root.showTheme.bind($element, false);">X</div>
 
   <!-- ko withProperties: { templateMode: 'styler' } -->

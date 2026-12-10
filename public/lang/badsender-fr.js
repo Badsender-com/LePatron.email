@@ -295,6 +295,9 @@ module.exports = {
   'left-bar-styles': 'Styles',
   'left-bar-block-search': 'Rechercher un bloc…',
   'left-bar-block-search-empty': 'Aucun bloc ne correspond à cette recherche.',
+  'left-bar-add-block': 'Ajouter __label__',
+  'left-bar-edit-block': 'Modifier __label__',
+  'left-bar-delete-block': 'Supprimer __label__',
   'topbar-export': 'Exporter',
   'topbar-preview-label': 'Aperçu',
   'topbar-save-readonly':

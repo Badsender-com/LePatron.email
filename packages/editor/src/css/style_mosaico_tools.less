@@ -1045,7 +1045,10 @@
       position: absolute;
       bottom: 8px;
       right: 8px;
-      display: none;
+      // Out of sight, not out of the tab order: display none would keep the
+      // keyboard from ever reaching it. Shown below, on hover and on focus.
+      opacity: 0;
+      pointer-events: none;
 
       &.custom {
         right: 8px;
@@ -1136,10 +1139,14 @@
     z-index: 10;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.10);
     transform: translateY(-1px);
+  }
 
-    .addblockbutton {
-      display: block;
-    }
+  // The card's buttons show when the pointer is over it, and as well when the
+  // keyboard is in it: hidden, they could not take the focus at all.
+  .draggable-item:hover .addblockbutton,
+  .draggable-item:focus-within .addblockbutton {
+    opacity: 1;
+    pointer-events: auto;
   }
 
   .small-modal .modal {
