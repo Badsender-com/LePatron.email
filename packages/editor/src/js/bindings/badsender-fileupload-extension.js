@@ -45,14 +45,22 @@ $.widget(`blueimp.fileupload`, $.blueimp.fileupload, {
       function onFileLoad() {
         const fileResult = reader.result;
         const image = new Image();
-        image.src = fileResult;
+        // A file the browser cannot draw, or an editor that fails to open, ends
+        // the upload: left pending, it would hold every upload that follows,
+        // which the widget takes one after the other
+        image.onerror = () => {
+          console.error(`can't read the image`);
+          abort();
+        };
         image.onload = () => {
           try {
             OpenEditor(next, abort, data, { index: index, name: name, type: type }, messages, dropZone, image, data.imageSources, { editingExisting: Boolean(data.editingExistingImage) });
           } catch (error) {
-            console.log({error});
+            console.error(error);
+            abort();
           }
         };
+        image.src = fileResult;
       }
 
       return dfd.promise();
