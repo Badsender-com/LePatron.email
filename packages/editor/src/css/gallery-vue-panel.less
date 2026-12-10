@@ -238,8 +238,8 @@
   position: absolute;
   z-index: 10;
   box-sizing: border-box;
-  padding: 10px 12px;
-  border: 1px solid var(--gray-200);
+  padding: 12px 14px;
+  border: 1px solid var(--gray-300);
   border-radius: 8px;
   background: var(--white);
   color: var(--gray-900);
@@ -266,9 +266,12 @@
 }
 
 .gallery-tooltip__label {
-  margin: 0 0 6px;
-  font-size: 13px;
-  font-weight: 600;
+  // The name stands out, a rule under it as in the saved blocks' cards.
+  margin: 0 0 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--gray-200);
+  font-size: 14px;
+  font-weight: 700;
   // the full name is the point of the tooltip, so it wraps rather than
   // truncating the way the band under the thumbnail has to
   overflow-wrap: anywhere;
@@ -279,19 +282,23 @@
 .gallery-tooltip__meta {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 2px 14px;
+  gap: 4px 16px;
   margin: 0;
+  font-size: 13px;
 
   dt {
-    color: var(--gray-600);
+    color: var(--gray-700);
     font-weight: 500;
     text-align: left;
   }
 
+  // Specific enough to beat Mosaico, which italicises <dd>.
+  .gallery-tooltip__meta dd,
   dd {
     margin: 0;
-    // Mosaico italicises <dd>.
-    font-style: normal;
+    color: var(--gray-900);
+    font-style: normal !important;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
     text-align: left;
   }
