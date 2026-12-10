@@ -146,6 +146,7 @@ module.exports = `
           @opacity="setOpacity"
           @remove="removeLayer"
           @rotate="rotateLayer"
+          @style="setTextStyle"
         />
       </div>
 
@@ -231,7 +232,6 @@ module.exports = `
         @text="setLayerText"
         @box="fitTextBox"
         @style="setTextStyle"
-        @stroke="setStroke"
       />
 
       <shape-options

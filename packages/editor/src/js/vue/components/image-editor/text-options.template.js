@@ -94,6 +94,43 @@ module.exports = `
       >
         <span class="lucide lucide-italic" aria-hidden="true"></span>
       </button>
+      <button
+        type="button"
+        class="image-editor__icon-button"
+        data-editor-text-underline
+        :title="messages.editor_text_underline"
+        :aria-label="messages.editor_text_underline"
+        :aria-pressed="layer.underline ? 'true' : 'false'"
+        @click="$emit('style', { underline: !layer.underline })"
+      >
+        <span class="lucide lucide-underline" aria-hidden="true"></span>
+      </button>
+      <input
+        type="number"
+        min="0.8"
+        max="3"
+        step="0.1"
+        inputmode="decimal"
+        class="image-editor__input image-editor__input--decimal"
+        data-editor-text-line-height
+        :aria-label="messages.editor_text_line_height"
+        :title="messages.editor_text_line_height"
+        :value="layer.lineHeight"
+        @change="numberTo('lineHeight', $event, 0.8)"
+      />
+      <input
+        type="number"
+        min="-10"
+        max="100"
+        step="0.5"
+        inputmode="decimal"
+        class="image-editor__input image-editor__input--decimal"
+        data-editor-text-letter-spacing
+        :aria-label="messages.editor_text_letter_spacing"
+        :title="messages.editor_text_letter_spacing"
+        :value="layer.letterSpacing"
+        @change="numberTo('letterSpacing', $event, -10)"
+      />
       <div class="image-editor__ratios" role="group" :aria-label="messages.editor_text_align">
         <button
           v-for="align in aligns"
@@ -132,65 +169,6 @@ module.exports = `
       >
         <span class="lucide lucide-scaling" aria-hidden="true"></span>
       </button>
-      <button
-        type="button"
-        class="image-editor__icon-button"
-        data-editor-more
-        :aria-expanded="more ? 'true' : 'false'"
-        :title="messages.editor_more_options"
-        :aria-label="messages.editor_more_options"
-        :aria-pressed="more ? 'true' : 'false'"
-        @click="more = !more"
-      >
-        <span class="lucide lucide-sliders-horizontal" aria-hidden="true"></span>
-      </button>
-      <div v-if="more" class="image-editor__second-level" data-editor-second-level>
-        <label class="image-editor__field">
-          <span class="image-editor__field-label">{{ messages.editor_text_line_height }}</span>
-          <input
-            type="number"
-            min="0.8"
-            max="3"
-            step="0.1"
-            inputmode="decimal"
-            class="image-editor__input image-editor__input--decimal"
-            data-editor-text-line-height
-            :value="layer.lineHeight"
-            @change="numberTo('lineHeight', $event, 0.8)"
-          />
-        </label>
-        <label class="image-editor__field">
-          <span class="image-editor__field-label">{{ messages.editor_text_letter_spacing }}</span>
-          <input
-            type="number"
-            min="-10"
-            max="100"
-            step="0.5"
-            inputmode="decimal"
-            class="image-editor__input image-editor__input--decimal"
-            data-editor-text-letter-spacing
-            :value="layer.letterSpacing"
-            @change="numberTo('letterSpacing', $event, -10)"
-          />
-        </label>
-        <button
-          type="button"
-          class="image-editor__icon-button"
-          data-editor-text-underline
-          :title="messages.editor_text_underline"
-          :aria-label="messages.editor_text_underline"
-          :aria-pressed="layer.underline ? 'true' : 'false'"
-          @click="$emit('style', { underline: !layer.underline })"
-        >
-          <span class="lucide lucide-underline" aria-hidden="true"></span>
-        </button>
-        <stroke-options
-          :layer="layer"
-          :label="messages.editor_stroke"
-          :messages="messages"
-          @stroke="(stroke, id) => $emit('stroke', stroke, id)"
-        />
-      </div>
     </template>
     <p v-else class="image-editor__hint" data-editor-text-hint>{{ messages.editor_text_hint }}</p>
   </div>

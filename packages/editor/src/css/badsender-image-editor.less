@@ -1004,6 +1004,15 @@
   .image-editor__input {
     width: 100%;
   }
+
+  // the width of an outline sits next to its colour
+  .image-editor__stroke {
+    flex-wrap: nowrap;
+
+    .image-editor__input {
+      width: 72px;
+    }
+  }
 }
 
 .image-editor__range {
@@ -1029,21 +1038,7 @@
   border-top: 1px solid @gallery-border;
 }
 
-// --------------------------------------------------------------------------
-// The second level of the options of a tool, and what is in it
-// --------------------------------------------------------------------------
-
-.image-editor__second-level {
-  display: flex;
-  flex: 1 0 100%;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  padding-top: 8px;
-  margin-top: 4px;
-  border-top: 1px solid @gallery-border;
-}
-
+// -------------------------------------------------------------------------- 
 .image-editor__stroke {
   display: inline-flex;
   align-items: center;
