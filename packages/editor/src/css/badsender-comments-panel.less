@@ -102,10 +102,12 @@
       gap: 6px;
       padding: 8px 12px;
       border-radius: @qc-radius;
-      // Solid: the comments scroll under it.
+      // As the design system's alert: the tone is in the frame and the icon,
+      // the text stays --gray-900, no shadow. Solid, the comments scroll
+      // under it.
+      border: 1px solid color-mix(in srgb, #ffb400 45%, var(--white));
       background: color-mix(in srgb, #ffb400 14%, var(--white));
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-      color: @qc-warning-text;
+      color: var(--gray-900);
       font-size: 12px;
 
       > .lucide { color: @qc-warning; }

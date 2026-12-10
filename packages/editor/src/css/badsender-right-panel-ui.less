@@ -257,6 +257,12 @@
       color: @qc-error-text;
     }
 
+    // What closes or validates, green when it is about to be pressed.
+    &--success:hover:not([disabled]) {
+      background: @qc-tint-success;
+      color: @qc-success;
+    }
+
     &[disabled] { cursor: not-allowed; opacity: 0.5; }
   }
 

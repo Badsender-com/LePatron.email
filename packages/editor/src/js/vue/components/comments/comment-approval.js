@@ -65,7 +65,7 @@ const CommentApproval = Vue.component('CommentApproval', {
             <p class="comment-reply__head">
               <span class="comment-item__author">{{ authorOf(reply) }}</span>
               <span class="comment-item__date">{{ formatDate(reply.createdAt) }}</span>
-              <button v-if="can('delete', reply)" type="button" class="qc-icon-button comment-reply__delete" :aria-label="t('comments-delete')" :title="t('comments-delete')" @click="$emit('delete', reply)">
+              <button v-if="can('delete', reply)" type="button" class="qc-icon-button qc-icon-button--danger comment-reply__delete" :aria-label="t('comments-delete')" :title="t('comments-delete')" @click="$emit('delete', reply)">
                 <span class="lucide lucide-trash-2" aria-hidden="true"></span>
               </button>
             </p>

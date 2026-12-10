@@ -55,6 +55,14 @@
     > .lucide { color: @qc-error; flex: none; }
   }
 
+  // Approving is a yes: the button turns green when it is about to be pressed
+  // (and is not the disabled one below).
+  .comment-composer__approve:hover:not([aria-disabled='true']) {
+    border-color: @qc-success;
+    background: @qc-tint-success;
+    color: @qc-success;
+  }
+
   // Disabled, but focusable: its reason is read from it.
   .comment-composer__approve[aria-disabled='true'] {
     cursor: not-allowed;

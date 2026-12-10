@@ -114,7 +114,7 @@ const CommentItem = Vue.component('CommentItem', {
             <p class="comment-reply__head">
               <span :id="'comment-author-' + reply._id" class="comment-item__author">{{ authorOf(reply) }}</span>
               <span class="comment-item__date">{{ formatDate(reply.createdAt) }}</span>
-              <button v-if="can('delete', reply)" type="button" class="qc-icon-button comment-reply__delete" :aria-label="t('comments-delete')" :aria-describedby="'comment-author-' + reply._id" :title="t('comments-delete')" @click="$emit('delete', reply)">
+              <button v-if="can('delete', reply)" type="button" class="qc-icon-button qc-icon-button--danger comment-reply__delete" :aria-label="t('comments-delete')" :aria-describedby="'comment-author-' + reply._id" :title="t('comments-delete')" @click="$emit('delete', reply)">
                 <span class="lucide lucide-trash-2" aria-hidden="true"></span>
               </button>
             </p>
@@ -129,7 +129,7 @@ const CommentItem = Vue.component('CommentItem', {
             <button type="button" class="qc-icon-button" :aria-label="t('comments-reply')" :aria-describedby="authorId" :title="t('comments-reply')" @click="$emit('reply', comment)">
               <span class="lucide lucide-reply" aria-hidden="true"></span>
             </button>
-            <button type="button" class="qc-icon-button" :aria-label="t('comments-resolve')" :aria-describedby="authorId" :title="t('comments-resolve')" @click="$emit('resolve', comment)">
+            <button type="button" class="qc-icon-button qc-icon-button--success" :aria-label="t('comments-resolve')" :aria-describedby="authorId" :title="t('comments-resolve')" @click="$emit('resolve', comment)">
               <span class="lucide lucide-check" aria-hidden="true"></span>
             </button>
           </template>
@@ -139,7 +139,7 @@ const CommentItem = Vue.component('CommentItem', {
           <button v-if="can('edit', comment)" type="button" class="qc-icon-button" :aria-label="t('comments-edit')" :aria-describedby="authorId" :title="t('comments-edit')" @click="$emit('edit', comment)">
             <span class="lucide lucide-pencil" aria-hidden="true"></span>
           </button>
-          <button v-if="can('delete', comment)" type="button" class="qc-icon-button" :aria-label="t('comments-delete')" :aria-describedby="authorId" :title="t('comments-delete')" @click="$emit('delete', comment)">
+          <button v-if="can('delete', comment)" type="button" class="qc-icon-button qc-icon-button--danger" :aria-label="t('comments-delete')" :aria-describedby="authorId" :title="t('comments-delete')" @click="$emit('delete', comment)">
             <span class="lucide lucide-trash-2" aria-hidden="true"></span>
           </button>
         </div>
