@@ -28,6 +28,11 @@ const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
 const SOURCES = [
   'vue/components/image-editor/editor.js',
   'vue/components/image-editor/editor.template.js',
+  'vue/components/image-editor/layer-actions.js',
+  'vue/components/image-editor/layers-panel.js',
+  'vue/components/image-editor/layers-panel.template.js',
+  'vue/components/image-editor/text-options.template.js',
+  'vue/components/image-editor/dock.template.js',
 ];
 
 const messageNames = Array.from(

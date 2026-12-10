@@ -104,7 +104,19 @@ module.exports = `
         </div>
       </header>
 
-      <div class="image-editor__canvas" ref="canvas" @wheel.prevent="onWheel"></div>
+      <div class="image-editor__workspace">
+        <div class="image-editor__canvas" ref="canvas" @wheel.prevent="onWheel"></div>
+        <layers-panel
+          v-if="layers.length"
+          :layers="layers"
+          :selected-id="selectedId"
+          :messages="messages"
+          @select="selectLayer"
+          @toggle="toggleLayer"
+          @move="moveLayer"
+          @remove="removeLayer"
+        />
+      </div>
 
       <div
         v-if="tool === 'crop' && crop"
@@ -241,38 +253,16 @@ module.exports = `
         </button>
       </div>
 
-      <nav class="image-editor__dock" role="toolbar" :aria-label="messages.editor_tools">
-        <button
-          type="button"
-          class="image-editor__tool"
-          data-editor-tool="crop"
-          :aria-pressed="tool === 'crop' ? 'true' : 'false'"
-          @click="chooseTool('crop')"
-        >
-          <span class="lucide lucide-crop" aria-hidden="true"></span>
-          <span class="image-editor__tool-label">{{ messages.editor_tool_crop }}</span>
-        </button>
-        <button
-          type="button"
-          class="image-editor__tool"
-          data-editor-tool="resize"
-          :aria-pressed="tool === 'resize' ? 'true' : 'false'"
-          @click="chooseTool('resize')"
-        >
-          <span class="lucide lucide-scaling" aria-hidden="true"></span>
-          <span class="image-editor__tool-label">{{ messages.editor_tool_resize }}</span>
-        </button>
-        <button
-          type="button"
-          class="image-editor__tool"
-          data-editor-tool="transform"
-          :aria-pressed="tool === 'transform' ? 'true' : 'false'"
-          @click="chooseTool('transform')"
-        >
-          <span class="lucide lucide-refresh-cw" aria-hidden="true"></span>
-          <span class="image-editor__tool-label">{{ messages.editor_tool_transform }}</span>
-        </button>
-      </nav>
+      <text-options
+        v-if="tool === 'text'"
+        :layer="selectedLayer"
+        :messages="messages"
+        @add="addText"
+        @text="setLayerText"
+        @style="setTextStyle"
+      />
+
+      <tool-dock :tool="tool" :messages="messages" @choose="chooseTool" />
     </div>
 
     <div

@@ -9,6 +9,7 @@
 const Konva = require('konva');
 const { createCropOverlay } = require('./canvas-crop');
 const { createResizeHandles } = require('./canvas-resize');
+const { drawLayers, createSelection } = require('./canvas-layers');
 
 // Room kept around the image when it is shown at 100 %
 const PADDING = 32;
@@ -39,8 +40,13 @@ function drawImage(layer, image, state) {
  * @param {(size: object) => void} [options.onResize] called as a handle of the
  *   resize is dragged
  * @param {(size: object) => void} [options.onResizeEnd] called when it is let go
+ * @param {(id: string|null) => void} [options.onSelect] called when a layer is
+ *   picked on the canvas, or the empty canvas is
+ * @param {(id: string, box: object) => void} [options.onLayerBox] called when a
+ *   layer was moved or given another width
  * @returns {{
- *   render: (state: object) => void,
+ *   render: (state: object, selectedId?: string|null) => void,
+ *   measured: () => Object<string, {width: number, height: number}>,
  *   setResizeMode: (mode: {active: boolean, locked: boolean}) => void,
  *   setZoom: (factor: number) => void,
  *   toBlob: (output: object) => Promise<Blob>,
@@ -53,6 +59,8 @@ function createCanvas({
   onCrop = () => {},
   onResize = () => {},
   onResizeEnd = () => {},
+  onSelect = () => {},
+  onLayerBox = () => {},
 }) {
   const stage = new Konva.Stage({
     container,
@@ -70,7 +78,13 @@ function createCanvas({
     onResize,
     onResizeEnd,
   });
+  const selection = createSelection(overlay, { onBox: onLayerBox });
   let resizeMode = { active: false, locked: true };
+  let measured = {};
+  // a click on the canvas itself, not on a layer, lets go of the layer
+  stage.on('click tap', (event) => {
+    if (event.target === stage) onSelect(null);
+  });
 
   // what is shown, as the session last said
   let shown = {
@@ -118,16 +132,32 @@ function createCanvas({
     // Draws the image as the session says, with the selection of a crop if
     // there is one. The size can have changed (a quarter turn swaps it, a crop
     // makes it smaller), so the image is shown again as fitted.
-    render(state) {
+    render(state, selectedId = null) {
       shown = state;
       layer.destroyChildren();
       // What a crop took away is still in the source: only the frame shows
       layer.clip({ x: 0, y: 0, width: state.width, height: state.height });
       drawImage(layer, image, state);
+      // the layers can be picked and moved, but not while the image is being
+      // cropped or resized, which are about the image
+      const drawn = drawLayers(layer, state.layers, {
+        interactive: !state.crop && !resizeMode.active,
+        onSelect,
+        onBox: onLayerBox,
+      });
+      measured = drawn.measured;
+      selection.update(
+        state.crop || resizeMode.active ? null : selectedId,
+        state.layers,
+        drawn.nodes
+      );
       crop.update(state.crop, state);
       handles.update(resizeMode, state);
       center();
     },
+
+    // What the texts came out as, which the session needs to follow them
+    measured: () => measured,
 
     // Shows handles on the image to resize it by dragging, and which ones
     setResizeMode(mode) {
@@ -165,6 +195,7 @@ function createCanvas({
       const outputLayer = new Konva.Layer();
       offscreen.add(outputLayer);
       drawImage(outputLayer, image, output);
+      drawLayers(outputLayer, output.layers);
 
       return new Promise((resolve, reject) => {
         offscreen.toBlob({
@@ -183,6 +214,7 @@ function createCanvas({
     destroy() {
       if (observer) observer.disconnect();
       crop.destroy();
+      selection.destroy();
       handles.destroy();
       stage.destroy();
     },

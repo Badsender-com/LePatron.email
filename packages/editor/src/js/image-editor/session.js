@@ -5,8 +5,10 @@
 // tested without drawing anything. The canvas module draws what this says.
 
 const matrix = require('./matrix');
-const crop = require('./crop');
 const size = require('./size');
+const layers = require('./layers');
+const { cropActions } = require('./session-crop');
+const { layerActions } = require('./session-layers');
 
 // Formats that are re-encoded with a quality setting. Anything else is saved
 // as a PNG, so that transparency survives the round trip.
@@ -47,17 +49,20 @@ function createSession({ width, height, mimeType, label }) {
     flipX: false,
     flipY: false,
     matrix: [...matrix.IDENTITY],
+    // what is stacked above the image, from the back to the front
+    layers: [],
   };
   let state = clone(opened);
   const undoable = [];
   let redoable = [];
 
   // Not part of the image, so not part of the history: whether resizing keeps
-  // the ratio, whether the last size asked for was cut to the ceiling, and the
-  // crop being drawn, which becomes a step only when it is applied
+  // the ratio, whether the last size asked for was cut to the ceiling, the
+  // crop being drawn, which becomes a step only when it is applied, and what
+  // the canvas measured of the texts
   let ratioLocked = true;
   let capped = false;
-  let selection = null;
+  const transient = { selection: null, measured: {}, lastId: 0 };
 
   // Every action goes through here: it is one step of the history
   function change(next) {
@@ -65,23 +70,32 @@ function createSession({ width, height, mimeType, label }) {
     if (undoable.length > HISTORY_LIMIT) undoable.shift();
     redoable = [];
     capped = false;
-    selection = null;
+    transient.selection = null;
     state = next(clone(state));
   }
 
   function restore(from, to) {
     from.push(clone(state));
     capped = false;
-    selection = null;
+    transient.selection = null;
     state = to.pop();
   }
 
   const frame = () => ({ width: state.width, height: state.height });
+  const access = {
+    transient,
+    frame,
+    state: () => state,
+    change: (next) => change(next),
+  };
 
   return {
+    ...cropActions(access),
+    ...layerActions(access),
+
     state: () => ({
       ...clone(state),
-      crop: selection ? { ...selection } : null,
+      crop: transient.selection ? { ...transient.selection } : null,
     }),
 
     /**
@@ -95,6 +109,12 @@ function createSession({ width, height, mimeType, label }) {
       if (degrees === 0) return;
       change((next) => {
         for (let turn = 0; turn < Math.abs(degrees / 90); turn += 1) {
+          next.layers = layers.turned(
+            next.layers,
+            next,
+            Math.sign(degrees),
+            transient.measured
+          );
           next.matrix = matrix.quarterTurn(
             next.matrix,
             { width: next.width, height: next.height },
@@ -116,6 +136,12 @@ function createSession({ width, height, mimeType, label }) {
         throw new RangeError(`cannot mirror on the axis ${axis}`);
       }
       change((next) => {
+        next.layers = layers.mirrored(
+          next.layers,
+          next,
+          axis,
+          transient.measured
+        );
         next.matrix = matrix.mirror(
           next.matrix,
           { width: next.width, height: next.height },
@@ -146,6 +172,12 @@ function createSession({ width, height, mimeType, label }) {
           ratioLocked
         );
         capped = resized.capped;
+        next.layers = layers.scaled(
+          next.layers,
+          resized.width / next.width,
+          resized.height / next.height,
+          transient.measured
+        );
         next.matrix = matrix.scale(
           next.matrix,
           resized.width / next.width,
@@ -180,77 +212,6 @@ function createSession({ width, height, mimeType, label }) {
           ? ['enlarging-past-original']
           : []),
       ];
-    },
-
-    cropRatios: () => [...crop.RATIOS],
-
-    /**
-     * Starts drawing a crop: the largest selection of the ratio, centred. Called
-     * again, it starts over with another ratio.
-     * @param {{ratio?: string, orientation?: 'landscape'|'portrait'}} options
-     */
-    startCrop({ ratio = 'free', orientation = 'landscape' } = {}) {
-      if (!crop.RATIOS.includes(ratio)) {
-        throw new RangeError(`there is no crop ratio ${ratio}`);
-      }
-      selection = {
-        ratio,
-        orientation,
-        ...crop.largestCentred(frame(), ratio, orientation),
-      };
-    },
-
-    setCropOrientation(orientation) {
-      if (!selection) return;
-      selection = {
-        ...selection,
-        orientation,
-        ...(selection.ratio === 'free'
-          ? {}
-          : crop.largestCentred(frame(), selection.ratio, orientation)),
-      };
-    },
-
-    // The selection moved or resized, by hand: kept inside the image and in its ratio
-    setCropRect(rect) {
-      if (!selection) return;
-      selection = { ...selection, ...crop.fit(frame(), selection, rect) };
-    },
-
-    // A size typed: with a ratio one side leads and gives the other
-    setCropSize({ width: typedWidth, height: typedHeight }) {
-      if (!selection) return;
-      const typed = [typedWidth, typedHeight].filter((side) => side != null);
-      if (!typed.length || !typed.every(Number.isFinite)) {
-        throw new RangeError('a crop size needs a width or a height, as numbers');
-      }
-      let nextWidth = typedWidth == null ? selection.width : typedWidth;
-      const nextHeight = typedHeight == null ? selection.height : typedHeight;
-      if (typedWidth == null && selection.ratio !== 'free') {
-        nextWidth =
-          nextHeight * crop.ratioValue(selection.ratio, selection.orientation);
-      }
-      this.setCropRect({ ...selection, width: nextWidth, height: nextHeight });
-    },
-
-    // The selection becomes the saved image. The whole image is no crop at all.
-    applyCrop() {
-      if (!selection) return;
-      const { x, y, width: w, height: h } = selection;
-      if (x === 0 && y === 0 && w === state.width && h === state.height) {
-        selection = null;
-        return;
-      }
-      change((next) => {
-        next.matrix = matrix.translate(next.matrix, -x, -y);
-        next.width = w;
-        next.height = h;
-        return next;
-      });
-    },
-
-    cancelCrop() {
-      selection = null;
     },
 
     // Back to the image as it was opened, as one step that can be undone. Not
