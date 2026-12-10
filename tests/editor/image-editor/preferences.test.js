@@ -75,3 +75,23 @@ describe('image editor preferences — whether the editor opens on a file', () =
     ).toBe(false);
   });
 });
+
+describe('image editor preferences — the checkbox of the gallery', () => {
+  it('shows the choice made before, and keeps the one the user makes', () => {
+    jest.resetModules();
+    const handlers = {};
+    jest.doMock('knockout', () => ({ bindingHandlers: handlers }));
+    require('../../../packages/editor/src/js/bindings/image-editor-preference');
+    const prefs = require('../../../packages/editor/src/js/image-editor/preferences');
+    prefs.setOpensOnUpload(false);
+
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    handlers.imageEditorOpensOnUpload.init(box);
+    expect(box.checked).toBe(false);
+
+    box.checked = true;
+    box.dispatchEvent(new Event('change'));
+    expect(prefs.opensOnUpload()).toBe(true);
+  });
+});
