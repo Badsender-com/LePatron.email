@@ -11,6 +11,7 @@ const { createCropOverlay } = require('./canvas-crop');
 const { createResizeHandles } = require('./canvas-resize');
 const { drawLayers, createSelection } = require('./canvas-layers');
 const { ensureFonts } = require('./font-loader');
+const { framePath } = require('./canvas-corners');
 
 // Room kept around the image when it is shown at 100 %
 const PADDING = 32;
@@ -151,7 +152,9 @@ function createCanvas({
       });
       layer.destroyChildren();
       // What a crop took away is still in the source: only the frame shows
-      layer.clip({ x: 0, y: 0, width: state.width, height: state.height });
+      layer.clipFunc((context) =>
+        framePath(context, state.width, state.height, state.base.corners)
+      );
       drawImage(layer, image, state);
       // the layers can be picked and moved, but not while the image is being
       // cropped or resized, which are about the image
@@ -217,6 +220,10 @@ function createCanvas({
       });
       const outputLayer = new Konva.Layer();
       offscreen.add(outputLayer);
+      // the corners the base image was rounded to are left transparent
+      outputLayer.clipFunc((context) =>
+        framePath(context, width, height, output.base.corners)
+      );
       drawImage(outputLayer, image, output);
       drawLayers(outputLayer, output.layers, { images });
 

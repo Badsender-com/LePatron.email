@@ -11,6 +11,7 @@ const TOOLS = [
   { id: 'text', icon: 'type' },
   { id: 'image', icon: 'image' },
   { id: 'shape', icon: 'square' },
+  { id: 'corners', icon: 'corner-radius' },
 ];
 
 /**

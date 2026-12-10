@@ -52,6 +52,14 @@ const MESSAGES = {
   editor_tools: 'Outils',
   editor_tool_transform: 'Transformer',
   editor_tool_text: 'Text',
+  editor_tool_corners: 'Corners',
+  editor_corners_base: 'Base image',
+  editor_corners_radius: 'Radius (px)',
+  editor_corners_link: 'Same radius for the four corners',
+  editor_corner_topLeft: 'Top left corner',
+  editor_corner_topRight: 'Top right corner',
+  editor_corner_bottomRight: 'Bottom right corner',
+  editor_corner_bottomLeft: 'Bottom left corner',
   editor_tool_shape: 'Shape',
   editor_shape_rectangle: 'Rectangle',
   editor_shape_ellipse: 'Ellipse',
@@ -975,6 +983,154 @@ describe('image editor contract — shapes', () => {
       expect.objectContaining({
         layers: [expect.objectContaining({ type: 'ellipse' })],
       })
+    );
+  });
+});
+
+describe('image editor contract — corners', () => {
+  // Turned on by #1728 (corners rounded to a value in pixels)
+  const ALL = '[data-editor-corners-all]';
+  const LINK = '[data-editor-corners-link]';
+  const corner = (name) => `[data-editor-corner="${name}"]`;
+  const same = (radius) => ({
+    topLeft: radius,
+    topRight: radius,
+    bottomRight: radius,
+    bottomLeft: radius,
+  });
+  const openCorners = async () => {
+    const opened = open();
+    await press('[data-editor-tool="corners"]');
+    return opened;
+  };
+
+  it('starts with one field for the four corners, at nothing', async () => {
+    await openCorners();
+
+    expect($(ALL).value).toBe('0');
+    expect($(corner('topLeft'))).toBeNull();
+    expect($(LINK).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('rounds the four corners of the base image with one value', async () => {
+    await openCorners();
+
+    await typeInto(ALL, '20');
+
+    expect(lastDrawn().base.corners).toEqual(same(20));
+  });
+
+  it('caps the radius at half the shortest side, and shows the cap', async () => {
+    await openCorners();
+
+    await typeInto(ALL, '5000');
+
+    expect(lastDrawn().base.corners).toEqual(same(400));
+    expect($(ALL).value).toBe('400');
+  });
+
+  it('puts the field back when what was typed is not a radius', async () => {
+    await openCorners();
+    await typeInto(ALL, '20');
+
+    await typeInto(ALL, 'big');
+
+    expect($(ALL).value).toBe('20');
+    expect(lastDrawn().base.corners).toEqual(same(20));
+  });
+
+  it('sets each corner apart once they are no longer linked', async () => {
+    await openCorners();
+    await typeInto(ALL, '20');
+
+    await press(LINK);
+    expect($(ALL)).toBeNull();
+    expect($(corner('topLeft')).value).toBe('20');
+    await typeInto(corner('bottomLeft'), '60');
+
+    expect(lastDrawn().base.corners).toEqual({
+      topLeft: 20,
+      topRight: 20,
+      bottomRight: 20,
+      bottomLeft: 60,
+    });
+  });
+
+  it('shows corners that are not the same apart from the start', async () => {
+    await openCorners();
+    await press(LINK);
+    await typeInto(corner('topRight'), '30');
+    await press('[data-editor-tool="text"]');
+
+    await press('[data-editor-tool="corners"]');
+
+    expect($(corner('topRight')).value).toBe('30');
+    expect($(ALL)).toBeNull();
+  });
+
+  it('undoes a change of corners', async () => {
+    await openCorners();
+    await typeInto(ALL, '20');
+
+    await press('[data-editor-undo]');
+
+    expect(lastDrawn().base.corners).toEqual(same(0));
+  });
+
+  it('rounds a rectangle that is selected, and the base image on its own button', async () => {
+    const { abort } = open();
+    await press('[data-editor-tool="shape"]');
+    await press('[data-editor-shape-add="rectangle"]');
+    await press('[data-editor-tool="corners"]');
+    expect($('[data-editor-corners-target="layer"]')).not.toBeNull();
+
+    await typeInto(ALL, '15');
+    expect(lastDrawn().layers[0].corners).toEqual(same(15));
+    expect(lastDrawn().base.corners).toEqual(same(0));
+
+    await press('[data-editor-corners-target="base"]');
+    await typeInto(ALL, '25');
+
+    expect(lastDrawn().base.corners).toEqual(same(25));
+    expect(lastDrawn().layers[0].corners).toEqual(same(15));
+    expect(abort).not.toHaveBeenCalled();
+  });
+
+  it('offers the base image alone when an ellipse or a text is selected', async () => {
+    open();
+    await press('[data-editor-tool="shape"]');
+    await press('[data-editor-shape-add="ellipse"]');
+
+    await press('[data-editor-tool="corners"]');
+
+    expect($('[data-editor-corners-target]')).toBeNull();
+    await typeInto(ALL, '10');
+    expect(lastDrawn().base.corners).toEqual(same(10));
+    expect(lastDrawn().layers[0].corners).toBeUndefined();
+  });
+
+  it('follows the layer that is picked in the panel while the tool stays open', async () => {
+    open();
+    await press('[data-editor-tool="shape"]');
+    await press('[data-editor-shape-add="rectangle"]');
+    await press('[data-editor-shape-add="rectangle"]');
+    await press('[data-editor-tool="corners"]');
+
+    await press('[data-editor-layer-select]');
+
+    expect($(ALL)).not.toBeNull();
+    expect($('[data-editor-corners-target="layer"]')).not.toBeNull();
+  });
+
+  it('is saved with its corners', async () => {
+    await openCorners();
+    await typeInto(ALL, '20');
+
+    click('[data-editor-save]');
+    await flush();
+
+    expect(mockCanvas.toBlob).toHaveBeenCalledWith(
+      expect.objectContaining({ base: { corners: same(20) } })
     );
   });
 });

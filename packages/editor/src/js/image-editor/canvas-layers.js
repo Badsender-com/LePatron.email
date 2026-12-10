@@ -8,6 +8,7 @@
 
 const Konva = require('konva');
 const { LINE_HEIGHT } = require('./layers');
+const { radiiOf } = require('./canvas-corners');
 
 const OUTLINE = '#ffffff';
 // the handles that give a text its width: the sides, since it is only the
@@ -57,6 +58,7 @@ function imageNode(layer, image) {
     image,
     width,
     height,
+    cornerRadius: radiiOf(layer.corners),
     offsetX: width / 2,
     offsetY: height / 2,
     x: layer.x + width / 2,
@@ -78,7 +80,9 @@ function shapeNode(layer) {
     y: layer.y + height / 2,
     rotation: layer.rotation,
   };
-  if (layer.type === 'rectangle') return new Konva.Rect(box);
+  if (layer.type === 'rectangle') {
+    return new Konva.Rect({ ...box, cornerRadius: radiiOf(layer.corners) });
+  }
   return new Konva.Shape({
     ...box,
     sceneFunc(context, shape) {
