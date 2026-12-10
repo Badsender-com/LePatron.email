@@ -34,7 +34,14 @@ describe('ShareLinkPanel', () => {
     const { el } = await mount();
     expect(axios.get).toHaveBeenCalledWith(URL);
     expect(el.querySelectorAll('.qc-share__item')).toHaveLength(1);
-    expect(el.textContent).toMatch(/Created .+ by Ana, until/);
+    // Three short lines, the middle one only where someone made the link; the
+    // sentence stays for the buttons' names (screen readers).
+    const meta = el.querySelector('.qc-share__item .qc-share__meta');
+    expect([...meta.children].map((line) => line.textContent)).toEqual([
+      'quality-share-line-created',
+      'quality-share-line-by',
+      'quality-share-line-until',
+    ]);
     expect(
       el
         .querySelector('.qc-share__item button:last-of-type')
@@ -131,7 +138,7 @@ describe('ShareLinkPanel', () => {
     const { el } = await mount();
     const region = el.querySelector('[aria-live]');
     const turnOff = () =>
-      el.querySelector('.qc-share__item .qc-link-button--danger').click();
+      el.querySelector('.qc-share__item .qc-icon-button--danger').click();
 
     turnOff();
     await flush();
@@ -168,9 +175,10 @@ describe('ShareLinkPanel', () => {
 
   it('shows until when each link lasts, to the minute', async () => {
     const { el } = await mount();
-    expect(el.querySelector('.qc-share__meta').textContent).toMatch(
-      /until .*\d{1,2}:\d{2}/
-    );
+    // The sentence is the buttons' name; the lines say the same in words.
+    expect(
+      el.querySelector('.qc-share__item button').getAttribute('aria-label')
+    ).toMatch(/until .*\d{1,2}:\d{2}/);
   });
 
   it('loads the list only once its tab is shown', async () => {
@@ -200,5 +208,16 @@ describe('ShareLinkPanel', () => {
     const { el } = await mount(null);
     expect(el.querySelector && el.querySelector('.qc-share')).toBeFalsy();
     expect(axios.get).not.toHaveBeenCalled();
+  });
+});
+
+describe('the lines of an active link', () => {
+  it.each([
+    ['fr', fr],
+    ['en', en],
+  ])('are said in %s, with their dates and name', (_lang, lang) => {
+    expect(lang['quality-share-line-created']).toContain('__created__');
+    expect(lang['quality-share-line-by']).toContain('__name__');
+    expect(lang['quality-share-line-until']).toContain('__date__');
   });
 });

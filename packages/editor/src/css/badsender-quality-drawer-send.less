@@ -206,39 +206,43 @@
     list-style: none;
   }
 
-  // The link, said by who made it and until when, then its actions on the
-  // same line; what turning it off means below them. The panel is 360px wide:
-  // as four columns, each part wrapped word by word.
+  // The link, said in three short lines (made, by whom, until when), its two
+  // actions as icons at the right, centred on them. What turning it off means
+  // is in the trash's tooltip and read by `aria-describedby`.
   &__item {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    align-items: baseline;
-    column-gap: 12px;
-    row-gap: 2px;
-    padding: 8px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
     border-top: 1px solid var(--gray-200);
     font-size: 12px;
+  }
 
-    > .qc-link-button { white-space: nowrap; }
+  &__actions {
+    display: flex;
+    flex: none;
+    gap: 2px;
   }
 
   &__meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
     color: var(--gray-700);
+    line-height: 1.4;
+  }
+
+  &__made {
+    color: var(--gray-900);
+    font-weight: 500;
   }
 
   // Expired while the tab was shown: said, nothing left to do with it.
   &__item--expired .qc-share__meta {
     color: var(--gray-600);
   }
-}
-
-// Under « Désactiver le lien », ending with it: it is for good (decision 5).
-.qc-share__definitive {
-  grid-column: 1 / span 3;
-  justify-self: end;
-  font-size: 12px;
-  color: var(--gray-700);
-  text-align: right;
 }
 
 .qc-share__title:focus {

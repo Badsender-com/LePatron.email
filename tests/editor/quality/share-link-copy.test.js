@@ -37,7 +37,8 @@ describe('ShareLinkPanel: copying a link', () => {
     copy.click();
     await flush();
     expect(writeText).toHaveBeenCalledWith('https://app.test/share/old');
-    expect(copy.textContent.trim()).toBe('quality-share-copied');
+    expect(copy.title).toBe('quality-share-copied');
+    expect(copy.querySelector('.lucide-check')).not.toBeNull();
   });
 
   // The Clipboard API may refuse (permission, focus lost): the field is
@@ -59,7 +60,8 @@ describe('ShareLinkPanel: copying a link', () => {
     copy.click();
     await flush();
     expect(document.execCommand).toHaveBeenCalledWith('copy');
-    expect(copy.textContent.trim()).toBe('quality-share-copied');
+    expect(copy.title).toBe('quality-share-copied');
+    expect(copy.querySelector('.lucide-check')).not.toBeNull();
     expect(vm.notifier.error).not.toHaveBeenCalled();
   });
 

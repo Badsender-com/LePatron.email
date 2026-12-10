@@ -1038,6 +1038,9 @@ module.exports = {
   '__count__ days': '__count__ days',
   'Create a link': 'Create a link',
   'Preview link': 'Preview link',
+  'quality-share-line-created': 'Created __created__',
+  'quality-share-line-by': 'By __name__',
+  'quality-share-line-until': 'Valid until __date__',
   'quality-share-copied': 'Copied',
   'Copy it now: it will not be shown again.':
     'Copy it now: it will not be shown again.',
