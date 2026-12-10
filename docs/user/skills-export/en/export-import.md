@@ -7,10 +7,11 @@ For **super admins** only, in **Settings › Super admin › Skills & Expertise*
 ## What an export holds
 
 - **The active version** of each chosen skill and expertise, with its number, its content, its changelog and its release notes. For a feature skill, its template, its schemas and its test cases.
+- **The versions published before it**, with their number, content, release notes and author, without test cases.
 - **What describes them:** title, description, category, scope, filters, nature.
 - **Where it comes from:** the instance, the date and who exported it.
 
-It holds **no** drafts, **no** version history, and nothing that belongs to the instance: the audience, being served to assistants, the owner. An archived item or one never published is not exported.
+It holds **no** drafts, and nothing that belongs to the instance: the audience, being served to assistants, the owner. An archived item or one never published is not exported.
 
 ## Exporting
 
@@ -39,8 +40,9 @@ An item is blocked when:
 - **a newer version exists here:** an import never goes back;
 - **a draft is open here:** publish or delete it first, an import never overwrites it;
 - **this version already exists here without being the active one**, archived for instance;
-- **it is archived here;**
-- **its schema does not exist on this instance:** a skill names a schema that lives in the code. The instance is not up to date.
+- **it is archived here.**
+
+A skill naming a schema this instance's code lacks is imported **as a draft**, with a warning: it can be published once the code holding that schema ships here.
 
 A task skill consuming an expertise missing both here and from the file is imported anyway, with a warning in the preview. The report says it again, and also warns when that expertise was in the file but was not imported, because it was unchecked or failed. Its draft cannot be published while the expertise is missing: import it, or create it with the same id, then publish.
 
@@ -52,7 +54,11 @@ A skill whose active version has another nature here (task or feature) is import
 
 An update brings a version, not the description: the title, category and scope stay as this instance has them.
 
-Each imported item arrives **as a draft**, with the version number it has on the instance it comes from: both instances then speak of the same "2.1". On an update, the active version keeps serving until the draft is published.
+Each imported item keeps the version number it has on the instance it comes from: both instances then speak of the same "2.1". The previous versions missing here arrive archived. The preview says, under each item, how it arrives:
+
+- **A new item arrives published**, as on the instance it comes from, if it passes the same checks as a publication from the back office. A version published without release notes gets "Version importée depuis &lt;instance&gt;.".
+- **An update arrives as a draft:** the active version here keeps serving until it is published.
+- **A new item that cannot be published here yet arrives as a draft:** schema missing, consumed expertise missing, or publication refused. The report gives the reason.
 
 An imported item:
 
@@ -60,6 +66,6 @@ An imported item:
 - is **not served to assistants**;
 - is **owned** by the person who imported it.
 
-The report says what was created, updated, skipped or failed, with a link to each draft. They still have to be reviewed and **published**, then opened to their audience if needed, as any draft.
+The report says what was created, updated, skipped or failed. It lists the published items apart from the drafts, with a link to each. The drafts still have to be reviewed and **published**, then opened to their audience if needed, as any draft.
 
 A failing item does not stop the others from being imported: the report gives the reason.

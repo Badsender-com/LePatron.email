@@ -168,7 +168,12 @@ describe('importing through the API', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.created).toEqual([
-      { kind: 'expertise', id: SUBJECT_LINES, version: '2.1' },
+      {
+        kind: 'expertise',
+        id: SUBJECT_LINES,
+        version: '2.1',
+        status: 'active',
+      },
     ]);
   });
 

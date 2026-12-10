@@ -2,13 +2,15 @@
 import { ArrowRight } from 'lucide-vue';
 import {
   reportCounts,
+  publishedLinks,
   draftLinks,
   warningValues,
 } from '~/helpers/skills-import.js';
 
-// What an import of a skills export did (ADR 0018): how many items each
-// outcome holds, the drafts to publish with what to know before publishing
-// them, and why an item was skipped or failed.
+// What an import of a skills export did (ADR 0018, ADR 0039): how many items
+// each outcome holds, the new items it published, the drafts to publish with
+// what to know before publishing them, and why an item was skipped or
+// failed.
 export default {
   name: 'BsAiSkillsImportReport',
   components: { LucideArrowRight: ArrowRight },
@@ -21,6 +23,9 @@ export default {
       return Object.fromEntries(
         Object.entries(reportCounts(this.report)).filter(([, n]) => n > 0)
       );
+    },
+    published() {
+      return publishedLinks(this.report);
     },
     drafts() {
       return draftLinks(this.report);
@@ -40,10 +45,14 @@ export default {
         ? this.$t(key, { id: item.id, version: item.version })
         : item.message;
     },
-    warningText(warning) {
+    warningText(warning, item) {
       return this.$t(
         `skillsImport.warnings.${warning.code}`,
-        warningValues(warning, (key) => this.$t(key))
+        warningValues(
+          warning,
+          (key) => this.$t(key),
+          (code) => this.messageOf({ ...item, message: code })
+        )
       );
     },
   },
@@ -61,6 +70,25 @@ export default {
         {{ $tc(`skillsImport.report.${outcome}`, count, { count }) }}
       </span>
     </p>
+    <template v-if="published.length">
+      <p class="bs-ai-skills-import-report__intro">
+        {{ $t('skillsImport.report.published') }}
+      </p>
+      <ul
+        class="bs-ai-skills-import-report__items bs-ai-skills-import-report__items--published"
+      >
+        <li
+          v-for="item in published"
+          :key="item.to"
+          class="bs-ai-skills-import-report__item"
+        >
+          <nuxt-link :to="item.to" @click.native="$emit('leave')">
+            {{ item.id }} · v{{ item.version }}
+            <lucide-arrow-right :size="14" />
+          </nuxt-link>
+        </li>
+      </ul>
+    </template>
     <template v-if="drafts.length">
       <p class="bs-ai-skills-import-report__intro">
         {{ $t('skillsImport.report.publish') }}
@@ -80,12 +108,15 @@ export default {
             :key="warning.code"
             class="bs-ai-skills-import-report__warning"
           >
-            {{ warningText(warning) }}
+            {{ warningText(warning, draft) }}
           </span>
         </li>
       </ul>
     </template>
-    <p v-else class="bs-ai-skills-import-report__intro">
+    <p
+      v-if="!published.length && !drafts.length"
+      class="bs-ai-skills-import-report__intro"
+    >
       {{ $t('skillsImport.report.nothing') }}
     </p>
     <p
@@ -143,6 +174,10 @@ export default {
     overflow-y: auto;
     border: 1px solid var(--gray-300);
     border-radius: var(--r-md);
+
+    &--published {
+      margin-bottom: 0.75rem;
+    }
   }
 
   &__item {

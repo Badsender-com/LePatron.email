@@ -152,6 +152,41 @@ describe('the preview of an import', () => {
     ]);
   });
 
+  // A new item arrives published, an update as a draft (ADR 0039).
+  it('says how each item it can import arrives', async () => {
+    const preview = {
+      ...PREVIEW,
+      items: [
+        { ...PREVIEW.items[0], arrivesAs: 'draft' },
+        {
+          kind: 'skill',
+          id: 'redaction.new',
+          title: 'New',
+          version: '1.0',
+          state: 'new',
+          arrivesAs: 'active',
+        },
+      ],
+    };
+    const post = jest.fn((url) =>
+      Promise.resolve(
+        url.endsWith('/preview')
+          ? preview
+          : { created: [], updated: [], skipped: [], failed: [] }
+      )
+    );
+    const { vm } = await previewed({ post });
+
+    expect(
+      [...vm.$el.querySelectorAll('.bs-ai-skills-import__arrives')].map((el) =>
+        el.textContent.trim()
+      )
+    ).toEqual([
+      'skillsImport.arrivesAs.draft',
+      'skillsImport.arrivesAs.active',
+    ]);
+  });
+
   it('says nothing of previous versions a file does not carry', async () => {
     const { vm } = await previewed();
 

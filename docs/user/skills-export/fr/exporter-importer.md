@@ -7,10 +7,11 @@ Réservé aux **super admins**, dans **Paramètres › Super administrateur › 
 ## Ce que contient un export
 
 - **La version active** de chaque skill et de chaque expertise choisis, avec son numéro, son contenu, son changelog et ses notes de version. Pour un skill de fonctionnalité, son gabarit, ses schémas et ses cas de test.
+- **Les versions publiées avant elle**, avec leur numéro, leur contenu, leurs notes de version et leur auteur, sans les cas de test.
 - **Ce qui les décrit :** titre, description, catégorie, périmètre, filtres, nature.
 - **L'origine :** l'instance, la date et la personne qui a exporté.
 
-Il ne contient **ni** les brouillons, **ni** l'historique des versions, **ni** ce qui appartient à l'instance : l'audience, le fait d'être servi aux assistants, le propriétaire. Un élément archivé ou jamais publié ne s'exporte pas.
+Il ne contient **ni** les brouillons, **ni** ce qui appartient à l'instance : l'audience, le fait d'être servi aux assistants, le propriétaire. Un élément archivé ou jamais publié ne s'exporte pas.
 
 ## Exporter
 
@@ -39,8 +40,9 @@ Un élément est bloqué quand :
 - **une version plus récente existe ici :** l'import ne revient jamais en arrière ;
 - **un brouillon est ouvert ici :** publiez-le ou supprimez-le d'abord, l'import ne l'écrase jamais ;
 - **cette version existe déjà ici sans être la version active**, par exemple archivée ;
-- **il est archivé ici ;**
-- **son schéma n'existe pas sur cette instance :** un skill nomme un schéma qui est dans le code. L'instance n'est pas à jour.
+- **il est archivé ici.**
+
+Un skill qui nomme un schéma absent du code de cette instance s'importe **en brouillon**, avec un avertissement : il se publie une fois le code qui porte ce schéma livré ici.
 
 Un skill de tâche qui consomme une expertise absente à la fois d'ici et du fichier s'importe quand même, avec un avertissement dans l'aperçu. Le compte-rendu le redit, et prévient aussi quand cette expertise était dans le fichier sans avoir été importée, parce que décochée ou en échec. Son brouillon ne peut pas être publié tant que l'expertise manque : importez-la, ou créez-la avec le même identifiant, puis publiez.
 
@@ -52,7 +54,11 @@ Un skill dont la version active a une autre nature ici (tâche ou fonctionnalit�
 
 Une mise à jour apporte une version, pas la description : le titre, la catégorie et le périmètre restent ceux de cette instance.
 
-Chaque élément importé arrive **en brouillon**, avec le numéro de version qu'il a sur l'instance d'origine : les deux instances parlent ainsi de la même « 2.1 ». Sur une mise à jour, la version active continue de servir jusqu'à la publication.
+Chaque élément importé garde le numéro de version qu'il a sur l'instance d'origine : les deux instances parlent ainsi de la même « 2.1 ». Les versions précédentes qui manquent ici arrivent archivées. L'aperçu dit, sous chaque élément, comment il arrive :
+
+- **Un élément nouveau arrive publié**, comme sur l'instance d'origine, s'il passe les mêmes vérifications qu'une publication depuis le back-office. Une version publiée sans notes de version reçoit « Version importée depuis &lt;instance&gt;. ».
+- **Une mise à jour arrive en brouillon :** la version active d'ici continue de servir jusqu'à la publication.
+- **Un élément nouveau qui ne peut pas encore être publié ici arrive en brouillon :** schéma absent, expertise consommée absente, ou publication refusée. Le compte-rendu en donne la raison.
 
 Un élément importé :
 
@@ -60,6 +66,6 @@ Un élément importé :
 - n'est **pas servi aux assistants** ;
 - a pour **propriétaire** la personne qui a importé.
 
-Le compte-rendu dit ce qui a été créé, mis à jour, ignoré ou en échec, avec un lien vers chaque brouillon. Il reste à les relire et à les **publier**, puis à ouvrir leur audience si besoin, comme pour tout brouillon.
+Le compte-rendu dit ce qui a été créé, mis à jour, ignoré ou en échec. Il liste à part les éléments publiés et les brouillons, avec un lien vers chacun. Il reste à relire et **publier** les brouillons, puis à ouvrir l'audience si besoin, comme pour tout brouillon.
 
 Un élément en échec n'empêche pas les autres d'être importés : le compte-rendu donne la raison.
