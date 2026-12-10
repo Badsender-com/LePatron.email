@@ -11,6 +11,7 @@ const { normalizeColor } = require('./color');
 
 const ALIGNMENTS = ['left', 'center', 'right'];
 const MOVES = ['forward', 'backward', 'front', 'back'];
+const SHAPES = ['rectangle', 'ellipse'];
 // the style of a text, and how each part of it is made valid
 const STYLE = {
   fontSize: (value) => {
@@ -66,6 +67,22 @@ function layerActions({ transient, state, change }) {
       );
       return next;
     });
+  }
+
+  function addShape(type, options) {
+    const { width, height } = options;
+    if (!(width >= 1) || !(height >= 1)) {
+      throw new RangeError('a shape needs a size, in px');
+    }
+    const color = STYLE.color(options.color);
+    transient.lastId += 1;
+    const id = `layer-${transient.lastId}`;
+    const shape = layers.newShape(id, type, { ...options, color });
+    change((next) => {
+      next.layers.push(shape);
+      return next;
+    });
+    return id;
   }
 
   return {
@@ -128,6 +145,47 @@ function layerActions({ transient, state, change }) {
       });
     },
 
+    /**
+     * Puts a picture in front of the layers there are.
+     * @param {{source: string, label?: string, x: number, y: number, width: number, height: number}} options
+     * @returns {string} the id of the layer
+     */
+    addImage(options) {
+      const { source, width, height } = options;
+      if (typeof source !== 'string' || !source) {
+        throw new RangeError('an image layer needs to say which picture it is');
+      }
+      if (!(width >= 1) || !(height >= 1)) {
+        throw new RangeError('an image layer needs a size, in px');
+      }
+      transient.lastId += 1;
+      const id = `layer-${transient.lastId}`;
+      const image = layers.newImage(id, options);
+      change((next) => {
+        next.layers.push(image);
+        return next;
+      });
+      return id;
+    },
+
+    /**
+     * Puts a rectangle in front of the layers there are.
+     * @param {{x: number, y: number, width: number, height: number, color: string}} options
+     * @returns {string} the id of the layer
+     */
+    addRectangle: (options) => addShape('rectangle', options),
+
+    /** The same, an ellipse in the box. */
+    addEllipse: (options) => addShape('ellipse', options),
+
+    // The colour of a shape, written #rrggbb
+    setShapeColor(id, color) {
+      if (!SHAPES.includes(find(id).type)) {
+        throw new RangeError('only a shape has a colour of its own');
+      }
+      update(id, { color: STYLE.color(color) });
+    },
+
     // The words of a text
     setLayerText(id, text) {
       if (find(id).type !== 'text') throw new RangeError('only a text has words');
@@ -148,14 +206,19 @@ function layerActions({ transient, state, change }) {
     },
 
     // Moves or resizes a layer, by hand. Giving a text a width is what makes
-    // it wrap in a box of that width.
-    setLayerBox(id, { x, y, width }) {
+    // it wrap in a box of that width; a picture has both sides.
+    setLayerBox(id, { x, y, width, height }) {
       const patch = {};
       if (Number.isFinite(x)) patch.x = Math.round(x);
       if (Number.isFinite(y)) patch.y = Math.round(y);
       if (Number.isFinite(width)) {
         patch.width = Math.max(Math.round(width), 1);
         if (find(id).type === 'text') patch.wrap = true;
+      }
+      // the height is what the words take, for a text; it is the user's for a
+      // picture
+      if (Number.isFinite(height) && find(id).type !== 'text') {
+        patch.height = Math.max(Math.round(height), 1);
       }
       update(id, patch);
     },

@@ -82,6 +82,37 @@ function newText(id, { text, x, y, ...style }) {
 }
 
 /**
+ * A new image, another picture laid over the base image. `source` names the
+ * picture, which the canvas holds: a layer is data, and a picture is not.
+ * @param {string} id
+ * @param {{source: string, label?: string, x: number, y: number, width: number, height: number}} options
+ */
+function newImage(id, { source, label = '', x, y, width, height }) {
+  return {
+    id,
+    type: 'image',
+    visible: true,
+    source,
+    label,
+    x,
+    y,
+    width,
+    height,
+    rotation: 0,
+  };
+}
+
+/**
+ * A new shape: a rectangle or an ellipse of one colour, in a box.
+ * @param {string} id
+ * @param {'rectangle'|'ellipse'} type
+ * @param {{x: number, y: number, width: number, height: number, color: string}} options
+ */
+function newShape(id, type, { x, y, width, height, color }) {
+  return { id, type, visible: true, x, y, width, height, color, rotation: 0 };
+}
+
+/**
  * The layers after the image was turned a quarter: each goes where its middle
  * goes, and turns with it.
  * @param {object[]} layers
@@ -151,6 +182,8 @@ module.exports = {
   TEXT_DEFAULTS,
   boxOf,
   newText,
+  newImage,
+  newShape,
   turned,
   mirrored,
   scaled,

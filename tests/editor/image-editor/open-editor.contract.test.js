@@ -16,10 +16,20 @@ const mockCanvas = {
   setZoom: jest.fn(),
   render: jest.fn(),
   measured: jest.fn(() => ({})),
+  registerImage: jest.fn(),
   setResizeMode: jest.fn(),
   destroy: jest.fn(),
   toBlob: jest.fn(),
 };
+
+// A picture of the computer is read through an <img>, which jsdom never loads
+jest.mock('../../../packages/editor/src/js/ext/editor-image-sources', () => ({
+  imageSourcesFor: jest.fn(),
+  loadImage: jest.fn(),
+}));
+const {
+  loadImage,
+} = require('../../../packages/editor/src/js/ext/editor-image-sources');
 
 // `virtual`: the module does not exist until #1719 ships it
 jest.mock(
@@ -42,6 +52,25 @@ const MESSAGES = {
   editor_tools: 'Outils',
   editor_tool_transform: 'Transformer',
   editor_tool_text: 'Text',
+  editor_tool_shape: 'Shape',
+  editor_shape_rectangle: 'Rectangle',
+  editor_shape_ellipse: 'Ellipse',
+  editor_shape_color: 'Shape colour',
+  editor_shape_hint:
+    'Add a rectangle or an ellipse, or click a shape on the image.',
+  editor_tool_image: 'Image',
+  editor_image_from_file: 'From your computer',
+  editor_image_from_gallery: 'From the gallery',
+  editor_image_no_gallery: 'The gallery is not available to your account',
+  editor_image_invalid: 'This file is not a usable image (JPG, PNG or WebP).',
+  editor_image_layer: 'Image',
+  editor_gallery_title: 'Pick an image from the gallery',
+  editor_gallery_mailing: 'Email gallery',
+  editor_gallery_template: 'Template gallery',
+  editor_gallery_loading: 'Loading the gallery…',
+  editor_gallery_empty: 'No image in this gallery.',
+  editor_gallery_failed: 'The gallery could not be loaded.',
+  editor_gallery_read_failed: 'This image could not be read.',
   editor_layers: 'Layers',
   editor_layer_hide: 'Hide the layer',
   editor_layer_show: 'Show the layer',
@@ -120,14 +149,23 @@ function pickedImage() {
   return image;
 }
 
-function open() {
+function open(imageSources) {
   const { OpenEditor } = require(ENTRY);
   const next = jest.fn();
   const abort = jest.fn();
   const data = { files: [{ name: 'photo (2).jpg', type: 'image/jpeg' }] };
   const file = { index: 0, name: 'photo (2).jpg', type: 'image/jpeg' };
 
-  OpenEditor(next, abort, data, file, MESSAGES, null, pickedImage());
+  OpenEditor(
+    next,
+    abort,
+    data,
+    file,
+    MESSAGES,
+    null,
+    pickedImage(),
+    imageSources
+  );
   return { next, abort, data };
 }
 
@@ -584,6 +622,360 @@ describe('image editor contract — text and layers', () => {
       })
     );
     expect(abort).not.toHaveBeenCalled();
+  });
+});
+
+describe('image editor contract — another picture over the image', () => {
+  // Turned on by #1726 (an image from a file or from the gallery)
+  const FROM_FILE = '[data-editor-image-from-file]';
+  const FROM_GALLERY = '[data-editor-image-from-gallery]';
+  const DIALOG = '[data-editor-gallery]';
+  const picture = (width, height) => ({
+    naturalWidth: width,
+    naturalHeight: height,
+  });
+  const aGallery = (overrides = {}) => ({
+    canPick: jest.fn(() => true),
+    list: jest.fn(() =>
+      Promise.resolve([
+        {
+          type: 'mailing',
+          images: [
+            { name: 'aaa.png', label: 'logo', thumbnailUrl: '/t/aaa.png' },
+            { name: 'bbb.jpg', label: 'bbb.jpg', thumbnailUrl: '/t/bbb.jpg' },
+          ],
+        },
+        { type: 'template', images: [] },
+      ])
+    ),
+    read: jest.fn(() => Promise.resolve(picture(2400, 1200))),
+    ...overrides,
+  });
+  const openImage = async (sources) => {
+    const opened = open(sources);
+    await press('[data-editor-tool="image"]');
+    return opened;
+  };
+  const chooseFile = async (name = 'logo.png') => {
+    const input = $('[data-editor-image-file]');
+    const file = new File(['x'], name, { type: 'image/png' });
+    Object.defineProperty(input, 'files', {
+      value: [file],
+      configurable: true,
+    });
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    await flush();
+    await flush();
+  };
+  const names = () =>
+    Array.from(
+      document.querySelectorAll('[data-editor-layer-select]')
+    ).map((row) => row.textContent.trim());
+
+  beforeEach(() => {
+    loadImage.mockReset();
+  });
+
+  it('offers a file of the computer and the gallery', async () => {
+    await openImage(aGallery());
+
+    expect($(FROM_FILE)).not.toBeNull();
+    expect($(FROM_GALLERY).disabled).toBe(false);
+  });
+
+  it('adds a picture from the computer as a layer, at its own size, in the middle', async () => {
+    loadImage.mockResolvedValue(picture(400, 200));
+    await openImage(aGallery());
+
+    await chooseFile('logo.png');
+
+    expect(lastDrawn().layers).toHaveLength(1);
+    expect(lastDrawn().layers[0]).toMatchObject({
+      type: 'image',
+      label: 'logo.png',
+      width: 400,
+      height: 200,
+      x: 400,
+      y: 300,
+    });
+    expect(mockCanvas.registerImage).toHaveBeenCalledWith(
+      lastDrawn().layers[0].source,
+      expect.objectContaining({ naturalWidth: 400 })
+    );
+    expect(names()).toEqual(['logo.png']);
+  });
+
+  it('brings a picture larger than the image down to half of it, in proportion', async () => {
+    loadImage.mockResolvedValue(picture(2400, 1200));
+    await openImage(aGallery());
+
+    await chooseFile();
+
+    expect(lastDrawn().layers[0]).toMatchObject({ width: 600, height: 300 });
+  });
+
+  it('says so when the file is not a picture, and adds nothing', async () => {
+    loadImage.mockRejectedValue(new Error('not an image'));
+    await openImage(aGallery());
+
+    await chooseFile('notes.txt');
+
+    expect(lastDrawn().layers).toEqual([]);
+    expect($('[data-editor-image-error]').textContent).toContain(
+      'not a usable image'
+    );
+  });
+
+  it('opens the gallery with what the user may pick, by gallery', async () => {
+    await openImage(aGallery());
+
+    await press(FROM_GALLERY);
+    await flush();
+
+    expect($(DIALOG)).not.toBeNull();
+    const groups = Array.from(
+      document.querySelectorAll('[data-editor-gallery-group]')
+    ).map((group) => group.getAttribute('data-editor-gallery-group'));
+    expect(groups).toEqual(['mailing', 'template']);
+    expect(
+      document.querySelectorAll('[data-editor-gallery-image]')
+    ).toHaveLength(2);
+    expect($('[data-editor-gallery-group="template"]').textContent).toContain(
+      'No image in this gallery'
+    );
+  });
+
+  it('adds the picture chosen in the gallery, read from where it is stored', async () => {
+    const sources = aGallery();
+    await openImage(sources);
+    await press(FROM_GALLERY);
+    await flush();
+
+    await press('[data-editor-gallery-name="aaa.png"]');
+    await flush();
+
+    expect(sources.read).toHaveBeenCalledWith('aaa.png');
+    expect($(DIALOG)).toBeNull();
+    expect(lastDrawn().layers[0]).toMatchObject({
+      type: 'image',
+      source: 'gallery:aaa.png',
+      label: 'logo',
+    });
+    expect(names()).toEqual(['logo']);
+  });
+
+  it('closes the gallery without adding anything, and leaves the editor open', async () => {
+    const { abort } = await openImage(aGallery());
+    await press(FROM_GALLERY);
+    await flush();
+
+    $(DIALOG).dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
+    );
+    await flush();
+
+    expect($(DIALOG)).toBeNull();
+    expect(abort).not.toHaveBeenCalled();
+    expect(lastDrawn().layers).toEqual([]);
+  });
+
+  it('says so when the gallery does not load', async () => {
+    await openImage(
+      aGallery({ list: jest.fn(() => Promise.reject(new Error('down'))) })
+    );
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+
+    await press(FROM_GALLERY);
+    await flush();
+
+    expect($('[data-editor-gallery-failed]')).not.toBeNull();
+    console.error.mockRestore();
+  });
+
+  it('says so when the picture chosen cannot be read', async () => {
+    const sources = aGallery({
+      read: jest.fn(() => Promise.reject(new Error('HTTP 403'))),
+    });
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    await openImage(sources);
+    await press(FROM_GALLERY);
+    await flush();
+
+    await press('[data-editor-gallery-name="aaa.png"]');
+    await flush();
+
+    expect(lastDrawn().layers).toEqual([]);
+    expect($('[data-editor-image-error]').textContent).toContain(
+      'could not be read'
+    );
+    console.error.mockRestore();
+  });
+
+  it('does not offer the gallery to a user who may not pick from it', async () => {
+    await openImage(aGallery({ canPick: jest.fn(() => false) }));
+
+    expect($(FROM_GALLERY).disabled).toBe(true);
+    expect($(FROM_GALLERY).title).toContain('not available');
+    expect($(FROM_FILE).disabled).toBe(false);
+  });
+
+  it('does not offer the gallery when the editor was given none', async () => {
+    await openImage(undefined);
+
+    expect($(FROM_GALLERY).disabled).toBe(true);
+  });
+
+  it('opens the image tool when a picture is picked in the panel', async () => {
+    loadImage.mockResolvedValue(picture(400, 200));
+    await openImage(aGallery());
+    await chooseFile();
+    await press('[data-editor-tool="text"]');
+    expect($(FROM_FILE)).toBeNull();
+
+    await press('[data-editor-layer-select]');
+
+    expect($(FROM_FILE)).not.toBeNull();
+  });
+
+  it('shows a text tool without text options while a picture is selected', async () => {
+    loadImage.mockResolvedValue(picture(400, 200));
+    await openImage(aGallery());
+    await chooseFile();
+
+    await press('[data-editor-tool="text"]');
+
+    expect($('[data-editor-text-add]')).not.toBeNull();
+    expect($('[data-editor-text-words]')).toBeNull();
+  });
+
+  it('is saved with its pictures, which can be put in front of or behind a text', async () => {
+    loadImage.mockResolvedValue(picture(400, 200));
+    await openImage(aGallery());
+    await chooseFile();
+    await press('[data-editor-tool="text"]');
+    await press('[data-editor-text-add]');
+    expect(names()).toEqual(['Your text', 'logo.png']);
+
+    // the picture is the second of the list: behind the text, and sent forward
+    await press('[data-editor-layer-id="layer-1"] [data-editor-layer-forward]');
+    expect(names()).toEqual(['logo.png', 'Your text']);
+
+    click('[data-editor-save]');
+    await flush();
+
+    expect(mockCanvas.toBlob).toHaveBeenCalledWith(
+      expect.objectContaining({
+        layers: [
+          expect.objectContaining({ type: 'text' }),
+          expect.objectContaining({ type: 'image' }),
+        ],
+      })
+    );
+  });
+});
+
+describe('image editor contract — shapes', () => {
+  // Turned on by #1727 (a rectangle or an ellipse)
+  const RECTANGLE = '[data-editor-shape-add="rectangle"]';
+  const ELLIPSE = '[data-editor-shape-add="ellipse"]';
+  const names = () =>
+    Array.from(
+      document.querySelectorAll('[data-editor-layer-select]')
+    ).map((row) => row.textContent.trim());
+  const openShapes = async () => {
+    const opened = open();
+    await press('[data-editor-tool="shape"]');
+    return opened;
+  };
+
+  it('offers a rectangle and an ellipse, and no colour before there is a shape', async () => {
+    await openShapes();
+
+    expect($(RECTANGLE)).not.toBeNull();
+    expect($(ELLIPSE)).not.toBeNull();
+    expect($('[data-editor-shape-color]')).toBeNull();
+    expect($('[data-editor-shape-hint]')).not.toBeNull();
+  });
+
+  it('adds a rectangle as a layer with a colour, in the middle of the image', async () => {
+    await openShapes();
+
+    await press(RECTANGLE);
+
+    expect(lastDrawn().layers).toHaveLength(1);
+    expect(lastDrawn().layers[0]).toMatchObject({
+      type: 'rectangle',
+      width: 480,
+      height: 200,
+      x: 360,
+      y: 300,
+    });
+    expect(lastDrawn().layers[0].color).toMatch(/^#[0-9a-f]{6}$/);
+    expect(names()).toEqual(['Rectangle']);
+    expect($('[data-editor-shape-color]')).not.toBeNull();
+  });
+
+  it('adds an ellipse as a layer', async () => {
+    await openShapes();
+
+    await press(ELLIPSE);
+
+    expect(lastDrawn().layers[0]).toMatchObject({ type: 'ellipse' });
+    expect(names()).toEqual(['Ellipse']);
+  });
+
+  it('can put a band behind a text, from the panel', async () => {
+    await openShapes();
+    await press('[data-editor-tool="text"]');
+    await press('[data-editor-text-add]');
+    await press('[data-editor-tool="shape"]');
+    await press(RECTANGLE);
+    expect(names()).toEqual(['Rectangle', 'Your text']);
+
+    // the band is in front of the text: it goes backward, behind it
+    await press('[data-editor-layer-backward]:not([disabled])');
+
+    expect(names()).toEqual(['Your text', 'Rectangle']);
+    expect(lastDrawn().layers.map((layer) => layer.type)).toEqual([
+      'rectangle',
+      'text',
+    ]);
+  });
+
+  it('undoes adding a shape, and removes it from the panel', async () => {
+    await openShapes();
+    await press(RECTANGLE);
+
+    await press('[data-editor-undo]');
+
+    expect(lastDrawn().layers).toEqual([]);
+    expect($('[data-editor-layers]')).toBeNull();
+  });
+
+  it('opens the shape tool when a shape is picked in the panel', async () => {
+    await openShapes();
+    await press(RECTANGLE);
+    await press('[data-editor-tool="text"]');
+    expect($(RECTANGLE)).toBeNull();
+
+    await press('[data-editor-layer-select]');
+
+    expect($(RECTANGLE)).not.toBeNull();
+    expect($('[data-editor-shape-color]')).not.toBeNull();
+  });
+
+  it('is saved with its shapes', async () => {
+    await openShapes();
+    await press(ELLIPSE);
+
+    click('[data-editor-save]');
+    await flush();
+
+    expect(mockCanvas.toBlob).toHaveBeenCalledWith(
+      expect.objectContaining({
+        layers: [expect.objectContaining({ type: 'ellipse' })],
+      })
+    );
   });
 });
 

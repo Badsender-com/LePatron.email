@@ -133,7 +133,7 @@ describe('image editor session — resize', () => {
   });
 });
 
-describe.skip('image editor session — resize, with layers', () => {
+describe('image editor session — resize, with layers', () => {
   // Turned on by #1727 (a rectangle or an ellipse), the first layer that has
   // a size to follow. Resizing has to carry every layer along.
   let createSession;

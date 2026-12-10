@@ -13,6 +13,11 @@ const OUTLINE = '#ffffff';
 // the handles that give a text its width: the sides, since it is only the
 // width that is up to the user, the height is what the words take
 const SIDES = ['middle-left', 'middle-right'];
+// those of a picture: the corners, which keep its proportions
+const CORNERS = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
+// those of a shape, which is stretched as the user pleases
+const ALL = [...CORNERS, 'top-center', 'middle-left', 'middle-right', 'bottom-center'];
+const SHAPES = ['rectangle', 'ellipse'];
 const MIN_WIDTH = 20;
 
 const fontStyle = ({ bold, italic }) =>
@@ -44,22 +49,75 @@ function textNode(layer) {
   return node;
 }
 
+// One picture, turned about its middle. A picture the canvas does not hold
+// (yet) is not drawn.
+function imageNode(layer, image) {
+  const { width, height } = layer;
+  return new Konva.Image({
+    image,
+    width,
+    height,
+    offsetX: width / 2,
+    offsetY: height / 2,
+    x: layer.x + width / 2,
+    y: layer.y + height / 2,
+    rotation: layer.rotation,
+  });
+}
+
+// One shape, turned about its middle. An ellipse is the one that fills its box.
+function shapeNode(layer) {
+  const { width, height, color } = layer;
+  const box = {
+    width,
+    height,
+    fill: color,
+    offsetX: width / 2,
+    offsetY: height / 2,
+    x: layer.x + width / 2,
+    y: layer.y + height / 2,
+    rotation: layer.rotation,
+  };
+  if (layer.type === 'rectangle') return new Konva.Rect(box);
+  return new Konva.Shape({
+    ...box,
+    sceneFunc(context, shape) {
+      context.beginPath();
+      context.ellipse(width / 2, height / 2, width / 2, height / 2, 0, 0, 2 * Math.PI);
+      context.closePath();
+      context.fillStrokeShape(shape);
+    },
+  });
+}
+
 /**
  * Draws the visible layers into a Konva container.
  * @param {Konva.Container} target
  * @param {object[]} layers from the back to the front
- * @param {{interactive?: boolean, onSelect?: Function, onBox?: Function}} [options]
- *   interactive layers can be picked and dragged
+ * @param {{interactive?: boolean, onSelect?: Function, onBox?: Function, images?: Map<string, HTMLImageElement>}} [options]
+ *   interactive layers can be picked and dragged; `images` holds the pictures
+ *   the image layers are drawn from, by source
  * @returns {{nodes: Object<string, Konva.Node>, measured: Object<string, {width: number, height: number}>}}
  */
-function drawLayers(target, layers, { interactive = false, onSelect, onBox } = {}) {
+function drawLayers(
+  target,
+  layers,
+  { interactive = false, onSelect, onBox, images = new Map() } = {}
+) {
   const nodes = {};
   const measured = {};
   layers
     .filter((layer) => layer.visible)
     .forEach((layer) => {
-      const node = textNode(layer);
-      measured[layer.id] = { width: node.width(), height: node.height() };
+      const picture = layer.type === 'image' ? images.get(layer.source) : null;
+      if (layer.type === 'image' && !picture) return;
+      let node;
+      if (picture) node = imageNode(layer, picture);
+      else if (SHAPES.includes(layer.type)) node = shapeNode(layer);
+      else node = textNode(layer);
+      if (layer.type === 'text') {
+        measured[layer.id] = { width: node.width(), height: node.height() };
+      }
       if (interactive) {
         node.setAttrs({ draggable: true });
         // Not on `dragstart`: picking redraws, and a node that is redrawn
@@ -100,15 +158,22 @@ function createSelection(overlay, { onBox }) {
   });
   overlay.add(transformer);
   let id = null;
+  let kind = 'text';
 
   transformer.on('transformend', () => {
     const [node] = transformer.nodes();
     if (!node || !id) return;
-    const width = node.width() * node.scaleX();
-    const x = node.x() - node.offsetX() * node.scaleX();
-    // the scale is the width, and is given back to the session as such
+    const scale = { x: node.scaleX(), y: node.scaleY() };
+    const box = {
+      x: node.x() - node.offsetX() * scale.x,
+      y: node.y() - node.offsetY() * scale.y,
+      width: node.width() * scale.x,
+    };
+    // the scale is the size, and is given back to the session as such; a text
+    // has no height of its own to give
+    if (kind !== 'text') box.height = node.height() * scale.y;
     node.setAttrs({ scaleX: 1, scaleY: 1 });
-    onBox(id, { x, y: node.y() - node.offsetY(), width });
+    onBox(id, box);
   });
 
   return {
@@ -117,8 +182,12 @@ function createSelection(overlay, { onBox }) {
       const layer = layers.find((candidate) => candidate.id === selectedId);
       const node = layer && nodes[selectedId];
       id = node ? selectedId : null;
+      kind = layer ? layer.type : 'text';
       transformer.nodes(node ? [node] : []);
-      transformer.enabledAnchors(node && layer.rotation === 0 ? SIDES : []);
+      transformer.keepRatio(kind === 'image');
+      const upright = node && layer.rotation === 0;
+      const handles = { text: SIDES, image: CORNERS }[kind] || ALL;
+      transformer.enabledAnchors(upright ? handles : []);
     },
     destroy() {
       transformer.destroy();

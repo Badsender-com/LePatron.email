@@ -106,7 +106,7 @@ describe('image editor session — layers', () => {
     expect(session.layerOrder()).toEqual([]);
   });
 
-  it.skip('adds an image as a layer, with the size it was given', () => {
+  it('adds an image as a layer, with the size it was given', () => {
     // Turned on by #1726 (an image from a file or from the gallery)
     const logo = session.addImage({
       source: 'logo.png',
@@ -118,12 +118,90 @@ describe('image editor session — layers', () => {
 
     expect(session.layer(logo)).toMatchObject({
       type: 'image',
+      source: 'logo.png',
       width: 200,
       height: 80,
+      visible: true,
+      rotation: 0,
     });
   });
 
-  it.skip('adds a rectangle and an ellipse as layers with a colour', () => {
+  it('puts an image in front of, or behind, any other layer', () => {
+    const title = session.addText({ text: 'Soldes', x: 40, y: 720 });
+    const logo = session.addImage({
+      source: 'logo.png',
+      x: 20,
+      y: 20,
+      width: 200,
+      height: 80,
+    });
+    const badge = session.addText({ text: '-30 %', x: 40, y: 780 });
+
+    session.moveLayer(logo, 'back');
+    expect(session.layerOrder()).toEqual([logo, title, badge]);
+
+    session.moveLayer(logo, 'front');
+    expect(session.layerOrder()).toEqual([title, badge, logo]);
+
+    session.moveLayer(logo, 'backward');
+    expect(session.layerOrder()).toEqual([title, logo, badge]);
+  });
+
+  it('gives an image a size by hand, and refuses one that is not a size', () => {
+    const logo = session.addImage({
+      source: 'logo.png',
+      x: 20,
+      y: 20,
+      width: 200,
+      height: 80,
+    });
+
+    session.setLayerBox(logo, { x: 50, y: 60, width: 300, height: 120 });
+
+    expect(session.layer(logo)).toMatchObject({
+      x: 50,
+      y: 60,
+      width: 300,
+      height: 120,
+    });
+    expect(() =>
+      session.addImage({ source: 'a.png', x: 0, y: 0, width: 0, height: 10 })
+    ).toThrow(RangeError);
+    expect(() =>
+      session.addImage({ source: '', x: 0, y: 0, width: 10, height: 10 })
+    ).toThrow(RangeError);
+  });
+
+  it('keeps the name of the file an image came from, to name it in the panel', () => {
+    const logo = session.addImage({
+      source: 'file-1',
+      label: 'logo.png',
+      x: 0,
+      y: 0,
+      width: 10,
+      height: 10,
+    });
+
+    expect(session.layer(logo).label).toBe('logo.png');
+  });
+
+  it('undoes adding an image, and removes it from the panel', () => {
+    const logo = session.addImage({
+      source: 'logo.png',
+      x: 0,
+      y: 0,
+      width: 10,
+      height: 10,
+    });
+
+    session.removeLayer(logo);
+    expect(session.layerOrder()).toEqual([]);
+
+    session.undo();
+    expect(session.layerOrder()).toEqual([logo]);
+  });
+
+  it('adds a rectangle and an ellipse as layers with a colour', () => {
     // Turned on by #1727 (a rectangle or an ellipse)
     const rectangle = session.addRectangle({
       x: 0,
@@ -147,7 +225,92 @@ describe('image editor session — layers', () => {
     expect(session.layer(ellipse)).toMatchObject({
       type: 'ellipse',
       color: '#0088ff',
+      visible: true,
+      rotation: 0,
     });
+  });
+
+  it('puts a band behind a text: it is added after it and sent to the back', () => {
+    const title = session.addText({ text: 'Soldes', x: 40, y: 720 });
+    const band = session.addRectangle({
+      x: 0,
+      y: 700,
+      width: 1200,
+      height: 100,
+      color: '#000000',
+    });
+    expect(session.layerOrder()).toEqual([title, band]);
+
+    session.moveLayer(band, 'back');
+
+    expect(session.layerOrder()).toEqual([band, title]);
+    expect(session.visibleLayers().map((layer) => layer.type)).toEqual([
+      'rectangle',
+      'text',
+    ]);
+  });
+
+  it('changes the colour of a shape, and writes it as #rrggbb', () => {
+    const band = session.addRectangle({
+      x: 0,
+      y: 0,
+      width: 100,
+      height: 50,
+      color: '#000000',
+    });
+
+    session.setShapeColor(band, 'rgb(255, 136, 0)');
+
+    expect(session.layer(band).color).toBe('#ff8800');
+  });
+
+  it('refuses a colour that is none, and a colour for what is not a shape', () => {
+    const band = session.addRectangle({
+      x: 0,
+      y: 0,
+      width: 100,
+      height: 50,
+      color: '#000000',
+    });
+    const title = session.addText({ text: 'A', x: 0, y: 0 });
+
+    expect(() => session.setShapeColor(band, 'nope')).toThrow(RangeError);
+    expect(() => session.setShapeColor(title, '#ff0000')).toThrow(RangeError);
+    expect(() =>
+      session.addEllipse({ x: 0, y: 0, width: 10, height: 10, color: 'nope' })
+    ).toThrow(RangeError);
+    expect(() =>
+      session.addRectangle({
+        x: 0,
+        y: 0,
+        width: 0,
+        height: 10,
+        color: '#000000',
+      })
+    ).toThrow(RangeError);
+  });
+
+  it('undoes a change of colour, and moves and resizes a shape by hand', () => {
+    const band = session.addRectangle({
+      x: 0,
+      y: 0,
+      width: 100,
+      height: 50,
+      color: '#000000',
+    });
+    session.setShapeColor(band, '#ff0000');
+    session.setLayerBox(band, { x: 10, y: 20, width: 300, height: 40 });
+
+    expect(session.layer(band)).toMatchObject({
+      x: 10,
+      y: 20,
+      width: 300,
+      height: 40,
+    });
+    session.undo();
+    session.undo();
+
+    expect(session.layer(band).color).toBe('#000000');
   });
 });
 
@@ -312,6 +475,47 @@ describe('image editor session — a text follows the image', () => {
 
     expect(session.layer(id).x).toBe(1100);
     expect(session.layer(id).rotation).toBe(0);
+  });
+
+  it('carries an ellipse along when the image is turned, with its size kept', () => {
+    const disc = session.addEllipse({
+      x: 100,
+      y: 100,
+      width: 200,
+      height: 100,
+      color: '#ff0000',
+    });
+
+    session.rotate(90);
+
+    // 1200 x 800 turned to the right is 800 x 1200: the middle (200, 150) of
+    // the ellipse goes to (800 - 150, 200) = (650, 200)
+    expect(session.layer(disc)).toMatchObject({
+      x: 550,
+      y: 150,
+      width: 200,
+      height: 100,
+      rotation: 90,
+    });
+  });
+
+  it('carries an image along in proportion, whatever it is stretched by', () => {
+    const logo = session.addImage({
+      source: 'logo.png',
+      x: 100,
+      y: 50,
+      width: 200,
+      height: 100,
+    });
+
+    session.resize({ width: 600 });
+
+    expect(session.layer(logo)).toMatchObject({
+      x: 50,
+      y: 25,
+      width: 100,
+      height: 50,
+    });
   });
 
   it('is carried back by an undo of what carried it', () => {
