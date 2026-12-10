@@ -80,6 +80,16 @@ module.exports = {
     this.selectLayer(id);
   },
 
+  // The words of a text, typed over it on the canvas: the text is picked first,
+  // which draws the layers again, then the field is put over the new drawing
+  editTextOnCanvas(id) {
+    this.selectLayer(id);
+    this.canvas.editText(id, (layerId, words) => {
+      this.session.setLayerText(layerId, words);
+      this.sync();
+    });
+  },
+
   setLayerText(text) {
     this.session.setLayerText(this.selectedId, text);
     this.sync();
@@ -89,6 +99,13 @@ module.exports = {
   setTextStyle(style, id = this.selectedId) {
     if (this.layers.some((layer) => layer.id === id)) {
       this.session.setTextStyle(id, style);
+      this.sync();
+    }
+  },
+  // The outline of a text or a shape; `id` is the layer it was meant for
+  setStroke(stroke, id = this.selectedId) {
+    if (this.layers.some((layer) => layer.id === id)) {
+      this.session.setLayerStroke(id, stroke);
       this.sync();
     }
   },

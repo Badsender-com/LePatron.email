@@ -13,6 +13,10 @@ const { createAngleLabel } = require('./canvas-angle');
 const { shadowAttrs } = require('./canvas-shadow');
 
 const OUTLINE = '#ffffff';
+// two clicks on a layer this close, in ms, are a double click
+const DOUBLE_CLICK = 450;
+// the last layer clicked, which outlives the drawing of the layers
+let lastClick = { id: null, time: 0 };
 // those of a picture: the corners, which keep its proportions
 const CORNERS = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
 // those of a shape, which is stretched as the user pleases
@@ -20,6 +24,12 @@ const ALL = [...CORNERS, 'top-center', 'middle-left', 'middle-right', 'bottom-ce
 const SHAPES = ['rectangle', 'ellipse'];
 const MIN_WIDTH = 20;
 const MIN_HEIGHT = 12;
+
+// The outline of a text or a shape, which is none when it has no width
+const strokeAttrs = (stroke) =>
+  stroke && stroke.width > 0
+    ? { stroke: stroke.color, strokeWidth: stroke.width }
+    : { strokeWidth: 0 };
 
 const fontStyle = ({ bold, italic }) =>
   [italic ? 'italic' : '', bold ? 'bold' : ''].filter(Boolean).join(' ') ||
@@ -67,7 +77,13 @@ function textNode(layer) {
     fill: layer.color,
     align: layer.align,
     verticalAlign: layer.verticalAlign,
-    lineHeight: LINE_HEIGHT,
+    lineHeight: layer.lineHeight || LINE_HEIGHT,
+    letterSpacing: layer.letterSpacing || 0,
+    textDecoration: layer.underline ? 'underline' : '',
+    // the outline is drawn behind the letters, so that it does not thin them
+    fillAfterStrokeEnabled: true,
+    lineJoin: 'round',
+    ...strokeAttrs(layer.stroke),
     ...(layer.width != null ? { width: layer.width } : {}),
     ...(layer.height != null ? { height: layer.height } : {}),
     wrap: layer.wrap ? 'word' : 'none',
@@ -106,6 +122,7 @@ function shapeNode(layer) {
     width,
     height,
     fill: color,
+    ...strokeAttrs(layer.stroke),
     ...shadowAttrs(layer.shadow),
     offsetX: width / 2,
     offsetY: height / 2,
@@ -139,7 +156,13 @@ function shapeNode(layer) {
 function drawLayers(
   target,
   layers,
-  { interactive = false, onSelect, onBox, images = new Map() } = {}
+  {
+    interactive = false,
+    onSelect,
+    onBox,
+    onEditText = () => {},
+    images = new Map(),
+  } = {}
 ) {
   const nodes = {};
   const measured = {};
@@ -165,7 +188,19 @@ function drawLayers(
         // shift, or ctrl or cmd, adds the layer to what is picked
         node.on('click tap', (event) => {
           const e = event.evt || {};
-          onSelect(layer.id, Boolean(e.shiftKey || e.ctrlKey || e.metaKey));
+          const extend = Boolean(e.shiftKey || e.ctrlKey || e.metaKey);
+          // A double click on a text is the way to its words. Konva's own
+          // needs both clicks on the same node, and picking a layer draws them
+          // again, so the clicks are told apart here, by the layer they are on.
+          const now = Date.now();
+          const again =
+            lastClick.id === layer.id && now - lastClick.time < DOUBLE_CLICK;
+          lastClick = { id: layer.id, time: again ? 0 : now };
+          if (again && layer.type === 'text' && !extend) {
+            onEditText(layer.id);
+            return;
+          }
+          onSelect(layer.id, extend);
         });
         node.on('dragend', () => {
           if (layer.type === 'text') {

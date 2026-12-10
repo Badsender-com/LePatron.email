@@ -233,6 +233,14 @@ var start = function (
         editor_layer_forward: vm.t('editor-layer-forward'),
         editor_layer_backward: vm.t('editor-layer-backward'),
         editor_layer_remove: vm.t('editor-layer-remove'),
+        editor_more_options: vm.t('editor-more-options'),
+        editor_stroke: vm.t('editor-stroke'),
+        editor_stroke_color: vm.t('editor-stroke-color'),
+        editor_stroke_width: vm.t('editor-stroke-width'),
+        editor_text_line_height: vm.t('editor-text-line-height'),
+        editor_text_letter_spacing: vm.t('editor-text-letter-spacing'),
+        editor_text_underline: vm.t('editor-text-underline'),
+        editor_text_words_hint: vm.t('editor-text-words-hint'),
         editor_align_image: vm.t('editor-align-image'),
         editor_align_selection: vm.t('editor-align-selection'),
         editor_align_left: vm.t('editor-align-left'),
@@ -270,7 +278,6 @@ var start = function (
         editor_tool_crop: vm.t('editor-tool-crop'),
         editor_crop_ratio: vm.t('editor-crop-ratio'),
         editor_crop_custom_ratio: vm.t('editor-crop-custom-ratio'),
-        editor_resize_presets: vm.t('editor-resize-presets'),
         editor_crop_portrait: vm.t('editor-crop-portrait'),
         editor_crop_portrait_unavailable: vm.t(
           'editor-crop-portrait-unavailable'

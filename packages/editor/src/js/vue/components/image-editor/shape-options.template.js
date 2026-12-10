@@ -25,6 +25,27 @@ module.exports = `
       data-editor-shape-color
       @input="colorTo"
     />
-    <p v-else class="image-editor__hint" data-editor-shape-hint>{{ messages.editor_shape_hint }}</p>
+    <button
+      v-if="layer"
+      type="button"
+      class="image-editor__icon-button"
+      data-editor-more
+      :aria-expanded="more ? 'true' : 'false'"
+      :title="messages.editor_more_options"
+      :aria-label="messages.editor_more_options"
+      :aria-pressed="more ? 'true' : 'false'"
+      @click="more = !more"
+    >
+      <span class="lucide lucide-sliders-horizontal" aria-hidden="true"></span>
+    </button>
+    <div v-if="layer && more" class="image-editor__second-level" data-editor-second-level>
+      <stroke-options
+        :layer="layer"
+        :label="messages.editor_stroke"
+        :messages="messages"
+        @stroke="(stroke, id) => $emit('stroke', stroke, id)"
+      />
+    </div>
+    <p v-if="!layer" class="image-editor__hint" data-editor-shape-hint>{{ messages.editor_shape_hint }}</p>
   </div>
 `;

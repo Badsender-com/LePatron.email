@@ -40,6 +40,19 @@ const STYLE = {
     }
     return value;
   },
+  lineHeight: (value) => {
+    if (!Number.isFinite(value)) {
+      throw new RangeError('a line height is a number of font sizes');
+    }
+    return Math.round(Math.min(Math.max(value, 0.8), 3) * 100) / 100;
+  },
+  letterSpacing: (value) => {
+    if (!Number.isFinite(value)) {
+      throw new RangeError('a letter spacing is a number of px');
+    }
+    return Math.round(Math.min(Math.max(value, -10), 100) * 10) / 10;
+  },
+  underline: Boolean,
   fontFamily: (value) => {
     if (typeof value !== 'string' || !value.trim()) {
       throw new RangeError('a font family is a name');
@@ -340,6 +353,28 @@ function layerActions({ transient, state, change }) {
         patch[name] = STYLE[name](style[name]);
       });
       update(id, patch);
+    },
+
+    /**
+     * An outline round a text or a shape: a colour and a width in px, or none
+     * (null, or a width of 0).
+     * @param {string} id
+     * @param {{color: string, width: number}|null} stroke
+     */
+    setLayerStroke(id, stroke) {
+      if (find(id).type === 'image') {
+        throw new RangeError('a picture has no outline');
+      }
+      if (!stroke || !(Number(stroke.width) > 0)) {
+        update(id, { stroke: null });
+        return;
+      }
+      update(id, {
+        stroke: {
+          color: STYLE.color(stroke.color),
+          width: Math.min(Math.round(Number(stroke.width) * 10) / 10, 50),
+        },
+      });
     },
 
     // Turns a layer by any angle, about its middle: its place does not change

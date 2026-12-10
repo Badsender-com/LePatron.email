@@ -10,6 +10,7 @@ const Konva = require('konva');
 const { createCropOverlay } = require('./canvas-crop');
 const { createResizeHandles } = require('./canvas-resize');
 const { createSelection } = require('./canvas-layers');
+const { createTextEditor } = require('./canvas-text-edit');
 const { drawScene, extentOf } = require('./canvas-scene');
 const { createTiltHandle, keepMiddle } = require('./canvas-tilt');
 const { ensureFonts } = require('./font-loader');
@@ -71,6 +72,7 @@ function createCanvas({
   onResizeEnd = () => {},
   onSelect = () => {},
   onLayerBox = () => {},
+  onEditText = () => {},
   onFontsLoaded = () => {},
   onTilt = () => {},
   onTiltEnd = () => {},
@@ -92,6 +94,9 @@ function createCanvas({
     onResizeEnd,
   });
   const selection = createSelection(overlay, { onBox: onLayerBox });
+  const textEditor = createTextEditor(stage, layer);
+  // the nodes the layers were last drawn as, by id
+  let drawnNodes = {};
   // turning the image keeps the middle of it where it is on the screen: the
   // saved area grows around it, and what is under the user's hand does not move
   let turning = false;
@@ -186,8 +191,11 @@ function createCanvas({
         images,
         onSelect,
         onBox: onLayerBox,
+        onEditText,
       });
       measured = drawn.measured;
+      drawnNodes = drawn.nodes;
+      textEditor.follow(drawn.nodes);
       selection.update(
         state.crop || resizeMode.active || tiltMode ? null : selectedId,
         state.layers,
@@ -202,6 +210,16 @@ function createCanvas({
       );
       if (turning) keepMiddle(stage, before, state);
       else center();
+    },
+
+    // Puts a field over a text, to type its words where they are; `onCommit`
+    // is told the words when the user is done
+    editText(id, onCommit) {
+      const node = drawnNodes[id];
+      const text = shown.layers.find((candidate) => candidate.id === id);
+      if (node && text && text.type === 'text') {
+        textEditor.open(node, text, { onCommit: (words) => onCommit(id, words) });
+      }
     },
 
     // What the texts came out as, which the session needs to follow them
@@ -281,6 +299,7 @@ function createCanvas({
     destroy() {
       destroyed = true;
       if (observer) observer.disconnect();
+      textEditor.close();
       crop.destroy();
       selection.destroy();
       tiltHandle.destroy();

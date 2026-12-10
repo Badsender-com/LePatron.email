@@ -21,6 +21,7 @@ const mockCanvas = {
   setTiltMode: jest.fn(),
   destroy: jest.fn(),
   toBlob: jest.fn(),
+  editText: jest.fn(),
 };
 
 // A picture of the computer is read through an <img>, which jsdom never loads
@@ -119,6 +120,14 @@ const MESSAGES = {
   editor_layer_forward: 'Bring forward',
   editor_layer_backward: 'Send backward',
   editor_layer_remove: 'Delete the layer',
+  editor_more_options: 'More options',
+  editor_stroke: 'Outline',
+  editor_stroke_color: 'Outline colour',
+  editor_stroke_width: 'Outline width (0: none)',
+  editor_text_line_height: 'Line height',
+  editor_text_letter_spacing: 'Letter spacing',
+  editor_text_underline: 'Underline',
+  editor_text_words_hint: 'Enter: new line. Click elsewhere to apply.',
   editor_align_image: 'Align the layer to the image',
   editor_align_selection: 'Align the layers to each other',
   editor_align_left: 'Align left',
@@ -156,7 +165,6 @@ const MESSAGES = {
   editor_tool_crop: 'Recadrer',
   editor_crop_ratio: 'Format',
   editor_crop_custom_ratio: 'Own ratio',
-  editor_resize_presets: 'Email widths',
   editor_ratio_free: 'Libre',
   editor_crop_portrait: 'Portrait',
   editor_crop_portrait_unavailable: 'Pick a format first',
@@ -768,6 +776,90 @@ describe('image editor contract — text and layers', () => {
 
     const layer = lastDrawn().layers[0];
     expect(layer.x + layer.width / 2).toBeCloseTo(600, 0);
+  });
+
+  it('keeps the second level of options shut until it is asked for, then edits the outline', async () => {
+    await openText();
+    await addText('A');
+    expect($('[data-editor-second-level]')).toBeNull();
+
+    await press('[data-editor-more]');
+    expect($('[data-editor-second-level]')).not.toBeNull();
+
+    await typeInto('[data-editor-stroke-width]', '4');
+    expect(lastDrawn().layers[0].stroke).toEqual({
+      color: '#000000',
+      width: 4,
+    });
+
+    await typeInto('[data-editor-text-line-height]', '1.8');
+    await typeInto('[data-editor-text-letter-spacing]', '3');
+    await press('[data-editor-text-underline]');
+    expect(lastDrawn().layers[0]).toMatchObject({
+      lineHeight: 1.8,
+      letterSpacing: 3,
+      underline: true,
+    });
+
+    await typeInto('[data-editor-stroke-width]', '0');
+    expect(lastDrawn().layers[0].stroke).toBeNull();
+  });
+
+  it('keeps the lines of the words, which are typed in a field of several lines', async () => {
+    await openText();
+    await addText('A');
+
+    expect($('[data-editor-text-words]').tagName).toBe('TEXTAREA');
+    await typeInto('[data-editor-text-words]', 'Soldes\n-30 %');
+
+    expect(lastDrawn().layers[0].text).toBe('Soldes\n-30 %');
+  });
+
+  it('types the words of a text on the canvas after a double click, and keeps what is typed', async () => {
+    await openText();
+    await addText('A');
+    const {
+      createCanvas,
+    } = require('../../../packages/editor/src/js/image-editor/canvas');
+    const id = lastDrawn().layers[0].id;
+
+    createCanvas.mock.calls.slice(-1)[0][0].onEditText(id);
+    await flush();
+
+    expect(mockCanvas.editText).toHaveBeenCalledWith(id, expect.any(Function));
+    const commit = mockCanvas.editText.mock.calls.slice(-1)[0][1];
+    commit(id, 'Ligne 1\nLigne 2');
+    await flush();
+
+    expect(lastDrawn().layers[0].text).toBe('Ligne 1\nLigne 2');
+  });
+
+  it('drags a layer by its grip to another place of the list', async () => {
+    await openText();
+    await addText('A');
+    await addText('B');
+    await addText('C');
+    const ids = lastDrawn().layers.map((layer) => layer.id);
+    const rows = document.querySelectorAll('[data-editor-layer]');
+    // the list shows the front first: C, B, A. C is dragged to the last row (A's)
+    document.elementFromPoint = jest.fn(() => rows[2]);
+
+    rows[0]
+      .querySelector('[data-editor-layer-grip]')
+      .dispatchEvent(
+        new Event('pointerdown', { bubbles: true, cancelable: true })
+      );
+    document.dispatchEvent(
+      new MouseEvent('pointermove', { clientX: 5, clientY: 5 })
+    );
+    document.dispatchEvent(new Event('pointerup'));
+    await flush();
+
+    expect(lastDrawn().layers.map((layer) => layer.id)).toEqual([
+      ids[2],
+      ids[0],
+      ids[1],
+    ]);
   });
 
   it('undoes what was done to a text, one step at a time', async () => {
@@ -2001,18 +2093,6 @@ describe('image editor contract — resize', () => {
     await press('[data-editor-tool="resize"]');
     return opened;
   };
-
-  it('resizes to the width of an email, 600 or 1200 px, in the ratio of the image', async () => {
-    await openResize();
-
-    await press('[data-editor-resize-preset="600"]');
-    expect($(WIDTH).value).toBe('600');
-    expect($(HEIGHT).value).toBe('400');
-
-    await press('[data-editor-resize-preset="1200"]');
-    expect($(WIDTH).value).toBe('1200');
-    expect($(HEIGHT).value).toBe('800');
-  });
 
   it('shows the size the image has, with the ratio locked', async () => {
     await openResize();

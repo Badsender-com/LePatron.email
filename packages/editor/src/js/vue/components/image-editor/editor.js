@@ -55,8 +55,6 @@ module.exports = {
     // the size of the saved image, and what the user should know about it
     size: { width: 0, height: 0 },
     ratioLocked: true,
-    // the width of an email (600 px) and the same for a screen that is twice as sharp
-    presetWidths: [600, 1200],
     warnings: [],
     // the crop being drawn, or null
     crop: null,
@@ -115,6 +113,8 @@ module.exports = {
       // a layer was picked, or let go of, moved or given a width, on the canvas
       onSelect: (id, extend) => this.pickLayer(id, extend),
       onLayerBox: this.onLayerBox,
+      // a text was double-clicked: its words are typed on the canvas
+      onEditText: this.editTextOnCanvas,
       // the handle that turns the image was dragged, and let go
       onTilt: this.tiltLive,
       onTiltEnd: this.tiltTo,
