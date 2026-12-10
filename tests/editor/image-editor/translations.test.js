@@ -75,3 +75,26 @@ describe('image editor translations', () => {
     expect(en[key]).toEqual(expect.any(String));
   });
 });
+
+// Names the markup builds (`messages['editor_font_group_' + id]`) are not found
+// by reading it, so they are listed here from what builds them
+describe('image editor translations — names built in the markup', () => {
+  const {
+    GROUPS,
+  } = require('../../../packages/editor/src/js/image-editor/fonts');
+  const built = [
+    ...GROUPS.map((group) => `editor_font_group_${group}`),
+    ...['left', 'center', 'right'].map((align) => `editor_text_align_${align}`),
+    ...['crop', 'resize', 'transform', 'text'].map(
+      (tool) => `editor_tool_${tool}`
+    ),
+  ];
+
+  it.each(built)('has "%s" handed over, in French and in English', (name) => {
+    const key = dictionaryKeyOf(name);
+
+    expect(key).toBeTruthy();
+    expect(fr[key]).toEqual(expect.any(String));
+    expect(en[key]).toEqual(expect.any(String));
+  });
+});

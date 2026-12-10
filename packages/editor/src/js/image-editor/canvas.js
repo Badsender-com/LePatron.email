@@ -10,6 +10,7 @@ const Konva = require('konva');
 const { createCropOverlay } = require('./canvas-crop');
 const { createResizeHandles } = require('./canvas-resize');
 const { drawLayers, createSelection } = require('./canvas-layers');
+const { ensureFonts } = require('./font-loader');
 
 // Room kept around the image when it is shown at 100 %
 const PADDING = 32;
@@ -44,6 +45,8 @@ function drawImage(layer, image, state) {
  *   picked on the canvas, or the empty canvas is
  * @param {(id: string, box: object) => void} [options.onLayerBox] called when a
  *   layer was moved or given another width
+ * @param {() => void} [options.onFontsLoaded] called when a font has come and
+ *   the texts were drawn again with it
  * @returns {{
  *   render: (state: object, selectedId?: string|null) => void,
  *   measured: () => Object<string, {width: number, height: number}>,
@@ -61,6 +64,7 @@ function createCanvas({
   onResizeEnd = () => {},
   onSelect = () => {},
   onLayerBox = () => {},
+  onFontsLoaded = () => {},
 }) {
   const stage = new Konva.Stage({
     container,
@@ -81,6 +85,7 @@ function createCanvas({
   const selection = createSelection(overlay, { onBox: onLayerBox });
   let resizeMode = { active: false, locked: true };
   let measured = {};
+  let destroyed = false;
   // a click on the canvas itself, not on a layer, lets go of the layer
   stage.on('click tap', (event) => {
     if (event.target === stage) onSelect(null);
@@ -134,6 +139,13 @@ function createCanvas({
     // makes it smaller), so the image is shown again as fitted.
     render(state, selectedId = null) {
       shown = state;
+      // a font that is not there yet is drawn again once it has come
+      ensureFonts(state.layers).then((fresh) => {
+        if (fresh && !destroyed && shown === state) {
+          this.render(state, selectedId);
+          onFontsLoaded();
+        }
+      });
       layer.destroyChildren();
       // What a crop took away is still in the source: only the frame shows
       layer.clip({ x: 0, y: 0, width: state.width, height: state.height });
@@ -185,7 +197,9 @@ function createCanvas({
     // Draws the image again, on a stage of its own at its saved size and at
     // scale 1, so that neither the zoom nor the position being shown, nor the
     // selection of a crop, reaches the file.
-    toBlob(output) {
+    async toBlob(output) {
+      // the fonts first: a text saved in another font is a text lost
+      await ensureFonts(output.layers);
       const { width, height, mimeType, quality } = output;
       const offscreen = new Konva.Stage({
         container: document.createElement('div'),
@@ -212,6 +226,7 @@ function createCanvas({
     },
 
     destroy() {
+      destroyed = true;
       if (observer) observer.disconnect();
       crop.destroy();
       selection.destroy();

@@ -320,6 +320,37 @@
   width: auto;
 }
 
+// The one button that adds something: the accent colour, as the save button
+.image-editor__icon-button--primary {
+  color: @gallery-surface;
+  background-color: @gallery-accent;
+
+  &:hover:not(:disabled) {
+    color: @gallery-surface;
+    background-color: @gallery-accent;
+    filter: brightness(0.92);
+  }
+}
+
+// A choice among a list, as tall as the fields beside it
+.image-editor__select {
+  flex: 0 0 auto;
+  width: 150px;
+  height: 36px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 14px;
+  color: @gallery-text;
+  background-color: @gallery-surface-alt;
+  border: 1px solid @gallery-border-strong;
+  border-radius: 6px;
+
+  &:focus {
+    outline: 2px solid @gallery-accent;
+    outline-offset: 1px;
+  }
+}
+
 // A size, a few digits
 .image-editor__input--short {
   width: 72px;

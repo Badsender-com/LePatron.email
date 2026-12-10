@@ -98,6 +98,8 @@ module.exports = {
       // a layer was picked, or let go of, moved or given a width, on the canvas
       onSelect: (id) => (id ? this.selectLayer(id) : this.unselectLayer()),
       onLayerBox: this.onLayerBox,
+      // a font has come: the texts are drawn again, in their own size
+      onFontsLoaded: () => this.session.setMeasured(this.canvas.measured()),
     });
     this.sync();
     document.addEventListener('keydown', this.onKeydown);
