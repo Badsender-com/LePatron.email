@@ -153,7 +153,7 @@
 
   &__url {
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     gap: 8px;
   }
 
@@ -175,9 +175,10 @@
       display: inline-block;
     }
 
+    // The height of « Créer un lien » beside it.
     .simple-select__input {
       width: auto;
-      height: 34px;
+      height: 36px;
       font-size: 13px;
     }
   }
@@ -187,7 +188,9 @@
     height: 36px;
   }
 
-  &__url &__button {
+  // As tall as the field it sits by; the kit's `.slidebar.right-panel
+  // .qc-button` (36px) outweighs a rule of two classes.
+  .slidebar.right-panel &__url &__button {
     height: 40px;
   }
 
