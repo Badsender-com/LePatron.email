@@ -1038,6 +1038,8 @@ module.exports = {
   '__count__ days': '__count__ days',
   'Create a link': 'Create a link',
   'Preview link': 'Preview link',
+  'gallery-upload-title': 'Drop your images here',
+  'gallery-upload-hint': 'or click to browse',
   'quality-share-line-created': 'Created __created__',
   'quality-share-line-by': 'By __name__',
   'quality-share-line-until': 'Valid until __date__',
