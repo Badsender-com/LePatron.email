@@ -90,6 +90,7 @@ const expertiseOf = (id) =>
   store.stored('expertises').find((e) => e.expertiseId === id);
 const skillOf = (id) => store.stored('skills').find((s) => s.skillId === id);
 const draftOf = (doc) => doc.versions.find((v) => v.status === 'DRAFT');
+const activeOf = (doc) => doc.versions.find((v) => v.status === 'ACTIVE');
 const itemOf = (preview, id) => preview.items.find((item) => item.id === id);
 // The error a call throws, to read its code and what it names.
 const refusalOf = (call) => {
@@ -592,15 +593,18 @@ describe('the skills export', () => {
     });
 
     // The model checks a schema id on every nature.
-    it('blocks a task skill that names a schema this instance does not have', async () => {
+    it('lets through a task skill that names a schema this instance does not have, to arrive as a draft', async () => {
       store.seed(EMPTY_TARGET);
       file.skills.find(
         (s) => s.skillId === WRITE_SUBJECT
       ).version.inputSchemaId = 'aSchemaFromANewerRelease';
 
       expect(itemOf(await previewImport(file), WRITE_SUBJECT)).toMatchObject({
-        state: 'blocked',
-        reason: 'missing_schema',
+        state: 'new',
+        arrivesAs: 'draft',
+        warnings: [
+          { code: 'missing_schema', schemaIds: ['aSchemaFromANewerRelease'] },
+        ],
       });
     });
 
@@ -631,15 +635,18 @@ describe('the skills export', () => {
       });
     });
 
-    it('blocks a feature skill whose schema this instance does not have', async () => {
+    it('lets through a feature skill whose schema this instance does not have, to arrive as a draft', async () => {
       store.seed(EMPTY_TARGET);
       file.skills.find(
         (s) => s.skillId === SUBJECT_IDEAS
       ).version.inputSchemaId = 'aSchemaFromANewerRelease';
 
       expect(itemOf(await previewImport(file), SUBJECT_IDEAS)).toMatchObject({
-        state: 'blocked',
-        reason: 'missing_schema',
+        state: 'new',
+        arrivesAs: 'draft',
+        warnings: [
+          { code: 'missing_schema', schemaIds: ['aSchemaFromANewerRelease'] },
+        ],
       });
     });
 
@@ -703,15 +710,22 @@ describe('the skills export', () => {
       expect(report.created.map(({ id }) => id)).toEqual([SUBJECT_IDEAS]);
     });
 
-    it('creates a new item with its version as a draft, at the source number', async () => {
-      await importAll();
+    // Published where it comes from, published here (ADR 0039).
+    it('publishes a new item at the source number, as it is where it comes from', async () => {
+      const report = await importAll();
 
       const expertise = expertiseOf(SUBJECT_LINES);
-      expect(expertise.activeVersion.major).toBeNull();
-      expect(draftOf(expertise)).toMatchObject({
+      expect(expertise.activeVersion).toEqual({ major: 2, minor: 1 });
+      expect(draftOf(expertise)).toBeUndefined();
+      expect(report.created.map(({ id, status }) => [id, status])).toEqual([
+        [SPAM_WORDS, 'active'],
+        [SUBJECT_LINES, 'active'],
+        [SUBJECT_IDEAS, 'active'],
+        [WRITE_SUBJECT, 'active'],
+      ]);
+      expect(activeOf(expertise)).toMatchObject({
         versionMajor: 2,
         versionMinor: 1,
-        status: 'DRAFT',
         body:
           '## [length] Length\n\nKeep the subject under 50 characters.\n\n## [tone] Tone\n\nOne promise, no shouting.',
       });
@@ -763,13 +777,17 @@ describe('the skills export', () => {
         versionMinor: 1,
       });
       expect(report.updated).toEqual([
-        { kind: 'expertise', id: SUBJECT_LINES, version: '2.1' },
+        {
+          kind: 'expertise',
+          id: SUBJECT_LINES,
+          version: '2.1',
+          status: 'draft',
+        },
       ]);
     });
 
-    // Nothing published in between: each item has the draft the first
-    // import opened.
-    it('says a draft is open when the same file is imported again', async () => {
+    // Each item was published by the first import.
+    it('finds every item up to date when the same file is imported again', async () => {
       await importAll();
 
       const again = await importAll();
@@ -777,11 +795,122 @@ describe('the skills export', () => {
       expect(again.created).toEqual([]);
       expect(again.updated).toEqual([]);
       expect(again.skipped.map(({ id, reason }) => [id, reason])).toEqual([
-        [SPAM_WORDS, 'draft_open'],
-        [SUBJECT_LINES, 'draft_open'],
-        [SUBJECT_IDEAS, 'draft_open'],
-        [WRITE_SUBJECT, 'draft_open'],
+        [SPAM_WORDS, 'up_to_date'],
+        [SUBJECT_LINES, 'up_to_date'],
+        [SUBJECT_IDEAS, 'up_to_date'],
+        [WRITE_SUBJECT, 'up_to_date'],
       ]);
+    });
+
+    // A draft left open here is never overwritten.
+    it('says a draft is open when one waits here', async () => {
+      file.skills.find(
+        (s) => s.skillId === SUBJECT_IDEAS
+      ).version.inputSchemaId = 'aSchemaFromANewerRelease';
+      await importAll();
+
+      const again = await importAll();
+
+      expect(again.skipped).toContainEqual(
+        expect.objectContaining({ id: SUBJECT_IDEAS, reason: 'draft_open' })
+      );
+    });
+
+    // The model lets a draft name a schema the code does not hold yet; its
+    // publication waits for the code (ADR 0019, ADR 0039).
+    it('writes a skill whose schema this instance lacks as a draft, never published', async () => {
+      file.skills.find(
+        (s) => s.skillId === SUBJECT_IDEAS
+      ).version.inputSchemaId = 'aSchemaFromANewerRelease';
+
+      const report = await importAll();
+
+      const skill = skillOf(SUBJECT_IDEAS);
+      expect(skill.activeVersion.major).toBeNull();
+      expect(draftOf(skill)).toMatchObject({
+        inputSchemaId: 'aSchemaFromANewerRelease',
+      });
+      expect(report.created.find((i) => i.id === SUBJECT_IDEAS)).toEqual({
+        kind: 'skill',
+        id: SUBJECT_IDEAS,
+        version: expect.any(String),
+        status: 'draft',
+        warnings: [
+          { code: 'missing_schema', schemaIds: ['aSchemaFromANewerRelease'] },
+        ],
+      });
+      await expect(
+        skillService.activateVersion(
+          SUBJECT_IDEAS,
+          {
+            major: draftOf(skill).versionMajor,
+            minor: draftOf(skill).versionMinor,
+          },
+          { changelog: 'Imported', releaseNotes: 'Imported' },
+          f.ALICE
+        )
+      ).rejects.toMatchObject({ message: 'SKILL_SCHEMA_NOT_IN_CODE' });
+    });
+
+    // An update brings a version beside the one serving here: a person
+    // publishes it (ADR 0018).
+    it('keeps an update a draft, even when it could be published', async () => {
+      store.seed({ ...EMPTY_TARGET, skills: [featureWriteSubject()] });
+
+      const preview = await previewImport(file);
+      const report = await importSkills(
+        file,
+        { skillIds: [WRITE_SUBJECT] },
+        { user: ALICE }
+      );
+
+      expect(itemOf(preview, WRITE_SUBJECT).arrivesAs).toBe('draft');
+      expect(report.updated[0].status).toBe('draft');
+      expect(skillOf(WRITE_SUBJECT).activeVersion).toEqual({
+        major: 0,
+        minor: 1,
+      });
+    });
+
+    it('says a new item arrives published in the preview', async () => {
+      const preview = await previewImport(file);
+
+      expect(itemOf(preview, SUBJECT_IDEAS).arrivesAs).toBe('active');
+    });
+
+    // Published before release notes were asked for: the note says where
+    // it comes from, never a change it does not know.
+    it('publishes a version without release texts with a note naming its origin', async () => {
+      const item = file.expertises.find((e) => e.expertiseId === SPAM_WORDS);
+      item.version.releaseNotes = '';
+      item.version.changelog = '';
+
+      await importAll();
+
+      expect(activeOf(expertiseOf(SPAM_WORDS))).toMatchObject({
+        releaseNotes: `Version importée depuis ${ORIGIN}.`,
+        changelog: `Version importée depuis ${ORIGIN}.`,
+      });
+    });
+
+    // Refused by the publication gate, a new item stays a draft, and the
+    // report says why.
+    it('leaves a new item a draft when its publication is refused, and says why', async () => {
+      const task = file.skills.find((s) => s.skillId === WRITE_SUBJECT);
+      task.version.procedure = '   ';
+
+      const report = await importAll();
+
+      expect(skillOf(WRITE_SUBJECT).activeVersion.major).toBeNull();
+      expect(report.created.find((i) => i.id === WRITE_SUBJECT)).toMatchObject({
+        status: 'draft',
+        warnings: [
+          {
+            code: 'not_published',
+            message: 'SKILL_PROCEDURE_REQUIRED_TO_PUBLISH',
+          },
+        ],
+      });
     });
 
     it('imports only what was chosen, and nothing blocked', async () => {
@@ -896,6 +1025,7 @@ describe('the skills export', () => {
         kind: 'skill',
         id: WRITE_SUBJECT,
         version: '1.0',
+        status: 'draft',
         warnings: [{ code: 'missing_expertises', expertiseIds: [SPAM_WORDS] }],
       });
       expect(unchosen.created[0].warnings).toEqual([
@@ -977,7 +1107,7 @@ describe('the skills export', () => {
 
       await importAll();
 
-      expect(draftOf(skillOf(SUBJECT_IDEAS)).testCases).toEqual([
+      expect(activeOf(skillOf(SUBJECT_IDEAS)).testCases).toEqual([
         expect.objectContaining({
           name: 'Short brief',
           input: { prompt: 'Sale' },
