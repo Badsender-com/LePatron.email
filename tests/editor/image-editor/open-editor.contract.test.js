@@ -53,6 +53,10 @@ const MESSAGES = {
   editor_tools: 'Outils',
   editor_tool_transform: 'Transformer',
   editor_tool_text: 'Text',
+  editor_background_color: 'Background colour',
+  editor_canvas: 'Image being edited',
+  editor_keys_hint:
+    'Arrow keys: move the layer or the crop selection, Shift for 10 px, Alt to resize. Delete: remove the layer. Ctrl+Z: undo.',
   editor_tool_adjust: 'Adjust',
   editor_adjust_grayscale: 'Black and white',
   editor_adjust_brightness: 'Brightness',
@@ -2219,7 +2223,7 @@ describe('image editor contract — zoom', () => {
   });
 });
 
-describe.skip('image editor contract — dialog', () => {
+describe('image editor contract — dialog', () => {
   // Turned on by #1733 (usable with a keyboard and a screen reader)
   const focusable = () =>
     Array.from(
@@ -2282,5 +2286,264 @@ describe.skip('image editor contract — dialog', () => {
     await flush();
 
     expect(document.activeElement).toBe(opener);
+  });
+
+  const key = (name, options = {}) =>
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', { key: name, bubbles: true, ...options })
+    );
+
+  it('puts the focus in the dialog when it opens, so that a screen reader reads it', () => {
+    open();
+
+    expect($('[role="dialog"]').contains(document.activeElement)).toBe(true);
+  });
+
+  it('goes from the first control back to the last with Shift+Tab', () => {
+    open();
+    const controls = focusable();
+    controls[0].focus();
+
+    key('Tab', { shiftKey: true });
+
+    expect(document.activeElement).toBe(controls[controls.length - 1]);
+  });
+
+  it('brings a focus that left the dialog back into it', () => {
+    open();
+    const outside = document.createElement('button');
+    document.body.appendChild(outside);
+    outside.focus();
+
+    key('Tab');
+
+    expect($('[role="dialog"]').contains(document.activeElement)).toBe(true);
+  });
+
+  it('asks before leaving on Escape when something changed, and Escape then keeps editing', async () => {
+    const { abort } = open();
+    await press('[data-editor-tool="transform"]');
+    await press('[data-editor-rotate-right]');
+
+    key('Escape');
+    await flush();
+    expect($('[role="alertdialog"]')).not.toBeNull();
+    expect(abort).not.toHaveBeenCalled();
+    // the focus stays inside what asks
+    expect($('[role="alertdialog"]').contains(document.activeElement)).toBe(
+      true
+    );
+
+    key('Escape');
+    await flush();
+    expect($('[role="alertdialog"]')).toBeNull();
+    expect(abort).not.toHaveBeenCalled();
+  });
+
+  it('keeps the focus inside the question that is asked, with Tab', async () => {
+    open();
+    await press('[data-editor-tool="transform"]');
+    await press('[data-editor-rotate-right]');
+    key('Escape');
+    await flush();
+    const asked = Array.from(
+      $('[role="alertdialog"]').querySelectorAll('button')
+    );
+    asked[asked.length - 1].focus();
+
+    key('Tab');
+
+    expect(document.activeElement).toBe(asked[0]);
+  });
+
+  it('leaves what a field does with Escape to the dialog too, without closing twice', async () => {
+    const { abort } = open();
+    $('[data-editor-close]').focus();
+
+    key('Escape');
+    await flush();
+    key('Escape');
+    await flush();
+
+    expect(abort).toHaveBeenCalledTimes(1);
+  });
+
+  // An accessible name: a label, an aria-label, a title, or its own text
+  const nameOf = (element) => {
+    if (element.getAttribute('aria-label'))
+      return element.getAttribute('aria-label');
+    if (element.getAttribute('aria-labelledby')) return 'labelled';
+    if (
+      element.closest('label') &&
+      element.closest('label').textContent.trim()
+    ) {
+      return element.closest('label').textContent.trim();
+    }
+    if (element.getAttribute('title')) return element.getAttribute('title');
+    if (element.tagName === 'BUTTON') return element.textContent.trim();
+    return '';
+  };
+  const unnamedControls = () =>
+    Array.from(
+      $('[role="dialog"]').querySelectorAll(
+        'button, input:not([type="hidden"]), select, textarea'
+      )
+    )
+      .filter((element) => !element.hidden)
+      // what a screen reader does not see needs no name
+      .filter((element) => element.getAttribute('aria-hidden') !== 'true')
+      .filter((element) => !nameOf(element))
+      .map((element) => element.outerHTML.slice(0, 120));
+
+  it('gives every control of every tool an accessible name, with a layer of each kind selected', async () => {
+    open();
+    // a layer of each kind, so that the options of each tool have what they show
+    await press('[data-editor-tool="text"]');
+    await press('[data-editor-text-add]');
+    await press('[data-editor-tool="shape"]');
+    await press('[data-editor-shape-add="rectangle"]');
+    await press('[data-editor-shape-add="ellipse"]');
+    await press('[data-editor-tool="shadow"]');
+    await press('[data-editor-shadow-add]');
+    await press('[data-editor-tool="corners"]');
+    await press('[data-editor-corners-link]');
+
+    const tools = Array.from(
+      document.querySelectorAll('[data-editor-tool]')
+    ).map((button) => button.getAttribute('data-editor-tool'));
+    const unnamed = [];
+    for (const tool of tools) {
+      await press(`[data-editor-tool="${tool}"]`);
+      unnamed.push(...unnamedControls());
+    }
+
+    expect(unnamed).toEqual([]);
+    expect(tools).toEqual(
+      expect.arrayContaining([
+        'crop',
+        'resize',
+        'transform',
+        'text',
+        'image',
+        'shape',
+        'corners',
+        'shadow',
+        'adjust',
+        'background',
+      ])
+    );
+  });
+
+  it('says what the image is, and what the arrow keys do, for those who cannot see it', () => {
+    open();
+
+    const canvas = $('.image-editor__canvas');
+    expect(canvas.getAttribute('aria-label')).toBe('Image being edited');
+    const hint = document.getElementById(
+      canvas.getAttribute('aria-describedby')
+    );
+    expect(hint.textContent).toContain('Arrow');
+    expect(canvas.tabIndex).toBe(0);
+  });
+
+  describe('with the keyboard on the canvas', () => {
+    const arrow = (name, options = {}) => key(`Arrow${name}`, options);
+
+    it('moves the selected layer by a pixel with an arrow, and by ten with Shift', async () => {
+      open();
+      await press('[data-editor-tool="shape"]');
+      await press('[data-editor-shape-add="rectangle"]');
+      const start = lastDrawn().layers[0];
+
+      arrow('Right');
+      arrow('Down');
+      await flush();
+      expect(lastDrawn().layers[0]).toMatchObject({
+        x: start.x + 1,
+        y: start.y + 1,
+      });
+
+      arrow('Left', { shiftKey: true });
+      arrow('Up', { shiftKey: true });
+      await flush();
+      expect(lastDrawn().layers[0]).toMatchObject({
+        x: start.x - 9,
+        y: start.y - 9,
+      });
+    });
+
+    it('makes a run of arrows one step of the history', async () => {
+      open();
+      await press('[data-editor-tool="shape"]');
+      await press('[data-editor-shape-add="rectangle"]');
+
+      arrow('Right');
+      arrow('Right');
+      arrow('Right');
+      await flush();
+      await press('[data-editor-undo]');
+
+      // the shape is still there: one step undid the three nudges, not its adding
+      expect(lastDrawn().layers).toHaveLength(1);
+      expect(lastDrawn().layers[0].x).toBe(360);
+    });
+
+    it('resizes the selected shape with Alt and the arrows', async () => {
+      open();
+      await press('[data-editor-tool="shape"]');
+      await press('[data-editor-shape-add="rectangle"]');
+      const start = lastDrawn().layers[0];
+
+      arrow('Right', { altKey: true });
+      arrow('Down', { altKey: true, shiftKey: true });
+      await flush();
+
+      expect(lastDrawn().layers[0]).toMatchObject({
+        width: start.width + 1,
+        height: start.height + 10,
+      });
+    });
+
+    it('moves the selection of a crop, which stays inside the image', async () => {
+      open();
+      await press('[data-editor-tool="crop"]');
+      await press('[data-editor-crop-ratio="1:1"]');
+      const start = lastDrawn().crop;
+
+      arrow('Left', { shiftKey: true });
+      await flush();
+      expect(lastDrawn().crop.x).toBe(start.x - 10);
+
+      for (let i = 0; i < 30; i += 1) arrow('Left', { shiftKey: true });
+      await flush();
+      expect(lastDrawn().crop.x).toBe(0);
+    });
+
+    it('leaves the arrows to a field that is being typed in', async () => {
+      open();
+      await press('[data-editor-tool="shape"]');
+      await press('[data-editor-shape-add="rectangle"]');
+      await press('[data-editor-tool="transform"]');
+      const before = lastDrawn().layers[0].x;
+      const field = $('[data-editor-options] [data-editor-angle-value]');
+      field.focus();
+
+      field.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })
+      );
+      await flush();
+
+      expect(lastDrawn().layers[0].x).toBe(before);
+    });
+
+    it('does nothing with an arrow when there is nothing selected', async () => {
+      open();
+      mockCanvas.render.mockClear();
+
+      arrow('Right');
+      await flush();
+
+      expect(mockCanvas.render).not.toHaveBeenCalled();
+    });
   });
 });
