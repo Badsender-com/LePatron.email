@@ -14,6 +14,8 @@
 
 const mockCanvas = {
   setZoom: jest.fn(),
+  render: jest.fn(),
+  setResizeMode: jest.fn(),
   destroy: jest.fn(),
   toBlob: jest.fn(),
 };
@@ -36,14 +38,53 @@ const MESSAGES = {
   editor_close: 'Fermer',
   editor_undo: 'Annuler la dernière action',
   editor_redo: 'Rétablir',
-  editor_rotate_right: 'Pivoter à droite',
-  editor_discard: 'Abandonner les modifications',
+  editor_tools: 'Outils',
+  editor_tool_transform: 'Transformer',
+  editor_tool_resize: 'Redimensionner',
+  editor_tool_crop: 'Recadrer',
+  editor_crop_ratio: 'Format',
+  editor_ratio_free: 'Libre',
+  editor_crop_portrait: 'Portrait',
+  editor_crop_portrait_unavailable: 'Pick a format first',
+  editor_crop_apply: 'Appliquer',
+  editor_crop_cancel: 'Annuler',
+  input_width: 'Largeur',
+  input_height: 'Hauteur',
+  editor_keep_ratio: 'Conserver les proportions',
+  editor_resize_enlarging:
+    'Agrandir au-delà de la taille d’origine dégrade l’image',
+  editor_resize_capped: 'Taille limitée à 4 000 px sur le plus grand côté',
+  rotate_left: 'Pivoter à gauche',
+  rotate_right: 'Pivoter à droite',
+  horizontal_mirror: 'Miroir horizontal',
+  vertical_mirror: 'Miroir vertical',
+  reset_editor: 'Réinitialiser',
+  editor_discard_title: 'Abandonner les modifications ?',
+  editor_discard: 'Abandonner',
   editor_keep: 'Continuer à modifier',
 };
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 const $ = (selector) => document.querySelector(selector);
 const click = (selector) => $(selector).click();
+
+// Vue renders on the next tick: what a click reveals is read after it
+const press = async (selector) => {
+  click(selector);
+  await flush();
+};
+// what the canvas was last told to draw
+const lastDrawn = () => mockCanvas.render.mock.calls.slice(-1)[0][0];
+// a value typed in a field, and committed as the browser does on blur or Enter
+const typeInto = async (selector, value) => {
+  $(selector).value = value;
+  $(selector).dispatchEvent(new Event('change', { bubbles: true }));
+  await flush();
+};
+const rotateRight = async () => {
+  await press('[data-editor-tool="transform"]');
+  await press('[data-editor-rotate-right]');
+};
 
 function pickedImage() {
   const image = document.createElement('img');
@@ -64,11 +105,33 @@ function open() {
   return { next, abort, data };
 }
 
+// A test that leaves its editor open leaves the keyboard listener it put on the
+// document too: emptying the body does not destroy the Vue instance. They are
+// taken off after each test, or one test's Ctrl+Z would reach the editors of
+// the tests before it.
+let documentListeners = [];
+let addListener;
+
 beforeEach(() => {
+  documentListeners = [];
+  const add = document.addEventListener.bind(document);
+  addListener = jest
+    .spyOn(document, 'addEventListener')
+    .mockImplementation((type, listener, options) => {
+      documentListeners.push([type, listener, options]);
+      return add(type, listener, options);
+    });
   document.body.innerHTML = '';
   jest.clearAllMocks();
   mockCanvas.toBlob.mockResolvedValue(
     new Blob(['edited'], { type: 'image/jpeg' })
+  );
+});
+
+afterEach(() => {
+  addListener.mockRestore();
+  documentListeners.forEach(([type, listener, options]) =>
+    document.removeEventListener(type, listener, options)
   );
 });
 
@@ -130,15 +193,14 @@ describe('image editor contract — close', () => {
   });
 });
 
-describe.skip('image editor contract — close with changes', () => {
+describe('image editor contract — close with changes', () => {
   // Turned on by #1720 (rotate and mirror, with undo and redo): until a tool
   // can change the image there is nothing to lose
   it('asks before closing once the image was changed', async () => {
     const { abort } = open();
 
-    click('[data-editor-rotate-right]');
-    click('[data-editor-close]');
-    await flush();
+    await rotateRight();
+    await press('[data-editor-close]');
 
     expect($('[data-editor-discard]')).not.toBeNull();
     expect(abort).not.toHaveBeenCalled();
@@ -147,22 +209,21 @@ describe.skip('image editor contract — close with changes', () => {
   it('goes on editing when the user keeps the changes', async () => {
     const { abort } = open();
 
-    click('[data-editor-rotate-right]');
-    click('[data-editor-close]');
-    click('[data-editor-keep]');
-    await flush();
+    await rotateRight();
+    await press('[data-editor-close]');
+    await press('[data-editor-keep]');
 
     expect($('[role="dialog"]')).not.toBeNull();
+    expect($('[data-editor-discard]')).toBeNull();
     expect(abort).not.toHaveBeenCalled();
   });
 
   it('aborts when the user abandons the changes', async () => {
     const { abort, next } = open();
 
-    click('[data-editor-rotate-right]');
-    click('[data-editor-close]');
-    click('[data-editor-discard]');
-    await flush();
+    await rotateRight();
+    await press('[data-editor-close]');
+    await press('[data-editor-discard]');
 
     expect(abort).toHaveBeenCalledTimes(1);
     expect(next).not.toHaveBeenCalled();
@@ -171,12 +232,610 @@ describe.skip('image editor contract — close with changes', () => {
   it('does not ask once every change is undone', async () => {
     const { abort } = open();
 
-    click('[data-editor-rotate-right]');
-    click('[data-editor-undo]');
-    click('[data-editor-close]');
-    await flush();
+    await rotateRight();
+    await press('[data-editor-undo]');
+    await press('[data-editor-close]');
 
     expect(abort).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('image editor contract — rotate, mirror and history', () => {
+  // Turned on by #1720 (rotate and mirror, with undo and redo)
+  it('draws the image as it was opened at first', () => {
+    open();
+
+    expect(lastDrawn()).toMatchObject({
+      width: 1200,
+      height: 800,
+      rotation: 0,
+      flipX: false,
+      flipY: false,
+    });
+  });
+
+  it('has nothing to undo or redo at first', () => {
+    open();
+
+    expect($('[data-editor-undo]').disabled).toBe(true);
+    expect($('[data-editor-redo]').disabled).toBe(true);
+    expect($('[data-editor-reset]').disabled).toBe(true);
+  });
+
+  it('turns the image to the right and to the left, and the canvas follows', async () => {
+    open();
+    await press('[data-editor-tool="transform"]');
+
+    await press('[data-editor-rotate-right]');
+    expect(lastDrawn()).toMatchObject({
+      rotation: 90,
+      width: 800,
+      height: 1200,
+    });
+
+    await press('[data-editor-rotate-left]');
+    await press('[data-editor-rotate-left]');
+    expect(lastDrawn()).toMatchObject({
+      rotation: 270,
+      width: 800,
+      height: 1200,
+    });
+  });
+
+  it('mirrors the image horizontally and vertically', async () => {
+    open();
+    await press('[data-editor-tool="transform"]');
+
+    await press('[data-editor-mirror-horizontal]');
+    expect(lastDrawn()).toMatchObject({ flipX: true, flipY: false });
+
+    await press('[data-editor-mirror-vertical]');
+    expect(lastDrawn()).toMatchObject({ flipX: true, flipY: true });
+  });
+
+  it('undoes and redoes with the buttons', async () => {
+    open();
+    await rotateRight();
+    expect($('[data-editor-undo]').disabled).toBe(false);
+
+    await press('[data-editor-undo]');
+    expect(lastDrawn()).toMatchObject({
+      rotation: 0,
+      width: 1200,
+      height: 800,
+    });
+    expect($('[data-editor-undo]').disabled).toBe(true);
+    expect($('[data-editor-redo]').disabled).toBe(false);
+
+    await press('[data-editor-redo]');
+    expect(lastDrawn()).toMatchObject({
+      rotation: 90,
+      width: 800,
+      height: 1200,
+    });
+  });
+
+  it('undoes with Ctrl+Z and redoes with Ctrl+Shift+Z', async () => {
+    open();
+    await rotateRight();
+
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true })
+    );
+    await flush();
+    expect(lastDrawn()).toMatchObject({ rotation: 0 });
+
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Z',
+        ctrlKey: true,
+        shiftKey: true,
+        bubbles: true,
+      })
+    );
+    await flush();
+    expect(lastDrawn()).toMatchObject({ rotation: 90 });
+  });
+
+  it('resets to the image as opened, and the reset can be undone', async () => {
+    open();
+    await rotateRight();
+
+    await press('[data-editor-reset]');
+    expect(lastDrawn()).toMatchObject({ rotation: 0, width: 1200 });
+
+    await press('[data-editor-undo]');
+    expect(lastDrawn()).toMatchObject({ rotation: 90, width: 800 });
+  });
+
+  it('saves the image as it is drawn: rotated, with the size it has now', async () => {
+    const { data } = open();
+    await rotateRight();
+
+    await press('[data-editor-save]');
+
+    expect(mockCanvas.toBlob).toHaveBeenCalledWith(
+      expect.objectContaining({
+        width: 800,
+        height: 1200,
+        rotation: 90,
+        mimeType: 'image/jpeg',
+      })
+    );
+    expect(data.files[0]).toBeInstanceOf(File);
+  });
+
+  it('stops listening to the keyboard once the editor is closed', async () => {
+    open();
+    await press('[data-editor-close]');
+    mockCanvas.render.mockClear();
+
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true })
+    );
+    await flush();
+
+    expect(mockCanvas.render).not.toHaveBeenCalled();
+  });
+});
+
+describe('image editor contract — resize', () => {
+  // Turned on by #1721 (resize, with the ratio locked by default)
+  const WIDTH = '[data-editor-resize-width]';
+  const HEIGHT = '[data-editor-resize-height]';
+  const LOCK = '[data-editor-ratio-lock]';
+  const WARNING = '[data-editor-resize-warning]';
+  const openResize = async () => {
+    const opened = open();
+    await press('[data-editor-tool="resize"]');
+    return opened;
+  };
+
+  it('shows the size the image has, with the ratio locked', async () => {
+    await openResize();
+
+    expect($(WIDTH).value).toBe('1200');
+    expect($(HEIGHT).value).toBe('800');
+    expect($(LOCK).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('follows a typed width on the canvas, and deduces the height', async () => {
+    await openResize();
+
+    await typeInto(WIDTH, '600');
+
+    expect(lastDrawn()).toMatchObject({ width: 600, height: 400 });
+    expect($(HEIGHT).value).toBe('400');
+  });
+
+  it('follows a typed height, and deduces the width', async () => {
+    await openResize();
+
+    await typeInto(HEIGHT, '200');
+
+    expect(lastDrawn()).toMatchObject({ width: 300, height: 200 });
+    expect($(WIDTH).value).toBe('300');
+  });
+
+  it('changes one side only once the ratio is unlocked', async () => {
+    await openResize();
+
+    await press(LOCK);
+    expect($(LOCK).getAttribute('aria-pressed')).toBe('false');
+    await typeInto(WIDTH, '600');
+
+    expect(lastDrawn()).toMatchObject({ width: 600, height: 800 });
+  });
+
+  it('warns when enlarging past the original, and enlarges all the same', async () => {
+    await openResize();
+
+    await typeInto(WIDTH, '1800');
+
+    expect($(WARNING).textContent).toContain(
+      'Agrandir au-delà de la taille d’origine'
+    );
+    expect(lastDrawn()).toMatchObject({ width: 1800, height: 1200 });
+  });
+
+  it('says the size was cut to the ceiling', async () => {
+    await openResize();
+
+    await typeInto(WIDTH, '6000');
+
+    expect($(WARNING).textContent).toContain('4 000 px');
+    expect(lastDrawn()).toMatchObject({ width: 4000, height: 2667 });
+    expect($(WIDTH).value).toBe('4000');
+  });
+
+  it('shows no warning at a size that needs none', async () => {
+    await openResize();
+
+    await typeInto(WIDTH, '600');
+
+    expect($(WARNING)).toBeNull();
+  });
+
+  it('ignores a field left empty or typed with something else than a number', async () => {
+    await openResize();
+
+    await typeInto(WIDTH, '');
+    await typeInto(HEIGHT, 'abc');
+
+    expect(lastDrawn()).toMatchObject({ width: 1200, height: 800 });
+    expect($('[data-editor-undo]').disabled).toBe(true);
+    expect($(WIDTH).value).toBe('1200');
+    expect($(HEIGHT).value).toBe('800');
+  });
+
+  it('undoes a resize, and the fields show the size back', async () => {
+    await openResize();
+    await typeInto(WIDTH, '600');
+
+    await press('[data-editor-undo]');
+
+    expect(lastDrawn()).toMatchObject({ width: 1200, height: 800 });
+    expect($(WIDTH).value).toBe('1200');
+    expect($(HEIGHT).value).toBe('800');
+  });
+
+  it('leaves Ctrl+Z to the field being typed in', async () => {
+    await openResize();
+    await typeInto(WIDTH, '600');
+
+    $(WIDTH).dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true })
+    );
+    await flush();
+
+    expect(lastDrawn()).toMatchObject({ width: 600, height: 400 });
+  });
+
+  it('saves the image at the size that was set', async () => {
+    const { data } = await openResize();
+    await typeInto(WIDTH, '600');
+
+    await press('[data-editor-save]');
+
+    expect(mockCanvas.toBlob).toHaveBeenCalledWith(
+      expect.objectContaining({ width: 600, height: 400 })
+    );
+    expect(data.files[0]).toBeInstanceOf(File);
+  });
+
+  // what the canvas does when a handle is dragged on it: it tells the editor,
+  // as it goes and when the handle is let go
+  const canvasOptions = () =>
+    require('../../../packages/editor/src/js/image-editor/canvas').createCanvas.mock.calls.slice(
+      -1
+    )[0][0];
+  const lastMode = () => mockCanvas.setResizeMode.mock.calls.slice(-1)[0][0];
+
+  it('shows handles on the image while the resize tool is open', async () => {
+    await openResize();
+
+    expect(lastMode()).toEqual({ active: true, locked: true });
+  });
+
+  it('takes the handles away with another tool', async () => {
+    await openResize();
+
+    await press('[data-editor-tool="transform"]');
+
+    expect(lastMode()).toMatchObject({ active: false });
+  });
+
+  it('has no handles at first, before any tool is chosen', () => {
+    open();
+
+    expect(lastMode()).toMatchObject({ active: false });
+  });
+
+  it('tells the handles when the ratio is unlocked', async () => {
+    await openResize();
+
+    await press(LOCK);
+
+    expect(lastMode()).toEqual({ active: true, locked: false });
+  });
+
+  it('shows the size in the fields as a handle is dragged, without changing the image yet', async () => {
+    await openResize();
+
+    canvasOptions().onResize({ width: 700.4, height: 373.6 });
+    await flush();
+
+    expect($(WIDTH).value).toBe('700');
+    expect($(HEIGHT).value).toBe('374');
+    expect(lastDrawn()).toMatchObject({ width: 1200, height: 800 });
+    expect($('[data-editor-undo]').disabled).toBe(true);
+  });
+
+  it('resizes once, when the handle is let go', async () => {
+    await openResize();
+
+    canvasOptions().onResize({ width: 700, height: 373 });
+    canvasOptions().onResizeEnd({ width: 600, height: 400 });
+    await flush();
+
+    expect(lastDrawn()).toMatchObject({ width: 600, height: 400 });
+    expect($(WIDTH).value).toBe('600');
+
+    await press('[data-editor-undo]');
+    expect(lastDrawn()).toMatchObject({ width: 1200, height: 800 });
+    expect($('[data-editor-undo]').disabled).toBe(true);
+  });
+
+  it('keeps the ratio when the handle is let go with it locked: the width leads', async () => {
+    await openResize();
+
+    canvasOptions().onResizeEnd({ width: 600, height: 999 });
+    await flush();
+
+    expect(lastDrawn()).toMatchObject({ width: 600, height: 400 });
+  });
+
+  it('takes both sides from the handle once the ratio is unlocked', async () => {
+    await openResize();
+    await press(LOCK);
+
+    canvasOptions().onResizeEnd({ width: 300, height: 500 });
+    await flush();
+
+    expect(lastDrawn()).toMatchObject({ width: 300, height: 500 });
+  });
+
+  it('cuts a handle dragged past the ceiling, and says so', async () => {
+    await openResize();
+
+    canvasOptions().onResizeEnd({ width: 6000, height: 4000 });
+    await flush();
+
+    expect(lastDrawn()).toMatchObject({ width: 4000, height: 2667 });
+    expect($(WARNING).textContent).toContain('4 000 px');
+  });
+
+  it('asks before closing once the image was resized', async () => {
+    await openResize();
+    await typeInto(WIDTH, '600');
+
+    await press('[data-editor-close]');
+
+    expect($('[data-editor-discard]')).not.toBeNull();
+  });
+});
+
+describe('image editor contract — crop', () => {
+  // Turned on by #1722 (crop freely or to a preset ratio)
+  const WIDTH = '[data-editor-crop-width]';
+  const HEIGHT = '[data-editor-crop-height]';
+  const ORIENTATION = '[data-editor-crop-orientation]';
+  const APPLY = '[data-editor-crop-apply]';
+  const CANCEL = '[data-editor-crop-cancel]';
+  const ratio = (name) => `[data-editor-crop-ratio="${name}"]`;
+  const openCrop = async () => {
+    const opened = open();
+    await press('[data-editor-tool="crop"]');
+    return opened;
+  };
+  // what the canvas does when the selection is dragged: it tells the editor
+  const dragTo = async (rect) => {
+    const {
+      createCanvas,
+    } = require('../../../packages/editor/src/js/image-editor/canvas');
+    createCanvas.mock.calls.slice(-1)[0][0].onCrop(rect);
+    await flush();
+  };
+
+  it('starts with the whole image selected, free', async () => {
+    await openCrop();
+
+    expect(lastDrawn().crop).toMatchObject({
+      ratio: 'free',
+      x: 0,
+      y: 0,
+      width: 1200,
+      height: 800,
+    });
+    expect($(WIDTH).value).toBe('1200');
+    expect($(HEIGHT).value).toBe('800');
+    expect($(ratio('free')).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('offers free, 1:1, 4:3, 3:2 and 16:9, and nothing else', async () => {
+    await openCrop();
+
+    const offered = Array.from(
+      document.querySelectorAll('[data-editor-crop-ratio]')
+    ).map((button) => button.getAttribute('data-editor-crop-ratio'));
+    expect(offered).toEqual(['free', '1:1', '4:3', '3:2', '16:9']);
+  });
+
+  it('selects the largest centred square for 1:1', async () => {
+    await openCrop();
+
+    await press(ratio('1:1'));
+
+    expect(lastDrawn().crop).toMatchObject({
+      ratio: '1:1',
+      x: 200,
+      y: 0,
+      width: 800,
+      height: 800,
+    });
+    expect($(WIDTH).value).toBe('800');
+    expect($(ratio('1:1')).getAttribute('aria-pressed')).toBe('true');
+    expect($(ratio('free')).getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('turns a ratio to portrait with the orientation switch', async () => {
+    await openCrop();
+    await press(ratio('16:9'));
+    expect(lastDrawn().crop).toMatchObject({ width: 1200, height: 675 });
+
+    await press(ORIENTATION);
+
+    expect(lastDrawn().crop).toMatchObject({
+      orientation: 'portrait',
+      x: 375,
+      width: 450,
+      height: 800,
+    });
+    expect($(ORIENTATION).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('keeps the orientation when the ratio is changed', async () => {
+    await openCrop();
+    await press(ratio('16:9'));
+    await press(ORIENTATION);
+
+    await press(ratio('4:3'));
+
+    expect(lastDrawn().crop).toMatchObject({
+      orientation: 'portrait',
+      width: 600,
+      height: 800,
+    });
+  });
+
+  it('has no orientation to switch for a free crop or a square', async () => {
+    await openCrop();
+    expect($(ORIENTATION).disabled).toBe(true);
+
+    await press(ratio('1:1'));
+    expect($(ORIENTATION).disabled).toBe(true);
+
+    await press(ratio('3:2'));
+    expect($(ORIENTATION).disabled).toBe(false);
+  });
+
+  it('follows a typed width, and deduces the height when a ratio is kept', async () => {
+    await openCrop();
+    await press(ratio('16:9'));
+
+    await typeInto(WIDTH, '640');
+
+    expect(lastDrawn().crop).toMatchObject({ width: 640, height: 360 });
+    expect($(HEIGHT).value).toBe('360');
+  });
+
+  it('crops to the exact size typed, free', async () => {
+    await openCrop();
+
+    await typeInto(WIDTH, '300');
+    await typeInto(HEIGHT, '200');
+
+    expect(lastDrawn().crop).toMatchObject({ width: 300, height: 200 });
+  });
+
+  it('puts a field back as it was when it is left with something else than a number', async () => {
+    await openCrop();
+
+    await typeInto(WIDTH, 'abc');
+    await typeInto(HEIGHT, '');
+
+    expect($(WIDTH).value).toBe('1200');
+    expect($(HEIGHT).value).toBe('800');
+  });
+
+  it('follows the selection when it is dragged on the canvas', async () => {
+    await openCrop();
+
+    await dragTo({ x: 10, y: 20, width: 300, height: 200 });
+
+    expect(lastDrawn().crop).toMatchObject({
+      x: 10,
+      y: 20,
+      width: 300,
+      height: 200,
+    });
+    expect($(WIDTH).value).toBe('300');
+    expect($(HEIGHT).value).toBe('200');
+  });
+
+  it('applies the crop: the canvas draws the cropped image and the tool closes', async () => {
+    await openCrop();
+    await press(ratio('1:1'));
+
+    await press(APPLY);
+
+    expect(lastDrawn()).toMatchObject({ width: 800, height: 800, crop: null });
+    expect($(APPLY)).toBeNull();
+    expect($('[data-editor-undo]').disabled).toBe(false);
+  });
+
+  it('undoes an applied crop', async () => {
+    await openCrop();
+    await press(ratio('1:1'));
+    await press(APPLY);
+
+    await press('[data-editor-undo]');
+
+    expect(lastDrawn()).toMatchObject({ width: 1200, height: 800 });
+  });
+
+  it('cancels: the image is as it was and there is nothing to undo', async () => {
+    await openCrop();
+    await press(ratio('1:1'));
+
+    await press(CANCEL);
+
+    expect(lastDrawn()).toMatchObject({ width: 1200, height: 800, crop: null });
+    expect($(APPLY)).toBeNull();
+    expect($('[data-editor-undo]').disabled).toBe(true);
+  });
+
+  it('saves the image as framed when it is saved with a crop pending', async () => {
+    const { data } = await openCrop();
+    await press(ratio('1:1'));
+
+    await press('[data-editor-save]');
+
+    expect(mockCanvas.toBlob).toHaveBeenCalledWith(
+      expect.objectContaining({ width: 800, height: 800 })
+    );
+    expect(data.files[0]).toBeInstanceOf(File);
+  });
+
+  it('drops the selection when another tool is chosen', async () => {
+    await openCrop();
+    await press(ratio('1:1'));
+
+    await press('[data-editor-tool="transform"]');
+
+    expect(lastDrawn().crop).toBeNull();
+    expect($(APPLY)).toBeNull();
+  });
+
+  it('closes the crop tool when an undo takes its selection away', async () => {
+    open();
+    await rotateRight();
+    await press('[data-editor-tool="crop"]');
+    expect($(APPLY)).not.toBeNull();
+
+    await press('[data-editor-undo]');
+
+    expect($(APPLY)).toBeNull();
+    expect(lastDrawn()).toMatchObject({ rotation: 0, crop: null });
+  });
+
+  it('does not ask before closing with a selection that was not applied', async () => {
+    const { abort } = await openCrop();
+    await press(ratio('1:1'));
+
+    await press('[data-editor-close]');
+
+    expect(abort).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks before closing once a crop was applied', async () => {
+    await openCrop();
+    await press(ratio('1:1'));
+    await press(APPLY);
+
+    await press('[data-editor-close]');
+
+    expect($('[data-editor-discard]')).not.toBeNull();
   });
 });
 

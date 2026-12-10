@@ -13,7 +13,7 @@ const photo = () => ({
   label: 'photo (2).jpg',
 });
 
-describe.skip('image editor session — resize', () => {
+describe('image editor session — resize', () => {
   // Turned on by #1721 (resize, with the ratio locked by default)
   let createSession;
   let session;
@@ -67,6 +67,86 @@ describe.skip('image editor session — resize', () => {
     expect(session.warnings()).toEqual([]);
   });
 
+  it('can be undone', () => {
+    session.resize({ width: 600 });
+
+    session.undo();
+
+    expect(session.state()).toMatchObject({ width: 1200, height: 800 });
+  });
+
+  it('caps each side at 4,000 px once the ratio is unlocked too', () => {
+    session.setRatioLocked(false);
+    session.resize({ width: 6000 });
+
+    expect(session.state()).toMatchObject({ width: 4000, height: 800 });
+    expect(session.warnings()).toContain('size-capped');
+  });
+
+  it('lets the width lead when both sides are given with the ratio locked', () => {
+    session.resize({ width: 600, height: 700 });
+
+    expect(session.state()).toMatchObject({ width: 600, height: 400 });
+  });
+
+  it('rounds to whole pixels and keeps at least one', () => {
+    session.setRatioLocked(false);
+
+    session.resize({ width: 600.6, height: 0 });
+
+    expect(session.state()).toMatchObject({ width: 601, height: 1 });
+  });
+
+  it('refuses a size that is not a number, and leaves no step behind', () => {
+    expect(() => session.resize({ width: NaN })).toThrow(RangeError);
+    expect(() => session.resize({})).toThrow(RangeError);
+    expect(session.canUndo()).toBe(false);
+  });
+
+  it('forgets the cap warning with the next action', () => {
+    session.resize({ width: 6000 });
+
+    session.rotate(90);
+
+    expect(session.warnings()).not.toContain('size-capped');
+  });
+
+  it('judges an enlargement against the image as it is turned', () => {
+    // 1200 x 800 turned a quarter is 800 x 1200: that width is the original's
+    // height, so 1200 is not an enlargement
+    session.rotate(90);
+    session.resize({ width: 800 });
+    expect(session.warnings()).toEqual([]);
+
+    session.resize({ width: 1000 });
+    expect(session.warnings()).toContain('enlarging-past-original');
+  });
+
+  it('keeps the ratio it has now, not the original one', () => {
+    session.setRatioLocked(false);
+    session.resize({ width: 600 });
+    session.setRatioLocked(true);
+
+    session.resize({ height: 400 });
+
+    expect(session.state()).toMatchObject({ width: 300, height: 400 });
+  });
+});
+
+describe.skip('image editor session — resize, with layers', () => {
+  // Turned on by #1727 (a rectangle or an ellipse), the first layer that has
+  // a size to follow. Resizing has to carry every layer along.
+  let createSession;
+  let session;
+
+  beforeAll(() => {
+    ({ createSession } = require(MODULE));
+  });
+
+  beforeEach(() => {
+    session = createSession(photo());
+  });
+
   it('carries the layers along, in proportion', () => {
     const id = session.addRectangle({
       x: 100,
@@ -103,7 +183,7 @@ describe.skip('image editor session — resize', () => {
   });
 });
 
-describe.skip('image editor session — crop', () => {
+describe('image editor session — crop', () => {
   // Turned on by #1722 (crop freely or to a preset ratio)
   let createSession;
   let session;
@@ -194,5 +274,140 @@ describe.skip('image editor session — crop', () => {
 
     expect(session.state()).toEqual(before);
     expect(session.canUndo()).toBe(false);
+  });
+});
+
+describe('image editor session — crop, with the rest of the editing', () => {
+  // Turned on by #1722 (crop freely or to a preset ratio)
+  let createSession;
+  let session;
+  const {
+    apply,
+  } = require('../../../packages/editor/src/js/image-editor/matrix');
+
+  beforeAll(() => {
+    ({ createSession } = require(MODULE));
+  });
+
+  beforeEach(() => {
+    session = createSession(photo());
+  });
+
+  it('refuses a ratio it does not offer', () => {
+    expect(() => session.startCrop({ ratio: '19:9' })).toThrow(RangeError);
+  });
+
+  it('turns a cropped image about its own middle', () => {
+    session.startCrop({ ratio: '1:1' });
+    session.applyCrop();
+
+    session.rotate(90);
+
+    // the square's top-left corner, the source point (200, 0), is now at its
+    // top-right one
+    expect(session.state()).toMatchObject({ width: 800, height: 800 });
+    expect(apply(session.output().matrix, [200, 0])).toEqual([800, 0]);
+  });
+
+  it('crops an image that was turned, in the saved image as it is seen', () => {
+    session.rotate(90);
+
+    session.startCrop({ ratio: '1:1' });
+    session.applyCrop();
+
+    // 800 x 1200 as it is seen: the square is the 800 x 800 one in its middle
+    expect(session.state()).toMatchObject({ width: 800, height: 800 });
+    expect(apply(session.output().matrix, [0, 0])).toEqual([800, -200]);
+  });
+
+  it('drops the selection when something else changes the image', () => {
+    session.startCrop({ ratio: '1:1' });
+
+    session.rotate(90);
+
+    expect(session.state().crop).toBeNull();
+  });
+
+  it('drops the selection with an undo, and the undo is the previous action', () => {
+    session.rotate(90);
+    session.startCrop({ ratio: 'free' });
+
+    session.undo();
+
+    expect(session.state().crop).toBeNull();
+    expect(session.state().rotation).toBe(0);
+  });
+
+  it('is no step to crop to the whole image', () => {
+    session.startCrop({ ratio: 'free' });
+
+    session.applyCrop();
+
+    expect(session.canUndo()).toBe(false);
+    expect(session.state().crop).toBeNull();
+  });
+
+  it('keeps the ratio of the selection whatever the rectangle it is given', () => {
+    session.startCrop({ ratio: '16:9' });
+
+    session.setCropRect({ x: 0, y: 0, width: 640, height: 100 });
+
+    expect(session.state().crop).toMatchObject({ width: 640, height: 360 });
+  });
+
+  it('deduces the width from a typed height when the ratio is kept', () => {
+    session.startCrop({ ratio: '16:9' });
+
+    session.setCropSize({ height: 360 });
+
+    expect(session.state().crop).toMatchObject({ width: 640, height: 360 });
+  });
+
+  it('never makes a selection larger than the image, nor smaller than a pixel', () => {
+    session.startCrop({ ratio: 'free' });
+
+    session.setCropRect({ x: -50, y: -50, width: 5000, height: 0 });
+
+    expect(session.state().crop).toMatchObject({
+      x: 0,
+      y: 0,
+      width: 1200,
+      height: 1,
+    });
+  });
+
+  it('keeps a 16:9 selection inside a narrow image', () => {
+    session.rotate(90);
+
+    session.startCrop({ ratio: '16:9' });
+
+    // 800 x 1200: the widest 16:9 is the full width
+    expect(session.state().crop).toMatchObject({ width: 800, height: 450 });
+  });
+
+  it('keeps the orientation when the ratio is changed', () => {
+    session.startCrop({ ratio: '16:9' });
+    session.setCropOrientation('portrait');
+
+    session.startCrop({ ratio: '4:3', orientation: 'portrait' });
+
+    expect(session.state().crop).toMatchObject({
+      orientation: 'portrait',
+      width: 600,
+      height: 800,
+    });
+  });
+
+  it('judges an enlargement by how the pixels are stretched, not by the size', () => {
+    // 600 x 400 is smaller than the image, but 1200 x 800 from it is twice
+    // its pixels
+    session.startCrop({ ratio: 'free' });
+    session.setCropRect({ x: 0, y: 0, width: 600, height: 400 });
+    session.applyCrop();
+    expect(session.warnings()).toEqual([]);
+
+    session.resize({ width: 1200 });
+
+    expect(session.warnings()).toContain('enlarging-past-original');
   });
 });
