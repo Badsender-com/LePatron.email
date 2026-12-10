@@ -527,3 +527,132 @@ describe('image editor session — a text follows the image', () => {
     expect(session.layer(id)).toMatchObject({ x: 100, y: 50, width: 400 });
   });
 });
+
+describe('image editor session — turning a layer by hand', () => {
+  // ADR 0033: every layer can be turned by any angle, on its own
+  let createSession;
+  let session;
+
+  beforeAll(() => {
+    ({ createSession } = require(MODULE));
+  });
+
+  beforeEach(() => {
+    session = createSession(photo());
+  });
+
+  const band = () =>
+    session.addRectangle({
+      x: 100,
+      y: 100,
+      width: 400,
+      height: 100,
+      color: '#000000',
+    });
+
+  it('turns a layer by an angle, and writes it between 0 and 360, to a tenth of a degree', () => {
+    const id = band();
+
+    session.setLayerRotation(id, 45);
+    expect(session.layer(id).rotation).toBe(45);
+
+    session.setLayerRotation(id, 370);
+    expect(session.layer(id).rotation).toBe(10);
+
+    session.setLayerRotation(id, -30);
+    expect(session.layer(id).rotation).toBe(330);
+
+    session.setLayerRotation(id, 12.34);
+    expect(session.layer(id).rotation).toBe(12.3);
+  });
+
+  it('turns about the middle of the layer: where it is does not change', () => {
+    const id = band();
+
+    session.setLayerRotation(id, 45);
+
+    expect(session.layer(id)).toMatchObject({
+      x: 100,
+      y: 100,
+      width: 400,
+      height: 100,
+    });
+  });
+
+  it('turns a text and an added image as well', () => {
+    const text = session.addText({ text: 'Soldes', x: 0, y: 0 });
+    const logo = session.addImage({
+      source: 'logo.png',
+      x: 0,
+      y: 0,
+      width: 100,
+      height: 100,
+    });
+
+    session.setLayerRotation(text, 15);
+    session.setLayerRotation(logo, 25);
+
+    expect(session.layer(text).rotation).toBe(15);
+    expect(session.layer(logo).rotation).toBe(25);
+  });
+
+  it('refuses an angle that is not a number', () => {
+    const id = band();
+
+    expect(() => session.setLayerRotation(id, NaN)).toThrow(RangeError);
+    expect(() => session.setLayerRotation(id, 'a bit')).toThrow(RangeError);
+    expect(() => session.setLayerRotation('nope', 10)).toThrow(RangeError);
+  });
+
+  it('is one step of the history, and no step when the angle is the same', () => {
+    const id = band();
+    session.setLayerRotation(id, 45);
+    session.setLayerRotation(id, 45);
+
+    session.undo();
+
+    expect(session.layer(id).rotation).toBe(0);
+  });
+
+  it('can be given together with a place and a size, as the handles of the canvas do', () => {
+    const id = band();
+
+    session.setLayerBox(id, {
+      x: 10,
+      y: 20,
+      width: 300,
+      height: 40,
+      rotation: 60,
+    });
+
+    expect(session.layer(id)).toMatchObject({
+      x: 10,
+      y: 20,
+      width: 300,
+      height: 40,
+      rotation: 60,
+    });
+  });
+
+  it('keeps a turned layer readable when the image is mirrored', () => {
+    const text = session.addText({ text: 'Soldes', x: 0, y: 0 });
+    session.setLayerRotation(text, 30);
+
+    session.mirror('x');
+
+    expect(session.layer(text).rotation).toBe(330);
+  });
+
+  it('is carried along by a resize without being skewed: both sides grow by the same share', () => {
+    const id = band();
+    session.setLayerRotation(id, 30);
+    session.setLayerBox(id, { x: 100, y: 100, width: 400, height: 100 });
+
+    session.resize({ width: 600 });
+
+    // half the width, half the height: the band keeps its proportions, which
+    // a box turned by 30° could not do if only one side were stretched
+    expect(session.layer(id)).toMatchObject({ width: 200, height: 50 });
+    expect(session.layer(id).rotation).toBe(30);
+  });
+});

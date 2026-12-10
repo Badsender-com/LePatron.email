@@ -71,5 +71,15 @@ module.exports = `
         </button>
       </li>
     </ul>
+    <angle-control
+      v-if="selected"
+      class="image-editor__layer-angle"
+      :value="selected.rotation"
+      :label="messages.editor_angle_layer"
+      :min="0"
+      :max="360"
+      :messages="messages"
+      @commit="$emit('rotate', $event)"
+    />
   </aside>
 `;

@@ -10,6 +10,8 @@ const layers = require('./layers');
 const corners = require('./corners');
 const { cropActions } = require('./session-crop');
 const { cornerActions } = require('./session-corners');
+const tilt = require('./tilt');
+const { tiltActions } = require('./session-tilt');
 const { layerActions } = require('./session-layers');
 
 // Formats that are re-encoded with a quality setting. Anything else is saved
@@ -51,6 +53,10 @@ function createSession({ width, height, mimeType, label }) {
     flipX: false,
     flipY: false,
     matrix: [...matrix.IDENTITY],
+    // the angle the base image is turned by, and the image as it was before
+    // it (null when it is not turned): see tilt.js
+    tilt: 0,
+    tiltFrom: null,
     // what is done to the base image itself
     base: { corners: corners.square() },
     // what is stacked above the image, from the back to the front
@@ -66,13 +72,23 @@ function createSession({ width, height, mimeType, label }) {
   // the canvas measured of the texts
   let ratioLocked = true;
   let capped = false;
-  const transient = { selection: null, measured: {}, lastId: 0 };
+  const transient = {
+    selection: null,
+    measured: {},
+    lastId: 0,
+    merging: false,
+  };
 
-  // Every action goes through here: it is one step of the history
-  function change(next) {
-    undoable.push(clone(state));
-    if (undoable.length > HISTORY_LIMIT) undoable.shift();
-    redoable = [];
+  // Every action goes through here: it is one step of the history. A `merge`
+  // change follows the one before it when that was one too, so that a handle
+  // dragged through a hundred angles is one step and not a hundred.
+  function change(next, { merge = false } = {}) {
+    if (!(merge && transient.merging)) {
+      undoable.push(clone(state));
+      if (undoable.length > HISTORY_LIMIT) undoable.shift();
+      redoable = [];
+    }
+    transient.merging = merge;
     capped = false;
     transient.selection = null;
     // a radius that no longer fits the size the image or a layer now has
@@ -81,6 +97,7 @@ function createSession({ width, height, mimeType, label }) {
 
   function restore(from, to) {
     from.push(clone(state));
+    transient.merging = false;
     capped = false;
     transient.selection = null;
     state = to.pop();
@@ -91,13 +108,14 @@ function createSession({ width, height, mimeType, label }) {
     transient,
     frame,
     state: () => state,
-    change: (next) => change(next),
+    change: (next, options) => change(next, options),
   };
 
   return {
     ...cropActions(access),
     ...layerActions(access),
     ...cornerActions(access),
+    ...tiltActions(access),
 
     state: () => ({
       ...clone(state),
@@ -114,6 +132,7 @@ function createSession({ width, height, mimeType, label }) {
       }
       if (degrees === 0) return;
       change((next) => {
+        tilt.settle(next);
         for (let turn = 0; turn < Math.abs(degrees / 90); turn += 1) {
           next.layers = layers.turned(
             next.layers,
@@ -146,6 +165,7 @@ function createSession({ width, height, mimeType, label }) {
         throw new RangeError(`cannot mirror on the axis ${axis}`);
       }
       change((next) => {
+        tilt.settle(next);
         next.layers = layers.mirrored(
           next.layers,
           next,
@@ -177,6 +197,7 @@ function createSession({ width, height, mimeType, label }) {
         throw new RangeError('resize needs a width or a height, as numbers');
       }
       change((next) => {
+        tilt.settle(next);
         const resized = size.resolve(
           next,
           { width: asked, height: askedHeight },

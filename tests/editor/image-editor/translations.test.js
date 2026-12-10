@@ -36,6 +36,7 @@ const SOURCES = [
   'vue/components/image-editor/image-actions.js',
   'vue/components/image-editor/image-options.template.js',
   'vue/components/image-editor/shape-options.template.js',
+  'vue/components/image-editor/angle-control.template.js',
   'vue/components/image-editor/corners-options.js',
   'vue/components/image-editor/corners-options.template.js',
   'vue/components/image-editor/crop-options.js',

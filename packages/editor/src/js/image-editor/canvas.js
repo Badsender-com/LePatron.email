@@ -10,6 +10,7 @@ const Konva = require('konva');
 const { createCropOverlay } = require('./canvas-crop');
 const { createResizeHandles } = require('./canvas-resize');
 const { drawLayers, createSelection } = require('./canvas-layers');
+const { createTiltHandle, keepMiddle } = require('./canvas-tilt');
 const { ensureFonts } = require('./font-loader');
 const { framePath } = require('./canvas-corners');
 
@@ -46,12 +47,16 @@ function drawImage(layer, image, state) {
  *   picked on the canvas, or the empty canvas is
  * @param {(id: string, box: object) => void} [options.onLayerBox] called when a
  *   layer was moved or given another width
+ * @param {(degrees: number) => void} [options.onTilt] called as the handle that
+ *   turns the base image is dragged, with the angle it is at
+ * @param {(degrees: number) => void} [options.onTiltEnd] called when it is let go
  * @param {() => void} [options.onFontsLoaded] called when a font has come and
  *   the texts were drawn again with it
  * @returns {{
  *   render: (state: object, selectedId?: string|null) => void,
  *   measured: () => Object<string, {width: number, height: number}>,
  *   registerImage: (source: string, picture: HTMLImageElement) => void,
+ *   setTiltMode: (active: boolean) => void,
  *   setResizeMode: (mode: {active: boolean, locked: boolean}) => void,
  *   setZoom: (factor: number) => void,
  *   toBlob: (output: object) => Promise<Blob>,
@@ -67,6 +72,8 @@ function createCanvas({
   onSelect = () => {},
   onLayerBox = () => {},
   onFontsLoaded = () => {},
+  onTilt = () => {},
+  onTiltEnd = () => {},
 }) {
   const stage = new Konva.Stage({
     container,
@@ -85,6 +92,20 @@ function createCanvas({
     onResizeEnd,
   });
   const selection = createSelection(overlay, { onBox: onLayerBox });
+  // turning the image keeps the middle of it where it is on the screen: the
+  // saved area grows around it, and what is under the user's hand does not move
+  let turning = false;
+  const tiltHandle = createTiltHandle(overlay, {
+    onTilt(degrees) {
+      turning = true;
+      onTilt(degrees);
+    },
+    onTiltEnd(degrees) {
+      turning = false;
+      onTiltEnd(degrees);
+    },
+  });
+  let tiltMode = false;
   let resizeMode = { active: false, locked: true };
   let measured = {};
   let destroyed = false;
@@ -142,6 +163,7 @@ function createCanvas({
     // there is one. The size can have changed (a quarter turn swaps it, a crop
     // makes it smaller), so the image is shown again as fitted.
     render(state, selectedId = null) {
+      const before = shown;
       shown = state;
       // a font that is not there yet is drawn again once it has come
       ensureFonts(state.layers).then((fresh) => {
@@ -159,20 +181,25 @@ function createCanvas({
       // the layers can be picked and moved, but not while the image is being
       // cropped or resized, which are about the image
       const drawn = drawLayers(layer, state.layers, {
-        interactive: !state.crop && !resizeMode.active,
+        interactive: !state.crop && !resizeMode.active && !tiltMode,
         images,
         onSelect,
         onBox: onLayerBox,
       });
       measured = drawn.measured;
       selection.update(
-        state.crop || resizeMode.active ? null : selectedId,
+        state.crop || resizeMode.active || tiltMode ? null : selectedId,
         state.layers,
         drawn.nodes
       );
       crop.update(state.crop, state);
       handles.update(resizeMode, state);
-      center();
+      tiltHandle.update(
+        { active: tiltMode, tilt: state.tilt, image: state.tiltFrom || state },
+        state
+      );
+      if (turning) keepMiddle(stage, before, state);
+      else center();
     },
 
     // What the texts came out as, which the session needs to follow them
@@ -181,6 +208,15 @@ function createCanvas({
     // Holds a picture for the image layers that name it as their source
     registerImage(source, picture) {
       images.set(source, picture);
+    },
+
+    // Shows the handle that turns the base image by dragging it
+    setTiltMode(active) {
+      tiltMode = active;
+      tiltHandle.update(
+        { active, tilt: shown.tilt || 0, image: shown.tiltFrom || shown },
+        shown
+      );
     },
 
     // Shows handles on the image to resize it by dragging, and which ones
@@ -246,6 +282,7 @@ function createCanvas({
       if (observer) observer.disconnect();
       crop.destroy();
       selection.destroy();
+      tiltHandle.destroy();
       handles.destroy();
       stage.destroy();
     },
