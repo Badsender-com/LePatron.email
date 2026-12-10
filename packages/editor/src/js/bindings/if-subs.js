@@ -40,7 +40,9 @@ ko.bindingHandlers['ifSubs'] = {
       function () {
         var dataValue =
             ko.utils.unwrapObservable(valueAccessor().data.subsCount) -
-            foreignSubscriptions(),
+            // Only for a property counted itself: a global style is counted
+            // on its computed, which the deep watch does not subscribe to.
+            (valueAccessor().ownSubscriptions ? foreignSubscriptions() : 0),
           isFirstRender = !savedNodes,
           shouldDisplay,
           needsRefresh,
