@@ -193,6 +193,7 @@ var start = function (
         editor_size: vm.t('editor-size'),
         editor_zoomin: vm.t('editor-zoomin'),
         editor_zoomout: vm.t('editor-zoomout'),
+        editor_close: vm.t('editor-close'),
         editor_background_color: vm.t('editor-background-color'),
         editor_background_cancel: vm.t('editor-background-cancel'),
         editor_background_save: vm.t('editor-background-save'),

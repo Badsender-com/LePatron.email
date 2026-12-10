@@ -72,7 +72,7 @@ beforeEach(() => {
   );
 });
 
-describe.skip('image editor contract — save', () => {
+describe('image editor contract — save', () => {
   // Turned on by #1719 (open the new editor, zoom, save a numbered copy)
   it('replaces the file in the upload queue by the edited one, then continues', async () => {
     const { next, abort, data } = open();
@@ -106,7 +106,7 @@ describe.skip('image editor contract — save', () => {
   });
 });
 
-describe.skip('image editor contract — close', () => {
+describe('image editor contract — close', () => {
   // Turned on by #1719 (open the new editor, zoom, save a numbered copy)
   it('aborts at once, without asking anything, when nothing was changed', async () => {
     const { next, abort } = open();
@@ -180,7 +180,7 @@ describe.skip('image editor contract — close with changes', () => {
   });
 });
 
-describe.skip('image editor contract — zoom', () => {
+describe('image editor contract — zoom', () => {
   // Turned on by #1719 (open the new editor, zoom, save a numbered copy)
   const percent = () => parseInt($('[data-editor-zoom-value]').textContent, 10);
 
@@ -190,15 +190,19 @@ describe.skip('image editor contract — zoom', () => {
     expect(percent()).toBe(100);
   });
 
-  it('zooms in and out, and the canvas follows', () => {
+  it('zooms in and out, and the canvas follows', async () => {
     open();
 
+    // Vue renders on the next tick, so the page is read after it
     click('[data-editor-zoom-in]');
+    await flush();
     expect(percent()).toBeGreaterThan(100);
     expect(mockCanvas.setZoom).toHaveBeenLastCalledWith(percent() / 100);
 
     click('[data-editor-zoom-out]');
+    await flush();
     expect(percent()).toBe(100);
+    expect(mockCanvas.setZoom).toHaveBeenLastCalledWith(1);
   });
 });
 
