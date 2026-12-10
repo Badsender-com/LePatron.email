@@ -9,7 +9,8 @@ module.exports = {
     resizeTo(side, event) {
       const typed = event.target.value.trim();
       const value = Number(typed);
-      if (typed === '' || !Number.isFinite(value)) {
+      // nor is a size under a pixel one
+      if (typed === '' || !Number.isFinite(value) || value < 1) {
         this.writeSizeFields();
         return;
       }
