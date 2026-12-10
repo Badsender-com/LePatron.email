@@ -34,6 +34,9 @@ module.exports = {
       image: 'lucide-image',
       rectangle: 'lucide-square',
       ellipse: 'lucide-circle',
+      line: 'lucide-minus',
+      arrow: 'lucide-arrow-right',
+      star: 'lucide-star',
     },
   }),
   beforeDestroy() {

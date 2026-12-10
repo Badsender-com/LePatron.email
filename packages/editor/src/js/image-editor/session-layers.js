@@ -12,7 +12,11 @@ const { normalizeColor } = require('./color');
 const ALIGNMENTS = ['left', 'center', 'right'];
 const VERTICAL_ALIGNMENTS = ['top', 'middle', 'bottom'];
 const MOVES = ['forward', 'backward', 'front', 'back'];
-const SHAPES = ['rectangle', 'ellipse'];
+const {
+  SHAPE_TYPES: SHAPES,
+  MIN_STAR_POINTS,
+  MAX_STAR_POINTS,
+} = require('./shape-geometry');
 // the style of a text, and how each part of it is made valid
 const STYLE = {
   fontSize: (value) => {
@@ -328,12 +332,28 @@ function layerActions({ transient, state, change }) {
     /** The same, an ellipse in the box. */
     addEllipse: (options) => addShape('ellipse', options),
 
+    /** The same, an arrow or a star in the box. */
+    addArrow: (options) => addShape('arrow', options),
+    addStar: (options) => addShape('star', options),
+
     // The colour of a shape, written #rrggbb
     setShapeColor(id, color) {
       if (!SHAPES.includes(find(id).type)) {
         throw new RangeError('only a shape has a colour of its own');
       }
       update(id, { color: STYLE.color(color) });
+    },
+
+    // How many points a star has
+    setStarPoints(id, count) {
+      if (find(id).type !== 'star') throw new RangeError('only a star has points');
+      const number = Math.round(Number(count));
+      if (!(number >= MIN_STAR_POINTS && number <= MAX_STAR_POINTS)) {
+        throw new RangeError(
+          `a star has from ${MIN_STAR_POINTS} to ${MAX_STAR_POINTS} points`
+        );
+      }
+      update(id, { points: number });
     },
 
     // The words of a text

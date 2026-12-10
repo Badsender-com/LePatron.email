@@ -1,6 +1,6 @@
 'use strict';
 
-const SHAPES = ['rectangle', 'ellipse'];
+const { SHAPE_TYPES: SHAPES } = require('../../../image-editor/shape-geometry');
 
 // The layer that is selected, seen by what each tool can do with it: the
 // computed properties of the editor, kept apart so that it stays readable. They
