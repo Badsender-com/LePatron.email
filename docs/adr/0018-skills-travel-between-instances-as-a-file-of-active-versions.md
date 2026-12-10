@@ -3,7 +3,7 @@
 - Status: proposed
 - Date: 2026-11-04
 - Epic: #1406
-- Amended by ADR 0019 (a copy follows production, which wins at an equal version number; a file import keeps these rules), ADR 0031 (the file carries every published version; the past ones arrive archived)
+- Amended by ADR 0019 (a copy follows production, which wins at an equal version number; a file import keeps these rules), ADR 0031 (the file carries every published version; the past ones arrive archived), ADR 0039 (a new item arrives published; a skill whose schema the target lacks imports as a draft)
 
 The platform company writes its skills and expertises on one LePatron instance and needs them on the others (production, dedicated instances), where today they are typed again by hand. A super admin now exports a **skills export**, a JSON file holding the published versions of the skills and expertises they select, or of all of them, and imports it on another instance, where the active one of each arrives as a draft that a person publishes and the previous ones as archived (ADR 0031).
 

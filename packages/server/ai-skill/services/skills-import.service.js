@@ -2,9 +2,11 @@
 
 /**
  * The import of a skills export (ADR 0018): what a file would do here, item
- * by item, and the chosen items written as drafts, with the versions
- * published before them that this instance lacks, archived (ADR 0031). The
- * file is the one skills-export.service.js writes, read by
+ * by item, and the chosen items written, with the versions published before
+ * them that this instance lacks, archived (ADR 0031). An item new here
+ * arrives published, as it is where it comes from; an update, and a new item
+ * that cannot be published here yet, arrive as a draft (ADR 0039). The file
+ * is the one skills-export.service.js writes, read by
  * skills-export.format.js.
  */
 
@@ -45,13 +47,20 @@ const compare = ({ major, minor }, version) =>
 // A version stored before natures were versioned has none: a feature one.
 const natureOf = (version) => version.nature || SkillNatures.FEATURE;
 
-// A schema a skill's version names, when this instance's code lacks it: the
-// model refuses an unknown schema id, whatever the skill's nature.
-function lacksSchema(kind, item) {
-  if (kind !== 'skill') return false;
+// The schemas a skill's version names that this instance's code lacks: the
+// version arrives as a draft, which may name them, and is published once the
+// code that holds them ships (ADR 0039).
+function missingSchemasOf(kind, item) {
+  if (kind !== 'skill') return [];
   const { inputSchemaId, outputSchemaId } = item.version;
-  return [inputSchemaId, outputSchemaId].some((id) => id && !hasSchema(id));
+  return [inputSchemaId, outputSchemaId].filter((id) => id && !hasSchema(id));
 }
+
+// What keeps a new item from being published as it arrives: it is then
+// written as a draft (ADR 0039).
+const KEEPS_DRAFT = ['missing_schema', 'missing_expertises'];
+const keepsDraft = (warnings) =>
+  warnings.some(({ code }) => KEEPS_DRAFT.includes(code));
 
 // What an import would do with one item of the file, against this instance.
 function stateOf(kind, item, doc) {
@@ -81,9 +90,6 @@ function stateOf(kind, item, doc) {
   // Archived here, or left behind when an older draft was published.
   if (doc && findVersion(doc, item.version.major, item.version.minor)) {
     return { state: 'blocked', reason: 'version_exists' };
-  }
-  if (lacksSchema(kind, item)) {
-    return { state: 'blocked', reason: 'missing_schema' };
   }
   return { state: doc ? 'update' : 'new' };
 }
@@ -150,7 +156,17 @@ async function previewOf(file) {
           current: natureOf(active),
         });
       }
+      const schemaIds = missingSchemasOf(kind, item);
+      if (schemaIds.length) {
+        warnings.push({ code: 'missing_schema', schemaIds });
+      }
       if (warnings.length) preview.warnings = warnings;
+      // How it would arrive: published when new here and publishable, as a
+      // draft otherwise (ADR 0039).
+      if (['new', 'update'].includes(preview.state)) {
+        preview.arrivesAs =
+          preview.state === 'new' && !keepsDraft(warnings) ? 'active' : 'draft';
+      }
       const past = pastVersionsToImport(item, doc);
       if (
         ['new', 'update'].includes(preview.state) &&
@@ -174,7 +190,9 @@ async function previewOf(file) {
  * nothing (ADR 0018): `new`, `update`, `up_to_date`, or `blocked` with its
  * reason. A task skill whose consumed expertise is neither in the file nor
  * here carries a warning, and stays importable; so does a skill whose version
- * has another nature than its active one here.
+ * has another nature than its active one here, or names a schema this
+ * instance's code lacks. An importable item says how it would arrive,
+ * `arrivesAs`: `active` or `draft` (ADR 0039).
  *
  * @param {Object} json the file, read again here
  * @returns {Promise<{ origin, exportedAt, exportedBy, items: Object[] }>}
@@ -202,22 +220,58 @@ function create(kind, item, userId) {
     : expertiseService.createExpertise(owned, userId, {}, options);
 }
 
+// What a version published before release notes were asked for says
+// instead, in French as every release note: where it comes from, never a
+// change it does not know (ADR 0039).
+const importedNote = (origin) => `Version importée depuis ${origin}.`;
+
+// A new item, written as a draft, published as it is where it comes from,
+// with its own changelog and release note, through the same gate as a
+// publication from the back office (ADR 0039). Refused, it stays a draft,
+// and the report says why.
+async function publishImported(kind, item, origin, userId) {
+  const { major, minor, changelog, releaseNotes } = item.version;
+  const note = importedNote(origin);
+  try {
+    await SERVICES[kind].activateVersion(
+      item[ENTITIES[kind].idField],
+      { major, minor },
+      {
+        ...(!String(changelog || '').trim() && { changelog: note }),
+        ...(!String(releaseNotes || '').trim() && { releaseNotes: note }),
+      },
+      userId
+    );
+    return { status: 'active' };
+  } catch (err) {
+    return {
+      status: 'draft',
+      warning: { code: 'not_published', message: err.message },
+    };
+  }
+}
+
 /**
- * Imports the chosen items of a skills export as drafts (ADR 0018):
+ * Imports the chosen items of a skills export (ADR 0018, ADR 0039):
  * expertises first, then skills, each on its own, so one failing item stops
  * nothing else. A chosen item the preview does not let through is skipped,
- * with its reason. Each imported version keeps the source's number; the
- * active version here keeps serving until a person publishes the draft.
+ * with its reason. Each imported version keeps the source's number. A new
+ * item is published as it arrives, unless its schema or a consumed expertise
+ * is missing here, or the publication is refused: it is then a draft. On an
+ * update, the active version here keeps serving until a person publishes the
+ * draft.
  *
  * @param {Object} json the file
  * @param {{ expertiseIds?: string[], skillIds?: string[] }} chosen
  * @param {{ user: { id: string } }} context
  * @returns {Promise<{ created, updated, skipped, failed }>} each a list of
  *   `{ kind, id, version }`, with a `reason` when skipped and a `message`
- *   when failed, and, as the preview has them, the `warnings` of a skill
- *   whose consumed expertises are still missing here once the import is
- *   done, or whose nature differs from its active version here; a chosen id the file
- *   does not hold is skipped as
+ *   when failed. A created or updated item says its `status`, `active` or
+ *   `draft`, and its `warnings`: a skill whose consumed expertises are still
+ *   missing here once the import is done, whose schema this instance lacks
+ *   (`missing_schema`), whose nature differs from its active version here,
+ *   or a new item whose publication was refused (`not_published`, with the
+ *   refusal's message). A chosen id the file does not hold is skipped as
  *   `not_in_file`, without a version
  */
 async function importSkills(
@@ -271,13 +325,26 @@ async function importSkills(
           ({ code }) => code !== 'missing_expertises'
         ),
       ];
-      const done = warnings.length ? { ...entry, warnings } : entry;
+      const withWarnings = (list, status) => ({
+        ...entry,
+        status,
+        ...(list.length && { warnings: list }),
+      });
       try {
         if (preview.state === 'new') {
           // eslint-disable-next-line no-await-in-loop
           await create(kind, item, user.id);
-          report.created.push(done);
           if (kind === 'expertise') available.add(id);
+          const published = keepsDraft(warnings)
+            ? { status: 'draft' }
+            : // eslint-disable-next-line no-await-in-loop
+              await publishImported(kind, item, file.origin, user.id);
+          report.created.push(
+            withWarnings(
+              published.warning ? [...warnings, published.warning] : warnings,
+              published.status
+            )
+          );
         } else {
           // eslint-disable-next-line no-await-in-loop
           await SERVICES[kind].createVersionAt(
@@ -287,7 +354,7 @@ async function importSkills(
             user.id,
             { pastVersions: (item.pastVersions || []).map(stored) }
           );
-          report.updated.push(done);
+          report.updated.push(withWarnings(warnings, 'draft'));
         }
       } catch (err) {
         report.failed.push({ ...entry, message: err.message });

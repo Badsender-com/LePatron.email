@@ -235,6 +235,9 @@ export default {
             <span v-if="item.reason" class="bs-ai-skills-import__reason">
               {{ $t(`skillsImport.reasons.${item.reason}`) }}
             </span>
+            <span v-if="item.arrivesAs" class="bs-ai-skills-import__arrives">
+              {{ $t(`skillsImport.arrivesAs.${item.arrivesAs}`) }}
+            </span>
             <span
               v-for="warning in item.warnings || []"
               :key="warning.code"
@@ -344,10 +347,12 @@ export default {
 
   &__reason,
   &__warning,
+  &__arrives,
   &__past {
     font-size: 0.8125rem;
   }
 
+  &__arrives,
   &__past {
     color: var(--gray-600);
   }

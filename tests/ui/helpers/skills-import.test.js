@@ -117,13 +117,38 @@ describe('the preview of an import', () => {
         { code: 'missing_expertises', expertiseIds: ['a.b', 'c.d'] },
         t
       )
-    ).toEqual({ ids: 'a.b, c.d', nature: '' });
+    ).toEqual({ ids: 'a.b, c.d', schemas: '', nature: '', reason: '' });
     expect(
       helper.warningValues(
         { code: 'nature_differs', nature: 'task', current: 'feature' },
         t
       )
-    ).toEqual({ ids: '', nature: 't(aiSkills.natures.task)' });
+    ).toEqual({
+      ids: '',
+      schemas: '',
+      nature: 't(aiSkills.natures.task)',
+      reason: '',
+    });
+  });
+
+  it('fills a warning with the schemas missing here, or why a publication was refused', () => {
+    const t = (key) => `t(${key})`;
+    const errorText = (code) => `e(${code})`;
+
+    expect(
+      helper.warningValues(
+        { code: 'missing_schema', schemaIds: ['in', 'out'] },
+        t,
+        errorText
+      ).schemas
+    ).toBe('in, out');
+    expect(
+      helper.warningValues(
+        { code: 'not_published', message: 'RELEASE_NOTE_REQUIRED' },
+        t,
+        errorText
+      ).reason
+    ).toBe('e(RELEASE_NOTE_REQUIRED)');
   });
 });
 
@@ -142,6 +167,24 @@ describe('the report of an import', () => {
         failed: [{}],
       })
     ).toEqual({ created: 2, updated: 1, skipped: 0, failed: 1 });
+  });
+
+  it('lists apart the new items the import published', () => {
+    const report = {
+      created: [
+        { kind: 'skill', id: 'a.b', version: '1.0', status: 'active' },
+        { kind: 'skill', id: 'c.d', version: '2.0', status: 'draft' },
+      ],
+      updated: [
+        { kind: 'expertise', id: 'e.f', version: '1.1', status: 'draft' },
+      ],
+    };
+
+    expect(helper.publishedLinks(report).map(({ id }) => id)).toEqual(['a.b']);
+    expect(helper.draftLinks(report).map(({ id }) => id)).toEqual([
+      'c.d',
+      'e.f',
+    ]);
   });
 
   it('links each draft to publish to its page in the back office, with its warnings', () => {
