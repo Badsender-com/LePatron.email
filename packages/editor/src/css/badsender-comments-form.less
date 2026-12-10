@@ -179,7 +179,37 @@
         outline: 2px solid var(--primary);
         outline-offset: -2px;
       }
+
+      // The priorities wear the colours of the badges on the cards: red for
+      // what blocks, amber for what matters, the info blue for the rest.
+      &--info > .lucide:first-child { color: @qc-info; }
+
+      &--important {
+        color: @qc-warning-text;
+
+        > .lucide:first-child { color: @qc-warning; }
+
+        &:hover,
+        &:focus { background: @qc-tint-warning; }
+
+        &[aria-selected='true'] { background: @qc-tint-warning; }
+      }
+
+      &--blocking {
+        color: @qc-error-text;
+
+        > .lucide:first-child { color: @qc-error; }
+
+        &:hover,
+        &:focus { background: @qc-tint-error; }
+
+        &[aria-selected='true'] { background: @qc-tint-error; }
+      }
     }
+
+    // What the button says of the chosen priority, in the same colours.
+    &__button--important &__value { color: @qc-warning-text; }
+    &__button--blocking &__value { color: @qc-error-text; }
 
     &__text {
       display: flex;
