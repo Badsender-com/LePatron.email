@@ -260,7 +260,7 @@ describe('image editor session — corners', () => {
   });
 });
 
-describe.skip('image editor session — saved format', () => {
+describe('image editor session — saved format', () => {
   // Turned on by #1729 (transparency makes the saved copy a PNG). The
   // background case is turned on by #1731.
   let createSession;
@@ -292,8 +292,8 @@ describe.skip('image editor session — saved format', () => {
   });
 
   it('saves a PNG when the image is turned by a free angle, whose corners are empty', () => {
-    // Turned on by #1729: turning by any angle (session.tilt.test.js) leaves
-    // transparent corners in the grown saved area, as rounded corners do
+    // turning by any angle (session.tilt.test.js) leaves transparent corners
+    // in the grown saved area, as rounded corners do
     const session = createSession(photo());
     session.setTilt(12);
 
@@ -305,7 +305,6 @@ describe.skip('image editor session — saved format', () => {
   });
 
   it('keeps a JPEG a JPEG for a quarter turn, which leaves nothing empty', () => {
-    // Turned on by #1729
     const session = createSession(photo());
     session.setTilt(90);
 
@@ -340,6 +339,115 @@ describe.skip('image editor session — saved format', () => {
     });
   });
 
+  it('does not name the PNG for a JPEG that needs nothing: no quality, no change', () => {
+    const jpeg = createSession(photo());
+    const png = createSession(
+      photo({ mimeType: 'image/png', label: 'photo (2).png' })
+    );
+
+    expect(jpeg.output().quality).toBeGreaterThan(0);
+    expect(png.output().quality).toBeUndefined();
+    expect(png.output().changedForTransparency).toBe(false);
+  });
+
+  it('drops the quality of a copy that became a PNG, which has none', () => {
+    const session = createSession(photo());
+    session.setCorners('base', 20);
+
+    expect(session.output().quality).toBeUndefined();
+  });
+
+  it('goes back to a JPEG when the corners are square again, or the step is undone', () => {
+    const session = createSession(photo());
+    session.setCorners('base', 20);
+
+    session.setCorners('base', 0);
+    expect(session.output().mimeType).toBe('image/jpeg');
+
+    session.setCorners('base', 20);
+    session.undo();
+    expect(session.output()).toMatchObject({
+      mimeType: 'image/jpeg',
+      changedForTransparency: false,
+    });
+  });
+
+  it('keeps a JPEG for what only moves, mirrors, resizes or crops the image', () => {
+    const session = createSession(photo());
+    session.mirror('x');
+    session.resize({ width: 600 });
+    session.startCrop({ ratio: '1:1' });
+    session.applyCrop();
+
+    expect(session.output().mimeType).toBe('image/jpeg');
+  });
+
+  it('keeps a JPEG for layers, whatever their corners and shapes: they lie on the image', () => {
+    const session = createSession(photo());
+    const rectangle = session.addRectangle({
+      x: 0,
+      y: 0,
+      width: 100,
+      height: 50,
+      color: '#ff8800',
+    });
+    session.setCorners(rectangle, 20);
+    session.addEllipse({
+      x: 0,
+      y: 0,
+      width: 100,
+      height: 50,
+      color: '#0088ff',
+    });
+    session.addText({ text: 'Soldes', x: 0, y: 0 });
+
+    expect(session.output()).toMatchObject({
+      mimeType: 'image/jpeg',
+      changedForTransparency: false,
+    });
+  });
+
+  it('stays a JPEG when a crop of a turned image lies wholly inside it', () => {
+    // 1200 x 800 turned by 10° is saved as 1397 x 1010, with empty corners; the
+    // middle of it is image all through
+    const session = createSession(photo());
+    session.setTilt(10);
+    expect(session.output().mimeType).toBe('image/png');
+
+    session.startCrop({ ratio: 'free' });
+    session.setCropRect({ x: 450, y: 330, width: 500, height: 350 });
+    session.applyCrop();
+
+    expect(session.output()).toMatchObject({
+      mimeType: 'image/jpeg',
+      changedForTransparency: false,
+    });
+  });
+
+  it('is still a PNG when a crop of a turned image takes in an empty corner', () => {
+    const session = createSession(photo());
+    session.setTilt(10);
+
+    session.startCrop({ ratio: 'free' });
+    session.setCropRect({ x: 0, y: 0, width: 700, height: 500 });
+    session.applyCrop();
+
+    expect(session.output().mimeType).toBe('image/png');
+  });
+
+  it('puts the PNG extension on a label that has none, and on one that has another', () => {
+    const bare = createSession(photo({ label: 'photo' }));
+    bare.setCorners('base', 20);
+    const upper = createSession(photo({ label: 'Photo (2).JPEG' }));
+    upper.setCorners('base', 20);
+    const dotted = createSession(photo({ label: 'a.b.photo.jpg' }));
+    dotted.setCorners('base', 20);
+
+    expect(bare.output().label).toBe('photo.png');
+    expect(upper.output().label).toBe('Photo (2).png');
+    expect(dotted.output().label).toBe('a.b.photo.png');
+  });
+
   it('stays a JPEG when a background colour fills the rounded corners', () => {
     // Turned on by #1731 (a background colour behind a transparent image)
     const session = createSession(photo());
@@ -354,7 +462,123 @@ describe.skip('image editor session — saved format', () => {
   });
 });
 
-describe.skip('image editor session — shadow and saved area', () => {
+describe('image editor session — background', () => {
+  // Turned on by #1731 (a background colour behind a transparent image)
+  let createSession;
+  let session;
+
+  beforeAll(() => {
+    ({ createSession } = require(MODULE));
+  });
+
+  beforeEach(() => {
+    session = createSession(photo());
+  });
+
+  it('starts with no background', () => {
+    expect(session.state().background).toBeNull();
+  });
+
+  it('sets a background colour, written #rrggbb', () => {
+    session.setBackground('#FFF');
+    expect(session.state().background).toBe('#ffffff');
+
+    session.setBackground('rgb(255, 136, 0)');
+    expect(session.state().background).toBe('#ff8800');
+  });
+
+  it('takes the background off with none', () => {
+    session.setBackground('#ff8800');
+
+    session.setBackground(null);
+
+    expect(session.state().background).toBeNull();
+    expect(session.isDirty()).toBe(false);
+  });
+
+  it('refuses what is not a colour', () => {
+    expect(() => session.setBackground('nope')).toThrow(RangeError);
+    expect(() => session.setBackground(12)).toThrow(RangeError);
+    expect(() => session.setBackground('')).toThrow(RangeError);
+  });
+
+  it('is one step of the history, and no step when the colour is the same', () => {
+    session.setBackground('#ff8800');
+    session.setBackground('#ff8800');
+
+    session.undo();
+
+    expect(session.state().background).toBeNull();
+    expect(session.canUndo()).toBe(false);
+    session.redo();
+    expect(session.state().background).toBe('#ff8800');
+  });
+
+  it('is saved with the image, for the canvas to draw it under everything', () => {
+    session.setBackground('#ff8800');
+
+    expect(session.output().background).toBe('#ff8800');
+  });
+
+  it('keeps a JPEG a JPEG when it fills the corners of an image turned by an angle', () => {
+    session.setTilt(12);
+    expect(session.output().mimeType).toBe('image/png');
+
+    session.setBackground('#ffffff');
+
+    expect(session.output()).toMatchObject({
+      mimeType: 'image/jpeg',
+      label: 'photo (2).jpg',
+      changedForTransparency: false,
+    });
+  });
+
+  it('is a PNG again when the background is taken off, with the notice that goes with it', () => {
+    session.setCorners('base', 20);
+    session.setBackground('#ffffff');
+    expect(session.output().mimeType).toBe('image/jpeg');
+
+    session.setBackground(null);
+
+    expect(session.output()).toMatchObject({
+      mimeType: 'image/png',
+      changedForTransparency: true,
+    });
+  });
+
+  it('leaves a PNG source a PNG, as it was', () => {
+    const png = createSession(
+      photo({ mimeType: 'image/png', label: 'photo (2).png' })
+    );
+    png.setBackground('#ffffff');
+
+    expect(png.output()).toMatchObject({
+      mimeType: 'image/png',
+      changedForTransparency: false,
+    });
+  });
+
+  it('is kept by a quarter turn, a mirror, a resize and a crop', () => {
+    session.setBackground('#ff8800');
+    session.rotate(90);
+    session.mirror('x');
+    session.resize({ width: 600 });
+    session.startCrop({ ratio: '1:1' });
+    session.applyCrop();
+
+    expect(session.state().background).toBe('#ff8800');
+  });
+
+  it('is put back by reset along with the rest', () => {
+    session.setBackground('#ff8800');
+
+    session.reset();
+
+    expect(session.state().background).toBeNull();
+  });
+});
+
+describe('image editor session — shadow and saved area', () => {
   // Turned on by #1730 (a drop shadow on a layer or on the base image)
   let createSession;
   let session;
@@ -418,6 +642,167 @@ describe.skip('image editor session — shadow and saved area', () => {
     session.undo();
 
     expect(session.output()).toMatchObject({ width: 1200, height: 800 });
+  });
+
+  it('starts every layer and the base image with no shadow', () => {
+    const rectangle = session.addRectangle({
+      x: 0,
+      y: 0,
+      width: 100,
+      height: 50,
+      color: '#ff8800',
+    });
+    const logo = session.addImage({
+      source: 'logo.png',
+      x: 0,
+      y: 0,
+      width: 100,
+      height: 50,
+    });
+    const text = session.addText({ text: 'A', x: 0, y: 0 });
+
+    expect(session.state().base.shadow).toBeNull();
+    [rectangle, logo, text].forEach((id) => {
+      expect(session.layer(id).shadow).toBeNull();
+    });
+  });
+
+  it('gives a shadow to the base image, an image, a shape and a text alike', () => {
+    const ellipse = session.addEllipse({
+      x: 0,
+      y: 0,
+      width: 100,
+      height: 50,
+      color: '#0088ff',
+    });
+
+    session.setShadow('base', BLACK_SHADOW);
+    session.setShadow(ellipse, BLACK_SHADOW);
+
+    expect(session.state().base.shadow).toEqual(BLACK_SHADOW);
+    expect(session.layer(ellipse).shadow).toEqual(BLACK_SHADOW);
+  });
+
+  it('writes the colour as #rrggbb, and the offsets and blur in whole pixels', () => {
+    const text = session.addText({ text: 'A', x: 0, y: 0 });
+
+    session.setShadow(text, {
+      color: 'rgb(255, 0, 0)',
+      offsetX: 3.6,
+      offsetY: -2.4,
+      blur: 7.5,
+    });
+
+    expect(session.layer(text).shadow).toEqual({
+      color: '#ff0000',
+      offsetX: 4,
+      offsetY: -2,
+      blur: 8,
+    });
+  });
+
+  it('refuses a shadow that is not one, and a shadow for what is not there', () => {
+    const text = session.addText({ text: 'A', x: 0, y: 0 });
+
+    expect(() =>
+      session.setShadow(text, { ...BLACK_SHADOW, color: 'nope' })
+    ).toThrow(RangeError);
+    expect(() =>
+      session.setShadow(text, { ...BLACK_SHADOW, blur: -1 })
+    ).toThrow(RangeError);
+    expect(() =>
+      session.setShadow(text, { ...BLACK_SHADOW, offsetX: NaN })
+    ).toThrow(RangeError);
+    expect(() => session.setShadow(text, { color: '#000000' })).toThrow(
+      RangeError
+    );
+    expect(() => session.setShadow('nope', BLACK_SHADOW)).toThrow(RangeError);
+  });
+
+  it('is one step of the history, and none when the shadow is the same', () => {
+    const text = session.addText({ text: 'A', x: 0, y: 0 });
+    session.setShadow(text, BLACK_SHADOW);
+    session.setShadow(text, { ...BLACK_SHADOW });
+
+    session.undo();
+
+    expect(session.layer(text).shadow).toBeNull();
+  });
+
+  it('grows the saved area by the room the shadow takes on each side', () => {
+    // a blur of 20 reaches 20 px past the edge, and an offset of 10 pushes the
+    // room from the left and the top to the right and the bottom
+    session.setShadow('base', BLACK_SHADOW);
+
+    expect(session.output()).toMatchObject({
+      width: 1240,
+      height: 840,
+      margin: { left: 10, top: 10, right: 30, bottom: 30 },
+    });
+  });
+
+  it('takes no room for a shadow that stays under the image', () => {
+    session.setShadow('base', {
+      color: '#000000',
+      offsetX: 0,
+      offsetY: 0,
+      blur: 0,
+    });
+
+    expect(session.output()).toMatchObject({
+      width: 1200,
+      height: 800,
+      mimeType: 'image/jpeg',
+    });
+  });
+
+  it('keeps a JPEG when a background colour fills the room the shadow takes', () => {
+    session.setShadow('base', BLACK_SHADOW);
+    session.setBackground('#ffffff');
+
+    expect(session.output()).toMatchObject({
+      width: 1240,
+      mimeType: 'image/jpeg',
+      changedForTransparency: false,
+    });
+  });
+
+  it('is grown after the image is turned, cropped or resized, never before', () => {
+    session.setShadow('base', BLACK_SHADOW);
+
+    session.resize({ width: 600 });
+
+    // the shadow grew with the image: blur 10, offset 5
+    expect(session.state().base.shadow).toMatchObject({
+      offsetX: 5,
+      offsetY: 5,
+      blur: 10,
+    });
+    expect(session.output()).toMatchObject({ width: 620, height: 420 });
+  });
+
+  it('grows a layer shadow with the layer when the image is resized', () => {
+    const text = session.addText({ text: 'A', x: 0, y: 0 });
+    session.setShadow(text, BLACK_SHADOW);
+
+    session.resize({ width: 600 });
+
+    expect(session.layer(text).shadow).toMatchObject({
+      offsetX: 5,
+      offsetY: 5,
+      blur: 10,
+    });
+  });
+
+  it('keeps the shadows where they are when the image is turned: the light does not move', () => {
+    const text = session.addText({ text: 'A', x: 0, y: 0 });
+    session.setShadow(text, BLACK_SHADOW);
+    session.setShadow('base', BLACK_SHADOW);
+
+    session.rotate(90);
+
+    expect(session.layer(text).shadow).toEqual(BLACK_SHADOW);
+    expect(session.state().base.shadow).toEqual(BLACK_SHADOW);
   });
 });
 

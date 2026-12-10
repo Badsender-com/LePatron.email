@@ -53,6 +53,20 @@ const MESSAGES = {
   editor_tools: 'Outils',
   editor_tool_transform: 'Transformer',
   editor_tool_text: 'Text',
+  editor_shadow_target: 'Shadow of…',
+  editor_tool_shadow: 'Shadow',
+  editor_shadow_add: 'Add a shadow',
+  editor_shadow_remove: 'Remove the shadow',
+  editor_shadow_color: 'Shadow colour',
+  editor_shadow_offsetX: 'Horizontal offset (px)',
+  editor_shadow_offsetY: 'Vertical offset (px)',
+  editor_shadow_blur: 'Blur (px)',
+  editor_shadow_blur_short: 'Blur',
+  editor_tool_background: 'Background',
+  editor_background_none: 'No background',
+  editor_background_hint:
+    'Fills what is transparent: rounded corners, empty corners, a PNG image.',
+  editor_saved_as_png: 'Saved as PNG to keep the transparency',
   editor_angle_base: 'Rotation of the image',
   editor_angle_layer: 'Rotation of the layer',
   editor_angle_reset: 'Reset to 0°',
@@ -1134,7 +1148,9 @@ describe('image editor contract — corners', () => {
     await flush();
 
     expect(mockCanvas.toBlob).toHaveBeenCalledWith(
-      expect.objectContaining({ base: { corners: same(20) } })
+      expect.objectContaining({
+        base: expect.objectContaining({ corners: same(20) }),
+      })
     );
   });
 });
@@ -1307,6 +1323,300 @@ describe('image editor contract — turning by hand', () => {
     expect(mockCanvas.toBlob).toHaveBeenCalledWith(
       expect.objectContaining({ tilt: 30, width: 1439, height: 1293 })
     );
+  });
+});
+
+describe('image editor contract — the type of the saved copy', () => {
+  // Turned on by #1729 (transparency makes the saved copy a PNG)
+  const NOTICE = '[data-editor-png-notice]';
+
+  it('says nothing, and keeps the JPEG, when the image needs no transparency', async () => {
+    const { data } = open();
+    await press('[data-editor-tool="transform"]');
+    await press('[data-editor-rotate-right]');
+    expect($(NOTICE)).toBeNull();
+
+    click('[data-editor-save]');
+    await flush();
+
+    expect(data.files[0].type).toBe('image/jpeg');
+    expect(data.files[0].name).toBe('photo (2).jpg');
+  });
+
+  it('tells why the copy will be a PNG as soon as the corners are rounded', async () => {
+    open();
+    await press('[data-editor-tool="corners"]');
+
+    await typeInto('[data-editor-corners-all]', '20');
+
+    expect($(NOTICE).textContent).toContain('PNG');
+    expect($(NOTICE).textContent).toContain('transparency');
+  });
+
+  it('saves the copy as a PNG, with the label of one', async () => {
+    const { data } = open();
+    await press('[data-editor-tool="corners"]');
+    await typeInto('[data-editor-corners-all]', '20');
+
+    click('[data-editor-save]');
+    await flush();
+
+    expect(data.files[0].type).toBe('image/png');
+    expect(data.files[0].name).toBe('photo (2).png');
+    expect(mockCanvas.toBlob).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mimeType: 'image/png',
+        changedForTransparency: true,
+      })
+    );
+  });
+
+  it('takes the notice back when the corners are square again, or the step is undone', async () => {
+    open();
+    await press('[data-editor-tool="corners"]');
+    await typeInto('[data-editor-corners-all]', '20');
+
+    await press('[data-editor-undo]');
+    expect($(NOTICE)).toBeNull();
+
+    await press('[data-editor-redo]');
+    expect($(NOTICE)).not.toBeNull();
+    await typeInto('[data-editor-corners-all]', '0');
+    expect($(NOTICE)).toBeNull();
+  });
+
+  it('tells it for an image turned by an angle that leaves empty corners', async () => {
+    open();
+    await press('[data-editor-tool="transform"]');
+
+    await typeInto('[data-editor-options] [data-editor-angle-value]', '12');
+
+    expect($(NOTICE)).not.toBeNull();
+  });
+});
+
+describe('image editor contract — background', () => {
+  // Turned on by #1731 (a background colour behind a transparent image)
+  const NONE = '[data-editor-background-none]';
+  const NOTICE = '[data-editor-png-notice]';
+  const openBackground = async () => {
+    const opened = open();
+    await press('[data-editor-tool="background"]');
+    return opened;
+  };
+  // the colour field's own colour input, which the picker falls back on
+  const pick = async (color) => {
+    const input = $('[data-editor-options] input[type="color"]');
+    input.value = color;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    await new Promise((resolve) => setTimeout(resolve, 400));
+  };
+
+  it('offers a colour, and no way to take away what is not there', async () => {
+    await openBackground();
+
+    expect($('[data-editor-background-color]')).not.toBeNull();
+    expect($(NONE).disabled).toBe(true);
+    expect($('[data-editor-background-hint]')).not.toBeNull();
+  });
+
+  it('puts the colour chosen behind the image', async () => {
+    await openBackground();
+
+    await pick('#336699');
+
+    expect(lastDrawn().background).toBe('#336699');
+    expect($(NONE).disabled).toBe(false);
+  });
+
+  it('takes the background off, and undoes it', async () => {
+    await openBackground();
+    await pick('#336699');
+
+    await press(NONE);
+    expect(lastDrawn().background).toBeNull();
+
+    await press('[data-editor-undo]');
+    expect(lastDrawn().background).toBe('#336699');
+  });
+
+  it('keeps the copy a JPEG when the colour fills the rounded corners, and says nothing', async () => {
+    const { data } = open();
+    await press('[data-editor-tool="corners"]');
+    await typeInto('[data-editor-corners-all]', '20');
+    expect($(NOTICE)).not.toBeNull();
+
+    await press('[data-editor-tool="background"]');
+    await pick('#ffffff');
+    expect($(NOTICE)).toBeNull();
+
+    click('[data-editor-save]');
+    await flush();
+
+    expect(data.files[0].type).toBe('image/jpeg');
+    expect(data.files[0].name).toBe('photo (2).jpg');
+    expect(mockCanvas.toBlob).toHaveBeenCalledWith(
+      expect.objectContaining({ background: '#ffffff' })
+    );
+  });
+});
+
+describe('image editor contract — shadow', () => {
+  // Turned on by #1730 (a drop shadow on a layer or on the base image)
+  const ADD = '[data-editor-shadow-add]';
+  const REMOVE = '[data-editor-shadow-remove]';
+  const field = (name) => `[data-editor-shadow-field="${name}"]`;
+  const FIRST = { color: '#000000', offsetX: 4, offsetY: 4, blur: 8 };
+  const openShadow = async () => {
+    const opened = open();
+    await press('[data-editor-tool="shadow"]');
+    return opened;
+  };
+
+  it('offers to add a shadow to the base image, and no fields before there is one', async () => {
+    await openShadow();
+
+    expect($(ADD)).not.toBeNull();
+    expect($(field('blur'))).toBeNull();
+    expect($('[data-editor-shadow-target]')).toBeNull();
+  });
+
+  it('gives the base image a soft shadow, with its colour, offsets and blur to set', async () => {
+    await openShadow();
+
+    await press(ADD);
+
+    expect(lastDrawn().base.shadow).toEqual(FIRST);
+    expect($(field('offsetX')).value).toBe('4');
+    expect($(field('offsetY')).value).toBe('4');
+    expect($(field('blur')).value).toBe('8');
+    expect($('[data-editor-shadow-color]')).not.toBeNull();
+    expect($(ADD)).toBeNull();
+  });
+
+  it('follows the offsets and the blur typed', async () => {
+    await openShadow();
+    await press(ADD);
+
+    await typeInto(field('offsetX'), '12');
+    await typeInto(field('offsetY'), '-6');
+    await typeInto(field('blur'), '20');
+
+    expect(lastDrawn().base.shadow).toEqual({
+      color: '#000000',
+      offsetX: 12,
+      offsetY: -6,
+      blur: 20,
+    });
+  });
+
+  it('puts the field back when what was typed is not a size, a blur under nothing included', async () => {
+    await openShadow();
+    await press(ADD);
+
+    await typeInto(field('blur'), '-3');
+    expect($(field('blur')).value).toBe('8');
+    await typeInto(field('offsetX'), 'wide');
+
+    expect($(field('offsetX')).value).toBe('4');
+    expect(lastDrawn().base.shadow).toEqual(FIRST);
+  });
+
+  it('takes the shadow off, and undoes it', async () => {
+    await openShadow();
+    await press(ADD);
+
+    await press(REMOVE);
+    expect(lastDrawn().base.shadow).toBeNull();
+    expect($(ADD)).not.toBeNull();
+
+    await press('[data-editor-undo]');
+    expect(lastDrawn().base.shadow).toEqual(FIRST);
+  });
+
+  it('shades the layer that is selected, and the base image on its own button', async () => {
+    open();
+    await press('[data-editor-tool="text"]');
+    await press('[data-editor-text-add]');
+    await press('[data-editor-tool="shadow"]');
+    expect($('[data-editor-shadow-target]').value).toBe('layer');
+
+    await press(ADD);
+    expect(lastDrawn().layers[0].shadow).toEqual(FIRST);
+    expect(lastDrawn().base.shadow).toBeNull();
+
+    $('[data-editor-shadow-target]').value = 'base';
+    $('[data-editor-shadow-target]').dispatchEvent(
+      new Event('change', { bubbles: true })
+    );
+    await flush();
+    await press(ADD);
+    expect(lastDrawn().base.shadow).toEqual(FIRST);
+  });
+
+  it('offers a shadow to every kind of layer', async () => {
+    open();
+    await press('[data-editor-tool="shape"]');
+    await press('[data-editor-shape-add="ellipse"]');
+    await press('[data-editor-tool="shadow"]');
+
+    await press(ADD);
+
+    expect(lastDrawn().layers[0]).toMatchObject({
+      type: 'ellipse',
+      shadow: FIRST,
+    });
+  });
+
+  it('follows the layer that is picked in the panel while the tool stays open', async () => {
+    open();
+    await press('[data-editor-tool="shape"]');
+    await press('[data-editor-shape-add="rectangle"]');
+    await press('[data-editor-shape-add="rectangle"]');
+    await press('[data-editor-tool="shadow"]');
+
+    await press('[data-editor-layer-select]');
+
+    expect($(ADD)).not.toBeNull();
+    expect($('[data-editor-shadow-target]').value).toBe('layer');
+  });
+
+  it('saves a PNG that is larger by the room the shadow of the base image takes, and says why', async () => {
+    const { data } = open();
+    await press('[data-editor-tool="shadow"]');
+    await press(ADD);
+    await typeInto(field('offsetX'), '10');
+    await typeInto(field('offsetY'), '10');
+    await typeInto(field('blur'), '20');
+    expect($('[data-editor-png-notice]')).not.toBeNull();
+
+    click('[data-editor-save]');
+    await flush();
+
+    expect(data.files[0].type).toBe('image/png');
+    expect(mockCanvas.toBlob).toHaveBeenCalledWith(
+      expect.objectContaining({
+        width: 1240,
+        height: 840,
+        margin: { left: 10, top: 10, right: 30, bottom: 30 },
+        frame: { width: 1200, height: 800 },
+      })
+    );
+  });
+
+  it('keeps the JPEG for the shadow of a layer, which stays inside the image', async () => {
+    const { data } = open();
+    await press('[data-editor-tool="text"]');
+    await press('[data-editor-text-add]');
+    await press('[data-editor-tool="shadow"]');
+    await press(ADD);
+    expect($('[data-editor-png-notice]')).toBeNull();
+
+    click('[data-editor-save]');
+    await flush();
+
+    expect(data.files[0].type).toBe('image/jpeg');
   });
 });
 

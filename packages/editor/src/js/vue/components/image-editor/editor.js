@@ -15,7 +15,12 @@ const TransformOptions = require('./transform-options');
 const CropOptions = require('./crop-options');
 const CornersOptions = require('./corners-options');
 const cornerActions = require('./corner-actions');
+const BackgroundOptions = require('./background-options');
+const backgroundActions = require('./background-actions');
+const ShadowOptions = require('./shadow-options');
+const shadowActions = require('./shadow-actions');
 const selectedLayers = require('./selected-layers');
+const derivedState = require('./derived-state');
 const angleActions = require('./angle-actions');
 const AngleControl = require('./angle-control');
 const GalleryPicker = require('./gallery-picker');
@@ -23,7 +28,6 @@ const ToolDock = require('./dock');
 const LayersPanel = require('./layers-panel');
 const TextOptions = require('./text-options');
 
-const ZOOM_STEPS = require('./zoom-steps');
 
 
 // A key typed into a field is that field's, not an undo of the image
@@ -41,7 +45,7 @@ const TYPING_IN = 'input, textarea, select, [contenteditable]';
  */
 module.exports = {
   template,
-  components: { ToolDock, LayersPanel, TextOptions, ImageOptions, ShapeOptions, TransformOptions, CropOptions, CornersOptions, AngleControl, GalleryPicker },
+  components: { ToolDock, LayersPanel, TextOptions, ImageOptions, ShapeOptions, TransformOptions, CropOptions, CornersOptions, BackgroundOptions, ShadowOptions, AngleControl, GalleryPicker },
   props: {
     // the loaded image to edit
     image: { type: HTMLImageElement, required: true },
@@ -69,6 +73,10 @@ module.exports = {
     // the layers, from the back to the front, and the one selected, if any
     layers: [],
     selectedId: null,
+    // the shadow of the base image, or none
+    baseShadow: null,
+    // the colour behind the image, or none
+    background: null,
     // the angle the base image is turned by
     tilt: 0,
     // the corners of the base image
@@ -79,27 +87,15 @@ module.exports = {
     pickingFromGallery: false,
     readingImage: false,
     imageError: '',
+    // whether the copy will be a PNG, though the image is not: it needs transparency
+    changedType: false,
     confirmingDiscard: false,
     saving: false,
     failed: false,
   }),
   computed: {
-    canZoomIn() {
-      return this.zoom < ZOOM_STEPS[ZOOM_STEPS.length - 1];
-    },
-    canZoomOut() {
-      return this.zoom > ZOOM_STEPS[0];
-    },
+    ...derivedState,
     ...selectedLayers,
-    // the first warning worth showing, in the user's language
-    warningText() {
-      const texts = {
-        'size-capped': this.messages.editor_resize_capped,
-        'enlarging-past-original': this.messages.editor_resize_enlarging,
-      };
-      const code = this.warnings.find((warning) => texts[warning]);
-      return code ? texts[code] : '';
-    },
   },
   created() {
     // Not in `data`: nothing in the markup reads them, and Vue would walk them
@@ -144,6 +140,8 @@ module.exports = {
     ...imageActions,
     ...shapeActions,
     ...cornerActions,
+    ...backgroundActions,
+    ...shadowActions,
     ...angleActions,
     ...resizeActions,
     ...zoomActions,
@@ -161,6 +159,9 @@ module.exports = {
       this.layers = state.layers;
       this.baseCorners = state.base.corners;
       this.tilt = state.tilt;
+      this.background = state.background;
+      this.baseShadow = state.base.shadow;
+      this.changedType = this.session.output().changedForTransparency;
       // an undo can take the layer selected away
       if (!state.layers.some((layer) => layer.id === this.selectedId)) {
         this.selectedId = null;

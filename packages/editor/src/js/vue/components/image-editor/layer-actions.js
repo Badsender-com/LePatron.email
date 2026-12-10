@@ -3,6 +3,11 @@
 // What the editor does with the layers and the text tool: the methods of the
 // component, kept apart so that it stays readable. They run on it: `this` is
 // the editor, with its session, its `sync` and the layer that is selected.
+
+// The tools that are about the layer that is picked, and stay open when another
+// layer is
+const FOLLOWS_THE_PICK = ['corners', 'shadow'];
+
 module.exports = {
   // A text in the middle of the left side, in a size the image can carry
   addText() {
@@ -24,7 +29,9 @@ module.exports = {
       layer && layer.type
     ] || 'text';
     // rounding the corners follows what is picked, it does not leave for its tool
-    if (this.tool !== 'corners' && this.tool !== tool) this.chooseTool(tool);
+    if (!FOLLOWS_THE_PICK.includes(this.tool) && this.tool !== tool) {
+      this.chooseTool(tool);
+    }
     this.selectedId = id;
     this.sync();
   },

@@ -13,6 +13,7 @@
 
 const matrix = require('./matrix');
 const corners = require('./corners');
+const shadow = require('./shadow');
 
 // The distance between two lines of a text, in font sizes; the canvas uses it
 const LINE_HEIGHT = 1.2;
@@ -79,7 +80,17 @@ function centredAt(layer, { width, height }, [x, y], patch = {}) {
  * @param {{text: string, x: number, y: number}} options
  */
 function newText(id, { text, x, y, ...style }) {
-  return { id, type: 'text', visible: true, text, x, y, ...TEXT_DEFAULTS, ...style };
+  return {
+    id,
+    type: 'text',
+    visible: true,
+    text,
+    x,
+    y,
+    ...TEXT_DEFAULTS,
+    ...style,
+    shadow: null,
+  };
 }
 
 /**
@@ -101,6 +112,7 @@ function newImage(id, { source, label = '', x, y, width, height }) {
     height,
     rotation: 0,
     corners: corners.square(),
+    shadow: null,
   };
 }
 
@@ -111,7 +123,18 @@ function newImage(id, { source, label = '', x, y, width, height }) {
  * @param {{x: number, y: number, width: number, height: number, color: string}} options
  */
 function newShape(id, type, { x, y, width, height, color }) {
-  const shape = { id, type, visible: true, x, y, width, height, color, rotation: 0 };
+  const shape = {
+    id,
+    type,
+    visible: true,
+    x,
+    y,
+    width,
+    height,
+    color,
+    rotation: 0,
+    shadow: null,
+  };
   // an ellipse has no corners to round
   return type === 'rectangle' ? { ...shape, corners: corners.square() } : shape;
 }
@@ -172,7 +195,11 @@ function scaled(layers, x, y, measured) {
         layer,
         { width, height: box.height * glyph },
         [cx * x, cy * y],
-        { ...next, fontSize: layer.fontSize * glyph }
+        {
+          ...next,
+          fontSize: layer.fontSize * glyph,
+          shadow: shadow.scaled(layer.shadow, glyph),
+        }
       );
     }
     const next = { width: box.width * along, height: box.height * across };
@@ -180,7 +207,11 @@ function scaled(layers, x, y, measured) {
     const rounded = layer.corners
       ? { corners: corners.scaled(layer.corners, glyph) }
       : {};
-    return centredAt(layer, next, [cx * x, cy * y], { ...next, ...rounded });
+    return centredAt(layer, next, [cx * x, cy * y], {
+      ...next,
+      ...rounded,
+      shadow: shadow.scaled(layer.shadow, glyph),
+    });
   });
 }
 

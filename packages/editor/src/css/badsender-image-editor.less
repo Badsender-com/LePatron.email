@@ -121,9 +121,22 @@
 .image-editor__actions {
   display: flex;
   flex: 1 1 0;
+  min-width: 0;
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
+}
+
+.image-editor__notice {
+  // what gives way when the bar is narrow, ahead of the buttons beside it
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0 8px 0 0;
+  overflow: hidden;
+  font-size: 13px;
+  color: @gallery-text-muted;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .image-editor__error {
@@ -353,7 +366,7 @@
 
 // A size, a few digits
 .image-editor__input--short {
-  width: 72px;
+  width: 60px;
 }
 
 .image-editor__hint {
@@ -388,6 +401,23 @@
   padding: 8px 16px;
   background-color: @gallery-surface;
   border-top: 1px solid @gallery-border;
+}
+
+// The dock has a button for each tool and does not wrap them. In a window too
+// narrow for all of them it scrolls sideways, and keeps them centred when they
+// fit, rather than cutting the last ones off.
+.image-editor__dock {
+  gap: 4px;
+  overflow-x: auto;
+  justify-content: safe center;
+  scrollbar-width: thin;
+
+  .image-editor__tool {
+    // never squeezed under its label: the dock scrolls instead
+    flex: 0 0 auto;
+    min-width: 64px;
+    padding: 8px;
+  }
 }
 
 // One height for the options of every tool: changing tool must not move the
@@ -806,4 +836,22 @@
   .image-editor__field-label {
     flex: 1 0 100%;
   }
+}
+
+// A chip that names a layer, which can be long: cut short, with its tooltip
+.image-editor__ratio--wide {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// the buttons of the top bar keep their size, the notice before them gives way
+.image-editor__actions .image-editor__save,
+.image-editor__actions .image-editor__icon-button {
+  flex: 0 0 auto;
+}
+
+// the target of an option (the base image, or the layer selected), as a list
+.image-editor__select--target {
+  width: 116px;
 }
