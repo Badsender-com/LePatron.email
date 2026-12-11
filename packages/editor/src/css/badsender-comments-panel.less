@@ -106,22 +106,14 @@
       margin-bottom: 12px;
     }
 
-    &__stale:has(> *) {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-      padding: 8px 12px;
-      border-radius: @qc-radius;
-      // As the design system's alert: the tone is in the frame and the icon,
-      // the text stays --gray-900, no shadow. Solid, the comments scroll
-      // under it.
-      border: 1px solid color-mix(in srgb, @qc-warning 35%, var(--white));
-      background: color-mix(in srgb, @qc-warning 12%, var(--white));
+    &__stale-text {
       color: var(--gray-900);
-      font-size: 12px;
 
-      > .lucide { color: @qc-warning; }
+      .qc-link-button {
+        margin-left: 4px;
+        color: inherit;
+        text-decoration: underline;
+      }
     }
 
     &__resolved {
@@ -374,4 +366,12 @@
     &--important { background: @qc-tint-warning; color: @qc-warning-text; }
     &--resolved { background: @qc-tint-success; color: @qc-success; }
   }
+}
+
+// The summary's warning card (.qc-status--todo, badsender-quality-drawer.less),
+// held over the comments while they scroll: its tint sits on white, and it
+// takes no margin of its own (the list's gap is the card's).
+#toolcomments .comments-list__stale-card {
+  margin: 0;
+  background: linear-gradient(@qc-tint-warning, @qc-tint-warning), var(--white);
 }
