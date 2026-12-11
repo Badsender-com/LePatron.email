@@ -311,7 +311,7 @@ const SendTestPanel = Vue.component('SendTestPanel', {
           <button type="button" class="qc-link-button" @click="$emit('show-results')">{{ t(seeKey) }}</button>
         </span>
       </div>
-      <div v-else-if="banner === 'idle'" class="qc-status qc-status--incomplete qc-send__status">
+      <div v-else-if="banner === 'idle'" class="qc-status qc-status--info qc-send__status">
         <span class="lucide lucide-shield-check qc-status__icon" aria-hidden="true"></span>
         <div class="qc-status__body">
           <p class="qc-status__title" role="status">{{ t('The quality checks have not run on this version yet') }}</p>

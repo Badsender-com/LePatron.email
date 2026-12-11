@@ -247,6 +247,8 @@
   // actions as icons at the right, centred on them. What turning it off means
   // is in the trash's tooltip and read by `aria-describedby`.
   &__item {
+    // Spaced by the list's gap alone, not Mosaico's `li` margins.
+    margin: 0;
     display: flex;
     flex-direction: column;
     gap: 8px;
