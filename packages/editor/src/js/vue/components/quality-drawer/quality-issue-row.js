@@ -70,7 +70,7 @@ const QualityIssueRow = Vue.component('QualityIssueRow', {
           <!-- The same icon buttons, in the same order, as a comment's card:
                what the finding can become, then the way to its block. -->
           <button v-if="canComment" type="button" class="qc-icon-button" :title="t('Add comment')" @click="$emit('comment')">
-            <span class="lucide lucide-message-circle" aria-hidden="true"></span>
+            <span class="lucide lucide-message-square" aria-hidden="true"></span>
             <span class="qc-sr-only">{{ t('Add comment') }}</span>
           </button>
           <button v-if="!ignored && canIgnore && !isBlocking" type="button" class="qc-icon-button" :disabled="ignoreLocked" :title="ignoreLocked ? t('quality-ignore-locked') : t('quality-action-ignore')" @click="$emit('ignore')">
