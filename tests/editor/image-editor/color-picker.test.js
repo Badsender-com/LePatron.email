@@ -127,3 +127,80 @@ describe('image editor colour picker — the editor’s own, shared', () => {
     expect(picker.isAvailable()).toBe(false);
   });
 });
+
+describe('image editor colour picker — with the keyboard', () => {
+  // The picker is outside the dialog it is opened from: its root, with a field
+  const realPicker = () => {
+    const root = document.createElement('div');
+    root.innerHTML = '<input class="hex" /><input class="alpha" />';
+    document.body.appendChild(root);
+    // jsdom lays nothing out: every field counts as shown
+    root
+      .querySelectorAll('input')
+      .forEach((field) =>
+        Object.defineProperty(field, 'offsetParent', { get: () => root })
+      );
+    return { show: jest.fn(), hide: jest.fn(), $root: { el: root } };
+  };
+  const press = (target, key, options = {}) => {
+    const event = new KeyboardEvent('keydown', {
+      key,
+      bubbles: true,
+      cancelable: true,
+      ...options,
+    });
+    target.dispatchEvent(event);
+    return event;
+  };
+  const anchor = () => {
+    const control = button();
+    document.body.appendChild(control);
+    return control;
+  };
+
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('puts the focus in the picker when it opens', () => {
+    const shared = realPicker();
+    picker.register(shared);
+
+    picker.open({ anchor: anchor(), color: '#ff0000', onChange: jest.fn() });
+
+    expect(document.activeElement).toBe(shared.$root.el.querySelector('.hex'));
+  });
+
+  it('closes on Escape, gives the focus back, and keeps the key from the dialog behind', () => {
+    const shared = realPicker();
+    picker.register(shared);
+    const control = anchor();
+    const behind = jest.fn();
+    document.addEventListener('keydown', behind);
+    picker.open({ anchor: control, color: '#ff0000', onChange: jest.fn() });
+
+    press(document.activeElement, 'Escape');
+
+    expect(shared.hide).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(control);
+    expect(behind).not.toHaveBeenCalled();
+    document.removeEventListener('keydown', behind);
+  });
+
+  it('closes on Tab past its last field, and on Shift+Tab before its first', () => {
+    const shared = realPicker();
+    picker.register(shared);
+    const control = anchor();
+    const [hex, alpha] = shared.$root.el.querySelectorAll('input');
+
+    picker.open({ anchor: control, color: '#ff0000', onChange: jest.fn() });
+    expect(press(hex, 'Tab').defaultPrevented).toBe(false);
+    press(alpha, 'Tab');
+    expect(shared.hide).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(control);
+
+    picker.open({ anchor: control, color: '#ff0000', onChange: jest.fn() });
+    press(hex, 'Tab', { shiftKey: true });
+    expect(shared.hide).toHaveBeenCalledTimes(2);
+  });
+});

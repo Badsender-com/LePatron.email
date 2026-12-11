@@ -77,7 +77,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
  * @param {() => object} session.state the state of the image
  * @param {(next: (state: object) => object) => void} session.change one step
  */
-function layerActions({ transient, state, change }) {
+function layerActions({ transient, state, change, settle }) {
   const find = (id) => {
     const found = state().layers.find((layer) => layer.id === id);
     if (!found) throw new RangeError(`there is no layer ${id}`);
@@ -87,7 +87,11 @@ function layerActions({ transient, state, change }) {
   // Changes one layer, as one step, unless it comes out as it was
   function update(id, patch, options) {
     const before = find(id);
-    if (same({ ...before, ...patch }, before)) return;
+    if (same({ ...before, ...patch }, before)) {
+      // a control let go where it already was: its gesture is over all the same
+      if (!(options && options.merge)) settle();
+      return;
+    }
     change((next) => {
       next.layers = next.layers.map((layer) =>
         layer.id === id ? { ...layer, ...patch } : layer
@@ -223,7 +227,11 @@ function layerActions({ transient, state, change }) {
       if (!Number.isFinite(value)) {
         throw new RangeError('an opacity is a number, from 0 to 1');
       }
-      update(id, { opacity: Math.min(Math.max(value, 0), 1) }, { merge: live });
+      update(
+        id,
+        { opacity: Math.min(Math.max(value, 0), 1) },
+        { merge: live && `opacity:${id}` }
+      );
     },
 
     // A layer that is locked cannot be moved, resized or turned
@@ -254,7 +262,7 @@ function layerActions({ transient, state, change }) {
             : layer
         );
         return next;
-      }, { merge: live });
+      }, { merge: live && `move:${moving.join(',')}` });
     },
 
     /**
@@ -295,6 +303,19 @@ function layerActions({ transient, state, change }) {
       find(id);
       change((next) => {
         next.layers = next.layers.filter((layer) => layer.id !== id);
+        return next;
+      });
+    },
+
+    /**
+     * Takes several layers away as one step, so that one undo gives them all back.
+     * @param {string[]} ids
+     */
+    removeLayers(ids) {
+      ids.forEach(find);
+      if (!ids.length) return;
+      change((next) => {
+        next.layers = next.layers.filter((layer) => !ids.includes(layer.id));
         return next;
       });
     },
@@ -432,7 +453,7 @@ function layerActions({ transient, state, change }) {
         patch.height = null;
       }
       // a run of nudges by the arrow keys is one step
-      update(id, patch, { merge: live });
+      update(id, patch, { merge: live && `box:${id}` });
     },
 
     // What the canvas measured of the texts it drew: not the image, so not a

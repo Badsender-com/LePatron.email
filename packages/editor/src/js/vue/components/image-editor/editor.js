@@ -130,12 +130,14 @@ module.exports = {
     });
     this.sync();
     document.addEventListener('keydown', this.onKeydown);
+    document.addEventListener('keyup', this.onKeyup);
     // the spinners of a number field, with Shift, go by 10 (see keyboard.js)
     document.addEventListener('mousedown', this.onNumberMouseDown, true);
     document.addEventListener('input', this.onNumberInput, true);
   },
   beforeDestroy() {
     document.removeEventListener('keydown', this.onKeydown);
+    document.removeEventListener('keyup', this.onKeyup);
     document.removeEventListener('mousedown', this.onNumberMouseDown, true);
     document.removeEventListener('input', this.onNumberInput, true);
     if (this.canvas) this.canvas.destroy();
@@ -177,15 +179,22 @@ module.exports = {
         this.selectedId = null;
         this.alsoSelected = [];
       }
+      // or one of the others picked with it, which would no longer be found
+      this.alsoSelected = this.alsoSelected.filter((id) =>
+        state.layers.some((layer) => layer.id === id)
+      );
       // an undo can take the selection away from under the crop tool
       if (this.tool === 'crop' && !state.crop) this.tool = null;
+      // The tool decides what the canvas lets the pointer do, so it is told
+      // before it draws: drawn first, the layers would keep the mode of the
+      // tool that was just left, and stay out of reach until the next change
+      this.syncResizeMode();
       if (this.canvas) {
         this.canvas.render(state, this.selectedId, this.alsoSelected);
         // what the texts came out as, for the session to follow them
         this.session.setMeasured(this.canvas.measured());
       }
       this.writeSizeFields();
-      this.syncResizeMode();
     },
 
     // The canvas shows handles on the image while the resize tool is open, and

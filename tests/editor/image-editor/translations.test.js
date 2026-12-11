@@ -134,3 +134,35 @@ describe('image editor translations — names built in the markup', () => {
     expect(en[key]).toEqual(expect.any(String));
   });
 });
+
+describe('image editor translations — a key is written once', () => {
+  // In an object literal the last of two same keys wins, without a word: the
+  // text of a tool that was removed then shows in place of the new one.
+  const duplicated = (source) => {
+    const seen = new Set();
+    const twice = new Set();
+    for (const [, key] of source.matchAll(/^\s*'?([\w-]+)'?\s*:/gm)) {
+      if (seen.has(key)) twice.add(key);
+      seen.add(key);
+    }
+    return [...twice].filter((key) => key.startsWith('editor'));
+  };
+  const read = (file) =>
+    fs.readFileSync(path.join(__dirname, '../../..', file), 'utf8');
+
+  it.each(['public/lang/badsender-fr.js', 'public/lang/badsender-en.js'])(
+    'has no editor key twice in %s',
+    (file) => {
+      expect(duplicated(read(file))).toEqual([]);
+    }
+  );
+
+  it('hands no editor message over twice in app.js', () => {
+    expect(duplicated(read('packages/editor/src/js/app.js'))).toEqual([]);
+  });
+
+  it('names the colour of a text as such', () => {
+    expect(dictionary('fr')['editor-text-color']).toBe('Couleur du texte');
+    expect(dictionary('en')['editor-text-color']).toBe('Text colour');
+  });
+});

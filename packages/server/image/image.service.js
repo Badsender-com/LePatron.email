@@ -53,6 +53,23 @@ async function assertCanEditGallery(user, creationOrWireframeId) {
   }
 }
 
+// Reading a gallery is reading its parent: any role of the group that owns the
+// email or the template lists it (the reviewer included, who changes nothing in
+// it), and nobody lists the gallery of another group. Same Forbidden as a write,
+// a missing parent included.
+async function assertCanReadGallery(user, creationOrWireframeId) {
+  const query = modelsUtils.addGroupFilter(user, {
+    _id: creationOrWireframeId,
+  });
+  const [mailing, template] = await Promise.all([
+    Mailings.findOne(query, '_id'),
+    Templates.findOne(query, '_id'),
+  ]);
+  if (!mailing && !template) {
+    throw new createError.Forbidden(ERROR_CODES.FORBIDDEN_GALLERY_ACCESS);
+  }
+}
+
 // Like every other write here, a single atomic update: the positional operator
 // renames the matched file in place, so a concurrent upload can't be lost.
 // Only the renamed file is sent back: the whole gallery, thousands of images
@@ -272,4 +289,5 @@ module.exports = {
   createFromUrl,
   renameLabel,
   assertCanEditGallery,
+  assertCanReadGallery,
 };

@@ -10,8 +10,7 @@
 // checked in the running app.
 
 const Konva = require('konva');
-const { reach } = require('./crop');
-const { MAX_SIZE } = require('./size');
+const { reach, ceiling } = require('./crop');
 
 const DIM = 'rgba(0, 0, 0, 0.5)';
 const OUTLINE = '#ffffff';
@@ -76,8 +75,9 @@ function createCropOverlay(layer, { onCrop }) {
   function keepInReach() {
     const { rect } = nodes;
     const box = rectOf();
-    const width = clamp(box.width, 1, MAX_SIZE);
-    const height = clamp(box.height, 1, MAX_SIZE);
+    const most = ceiling(frame);
+    const width = clamp(box.width, 1, most.width);
+    const height = clamp(box.height, 1, most.height);
     const room = reach(frame, { width, height });
     rect.setAttrs({
       x: clamp(box.x, ...room.x),
