@@ -10,7 +10,7 @@
     // The card of a ready email (.qc-status--ready): a flat success tint, the
     // icon beside its text, the name as the title.
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: 12px;
     padding: @qc-pad-card;
     border-radius: @qc-radius-card;
@@ -73,10 +73,15 @@
     }
 
     // « Modifier » and « Retirer l'approbation ».
+    // Icon buttons, as the actions of a comment card, a rule above them.
     &__actions {
       display: flex;
-      gap: 12px;
-      margin: 0;
+      align-items: center;
+      gap: 4px;
+      align-self: stretch;
+      margin: 2px 0 0;
+      padding-top: 8px;
+      border-top: 1px solid color-mix(in srgb, @qc-success 25%, transparent);
     }
 
     &__lifted {

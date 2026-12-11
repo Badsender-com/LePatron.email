@@ -73,8 +73,8 @@ const CommentApproval = Vue.component('CommentApproval', {
           </li>
         </ul>
         <p v-if="(canEdit && !editing) || canWithdraw" class="comment-approval__actions">
-          <button v-if="canEdit && !editing" type="button" class="qc-link-button comment-approval__edit" @click="$emit('edit', approval)">{{ t('comments-edit') }}</button>
-          <button v-if="canWithdraw" type="button" class="qc-link-button comment-approval__withdraw" @click="$emit('withdraw', approval)">{{ t('comments-withdraw-approval') }}</button>
+          <button v-if="canEdit && !editing" type="button" class="qc-icon-button comment-approval__edit" :aria-label="t('comments-edit')" :title="t('comments-edit')" @click="$emit('edit', approval)"><span class="lucide lucide-pencil" aria-hidden="true"></span></button>
+          <button v-if="canWithdraw" type="button" class="qc-icon-button comment-approval__withdraw" :aria-label="t('comments-withdraw-approval')" :title="t('comments-withdraw-approval')" @click="$emit('withdraw', approval)"><span class="lucide lucide-undo-2" aria-hidden="true"></span></button>
         </p>
       </div>
     </article>
