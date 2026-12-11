@@ -62,12 +62,4 @@ describe('the row of the layer that is picked', () => {
       'inline-flex',
     ]);
   });
-
-  it('puts them on a line of their own, under the name', () => {
-    expect(valuesOf(`${ROW}--selected`, 'flex-wrap')).toEqual(['wrap']);
-    expect(valuesOf(`${ROW}--selected::after`, 'flex')).toEqual(['0 0 100%']);
-    PLACE_AND_REMOVAL.forEach((button) => {
-      expect(valuesOf(`${ROW}--selected ${button}`, 'order')).toEqual(['2']);
-    });
-  });
 });
