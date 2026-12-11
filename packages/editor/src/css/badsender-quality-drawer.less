@@ -29,32 +29,31 @@
     text-align: center;
     flex: 1;
     justify-content: center;
-    padding: 40px 32px;
+    padding: 40px 24px;
   }
 
   &__empty-icon {
-    margin-bottom: 16px;
+    margin-bottom: 8px;
     color: var(--gray-500);
-    font-size: 30px;
+    font-size: 28px;
   }
 
   &__empty-title {
     margin: 0 0 8px;
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 600;
   }
 
   &__empty-text {
     max-width: 300px;
     margin: 0 0 8px;
+    .qc-help();
     line-height: 1.5;
-    color: var(--gray-700);
   }
 
   &__hint {
     margin: 24px 0 0;
-    font-size: 11px;
-    color: var(--gray-600);
+    .qc-help();
   }
 
   // Centred in the body, as the empty state before a run.

@@ -40,6 +40,36 @@
 @qc-radius-float: 12px;
 // The small text of chips, menus and tabs.
 @qc-font-sm: 12.5px;
+// ===== Shared by the three panels (comments, quality, AI) =====
+// The gap between two cards of any list.
+@qc-gap-cards: 8px;
+// The padding of a card.
+@qc-pad-card: 10px 12px;
+// A picked card, chip or option: the accent's tint on white.
+@qc-selected-bg: color-mix(in srgb, var(--accent) 12%, var(--white));
+// A title over a list or a group of fields.
+.qc-section-title() {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--gray-800);
+}
+// The micro title of a set of choices: the section title, small caps.
+.qc-eyebrow() {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gray-600);
+}
+// Help, a note, a description: one size, one grey, one line height.
+.qc-help() {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--gray-700);
+}
 // A block's technical name, as the left bar's cards give it.
 @qc-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 // These are global to the editor's styles: the left bar and the canvas use

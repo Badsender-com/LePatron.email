@@ -21,7 +21,7 @@
     align-items: center;
     gap: 4px;
     padding: 2px 10px;
-    border-radius: 12px;
+    border-radius: @qc-radius-pill;
     background: @qc-tint-success;
     color: var(--gray-900);
     font-size: 12px;
@@ -55,7 +55,7 @@
       &[aria-pressed='true'] {
         font-weight: 600;
         border-color: var(--accent);
-        background: color-mix(in srgb, var(--accent) 12%, var(--white));
+        background: @qc-selected-bg;
         color: var(--primary);
       }
 
@@ -67,7 +67,7 @@
       // Read, with nothing else to read: a label, not a control.
       &--static {
         border-color: var(--accent);
-        background: color-mix(in srgb, var(--accent) 12%, var(--white));
+        background: @qc-selected-bg;
         color: var(--primary);
         font-weight: 600;
         cursor: default;
@@ -116,8 +116,8 @@
       // As the design system's alert: the tone is in the frame and the icon,
       // the text stays --gray-900, no shadow. Solid, the comments scroll
       // under it.
-      border: 1px solid color-mix(in srgb, #ffb400 45%, var(--white));
-      background: color-mix(in srgb, #ffb400 14%, var(--white));
+      border: 1px solid color-mix(in srgb, @qc-warning 35%, var(--white));
+      background: color-mix(in srgb, @qc-warning 12%, var(--white));
       color: var(--gray-900);
       font-size: 12px;
 
@@ -155,7 +155,7 @@
     margin: 0 auto;
     padding: 0 14px;
     border: 1px solid var(--accent);
-    border-radius: 15px;
+    border-radius: @qc-radius-pill;
     background: var(--white);
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
     color: var(--primary);

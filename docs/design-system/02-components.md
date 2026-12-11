@@ -1168,3 +1168,27 @@ case-sensitive CI filesystem.
 ---
 
 _Last updated: 2026-05-15 (v2.5 - Primitive/shell distinction documented; Bs\* renamed to kebab-case across the board)_
+
+## Right panels (editor): comments, quality control, AI
+
+The three panels of the editor's right side share one frame (the shell: 52px
+header, 15px / 600 title, 16px side padding) and one kit, defined at the top of
+`packages/editor/src/css/badsender-right-panel-ui.less`. A panel does not
+restyle these; it uses them. This section supersedes the Panel Header and
+Comment Card values above where they differ (they predate ADR 0020).
+
+| Job                             | Token / mixin              | Value                                                                                                                    |
+| ------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Gap between two cards of a list | `@qc-gap-cards`            | 8px                                                                                                                      |
+| Padding of a card               | `@qc-pad-card`             | 10px 12px                                                                                                                |
+| Card frame                      |                            | 1px `--gray-200`, `@qc-radius-card` (7px), white                                                                         |
+| Picked card, chip, option       | `@qc-selected-bg`          | accent 12% on white, accent border                                                                                       |
+| Title over a list or group      | `.qc-section-title()`      | 12px / 600, `--gray-800`                                                                                                 |
+| Micro title of a set of choices | `.qc-eyebrow()`            | 11px / 600, uppercase, 0.06em, `--gray-600`                                                                              |
+| Help, note, description         | `.qc-help()`               | 12px, 1.45, `--gray-700`                                                                                                 |
+| Badge                           |                            | padding 2px 6px, 11px / 600, line-height 16px, `@qc-radius`; tinted (`@qc-tint-*` + the tone's text colour), never solid |
+| Empty state                     | `right-panel-state`        | padding 40px 24px, icon 28px, title 14px / 600                                                                           |
+| Notice, status                  | `.qc-notice`, `.qc-status` | the tone is in the tint and the icon                                                                                     |
+
+Rules: no hard-coded hex or radius where a token exists; a "blocking" badge is
+tinted like every other badge; the picked state is 12% in every panel.
