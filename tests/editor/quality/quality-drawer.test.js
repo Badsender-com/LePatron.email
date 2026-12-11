@@ -377,7 +377,7 @@ describe('QualityDrawer', () => {
     await Vue.nextTick();
 
     expect(el.querySelector('.qc-stale')).not.toBeNull();
-    const card = el.querySelector('.qc-status');
+    const card = el.querySelector('.qc-status:not(.qc-stale)');
     // Under the banner.
     expect(
       el.querySelector('.qc-stale').compareDocumentPosition(card) &

@@ -58,10 +58,10 @@ const QualitySummary = Vue.component('QualitySummary', {
   },
   template: `
     <div class="qc-summary">
-      <div v-if="status === 'stale'" class="qc-stale" role="status">
-        <span class="lucide lucide-rotate-ccw" aria-hidden="true"></span>
+      <div v-if="status === 'stale'" class="qc-status qc-status--todo qc-stale" role="status">
+        <span class="lucide lucide-rotate-ccw qc-status__icon" aria-hidden="true"></span>
         <!-- « Relancer » is the panel's foot. -->
-        <span class="qc-stale__text">{{ t('The results date from before your last changes') }}</span>
+        <p class="qc-status__text qc-stale__text">{{ t('The results date from before your last changes') }}</p>
       </div>
 
       <!-- Where the email stands (boards q2, q3): ready, or what is left

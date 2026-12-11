@@ -9,26 +9,15 @@
   color: var(--gray-600);
 }
 
-// "The results date from before your last changes", above the summary.
+// "The results date from before your last changes", above the summary: the
+// warning card of the summary (.qc-status--todo), one line, the card's own
+// gap to the one under it.
 .qc-stale {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
-  background: @qc-tint-warning;
-  border-bottom: 1px solid var(--gray-200);
-  color: @qc-warning-text;
-  font-size: 12px;
+  margin-bottom: 0;
 
-  > .lucide {
-    font-size: 14px;
-  }
+  &__text { color: var(--gray-900); }
 
-  &__text {
-    flex: 1;
-    min-width: 0;
-    color: var(--gray-800);
-  }
+  + .qc-status { margin-top: 8px; }
 }
 
 // The server could not check the links and images.
