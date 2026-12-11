@@ -10249,13 +10249,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"cropperjs@npm:1.5.6":
-  version: 1.5.6
-  resolution: "cropperjs@npm:1.5.6"
-  checksum: 10c0/b245c7c74a90fb1761f2a7803321678bb7a083f6315739ac7de24a866d5112f1c90d433cc382bb590cd35b0338d196ef9e072513d21d1e55a104b40992042e25
-  languageName: node
-  linkType: hard
-
 "cross-fetch@npm:4.0.0":
   version: 4.0.0
   resolution: "cross-fetch@npm:4.0.0"
@@ -19614,7 +19607,6 @@ __metadata:
     cookie: "npm:0.3.1"
     cookie-parser: "npm:1.4.4"
     core-js: "npm:^3.8.2"
-    cropperjs: "npm:1.5.6"
     csswring: "npm:7.0.0"
     cypress: "npm:8.1.0"
     cypress-jest-adapter: "npm:0.1.1"

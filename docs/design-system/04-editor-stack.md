@@ -11,7 +11,8 @@ Technical documentation for the email editor (`packages/editor/`).
 | Knockout.js            | 3.5.0   | Data binding, MVVM                  |
 | jQuery                 | 3.4.1   | DOM manipulation                    |
 | jQuery UI              | 1.11.4  | Widgets (sortable, draggable, tabs) |
-| Konva.js               | 8.x     | Image editor canvas                 |
+| Konva.js               | 9.x     | Image editor canvas                 |
+| Vue                    | 2.6     | Image editor and gallery panel      |
 | TinyMCE                | 4.5.8   | Rich text editing                   |
 | @easylogic/colorpicker | -       | Color picker (new)                  |
 | LESS                   | -       | Styling                             |
@@ -30,11 +31,12 @@ packages/editor/src/
 ├── js/
 │   ├── ext/
 │   │   └── badsender-extensions.js
-│   └── bindings/
-│       ├── image-editor.js       # Konva.js canvas
-│       ├── image-editor-cropper.js
-│       ├── badsender-colorpicker.js
-│       └── ...
+│   ├── bindings/
+│   │   ├── image-editor.js       # Opens the image editor (OpenEditor)
+│   │   ├── badsender-colorpicker.js
+│   │   └── ...
+│   ├── image-editor/             # Model and canvas of the image editor, no Vue
+│   └── vue/components/image-editor/  # The image editor's screen
 └── tmpl/
     └── main.tmpl.html
 ```
@@ -59,12 +61,14 @@ Available variables: `--v-primary-base`, `--v-accent-base`, `--v-error-base`
 
 ### Image Editor
 
-Konva.js canvas with:
+A Vue 2 dialog over a Konva canvas, opened by the upload widget (`bindings/image-editor.js`, `OpenEditor`) on an image that was picked or that is retouched from the gallery. Saving always adds a numbered copy. Decisions: [ADR 0033](../adr/0033-the-image-editor-composes-layers-over-a-base-image.md); vocabulary: [GLOSSARY.md](../../GLOSSARY.md).
 
-- `image-editor.js`: Layers, zoom, transformations
-- `image-editor-cropper.js`: Crop (16:9, 4:3, 1:1)
-- `image-editor-text.js`: Text overlay
-- `image-editor-filters.js`: 6 filters (grayscale, blur, etc.)
+- **Model** (`js/image-editor/`, no Konva, tested in Jest): `session.js` holds the state and the history (50 steps) and is made of one module per concern (`session-crop`, `session-layers`, `session-corners`, `session-tilt`, `session-shadow`, `session-background`, `session-adjust`); `matrix.js`, `crop.js`, `size.js`, `tilt.js`, `corners.js`, `shadow.js`, `adjust.js` are the calculations; `output-format.js` decides the type of the saved copy (a JPEG or WebP source becomes a PNG when the edit needs transparency); `fonts.js` is the catalogue of the hosted fonts.
+- **Canvas** (`js/image-editor/canvas*.js`, Konva, checked in the running app): `canvas.js` is the one place that meets the Vue component; `canvas-scene.js` draws the image as it is shown and as it is saved, so that the two cannot differ.
+- **Screen** (`js/vue/components/image-editor/`): `editor.js` and its template, the dock of tools (`dock.js`), the layers panel, and one `*-options` component per tool (crop, resize, transform, text, image, shape, corners, shadow, adjust, background). Colours go through `color-field.js`, which opens the shared colour picker with the company's colours.
+- **Tools**: crop (free, 1:1, 4:3, 3:2, 16:9), resize (ratio locked by default), transform (quarter turns, any angle, mirror), text (about thirty hosted fonts), image (from a file or the gallery), rectangle and ellipse, rounded corners, drop shadow, black and white / brightness / contrast, background colour. Every layer can be moved, resized and turned on the canvas. Blur, pixelation and inversion are not offered.
+- **Fonts** are served by the instance (`public/fonts/image-editor/`, see `LICENSES.md` there) and never fetched from a third party.
+- **Accessibility**: a modal dialog that traps and restores the focus, closes with Escape, and can be used with the keyboard; checked against the Opquast rules in [the plan](../plans/image-editor-redesign.md).
 
 ### Color Picker
 

@@ -173,7 +173,6 @@ ko.bindingHandlers['fileupload'] = {
         vertical_mirror: 'Vertical mirror',
         horizontal_mirror: 'Horizontal mirror',
         reset_editor: 'Reset',
-        crop_editor: 'Crop',
         cancel: 'CANCEL',
         upload: 'UPLOAD',
       },
