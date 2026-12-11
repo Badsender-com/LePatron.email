@@ -245,7 +245,7 @@ const ShareLinkPanel = Vue.component('ShareLinkPanel', {
             @focus="$event.target.select()"
           >
           <button type="button" class="qc-button qc-button--outline qc-share__button" @click="copy(created, $refs.createdUrl)">
-            <span :class="['lucide', copiedId === created.id ? 'lucide-check' : 'lucide-copy']" aria-hidden="true"></span>{{ copiedId === created.id ? t('quality-share-copied') : t('quality-share-copy') }}
+            <span :class="['lucide', copiedId === created.id ? 'lucide-check qc-share__done' : 'lucide-copy']" aria-hidden="true"></span>{{ copiedId === created.id ? t('quality-share-copied') : t('quality-share-copy') }}
           </button>
         </div>
         <p v-if="!created.copyable" class="qc-field__help">{{ t('Copy it now: it will not be shown again.') }}</p>
@@ -266,6 +266,7 @@ const ShareLinkPanel = Vue.component('ShareLinkPanel', {
               v-if="link.url"
               type="button"
               class="qc-icon-button"
+              :class="{ 'qc-icon-button--done': copiedId === link.id }"
               :aria-label="t('Copy the link: __link__', { link: describe(link) })"
               :title="copiedId === link.id ? t('quality-share-copied') : t('quality-share-copy')"
               @click="copy(link, $refs['url-' + link.id][0])"
