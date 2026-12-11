@@ -78,6 +78,8 @@
     &:hover { text-decoration-thickness: 2px; }
   }
 
+  .qc-send__status-link--alone { margin-left: 0; }
+
   // The shell's body scrolls; « Envoyer le test » is its foot.
   padding: 0 16px 16px;
 
@@ -246,9 +248,8 @@
   // is in the trash's tooltip and read by `aria-describedby`.
   &__item {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    flex-direction: column;
+    gap: 8px;
     padding: 12px;
     border: 1px solid var(--gray-200);
     border-radius: @qc-radius-card;
@@ -256,10 +257,27 @@
     font-size: 12px;
   }
 
+  // Who made it, and what can be done: on one line under a rule, as the
+  // actions of a comment's card.
+  &__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 6px;
+    border-top: 1px solid var(--gray-200);
+  }
+
+  &__by {
+    min-width: 0;
+    color: var(--gray-700);
+  }
+
   &__actions {
     display: flex;
     flex: none;
     gap: 2px;
+    margin-left: auto;
   }
 
   &__meta {

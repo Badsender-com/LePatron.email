@@ -277,9 +277,11 @@ const SendTestPanel = Vue.component('SendTestPanel', {
   },
   template: `
     <div class="qc-send">
-      <div v-if="banner === 'running'" class="qc-notice" role="status">
-        <span class="qc-spinner" aria-hidden="true"></span>
-        <span class="qc-notice__text">{{ status === 'running' ? t('Running checks…') : t('Checking links and images…') }}</span>
+      <div v-if="banner === 'running'" class="qc-status qc-status--incomplete qc-send__status" role="status">
+        <span class="qc-spinner qc-status__icon" aria-hidden="true"></span>
+        <div class="qc-status__body">
+          <p class="qc-status__title">{{ status === 'running' ? t('Running checks…') : t('Checking links and images…') }}</p>
+        </div>
       </div>
       <!-- The checks tab's own card, said the same way: its text already says
            that nothing keeps the user from sending a test. -->
@@ -309,10 +311,12 @@ const SendTestPanel = Vue.component('SendTestPanel', {
           <button type="button" class="qc-link-button" @click="$emit('show-results')">{{ t(seeKey) }}</button>
         </span>
       </div>
-      <div v-else-if="banner === 'idle'" class="qc-notice">
-        <span class="lucide lucide-info" aria-hidden="true"></span>
-        <span class="qc-notice__text"><span role="status">{{ t('The quality checks have not run on this version yet') }}</span>
-          <button type="button" class="qc-link-button" @click="$emit('run-checks')">{{ t('Run quality checks') }}</button></span>
+      <div v-else-if="banner === 'idle'" class="qc-status qc-status--incomplete qc-send__status">
+        <span class="lucide lucide-shield-check qc-status__icon" aria-hidden="true"></span>
+        <div class="qc-status__body">
+          <p class="qc-status__title" role="status">{{ t('The quality checks have not run on this version yet') }}</p>
+          <p class="qc-status__text"><button type="button" class="qc-link-button qc-send__status-link qc-send__status-link--alone" @click="$emit('run-checks')">{{ t('Run quality checks') }}</button></p>
+        </div>
       </div>
 
       <div

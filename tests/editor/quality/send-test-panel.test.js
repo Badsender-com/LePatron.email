@@ -253,13 +253,13 @@ describe('SendTestPanel', () => {
 
   it('offers to run the checks when they never ran', async () => {
     const { el, events } = await mountPanel({ status: 'idle' });
-    expect(el.querySelector('.qc-notice').textContent).toContain(
+    expect(el.querySelector('.qc-status').textContent).toContain(
       'The quality checks have not run on this version yet'
     );
-    el.querySelector('.qc-notice .qc-link-button').click();
+    el.querySelector('.qc-status .qc-link-button').click();
     expect(events.runChecks).toBe(true);
     // Its button is not read with what the notice says.
-    expect(el.querySelector('.qc-notice [role="status"]').textContent).toBe(
+    expect(el.querySelector('.qc-status [role="status"]').textContent).toBe(
       'The quality checks have not run on this version yet'
     );
     expect(el.querySelector('[role="status"] .qc-link-button')).toBeNull();
@@ -281,10 +281,10 @@ describe('SendTestPanel', () => {
 
   it('says the checks are running, without offering to run them again, the send still open', async () => {
     const { el, panel } = await mountPanel({ status: 'running' });
-    expect(el.querySelector('.qc-notice').textContent).toContain(
+    expect(el.querySelector('.qc-status').textContent).toContain(
       'Running checks…'
     );
-    expect(el.querySelector('.qc-notice .qc-link-button')).toBeNull();
+    expect(el.querySelector('.qc-status .qc-link-button')).toBeNull();
     const input = el.querySelector('.qc-recipients__input');
     input.value = 'a@b.co';
     input.dispatchEvent(new Event('input'));

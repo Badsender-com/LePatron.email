@@ -244,7 +244,7 @@ describe('the ready rule (ADR 0020)', () => {
       });
       expect(text()).toContain('Checking links and images…');
       expect(text()).not.toContain('not-run');
-      expect(app.$el.querySelector('.qc-notice .qc-spinner')).not.toBeNull();
+      expect(app.$el.querySelector('.qc-status .qc-spinner')).not.toBeNull();
     });
 
     it('keeps what the last run said once the email changed, and says it is stale', async () => {
@@ -291,13 +291,13 @@ describe('the ready rule (ADR 0020)', () => {
         errorCount: 3,
         checks: RAN,
       });
-      expect(app.$el.querySelector('.qc-notice')).toBeNull();
+      expect(app.$el.querySelector('.qc-notice, .qc-status')).toBeNull();
     });
 
     it('says nothing when every check is turned off', async () => {
       for (const status of ['done', 'stale']) {
         app = await mountBanner({ status, ready: false, checks: [] });
-        expect(app.$el.querySelector('.qc-notice')).toBeNull();
+        expect(app.$el.querySelector('.qc-notice, .qc-status')).toBeNull();
         app.$destroy();
       }
       app = null;

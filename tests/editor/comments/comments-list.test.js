@@ -482,7 +482,8 @@ describe('the filter of the comments', () => {
 
   it('shows « Tous » alone while no block is selected (board c1)', () => {
     const { root } = mount({ block: null }, CommentsFilter);
-    expect(root.querySelectorAll('button')).toHaveLength(1);
+    // Already read, nothing else to choose: a label, not a button.
+    expect(root.querySelectorAll('button')).toHaveLength(0);
     expect(root.querySelectorAll('.comments-filter__chip')).toHaveLength(1);
   });
 });

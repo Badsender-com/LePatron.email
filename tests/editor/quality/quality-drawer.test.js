@@ -674,13 +674,13 @@ describe('QualityDrawer', () => {
     vm.quality.remoteStatus('running');
     await Vue.nextTick();
 
-    expect(el.querySelector('.qc-status')).toBeNull();
+    expect(el.querySelector('#qc-tabpanel-checks .qc-status')).toBeNull();
     expect(el.querySelector('.qc-remote .qc-spinner')).not.toBeNull();
     expect(el.querySelector('[aria-live]').textContent).toBe(
       'Checking links and images…'
     );
     expect(
-      el.querySelector('#qc-tabpanel-send .qc-notice').textContent
+      el.querySelector('#qc-tabpanel-send .qc-status').textContent
     ).toContain('Checking links and images…');
   });
 

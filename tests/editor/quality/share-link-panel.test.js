@@ -34,14 +34,16 @@ describe('ShareLinkPanel', () => {
     const { el } = await mount();
     expect(axios.get).toHaveBeenCalledWith(URL);
     expect(el.querySelectorAll('.qc-share__item')).toHaveLength(1);
-    // Three short lines, the middle one only where someone made the link; the
+    // Title and description, then who made the link (where someone did); the
     // sentence stays for the buttons' names (screen readers).
     const meta = el.querySelector('.qc-share__item .qc-share__meta');
     expect([...meta.children].map((line) => line.textContent)).toEqual([
       'quality-share-line-created',
-      'quality-share-line-by',
       'quality-share-line-until',
     ]);
+    expect(el.querySelector('.qc-share__item .qc-share__by').textContent).toBe(
+      'quality-share-line-by'
+    );
     expect(
       el
         .querySelector('.qc-share__item button:last-of-type')

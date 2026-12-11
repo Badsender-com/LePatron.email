@@ -253,12 +253,14 @@ const ShareLinkPanel = Vue.component('ShareLinkPanel', {
 
       <ul v-if="activeLinks.length" class="qc-share__list" :aria-label="t('Active links')">
         <li v-for="link in activeLinks" :key="link.id" class="qc-share__item">
-          <!-- Three short lines, not one sentence broken word by word in 360px. -->
+          <!-- A card as a comment's: its title (made on), what it says
+               (valid until), a rule, then who made it and what can be done. -->
           <div class="qc-share__meta">
             <span class="qc-share__made">{{ t('quality-share-line-created', { created: formatDate(link.createdAt) }) }}</span>
-            <span v-if="link.createdBy">{{ t('quality-share-line-by', { name: link.createdBy }) }}</span>
             <span>{{ t('quality-share-line-until', { date: formatDate(link.expiresAt) }) }}</span>
           </div>
+          <div class="qc-share__foot">
+          <span v-if="link.createdBy" class="qc-share__by">{{ t('quality-share-line-by', { name: link.createdBy }) }}</span>
           <div class="qc-share__actions">
             <button
               v-if="link.url"
@@ -292,6 +294,7 @@ const ShareLinkPanel = Vue.component('ShareLinkPanel', {
             >
               <span class="lucide lucide-trash-2" aria-hidden="true"></span>
             </button>
+          </div>
           </div>
         </li>
       </ul>

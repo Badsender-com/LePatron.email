@@ -50,8 +50,10 @@
       font-weight: 500;
       cursor: pointer;
 
-      // Pressed: a check, not the colour alone, says it.
+      // Pressed: its frame and its weight as well as its colour say it, and
+      // aria-pressed to a screen reader.
       &[aria-pressed='true'] {
+        font-weight: 600;
         border-color: var(--accent);
         background: color-mix(in srgb, var(--accent) 12%, var(--white));
         color: var(--primary);
@@ -60,6 +62,15 @@
       &:focus-visible {
         outline: 2px solid var(--primary);
         outline-offset: 2px;
+      }
+
+      // Read, with nothing else to read: a label, not a control.
+      &--static {
+        border-color: var(--accent);
+        background: color-mix(in srgb, var(--accent) 12%, var(--white));
+        color: var(--primary);
+        font-weight: 600;
+        cursor: default;
       }
     }
 
@@ -76,7 +87,7 @@
   .comments-list {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 8px; // the gap between every list of cards of the panels
     padding: 12px 16px 16px;
 
     // The pill and the banner of a list that no longer updates: held at the
