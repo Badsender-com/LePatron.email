@@ -241,6 +241,18 @@
 
     // An action that cannot be undone.
     &--danger { color: @qc-error-text; }
+
+    // « Go to block », on a comment and on a quality finding alike: a link
+    // that ends the row of actions, an arrow after it.
+    &--go {
+      margin-left: auto;
+      white-space: nowrap;
+      color: var(--primary);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+
+      &:hover { text-decoration-thickness: 2px; }
+    }
   }
 
   .qc-icon-button {
@@ -285,19 +297,24 @@
     align-items: center;
     gap: 8px;
     padding: 10px 12px;
-    border-radius: @qc-radius;
+    border: 1px solid transparent;
+    border-radius: @qc-radius-card;
     background: @qc-tint-info;
     color: @qc-info;
     font-size: 12px;
 
+    // The warning and the error are the quality card's own looks (the
+    // « Pas prêt » card of the checks tab): one frame, one tint, one icon.
     &--error {
-      background: @qc-tint-error;
-      color: @qc-error;
+      border-color: color-mix(in srgb, @qc-error 30%, var(--white));
+      background: color-mix(in srgb, @qc-error 8%, var(--white));
+      color: @qc-error-text;
     }
 
     // What is left to fix, nothing blocking (board v3-test-q4): a neutral box,
     // the warning colour on its icon only.
     &--warning {
+      border-color: var(--gray-200);
       background: var(--gray-50);
       color: @qc-warning;
     }
@@ -315,7 +332,8 @@
     &__text {
       flex: 1;
       min-width: 0;
-      color: var(--gray-800);
+      color: var(--gray-700);
+      line-height: 1.45;
     }
 
     &__actions {

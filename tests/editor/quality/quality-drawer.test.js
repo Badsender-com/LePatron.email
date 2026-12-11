@@ -853,8 +853,9 @@ describe('QualityDrawer', () => {
       await Vue.nextTick();
       const ignore = buttonNamed(el, 'quality-action-ignore');
       expect(ignore.disabled).toBe(locked);
+      // An icon button: its title names it, or says why it is locked.
       expect(ignore.getAttribute('title')).toBe(
-        locked ? 'quality-ignore-locked' : null
+        locked ? 'quality-ignore-locked' : 'quality-action-ignore'
       );
 
       el.querySelector('.qc-group--ignored .qc-group__toggle').click();
@@ -864,7 +865,7 @@ describe('QualityDrawer', () => {
       const stop = buttonNamed(el, 'Stop ignoring');
       expect(stop.disabled).toBe(locked);
       expect(stop.getAttribute('title')).toBe(
-        locked ? 'quality-ignore-locked' : null
+        locked ? 'quality-ignore-locked' : 'Stop ignoring'
       );
     }
   );
@@ -923,7 +924,7 @@ describe('QualityDrawer', () => {
     await Vue.nextTick();
     const ignore = buttonNamed(el, 'quality-action-ignore');
     expect(ignore.disabled).toBe(false);
-    expect(ignore.hasAttribute('title')).toBe(false);
+    expect(ignore.getAttribute('title')).toBe('quality-action-ignore');
   });
 
   it('drops the undo bar once the finding is released by hand', async () => {

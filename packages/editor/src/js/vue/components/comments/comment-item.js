@@ -140,7 +140,7 @@ const CommentItem = Vue.component('CommentItem', {
           </button>
           <!-- At the end of the actions, whatever the block is called: the
                design system's comment card puts its link there. -->
-          <button v-if="onBlock && blockExists(comment.blockId)" type="button" class="qc-link-button comment-item__go" :aria-describedby="authorId" @click="$emit('go-to-block', comment)">
+          <button v-if="onBlock && blockExists(comment.blockId)" type="button" class="qc-link-button qc-link-button--go comment-item__go" :aria-describedby="authorId" @click="$emit('go-to-block', comment)">
             {{ t('comments-go-to-block') }}<span class="lucide lucide-arrow-right" aria-hidden="true"></span>
           </button>
         </div>

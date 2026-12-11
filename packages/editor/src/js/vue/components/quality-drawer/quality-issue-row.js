@@ -67,21 +67,23 @@ const QualityIssueRow = Vue.component('QualityIssueRow', {
       <div v-if="expanded" :id="panelId" class="qc-row__panel">
         <p class="qc-row__full">{{ item.description }}</p>
         <div v-if="isFinding" class="qc-row__actions">
-          <button v-if="item.blockId" type="button" class="qc-button qc-button--outline qc-button--sm" @click="$emit('locate')">
-            <span class="lucide lucide-arrow-right" aria-hidden="true"></span>
-            {{ t('Go to block') }}
-          </button>
-          <button v-if="canComment" type="button" class="qc-button qc-button--ghost qc-button--sm" @click="$emit('comment')">
+          <!-- The same icon buttons, in the same order, as a comment's card:
+               what the finding can become, then the way to its block. -->
+          <button v-if="canComment" type="button" class="qc-icon-button" :title="t('Add comment')" @click="$emit('comment')">
             <span class="lucide lucide-message-circle" aria-hidden="true"></span>
-            {{ t('Add comment') }}
+            <span class="qc-sr-only">{{ t('Add comment') }}</span>
           </button>
-          <button v-if="!ignored && canIgnore && !isBlocking" type="button" class="qc-button qc-button--ghost qc-button--sm" :disabled="ignoreLocked" :title="ignoreLocked ? t('quality-ignore-locked') : null" @click="$emit('ignore')">
+          <button v-if="!ignored && canIgnore && !isBlocking" type="button" class="qc-icon-button" :disabled="ignoreLocked" :title="ignoreLocked ? t('quality-ignore-locked') : t('quality-action-ignore')" @click="$emit('ignore')">
             <span class="lucide lucide-ban" aria-hidden="true"></span>
-            {{ t('quality-action-ignore') }}
+            <span class="qc-sr-only">{{ t('quality-action-ignore') }}</span>
           </button>
-          <button v-if="ignored" type="button" class="qc-button qc-button--ghost qc-button--sm" :disabled="ignoreLocked" :title="ignoreLocked ? t('quality-ignore-locked') : null" @click="$emit('unignore')">
+          <button v-if="ignored" type="button" class="qc-icon-button" :disabled="ignoreLocked" :title="ignoreLocked ? t('quality-ignore-locked') : t('Stop ignoring')" @click="$emit('unignore')">
             <span class="lucide lucide-refresh-cw" aria-hidden="true"></span>
-            {{ t('Stop ignoring') }}
+            <span class="qc-sr-only">{{ t('Stop ignoring') }}</span>
+          </button>
+          <!-- The same link, at the same place, as on a comment's card. -->
+          <button v-if="item.blockId" type="button" class="qc-link-button qc-link-button--go" @click="$emit('locate')">
+            {{ t('Go to block') }}<span class="lucide lucide-arrow-right" aria-hidden="true"></span>
           </button>
         </div>
       </div>
