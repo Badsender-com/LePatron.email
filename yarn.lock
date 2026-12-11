@@ -7149,7 +7149,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"axios@npm:^0.21.1":
+"axios@npm:0.21.4, axios@npm:^0.21.1":
   version: 0.21.4
   resolution: "axios@npm:0.21.4"
   dependencies:
@@ -19588,6 +19588,7 @@ __metadata:
     autoprefixer: "npm:9.6.4"
     autoprefixer-core: "npm:6.0.1"
     aws-sdk: "npm:2.543.0"
+    axios: "npm:0.21.4"
     babel-eslint: "npm:10.1.0"
     babel-loader: "npm:8.4.1"
     babelify: "npm:10.0.0"
@@ -19759,6 +19760,7 @@ __metadata:
     ua-parser-js: "npm:1.0.41"
     uglifyify: "npm:5.0.2"
     url: "npm:0.11.0"
+    uuid: "npm:3.3.2"
     validator: "npm:10.11.0"
     vinyl: "npm:2.2.1"
     vinyl-buffer: "npm:1.0.1"
@@ -19774,6 +19776,7 @@ __metadata:
     vue3: "npm:vue@3.5.43"
     vuelidate: "npm:0.7.4"
     vuepress: "npm:1.8.0"
+    vuetify: "npm:2.7.2"
     vuex: "npm:3.6.2"
     watchify: "npm:3.11.1"
     webpack-cli: "npm:3.3.9"
@@ -32319,7 +32322,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"vuetify@npm:^2.6":
+"vuetify@npm:2.7.2, vuetify@npm:^2.6":
   version: 2.7.2
   resolution: "vuetify@npm:2.7.2"
   peerDependencies:
