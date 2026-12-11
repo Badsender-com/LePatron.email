@@ -34,9 +34,14 @@
 }
 
 // The subject's label row spreads its items apart: the icon stays by the label.
-.mo .email-metadata__label-row > .ai-field-icon {
-  align-self: center;
-  margin-right: auto;
+.mo .email-metadata__label-row {
+  align-items: center;
+  // The icon sits against the label as it does beside a property's label.
+  gap: 0;
+
+  > .ai-field-icon {
+    margin-right: auto;
+  }
 }
 
 // ===== The corrections (ADR 0011) =====
