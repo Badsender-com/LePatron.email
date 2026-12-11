@@ -65,12 +65,18 @@
     margin: 12px 0 0;
   }
 
-  .qc-send__status-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 16px;
-    margin-top: 6px;
-    padding-left: 0;
+  // A link of the card's sentence: its colour, underlined.
+  .qc-send__status-link {
+    display: inline;
+    margin-left: 6px;
+    padding: 0;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+
+    &:hover { text-decoration-thickness: 2px; }
   }
 
   // The shell's body scrolls; « Envoyer le test » is its foot.
@@ -87,6 +93,13 @@
   &__submit {
     height: 40px;
   }
+}
+
+// The tab's two sections are titled alike: the recipients' label is the title
+// of the form, as « Lien d'aperçu » is the share's.
+.qc-send__form .qc-field__label {
+  font-size: 13px;
+  color: var(--gray-900);
 }
 
 .qc-field {

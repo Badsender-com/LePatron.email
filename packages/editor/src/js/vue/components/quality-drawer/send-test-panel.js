@@ -286,11 +286,13 @@ const SendTestPanel = Vue.component('SendTestPanel', {
       <div v-else-if="banner === 'results' && card" class="qc-status qc-send__status" :class="'qc-status--' + card.kind">
         <div class="qc-status__body">
           <p class="qc-status__title"><span :class="['lucide', card.icon, 'qc-status__icon']" aria-hidden="true"></span>{{ card.title }}</p>
-          <p class="qc-status__text" role="status">{{ t(card.textKey) }}<template v-if="card.kind !== 'todo'"> {{ t('send-test-banner-can-send') }}</template><template v-if="stale"> {{ t('send-test-banner-stale') }}</template></p>
-          <span class="qc-notice__actions qc-send__status-actions">
-            <button v-if="canRerun" type="button" class="qc-link-button" @click="$emit('run-checks')">{{ t('send-test-banner-rerun') }}</button>
-            <button type="button" class="qc-link-button" @click="$emit('show-results')">{{ t(seeKey) }}</button>
-          </span>
+          <!-- The links follow the text, in its colour, underlined: the card
+               stays as short as its sentence. -->
+          <p class="qc-status__text">
+            <span role="status">{{ t(card.textKey) }}<template v-if="card.kind !== 'todo'"> {{ t('send-test-banner-can-send') }}</template><template v-if="stale"> {{ t('send-test-banner-stale') }}</template></span>
+            <button v-if="canRerun" type="button" class="qc-link-button qc-send__status-link" @click="$emit('run-checks')">{{ t('send-test-banner-rerun') }}</button>
+            <button type="button" class="qc-link-button qc-send__status-link" @click="$emit('show-results')">{{ t(seeKey) }}</button>
+          </p>
         </div>
       </div>
       <div
