@@ -701,6 +701,7 @@ module.exports = {
   'send-test-banner-not-run':
     '__count__ checks could not run. You can send a test anyway.',
   'send-test-banner-stale': 'These results date from before your last changes.',
+  'send-test-banner-can-send': 'You can still send a test.',
   'send-test-banner-rerun': 'Re-run the checks',
   'send-test-banner-see-checks': 'See the checks',
   'send-test-banner-see-results': 'See the results',

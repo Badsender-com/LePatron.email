@@ -58,6 +58,21 @@
 
 // ===== "Send a test" tab =====
 .qc-send {
+  // The checks tab's card, in this tab: no margin of its own, its links under
+  // its text.
+  .qc-send__status {
+    align-items: flex-start;
+    margin: 12px 0 0;
+  }
+
+  .qc-send__status-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin-top: 6px;
+    padding-left: 0;
+  }
+
   // The shell's body scrolls; « Envoyer le test » is its foot.
   padding: 0 16px 16px;
 

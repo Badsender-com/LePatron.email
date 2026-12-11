@@ -239,15 +239,15 @@ describe('SendTestPanel', () => {
       issueCount: 2,
       checks: [{ status: 'passed' }],
     });
-    expect(el.querySelector('.qc-notice').textContent).toContain(
-      'send-test-banner-issues'
+    expect(el.querySelector('.qc-status').textContent).toContain(
+      'quality-not-ready'
     );
     const input = el.querySelector('.qc-recipients__input');
     input.value = 'a@b.co';
     input.dispatchEvent(new Event('input'));
     await Vue.nextTick();
     expect(panel.canSend).toBe(true);
-    el.querySelector('.qc-notice .qc-link-button').click();
+    el.querySelector('.qc-status .qc-link-button').click();
     expect(events.showResults).toBe(true);
   });
 
@@ -272,7 +272,7 @@ describe('SendTestPanel', () => {
       checks: [{ status: 'passed' }],
     });
     expect(el.querySelector('[role="status"] .qc-link-button')).toBeNull();
-    const [rerun, see] = el.querySelectorAll('.qc-notice .qc-link-button');
+    const [rerun, see] = el.querySelectorAll('.qc-status .qc-link-button');
     rerun.click();
     expect(events.runChecks).toBe(true);
     see.click();

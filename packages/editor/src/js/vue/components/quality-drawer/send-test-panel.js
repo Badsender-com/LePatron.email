@@ -7,6 +7,7 @@ const {
   sendTestEmail,
 } = require('../send-test/send-test-api');
 const { formatTime } = require('./quality-items');
+const { statusCardOf } = require('./quality-verdict');
 
 // The "Send a test" tab of the quality drawer: the recipients, an optional
 // saved list, and a word on what the quality review found. What is left to
@@ -124,6 +125,28 @@ const SendTestPanel = Vue.component('SendTestPanel', {
       return this.notRunCount === 1
         ? this.t('send-test-banner-not-run-one')
         : this.t('send-test-banner-not-run', { count: this.notRunCount });
+    },
+    // The checks tab's card for the same results.
+    // Only for what is left to fix or could not run: a ready email, stale, is
+    // said by the notice, the card's text needs the run's time.
+    card() {
+      const card = this.cardOfResults;
+      return card && ['todo', 'blocking', 'incomplete'].includes(card.kind)
+        ? card
+        : null;
+    },
+    cardOfResults() {
+      return statusCardOf(
+        {
+          ready: this.ready,
+          issueCount: this.issueCount,
+          blockingCount: this.blockingCount,
+          total: this.checks.length,
+          remoteStatus: this.remoteStatus,
+          stale: this.stale,
+        },
+        this.t
+      );
     },
     bannerText() {
       const stale = this.stale ? this.t('send-test-banner-stale') : '';
@@ -257,6 +280,18 @@ const SendTestPanel = Vue.component('SendTestPanel', {
       <div v-if="banner === 'running'" class="qc-notice" role="status">
         <span class="qc-spinner" aria-hidden="true"></span>
         <span class="qc-notice__text">{{ status === 'running' ? t('Running checks…') : t('Checking links and images…') }}</span>
+      </div>
+      <!-- The checks tab's own card, said the same way: its text already says
+           that nothing keeps the user from sending a test. -->
+      <div v-else-if="banner === 'results' && card" class="qc-status qc-send__status" :class="'qc-status--' + card.kind">
+        <div class="qc-status__body">
+          <p class="qc-status__title"><span :class="['lucide', card.icon, 'qc-status__icon']" aria-hidden="true"></span>{{ card.title }}</p>
+          <p class="qc-status__text" role="status">{{ t(card.textKey) }}<template v-if="card.kind !== 'todo'"> {{ t('send-test-banner-can-send') }}</template><template v-if="stale"> {{ t('send-test-banner-stale') }}</template></p>
+          <span class="qc-notice__actions qc-send__status-actions">
+            <button v-if="canRerun" type="button" class="qc-link-button" @click="$emit('run-checks')">{{ t('send-test-banner-rerun') }}</button>
+            <button type="button" class="qc-link-button" @click="$emit('show-results')">{{ t(seeKey) }}</button>
+          </span>
+        </div>
       </div>
       <div
         v-else-if="banner === 'results'"

@@ -723,6 +723,7 @@ module.exports = {
     "__count__ contrôles n'ont pas pu s'exécuter. Vous pouvez quand même envoyer un test.",
   'send-test-banner-stale':
     "Ces résultats datent d'avant vos dernières modifications.",
+  'send-test-banner-can-send': 'Vous pouvez quand même envoyer un test.',
   'send-test-banner-rerun': 'Relancer le contrôle',
   'send-test-banner-see-checks': 'Voir le contrôle',
   'send-test-banner-see-results': 'Voir les résultats',

@@ -656,7 +656,7 @@ describe('QualityDrawer', () => {
     await Vue.nextTick();
     const run = jest.spyOn(vm.quality, 'run');
 
-    const [rerun] = el.querySelectorAll('#qc-tabpanel-send .qc-notice button');
+    const [rerun] = el.querySelectorAll('#qc-tabpanel-send .qc-status button');
     rerun.click();
     await Vue.nextTick();
 

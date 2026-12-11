@@ -93,10 +93,15 @@ describe('the ready rule (ADR 0020)', () => {
 
     const RAN = [PASSED, PASSED];
     const NOT_RUN = [PASSED, { status: 'error' }, { status: 'cancelled' }];
-    const text = () => app.$el.querySelector('.qc-notice').textContent;
+    const banner = () =>
+      app.$el.querySelector('.qc-status') ||
+      app.$el.querySelector('.qc-notice');
+    const text = () => banner().textContent;
     const actions = () =>
       Array.from(
-        app.$el.querySelectorAll('.qc-notice .qc-link-button')
+        app.$el.querySelectorAll(
+          '.qc-status .qc-link-button, .qc-notice .qc-link-button'
+        )
       ).map((b) => b.textContent.trim());
 
     it('recalls the warnings left too, not only the errors (board q4)', async () => {
@@ -106,10 +111,10 @@ describe('the ready rule (ADR 0020)', () => {
         issueCount: 2,
         checks: RAN,
       });
-      expect(text()).toContain('send-test-banner-issues');
+      expect(text()).toContain('quality-not-ready');
       expect(actions()).toEqual(['send-test-banner-see-checks']);
       expect(
-        app.$el.querySelector('.qc-notice .lucide-triangle-alert')
+        app.$el.querySelector('.qc-status .lucide-triangle-alert')
       ).not.toBeNull();
     });
 
@@ -120,14 +125,14 @@ describe('the ready rule (ADR 0020)', () => {
         issueCount: 1,
         checks: RAN,
       });
-      expect(text()).toContain('send-test-banner-issues-one');
+      expect(text()).toContain('quality-not-ready-one');
     });
 
     it('says why it is red: the points that block, not by colour only', async () => {
       const cases = [
-        [1, 1, 'send-test-banner-one-blocking'],
-        [3, 1, 'send-test-banner-blocking-one'],
-        [3, 2, 'send-test-banner-blocking'],
+        [1, 1, 'quality-blocking-suffix-one'],
+        [3, 1, 'quality-blocking-suffix-one'],
+        [3, 2, 'quality-blocking-suffix'],
       ];
       for (const [issueCount, blockingCount, key] of cases) {
         app = await mountBanner({
@@ -137,7 +142,7 @@ describe('the ready rule (ADR 0020)', () => {
           blockingCount,
           checks: RAN,
         });
-        expect(app.$el.querySelector('.qc-notice--error')).not.toBeNull();
+        expect(app.$el.querySelector('.qc-status--blocking')).not.toBeNull();
         expect(text()).toContain(key);
         expect(text()).not.toMatch(new RegExp(key + '-'));
         app.$destroy();
@@ -151,7 +156,7 @@ describe('the ready rule (ADR 0020)', () => {
         fr
       );
       expect(text()).toContain(
-        "L'email n'est pas encore prêt (5 points à corriger). Vous pouvez quand même envoyer un test."
+        "Pas prêt : 5 points à corriger Rien n'empêche de télécharger l'email ni d'envoyer un test."
       );
       app.$destroy();
       app = await mountBanner(
@@ -165,7 +170,7 @@ describe('the ready rule (ADR 0020)', () => {
         fr
       );
       expect(text()).toContain(
-        "L'email n'est pas encore prêt (5 points à corriger, dont 2 bloquants). Vous pouvez quand même envoyer un test. Ces résultats datent d'avant vos dernières modifications."
+        "Pas prêt : 5 points à corriger, dont 2 bloquants Tant que les bloquants restent, l'email ne peut être ni téléchargé ni envoyé à l'ESP. Vous pouvez quand même envoyer un test. Ces résultats datent d'avant vos dernières modifications."
       );
       app.$destroy();
       app = await mountBanner(
@@ -173,19 +178,13 @@ describe('the ready rule (ADR 0020)', () => {
         fr
       );
       expect(text()).toContain(
-        "2 contrôles n'ont pas pu s'exécuter. Vous pouvez quand même envoyer un test."
+        "Un contrôle n'a pas pu s'exécuter Relancez le contrôle pour juger tout l'email. Vous pouvez quand même envoyer un test."
       );
     });
 
     it('has every one of its texts in French and in English', () => {
       const keys = [
-        'send-test-banner-issues-one',
-        'send-test-banner-issues',
-        'send-test-banner-one-blocking',
-        'send-test-banner-blocking-one',
-        'send-test-banner-blocking',
-        'send-test-banner-not-run-one',
-        'send-test-banner-not-run',
+        'send-test-banner-can-send',
         'send-test-banner-stale',
         'send-test-banner-rerun',
         'send-test-banner-see-checks',
@@ -210,7 +209,7 @@ describe('the ready rule (ADR 0020)', () => {
         issueCount: 2,
         checks: RAN,
       });
-      expect(app.$el.querySelector('.qc-notice--error')).toBeNull();
+      expect(app.$el.querySelector('.qc-status--blocking')).toBeNull();
     });
 
     it('says how many checks could not run, and offers to run them again', async () => {
@@ -220,8 +219,7 @@ describe('the ready rule (ADR 0020)', () => {
         issueCount: 0,
         checks: NOT_RUN,
       });
-      expect(text()).toContain('send-test-banner-not-run');
-      expect(text()).not.toContain('send-test-banner-not-run-one');
+      expect(text()).toContain('quality-not-run-title');
       expect(actions()).toEqual([
         'send-test-banner-rerun',
         'send-test-banner-see-results',
@@ -233,7 +231,7 @@ describe('the ready rule (ADR 0020)', () => {
         issueCount: 0,
         checks: [PASSED, { status: 'error' }],
       });
-      expect(text()).toContain('send-test-banner-not-run-one');
+      expect(text()).toContain('quality-not-run-title');
     });
 
     it("says the checks are running while the server's are awaited, never that one could not run", async () => {
@@ -257,8 +255,8 @@ describe('the ready rule (ADR 0020)', () => {
         blockingCount: 1,
         checks: RAN,
       });
-      expect(app.$el.querySelector('.qc-notice--error')).not.toBeNull();
-      expect(text()).toContain('send-test-banner-blocking-one');
+      expect(app.$el.querySelector('.qc-status--blocking')).not.toBeNull();
+      expect(text()).toContain('quality-blocking-suffix-one');
       expect(text()).toContain('send-test-banner-stale');
       expect(actions()).toEqual([
         'send-test-banner-rerun',
@@ -269,7 +267,7 @@ describe('the ready rule (ADR 0020)', () => {
     it('says only that the results are stale when the last run found the email ready', async () => {
       app = await mountBanner({ status: 'stale', ready: true, checks: RAN });
       expect(text()).toContain('send-test-banner-stale');
-      expect(text()).not.toContain('send-test-banner-issues');
+      expect(text()).not.toContain('quality-not-ready');
       expect(actions()).toEqual([
         'send-test-banner-rerun',
         'send-test-banner-see-checks',
