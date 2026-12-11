@@ -207,6 +207,8 @@
     // its kind and its block). All on the same left edge, each line centred
     // on its own height.
     &__meta {
+      // Air between what was said and what it is about.
+      margin-top: 6px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -298,10 +300,14 @@
       list-style: none;
     }
 
+    // A rule above the actions, as between the saved blocks' text and theirs.
     &__actions {
       display: flex;
       align-items: center;
       gap: 4px;
+      margin-top: 2px;
+      padding-top: 8px;
+      border-top: 1px solid var(--gray-200);
     }
   }
 

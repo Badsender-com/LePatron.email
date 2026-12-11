@@ -284,8 +284,9 @@ const SendTestPanel = Vue.component('SendTestPanel', {
       <!-- The checks tab's own card, said the same way: its text already says
            that nothing keeps the user from sending a test. -->
       <div v-else-if="banner === 'results' && card" class="qc-status qc-send__status" :class="'qc-status--' + card.kind">
+        <span :class="['lucide', card.icon, 'qc-status__icon']" aria-hidden="true"></span>
         <div class="qc-status__body">
-          <p class="qc-status__title"><span :class="['lucide', card.icon, 'qc-status__icon']" aria-hidden="true"></span>{{ card.title }}</p>
+          <p class="qc-status__title">{{ card.title }}</p>
           <!-- The links follow the text, in its colour, underlined: the card
                stays as short as its sentence. -->
           <p class="qc-status__text">

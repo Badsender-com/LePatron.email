@@ -68,12 +68,11 @@ const QualitySummary = Vue.component('QualitySummary', {
            to fix and what of it blocks. Results of an earlier version keep
            what they said under the banner, a ready email in the neutral
            look. Focused when a run from the foot ends (quality-drawer.js).
-           Ready: the icon beside the text; else inline with the title (q2,
-           q3). -->
+           The icon beside the text, whatever the verdict (q2, q3). -->
       <div v-if="card" class="qc-status" :class="'qc-status--' + card.kind" tabindex="-1">
-        <span v-if="card.kind === 'ready'" :class="['lucide', card.icon, 'qc-status__icon']" aria-hidden="true"></span>
+        <span :class="['lucide', card.icon, 'qc-status__icon']" aria-hidden="true"></span>
         <div class="qc-status__body">
-          <p class="qc-status__title"><span v-if="card.kind !== 'ready'" :class="['lucide', card.icon, 'qc-status__icon']" aria-hidden="true"></span>{{ card.title }}</p>
+          <p class="qc-status__title">{{ card.title }}</p>
           <p class="qc-status__text">
             <template v-if="card.textKey === 'quality-ready-text'">
               {{ t(checksTotal === 1 ? 'quality-ready-text-one' : 'quality-ready-text', { count: checksTotal, when: lastRunLabel }) }}
