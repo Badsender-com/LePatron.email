@@ -22,7 +22,11 @@
         name="files[]"
         data-bind="fileupload: { onerror: $root.notifier.error, onfile: $root.loadTemplateImage, uploadToTemplate: true , cropImage : true}">
     <!-- /ko -->
-    <span data-bind="text: $root.t('Click or drag files here')">Click or drag files here</span>
+    <!-- The zone says what to do in two short lines, under an icon, instead of
+         one sentence broken wherever the width falls. -->
+    <span class="lucide lucide-cloud-upload mo-uploadzone__icon" aria-hidden="true"></span>
+    <span class="mo-uploadzone__title" data-bind="text: $root.t('gallery-upload-title')">Drop your images here</span>
+    <span class="mo-uploadzone__hint" data-bind="text: $root.t('gallery-upload-hint')">or click to browse</span>
     <div class="workzone">
       <div class="progress">
         <div class="progress-bar progress-bar-success"></div>

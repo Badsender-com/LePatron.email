@@ -377,7 +377,7 @@ describe('QualityDrawer', () => {
     await Vue.nextTick();
 
     expect(el.querySelector('.qc-stale')).not.toBeNull();
-    const card = el.querySelector('.qc-status');
+    const card = el.querySelector('.qc-status:not(.qc-stale)');
     // Under the banner.
     expect(
       el.querySelector('.qc-stale').compareDocumentPosition(card) &
@@ -656,7 +656,7 @@ describe('QualityDrawer', () => {
     await Vue.nextTick();
     const run = jest.spyOn(vm.quality, 'run');
 
-    const [rerun] = el.querySelectorAll('#qc-tabpanel-send .qc-notice button');
+    const [rerun] = el.querySelectorAll('#qc-tabpanel-send .qc-status button');
     rerun.click();
     await Vue.nextTick();
 
@@ -674,13 +674,13 @@ describe('QualityDrawer', () => {
     vm.quality.remoteStatus('running');
     await Vue.nextTick();
 
-    expect(el.querySelector('.qc-status')).toBeNull();
+    expect(el.querySelector('#qc-tabpanel-checks .qc-status')).toBeNull();
     expect(el.querySelector('.qc-remote .qc-spinner')).not.toBeNull();
     expect(el.querySelector('[aria-live]').textContent).toBe(
       'Checking links and images…'
     );
     expect(
-      el.querySelector('#qc-tabpanel-send .qc-notice').textContent
+      el.querySelector('#qc-tabpanel-send .qc-status').textContent
     ).toContain('Checking links and images…');
   });
 
@@ -853,8 +853,9 @@ describe('QualityDrawer', () => {
       await Vue.nextTick();
       const ignore = buttonNamed(el, 'quality-action-ignore');
       expect(ignore.disabled).toBe(locked);
+      // An icon button: its title names it, or says why it is locked.
       expect(ignore.getAttribute('title')).toBe(
-        locked ? 'quality-ignore-locked' : null
+        locked ? 'quality-ignore-locked' : 'quality-action-ignore'
       );
 
       el.querySelector('.qc-group--ignored .qc-group__toggle').click();
@@ -864,7 +865,7 @@ describe('QualityDrawer', () => {
       const stop = buttonNamed(el, 'Stop ignoring');
       expect(stop.disabled).toBe(locked);
       expect(stop.getAttribute('title')).toBe(
-        locked ? 'quality-ignore-locked' : null
+        locked ? 'quality-ignore-locked' : 'Stop ignoring'
       );
     }
   );
@@ -923,7 +924,7 @@ describe('QualityDrawer', () => {
     await Vue.nextTick();
     const ignore = buttonNamed(el, 'quality-action-ignore');
     expect(ignore.disabled).toBe(false);
-    expect(ignore.hasAttribute('title')).toBe(false);
+    expect(ignore.getAttribute('title')).toBe('quality-action-ignore');
   });
 
   it('drops the undo bar once the finding is released by hand', async () => {

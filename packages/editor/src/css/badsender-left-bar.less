@@ -25,6 +25,10 @@
   padding: 12px 14px 0;
   border-bottom: 1px solid var(--gray-200);
   background: var(--white);
+  // The sub-tabs go to the bottom, their rule over the bar's own: no gap
+  // between the accent line of the open one and the grey line under it.
+  display: flex;
+  flex-direction: column;
 }
 
 .left-bar-segmented {
@@ -66,13 +70,14 @@
 .left-bar-subtabs {
   display: flex;
   gap: 6px;
-  margin-top: 10px;
+  margin-top: auto;
+  margin-bottom: -1px;
 
   &__item {
     flex: 1;
     padding: 6px 0;
     border: 0;
-    border-bottom: 2px solid transparent;
+    border-bottom: 3px solid transparent;
     background: transparent;
     color: var(--gray-700);
     font: inherit;
@@ -147,10 +152,14 @@
     position: static;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 8px; // the gap between every list of cards of the panels
     max-width: none;
     padding: 12px 14px;
   }
+
+  // Under the search field, the gap of the cards: in « Enregistrés » the field
+  // is the list's first child, so it already is one.
+  .left-bar-search ~ .block-list { padding-top: 8px; }
 
   .draggable-item {
     display: block;
@@ -200,11 +209,57 @@
     white-space: nowrap;
   }
 
+  // « Enregistrés »: the last line of a card is the author's, and the card's
+  // buttons sit on it, at its right. 8px of air under its rule, then the
+  // buttons' 30px, the name centred on them; it stops before them.
+  .block-content-custom:last-of-type {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: 39px; // the rule, 8px, the buttons' 30px
+    padding: 8px 148px 0 0;
+  }
+
+  .block-content-custom-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  #toolblocks-saved .draggable-item .addblockbutton {
+    // On the line's bottom, the card's padding (10px) in from its edge.
+    right: 10px;
+    bottom: 10px;
+  }
+
   // « Cover (largecoverBlock) »: the type in mono, quieter.
   .block-name__type {
     color: var(--gray-600);
     font-family: @qc-font-mono;
     font-size: 11px;
     font-weight: 400;
+  }
+}
+
+// ===== « Styles »: a group with no style option shows no title =====
+// An element with nothing to style (a text, a title with no font) keeps in
+// Mosaico's markup its title and labels of height 0: the title alone, over
+// nothing, read as an option that failed to load.
+#main-toolbox #toolstyles .objEdit.level1:not(:has(> :not(.objLabel):not(.notused))) {
+  display: none;
+}
+
+// ===== The help text of « Contenu » and « Styles » =====
+// Mosaico pulls it out by 15px and pads it by 25px, to fill the bar edge to
+// edge: it ran 15px past the bar's left and 25px past its right. It sits on
+// the gutter of the rest, 16px.
+#main-toolbox {
+  .noSelectedBlock,
+  .customStyleHelp,
+  .objEmpty {
+    box-sizing: border-box;
+    width: auto;
+    margin-left: 0;
+    padding: 12px 16px;
   }
 }

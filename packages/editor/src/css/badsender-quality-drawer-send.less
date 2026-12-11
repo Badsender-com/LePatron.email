@@ -58,6 +58,29 @@
 
 // ===== "Send a test" tab =====
 .qc-send {
+  // The checks tab's card, in this tab: no margin of its own, its links under
+  // its text.
+  .qc-send__status {
+    margin: 12px 0 0;
+  }
+
+  // A link of the card's sentence: its colour, underlined.
+  .qc-send__status-link {
+    display: inline;
+    margin-left: 6px;
+    padding: 0;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+
+    &:hover { text-decoration-thickness: 2px; }
+  }
+
+  .qc-send__status-link--alone { margin-left: 0; }
+  .qc-share__done { color: @qc-success; }
+
   // The shell's body scrolls; « Envoyer le test » is its foot.
   padding: 0 16px 16px;
 
@@ -72,6 +95,13 @@
   &__submit {
     height: 40px;
   }
+}
+
+// The tab's two sections are titled alike: the recipients' label is the title
+// of the form, as « Lien d'aperçu » is the share's.
+.qc-send__form .qc-field__label {
+  font-size: 13px;
+  color: var(--gray-900);
 }
 
 .qc-field {
@@ -105,9 +135,7 @@
   }
 
   &__help {
-    font-size: 12px;
-    line-height: 1.45;
-    color: var(--gray-600);
+    .qc-help();
 
     &--error {
       color: @qc-error;
@@ -153,7 +181,7 @@
 
   &__url {
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     gap: 8px;
   }
 
@@ -175,9 +203,10 @@
       display: inline-block;
     }
 
+    // The height of « Créer un lien » beside it.
     .simple-select__input {
       width: auto;
-      height: 34px;
+      height: 36px;
       font-size: 13px;
     }
   }
@@ -187,7 +216,9 @@
     height: 36px;
   }
 
-  &__url &__button {
+  // As tall as the field it sits by; the kit's `.slidebar.right-panel
+  // .qc-button` (36px) outweighs a rule of two classes.
+  .slidebar.right-panel &__url &__button {
     height: 40px;
   }
 
@@ -196,49 +227,78 @@
     flex-direction: column;
     gap: 4px;
     padding: 12px;
-    border-radius: @qc-radius;
-    background: @qc-tint-success;
+    border: 1px solid var(--gray-200);
+    border-radius: @qc-radius-card;
+    background: var(--gray-50);
   }
 
+  // The links, as cards: the frame of a comment's and of a finding's.
   &__list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  // The link, said by who made it and until when, then its actions on the
-  // same line; what turning it off means below them. The panel is 360px wide:
-  // as four columns, each part wrapped word by word.
+  // The link, said in three short lines (made, by whom, until when), its two
+  // actions as icons at the right, centred on them. What turning it off means
+  // is in the trash's tooltip and read by `aria-describedby`.
   &__item {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    align-items: baseline;
-    column-gap: 12px;
-    row-gap: 2px;
-    padding: 8px 0;
-    border-top: 1px solid var(--gray-200);
+    // Spaced by the list's gap alone, not Mosaico's `li` margins.
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    border: 1px solid var(--gray-200);
+    border-radius: @qc-radius-card;
+    background: var(--white);
     font-size: 12px;
+  }
 
-    > .qc-link-button { white-space: nowrap; }
+  // Who made it, and what can be done: on one line under a rule, as the
+  // actions of a comment's card.
+  &__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 6px;
+    border-top: 1px solid var(--gray-200);
+  }
+
+  &__by {
+    min-width: 0;
+    color: var(--gray-700);
+  }
+
+  &__actions {
+    display: flex;
+    flex: none;
+    gap: 2px;
+    margin-left: auto;
   }
 
   &__meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
     color: var(--gray-700);
+    line-height: 1.4;
+  }
+
+  &__made {
+    color: var(--gray-900);
+    font-weight: 500;
   }
 
   // Expired while the tab was shown: said, nothing left to do with it.
   &__item--expired .qc-share__meta {
     color: var(--gray-600);
   }
-}
-
-// Under « Désactiver le lien », ending with it: it is for good (decision 5).
-.qc-share__definitive {
-  grid-column: 1 / span 3;
-  justify-self: end;
-  font-size: 12px;
-  color: var(--gray-700);
-  text-align: right;
 }
 
 .qc-share__title:focus {

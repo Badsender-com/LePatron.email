@@ -234,3 +234,43 @@ describe('the hidden lists the tabs drive', () => {
     expect(hrefs).toEqual(['#toolimagesgallery', '#toolimagesgallerytemplate']);
   });
 });
+
+describe('the panels that sit off screen when hidden', () => {
+  it.each(['tooldebug', 'tooltheme', 'toolimages'])(
+    '%s is inert while hidden, so Tab never walks into it',
+    (id) => {
+      const flag = {
+        tooldebug: 'debug',
+        tooltheme: 'showTheme',
+        toolimages: 'showGallery',
+      }[id];
+      const vm = { [flag]: ko.observable(false) };
+      const panel = boundPanel(id, vm);
+      expect(panel.hasAttribute('inert')).toBe(true);
+      vm[flag](true);
+      expect(panel.hasAttribute('inert')).toBe(false);
+    }
+  );
+});
+
+describe('the buttons of a block card', () => {
+  it('say which block they act on, not only « Ajouter »', () => {
+    const { vm } = bind();
+    vm.t = (key) => ({ 'left-bar-add-block': 'Add __label__' }[key] || key);
+    expect(vm.blockActionLabel('left-bar-add-block', 'Cover')).toBe(
+      'Add Cover'
+    );
+  });
+
+  it('answer Space as a button does, and leave other keys alone', () => {
+    const { vm } = bind();
+    const link = document.createElement('a');
+    const click = jest.fn();
+    link.addEventListener('click', click);
+    const space = { key: ' ', currentTarget: link, preventDefault: jest.fn() };
+    expect(vm.pressOnSpace({}, space)).toBe(false);
+    expect(space.preventDefault).toHaveBeenCalled();
+    expect(click).toHaveBeenCalledTimes(1);
+    expect(vm.pressOnSpace({}, { key: 'Tab' })).toBe(true);
+  });
+});

@@ -11,6 +11,12 @@
 
 const WATCH_OPTIONS = { depth: -1, mutable: true };
 
+// A deep watch subscribes to each property twice (change and beforeChange).
+// The content tab shows a property when it counts more subscribers than the
+// undo stack's alone (bindings/if-subs.js): ours are told apart, or every
+// property of the template would show.
+const SUBSCRIPTIONS_PER_PROPERTY = 2;
+
 // ko-reactor registers `ko.watch` on the knockout instance it is given, and
 // the bundle aliases it under `knockoutjs-reactor` (package.json). It is loaded
 // here only if nothing registered it yet, and never required at module load:
@@ -36,18 +42,31 @@ function ensureWatch(ko) {
 function watchContent(viewModel, ko, onChange) {
   const subscriptions = [];
   const watch = ensureWatch(ko);
+  const ifSubs = ko.bindingHandlers && ko.bindingHandlers.ifSubs;
+  const offset = ifSubs && ifSubs.foreignSubscriptions;
+  let counted = false;
   if (watch && ko.isObservable(viewModel.content)) {
+    // Told before the watch, so that no property shows in between.
+    if (offset) {
+      offset(offset.peek() + SUBSCRIPTIONS_PER_PROPERTY);
+      counted = true;
+    }
     subscriptions.push(watch(viewModel.content, WATCH_OPTIONS, onChange));
   }
   if (ko.isObservable(viewModel.headCss)) {
     subscriptions.push(viewModel.headCss.subscribe(onChange));
   }
-  return () =>
+  return () => {
     subscriptions.forEach((subscription) => {
       if (subscription && typeof subscription.dispose === 'function') {
         subscription.dispose();
       }
     });
+    if (counted) {
+      offset(offset.peek() - SUBSCRIPTIONS_PER_PROPERTY);
+      counted = false;
+    }
+  };
 }
 
 module.exports = { watchContent };

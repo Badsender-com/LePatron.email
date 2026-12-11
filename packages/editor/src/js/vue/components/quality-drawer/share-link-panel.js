@@ -245,7 +245,7 @@ const ShareLinkPanel = Vue.component('ShareLinkPanel', {
             @focus="$event.target.select()"
           >
           <button type="button" class="qc-button qc-button--outline qc-share__button" @click="copy(created, $refs.createdUrl)">
-            <span :class="['lucide', copiedId === created.id ? 'lucide-check' : 'lucide-copy']" aria-hidden="true"></span>{{ copiedId === created.id ? t('quality-share-copied') : t('quality-share-copy') }}
+            <span :class="['lucide', copiedId === created.id ? 'lucide-check qc-share__done' : 'lucide-copy']" aria-hidden="true"></span>{{ copiedId === created.id ? t('quality-share-copied') : t('quality-share-copy') }}
           </button>
         </div>
         <p v-if="!created.copyable" class="qc-field__help">{{ t('Copy it now: it will not be shown again.') }}</p>
@@ -253,33 +253,50 @@ const ShareLinkPanel = Vue.component('ShareLinkPanel', {
 
       <ul v-if="activeLinks.length" class="qc-share__list" :aria-label="t('Active links')">
         <li v-for="link in activeLinks" :key="link.id" class="qc-share__item">
-          <span class="qc-share__meta">{{ describe(link) }}</span>
-          <button
-            v-if="link.url"
-            type="button"
-            class="qc-link-button"
-            :aria-label="t('Copy the link: __link__', { link: describe(link) })"
-            @click="copy(link, $refs['url-' + link.id][0])"
-          >{{ copiedId === link.id ? t('quality-share-copied') : t('quality-share-copy') }}</button>
-          <input
-            v-if="link.url"
-            :ref="'url-' + link.id"
-            class="qc-sr-only"
-            type="text"
-            readonly
-            tabindex="-1"
-            aria-hidden="true"
-            :value="link.url"
-          >
-          <button
-            type="button"
-            class="qc-link-button qc-link-button--danger"
-            :disabled="revoking.includes(link.id)"
-            :aria-label="t('Turn off the link: __link__', { link: describe(link) })"
-            aria-describedby="qc-share-definitive"
-            @click="revoke(link)"
-          >{{ t('quality-share-turn-off') }}</button>
-          <span class="qc-share__definitive" aria-hidden="true">{{ t('quality-share-definitive-short') }}</span>
+          <!-- A card as a comment's: its title (made on), what it says
+               (valid until), a rule, then who made it and what can be done. -->
+          <div class="qc-share__meta">
+            <span class="qc-share__made">{{ t('quality-share-line-created', { created: formatDate(link.createdAt) }) }}</span>
+            <span>{{ t('quality-share-line-until', { date: formatDate(link.expiresAt) }) }}</span>
+          </div>
+          <div class="qc-share__foot">
+          <span v-if="link.createdBy" class="qc-share__by">{{ t('quality-share-line-by', { name: link.createdBy }) }}</span>
+          <div class="qc-share__actions">
+            <button
+              v-if="link.url"
+              type="button"
+              class="qc-icon-button"
+              :class="{ 'qc-icon-button--done': copiedId === link.id }"
+              :aria-label="t('Copy the link: __link__', { link: describe(link) })"
+              :title="copiedId === link.id ? t('quality-share-copied') : t('quality-share-copy')"
+              @click="copy(link, $refs['url-' + link.id][0])"
+            >
+              <span :class="['lucide', copiedId === link.id ? 'lucide-check' : 'lucide-copy']" aria-hidden="true"></span>
+            </button>
+            <input
+              v-if="link.url"
+              :ref="'url-' + link.id"
+              class="qc-sr-only"
+              type="text"
+              readonly
+              tabindex="-1"
+              aria-hidden="true"
+              :value="link.url"
+            >
+            <!-- For good: said in the tooltip, and read through aria-describedby. -->
+            <button
+              type="button"
+              class="qc-icon-button qc-icon-button--danger"
+              :disabled="revoking.includes(link.id)"
+              :aria-label="t('Turn off the link: __link__', { link: describe(link) })"
+              :title="t('quality-share-turn-off') + '. ' + t('quality-share-definitive-short')"
+              aria-describedby="qc-share-definitive"
+              @click="revoke(link)"
+            >
+              <span class="lucide lucide-trash-2" aria-hidden="true"></span>
+            </button>
+          </div>
+          </div>
         </li>
       </ul>
       <ul v-if="expiredLinks.length" class="qc-share__list" :aria-label="t('quality-share-expired-links')">

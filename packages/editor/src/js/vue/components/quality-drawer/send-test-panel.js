@@ -7,6 +7,7 @@ const {
   sendTestEmail,
 } = require('../send-test/send-test-api');
 const { formatTime } = require('./quality-items');
+const { statusCardOf } = require('./quality-verdict');
 
 // The "Send a test" tab of the quality drawer: the recipients, an optional
 // saved list, and a word on what the quality review found. What is left to
@@ -124,6 +125,28 @@ const SendTestPanel = Vue.component('SendTestPanel', {
       return this.notRunCount === 1
         ? this.t('send-test-banner-not-run-one')
         : this.t('send-test-banner-not-run', { count: this.notRunCount });
+    },
+    // The checks tab's card for the same results.
+    // Only for what is left to fix or could not run: a ready email, stale, is
+    // said by the notice, the card's text needs the run's time.
+    card() {
+      const card = this.cardOfResults;
+      return card && ['todo', 'blocking', 'incomplete'].includes(card.kind)
+        ? card
+        : null;
+    },
+    cardOfResults() {
+      return statusCardOf(
+        {
+          ready: this.ready,
+          issueCount: this.issueCount,
+          blockingCount: this.blockingCount,
+          total: this.checks.length,
+          remoteStatus: this.remoteStatus,
+          stale: this.stale,
+        },
+        this.t
+      );
     },
     bannerText() {
       const stale = this.stale ? this.t('send-test-banner-stale') : '';
@@ -254,9 +277,26 @@ const SendTestPanel = Vue.component('SendTestPanel', {
   },
   template: `
     <div class="qc-send">
-      <div v-if="banner === 'running'" class="qc-notice" role="status">
-        <span class="qc-spinner" aria-hidden="true"></span>
-        <span class="qc-notice__text">{{ status === 'running' ? t('Running checks…') : t('Checking links and images…') }}</span>
+      <div v-if="banner === 'running'" class="qc-status qc-status--incomplete qc-send__status" role="status">
+        <span class="qc-spinner qc-status__icon" aria-hidden="true"></span>
+        <div class="qc-status__body">
+          <p class="qc-status__title">{{ status === 'running' ? t('Running checks…') : t('Checking links and images…') }}</p>
+        </div>
+      </div>
+      <!-- The checks tab's own card, said the same way: its text already says
+           that nothing keeps the user from sending a test. -->
+      <div v-else-if="banner === 'results' && card" class="qc-status qc-send__status" :class="'qc-status--' + card.kind">
+        <span :class="['lucide', card.icon, 'qc-status__icon']" aria-hidden="true"></span>
+        <div class="qc-status__body">
+          <p class="qc-status__title">{{ card.title }}</p>
+          <!-- The links follow the text, in its colour, underlined: the card
+               stays as short as its sentence. -->
+          <p class="qc-status__text">
+            <span role="status">{{ t(card.textKey) }}<template v-if="card.kind !== 'todo'"> {{ t('send-test-banner-can-send') }}</template><template v-if="stale"> {{ t('send-test-banner-stale') }}</template></span>
+            <button v-if="canRerun" type="button" class="qc-link-button qc-send__status-link" @click="$emit('run-checks')">{{ t('send-test-banner-rerun') }}</button>
+            <button type="button" class="qc-link-button qc-send__status-link" @click="$emit('show-results')">{{ t(seeKey) }}</button>
+          </p>
+        </div>
       </div>
       <div
         v-else-if="banner === 'results'"
@@ -271,10 +311,12 @@ const SendTestPanel = Vue.component('SendTestPanel', {
           <button type="button" class="qc-link-button" @click="$emit('show-results')">{{ t(seeKey) }}</button>
         </span>
       </div>
-      <div v-else-if="banner === 'idle'" class="qc-notice">
-        <span class="lucide lucide-info" aria-hidden="true"></span>
-        <span class="qc-notice__text"><span role="status">{{ t('The quality checks have not run on this version yet') }}</span>
-          <button type="button" class="qc-link-button" @click="$emit('run-checks')">{{ t('Run quality checks') }}</button></span>
+      <div v-else-if="banner === 'idle'" class="qc-status qc-status--info qc-send__status">
+        <span class="lucide lucide-shield-check qc-status__icon" aria-hidden="true"></span>
+        <div class="qc-status__body">
+          <p class="qc-status__title" role="status">{{ t('The quality checks have not run on this version yet') }}</p>
+          <p class="qc-status__text"><button type="button" class="qc-link-button qc-send__status-link qc-send__status-link--alone" @click="$emit('run-checks')">{{ t('Run quality checks') }}</button></p>
+        </div>
       </div>
 
       <div

@@ -228,20 +228,24 @@
   padding: 4px;
 }
 
-// Metadata tooltip. Positioned by the panel, which is the only
-// ancestor that neither clips nor transforms it — a thumbnail is
-// `overflow: hidden` and the scroller's cells are absolutely positioned.
+// Metadata card, shown on a thumbnail after a delay. Positioned by the panel,
+// which is the only ancestor that neither clips nor transforms it — a
+// thumbnail is `overflow: hidden` and the scroller's cells are absolutely
+// positioned. Not the app's tooltip (a short label on a dark ground): it holds
+// a name and three facts, so it is a card, white, framed and lifted as the
+// menus are.
 .gallery-tooltip {
   position: absolute;
   z-index: 10;
   box-sizing: border-box;
-  padding: 8px 10px;
-  border-radius: 6px;
-  background: @gallery-primary;
-  color: @gallery-surface;
-  font-size: 11px;
-  line-height: 1.45;
-  box-shadow: 0 4px 12px fade(@gallery-primary-fixed, 35%);
+  padding: 12px 14px;
+  border: 1px solid var(--gray-300);
+  border-radius: 8px;
+  background: var(--white);
+  color: var(--gray-900);
+  font-size: 12px;
+  line-height: 1.5;
+  box-shadow: var(--shadow-2);
   // it follows the pointer's target: it must never become one itself
   pointer-events: none;
   // the panel caps maxHeight to the room it has; this keeps a long label from
@@ -262,33 +266,40 @@
 }
 
 .gallery-tooltip__label {
-  margin: 0 0 4px;
-  font-weight: 600;
+  // The name stands out, a rule under it as in the saved blocks' cards.
+  margin: 0 0 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--gray-200);
+  font-size: 14px;
+  font-weight: 700;
   // the full name is the point of the tooltip, so it wraps rather than
   // truncating the way the band under the thumbnail has to
   overflow-wrap: anywhere;
 }
 
-// Labels ragged-right against values ragged-left: the two columns meet at a
-// single seam, which is what makes the pairs read as pairs.
+// Each fact on a line: its name in grey at the left, its value after it, both
+// starting at the same place, as a list of properties reads.
 .gallery-tooltip__meta {
   display: grid;
-  // Both columns sized to their content, and the pair centred as a block.
-  // `1fr` on the second stretched it to the full width, which pinned the
-  // labels to the left edge and left the slack on the right.
-  grid-template-columns: auto auto;
-  justify-content: center;
-  // 10px between the columns, so the seam is a gutter and not a collision
-  gap: 2px 10px;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
   margin: 0;
+  font-size: 13px;
 
   dt {
-    text-align: right;
-    opacity: 0.7;
+    color: var(--gray-700);
+    font-weight: 500;
+    text-align: left;
   }
 
+  // Specific enough to beat Mosaico, which italicises <dd>.
+  .gallery-tooltip__meta dd,
   dd {
     margin: 0;
+    color: var(--gray-900);
+    font-style: normal !important;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
     text-align: left;
   }
 }

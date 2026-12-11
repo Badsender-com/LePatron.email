@@ -86,6 +86,8 @@ const CommentComposer = Vue.component('CommentComposer', {
       return SEVERITIES.map(([value, icon]) => ({
         value,
         icon,
+        // The colour code of the badges on the cards.
+        tone: value,
         label: this.t(`comments-severity-${value}`),
       }));
     },

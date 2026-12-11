@@ -89,11 +89,12 @@ const CommentsList = Vue.component('CommentsList', {
       <p class="comments-list__status qc-sr-only" role="status">{{ loading ? t('comments-loading') : '' }}</p>
       <div class="comments-list__top">
         <div class="comments-list__stale" role="status">
-          <template v-if="stale">
-            <span class="lucide lucide-triangle-alert" aria-hidden="true"></span>
-            <span class="comments-list__stale-text">{{ t('comments-stale') }}</span>
-            <button type="button" class="qc-link-button" @click="$emit('retry')">{{ t('comments-retry') }}</button>
-          </template>
+          <div v-if="stale" class="qc-status qc-status--todo comments-list__stale-card">
+            <span class="lucide lucide-triangle-alert qc-status__icon" aria-hidden="true"></span>
+            <p class="qc-status__text comments-list__stale-text">{{ t('comments-stale') }}
+              <button type="button" class="qc-link-button" @click="$emit('retry')">{{ t('comments-retry') }}</button>
+            </p>
+          </div>
         </div>
         <div class="comments-list__pill" aria-live="polite" aria-atomic="true">
           <button v-if="pendingCount && !loading && status !== 'error'" type="button" class="comments-new-pill" @click="$emit('show-new')">

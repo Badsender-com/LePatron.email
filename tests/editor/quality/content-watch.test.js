@@ -34,6 +34,19 @@ function makeEditor() {
 }
 
 describe('watchContent', () => {
+  it('tells the content tab its own subscriptions, and gives them back', () => {
+    ko.bindingHandlers.ifSubs = ko.bindingHandlers.ifSubs || {
+      foreignSubscriptions: ko.observable(0),
+    };
+    const offset = ko.bindingHandlers.ifSubs.foreignSubscriptions;
+    const before = offset();
+    const viewModel = { content: ko.observable({ a: ko.observable(1) }) };
+    const stop = watchContent(viewModel, ko, jest.fn());
+    expect(offset()).toBe(before + 2);
+    stop();
+    expect(offset()).toBe(before);
+  });
+
   it('fires on an edit anywhere in the content, and on the head CSS', () => {
     const { viewModel, title, blocks } = makeEditor();
     const onChange = jest.fn();

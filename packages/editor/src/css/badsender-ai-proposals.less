@@ -9,12 +9,7 @@
   // uppercase, grey. A paragraph, not a <legend>: the panel moves the focus
   // to it when new proposals come.
   &__legend {
-    margin: 4px 0 0;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--gray-600);
+    .qc-eyebrow();
 
     &:focus { outline: none; }
   }
@@ -34,15 +29,15 @@
     align-items: flex-start;
     gap: 10px;
     margin: 0;
-    padding: 14px 16px;
-    border: 1px solid var(--gray-300);
+    padding: @qc-pad-card;
+    border: 1px solid var(--gray-200);
     border-radius: @qc-radius-card;
     background: var(--white);
     transition: border-color 0.15s, background-color 0.15s;
 
     &--picked {
       border-color: var(--accent);
-      background: color-mix(in srgb, var(--accent) 6%, var(--white));
+      background: @qc-selected-bg;
     }
 
     // Materialize hides native radios behind its own pseudo-elements; the

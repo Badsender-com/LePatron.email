@@ -58,22 +58,21 @@ const QualitySummary = Vue.component('QualitySummary', {
   },
   template: `
     <div class="qc-summary">
-      <div v-if="status === 'stale'" class="qc-stale" role="status">
-        <span class="lucide lucide-rotate-ccw" aria-hidden="true"></span>
+      <div v-if="status === 'stale'" class="qc-status qc-status--todo qc-stale" role="status">
+        <span class="lucide lucide-rotate-ccw qc-status__icon" aria-hidden="true"></span>
         <!-- « Relancer » is the panel's foot. -->
-        <span class="qc-stale__text">{{ t('The results date from before your last changes') }}</span>
+        <p class="qc-status__text qc-stale__text">{{ t('The results date from before your last changes') }}</p>
       </div>
 
       <!-- Where the email stands (boards q2, q3): ready, or what is left
            to fix and what of it blocks. Results of an earlier version keep
            what they said under the banner, a ready email in the neutral
            look. Focused when a run from the foot ends (quality-drawer.js).
-           Ready: the icon beside the text; else inline with the title (q2,
-           q3). -->
+           The icon beside the text, whatever the verdict (q2, q3). -->
       <div v-if="card" class="qc-status" :class="'qc-status--' + card.kind" tabindex="-1">
-        <span v-if="card.kind === 'ready'" :class="['lucide', card.icon, 'qc-status__icon']" aria-hidden="true"></span>
+        <span :class="['lucide', card.icon, 'qc-status__icon']" aria-hidden="true"></span>
         <div class="qc-status__body">
-          <p class="qc-status__title"><span v-if="card.kind !== 'ready'" :class="['lucide', card.icon, 'qc-status__icon']" aria-hidden="true"></span>{{ card.title }}</p>
+          <p class="qc-status__title">{{ card.title }}</p>
           <p class="qc-status__text">
             <template v-if="card.textKey === 'quality-ready-text'">
               {{ t(checksTotal === 1 ? 'quality-ready-text-one' : 'quality-ready-text', { count: checksTotal, when: lastRunLabel }) }}

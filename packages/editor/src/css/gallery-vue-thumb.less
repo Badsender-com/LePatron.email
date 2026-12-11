@@ -213,9 +213,9 @@
 
 // Actions on hover — edit, rename, delete, in the image area only.
 //
-// The scrim is decorative: it darkens the bottom of the image so a white
-// action bar stays legible over a light photo. It never takes the pointer,
-// only the bar does (below): a transparent lid over the image would make the
+// No scrim under the bar: the bar has its own white fill and shadow, so a
+// gradient over the photo said nothing more and tinted it. The overlay never
+// takes the pointer, only the bar does (below): a transparent lid over the image would make the
 // thumbnail undraggable while shown, since jQuery UI's draggable excludes
 // buttons from its handle.
 .gallery-thumb__overlay {
@@ -231,12 +231,6 @@
   padding: 4px;
   pointer-events: none;
   opacity: 0;
-  background: linear-gradient(
-    180deg,
-    transparent 0%,
-    transparent 55%,
-    fade(@gallery-primary-fixed, 75%) 100%
-  );
   transition: opacity 0.12s ease-out;
 }
 
