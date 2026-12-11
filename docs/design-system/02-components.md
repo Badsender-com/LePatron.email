@@ -249,6 +249,8 @@ Interactive pill-shaped elements for categories, filters, or status indicators.
 
 Pill-shaped badge with icon and count for status indicators.
 
+> In the editor's right panels a badge is a small tinted tag, never solid: see [Right panels](#right-panels-editor-comments-quality-control-ai).
+
 ```css
 .status-badge {
   display: inline-flex;
@@ -402,6 +404,8 @@ Every popin of the Vue app has **one anatomy**, whatever its content (a confirma
 ## Panel Header
 
 Header for sidebars and slide-out panels.
+
+> The editor's right panels do not use this one: see [Right panels](#right-panels-editor-comments-quality-control-ai) (white header, 52px, 15px / 600 primary title).
 
 ```css
 .panel-header {
@@ -573,6 +577,8 @@ The active state features a prominent **3px vertical bar** on the left side of t
 ## Comment Card
 
 Card pattern for comments, discussions, and threaded content.
+
+> The editor's comments panel follows [Right panels](#right-panels-editor-comments-quality-control-ai): 7px radius, 12px padding, 8px between cards; the values below are the original boards.
 
 ### Structure
 
@@ -1192,3 +1198,46 @@ Comment Card values above where they differ (they predate ADR 0020).
 
 Rules: no hard-coded hex or radius where a token exists; a "blocking" badge is
 tinted like every other badge; the picked state is 12% in every panel.
+
+### Status card and notice
+
+One construction, whatever the panel: a **flat tint, no frame, no shadow**, the icon (20px) beside the text, the tone in the tint and the icon, the text in `--gray-900`.
+
+| Tone             | Tint                | Icon          | Where                                      |
+| ---------------- | ------------------- | ------------- | ------------------------------------------ |
+| ready / success  | `@qc-tint-success`  | `@qc-success` | "Prêt à partir", an approval in the thread |
+| to fix / warning | `@qc-tint-warning`  | `@qc-warning` | "Pas prêt", stale results, stale comments  |
+| blocking / error | `@qc-tint-error`    | `@qc-error`   | blocking card, an AI error                 |
+| info             | `@qc-tint-info`     | `@qc-info`    | check not run yet, an AI hint              |
+| stale ready      | neutral `--gray-50` | grey          | a ready email whose results are outdated   |
+
+- `.qc-status` (icon, title, paragraph) for what says where the email stands; `.qc-notice` (icon, text, actions) for a sentence with a way out. Both look the same.
+- A link in a card is the text's colour, underlined, at the end of the sentence; a button in a card is the small size (`qc-button--sm`).
+- A card that floats over scrolling content (stale comments) sits on white: the tint is layered over `--white`.
+- A warning about stale data is this card, never a banner across the panel.
+
+### Actions of a card
+
+Comment, quality finding, approval: the actions are a row under a **1px rule** (`--gray-200`; a success tint on a success card), 8px above, in this order: icon buttons (`qc-icon-button`, 16px icon, `title` and a screen-reader label), then the way to the block as a link at the right (`qc-link-button--go`, underlined, arrow).
+
+- Icons: reply, resolve (check), edit (pencil), delete (trash), comment on a finding (square bubble `message-square`), ignore (`ban`), restore (`refresh-cw`), withdraw an approval (`undo-2`).
+- Hover: delete red, resolve and approve green (`qc-icon-button--success`). An action that has been done keeps the green (`qc-icon-button--done`), as the check of a copied link.
+- A text link is for navigation only; an action is an icon.
+
+### Preview links
+
+A link is a card: its creation date as the title, its validity as the description, a rule, then its author and its actions (copy, delete) on one line. The link just created sits in a neutral frame (`--gray-50`), not green: creating is not a success state to keep on screen.
+
+### Confirmation
+
+The editor never uses the browser's `confirm()`: a dialog of the editor (`ext/confirm-dialog.js`, card of the modals, 420px) over whatever is open, even a modal.
+
+- The question in a sentence, no title unless it adds something; two buttons at the right: the cancel (flat) then the action named by its verb ("Supprimer", "Retirer", "Abandonner"), never "OK".
+- A destructive action: red button (`#b71c1c`, 7:1) and the **focus on Cancel**. A reversible one (reload): accent button, focus on it.
+- Escape and the backdrop cancel; Tab stays between the two buttons; the focus returns where it was.
+
+### Left bar
+
+- A card list (template blocks, saved blocks, galleries) is 8px between cards and **8px under the search field**, in every tab.
+- The active sub-tab's line is 3px, sitting on the bar's rule; the keyboard reaches every card and every hidden panel.
+- A tooltip on an image names it in bold above a rule, its facts below.
