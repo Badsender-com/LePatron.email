@@ -340,19 +340,20 @@
     color: @qc-info;
     font-size: 12px;
 
-    // The warning and the error are the quality card's own looks (the
-    // « Pas prêt » card of the checks tab): one frame, one tint, one icon.
+    // Every notice is a flat tint, as the cards of the quality summary
+    // (.qc-status): no frame, the tone in the tint and the icon, the text
+    // in the panel's ink.
     &--error {
-      border-color: color-mix(in srgb, @qc-error 30%, var(--white));
-      background: color-mix(in srgb, @qc-error 8%, var(--white));
+      background: @qc-tint-error;
       color: @qc-error-text;
+
+      .qc-notice__text { color: var(--gray-900); }
     }
 
     // What is left to fix, nothing blocking (board v3-test-q4): a neutral box,
     // the warning colour on its icon only.
     &--warning {
-      border-color: var(--gray-200);
-      background: var(--gray-50);
+      background: @qc-tint-warning;
       color: @qc-warning;
     }
 
@@ -365,6 +366,11 @@
       background: @qc-tint-success;
       color: @qc-success;
     }
+
+    > .lucide { flex: none; font-size: 16px; }
+
+    // An error written as a bare paragraph carries its text itself.
+    &--error:not(:has(.qc-notice__text)) { color: var(--gray-900); }
 
     &__text {
       flex: 1;
@@ -390,7 +396,7 @@
       text-decoration: underline;
     }
 
-    &--error .qc-link-button { color: @qc-error-text; }
+    &--error .qc-link-button { color: var(--gray-900); }
   }
 
   // ===== Spinner =====

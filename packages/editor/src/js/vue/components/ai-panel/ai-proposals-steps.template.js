@@ -32,7 +32,7 @@ module.exports = `
     <span class="lucide lucide-info" aria-hidden="true"></span>
     <p class="qc-notice__text">{{ t(labels.firstNotice) }}</p>
     <div class="ai-panel__buttons">
-      <button type="button" class="qc-button qc-button--cta" @click="$emit('open-action', action.suggestFirst)">
+      <button type="button" class="qc-button qc-button--cta qc-button--sm" @click="$emit('open-action', action.suggestFirst)">
         {{ t(labelsOf(action.suggestFirst).first) }}
       </button>
       <button type="button" class="qc-link-button ai-panel__discreet" @click="goOn">
