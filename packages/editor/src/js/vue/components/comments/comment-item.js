@@ -63,17 +63,6 @@ const CommentItem = Vue.component('CommentItem', {
       <header class="comment-item__head">
         <span :id="authorId" class="comment-item__author">{{ author }}</span>
         <span class="comment-item__date">{{ formatDate(comment.createdAt) }}</span>
-        <span class="comment-item__tags">
-          <span v-if="severity" class="comment-badge" :class="'comment-badge--' + severity">
-            <span :class="['lucide', severity === 'blocking' ? 'lucide-alert-circle' : 'lucide-triangle-alert']" aria-hidden="true"></span>{{ t('comments-severity-' + severity) }}
-          </span>
-          <span v-if="comment.decision === 'changes_requested'" class="comment-badge comment-badge--changes">
-            <span class="lucide lucide-x" aria-hidden="true"></span>{{ t('comments-decision-changes-requested') }}
-          </span>
-          <span v-if="comment.resolved" class="comment-badge comment-badge--resolved">
-            <span class="lucide lucide-check" aria-hidden="true"></span>{{ t('comments-resolved-badge') }}
-          </span>
-          <span class="comment-item__category">{{ category }}</span>
           <button
             v-if="comment.resolved"
             type="button"
@@ -85,10 +74,29 @@ const CommentItem = Vue.component('CommentItem', {
           >
             <span :class="['lucide', folded ? 'lucide-chevron-right' : 'lucide-chevron-down']" aria-hidden="true"></span>
           </button>
-        </span>
       </header>
 
       <div v-if="!folded" :id="bodyId" class="comment-item__body">
+
+        <slot name="body">
+          <comment-text :text="comment.text" :mentions="comment.mentions || []"></comment-text>
+        </slot>
+
+        <!-- What the comment is about, apart from what it says: its kind and
+             its block, on a line of their own under the text. -->
+        <div class="comment-item__meta">
+        <span class="comment-item__tags">
+          <span v-if="severity" class="comment-badge" :class="'comment-badge--' + severity">
+            <span :class="['lucide', severity === 'blocking' ? 'lucide-alert-circle' : 'lucide-triangle-alert']" aria-hidden="true"></span>{{ t('comments-severity-' + severity) }}
+          </span>
+          <span v-if="comment.decision === 'changes_requested'" class="comment-badge comment-badge--changes">
+            <span class="lucide lucide-x" aria-hidden="true"></span>{{ t('comments-decision-changes-requested') }}
+          </span>
+          <span v-if="comment.resolved" class="comment-badge comment-badge--resolved">
+            <span class="lucide lucide-check" aria-hidden="true"></span>{{ t('comments-resolved-badge') }}
+          </span>
+          <span class="comment-item__category">{{ category }}</span>
+          </span>
         <p class="comment-item__target">
           <template v-if="onBlock">
             <span class="lucide lucide-box" aria-hidden="true"></span>
@@ -100,10 +108,7 @@ const CommentItem = Vue.component('CommentItem', {
             <span>{{ t('comments-whole-email') }}</span>
           </template>
         </p>
-
-        <slot name="body">
-          <comment-text :text="comment.text" :mentions="comment.mentions || []"></comment-text>
-        </slot>
+        </div>
 
         <ul v-if="replies.length" class="comment-item__replies">
           <li v-for="reply in replies" :key="reply._id" class="comment-reply">
