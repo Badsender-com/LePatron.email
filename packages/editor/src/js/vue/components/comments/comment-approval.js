@@ -47,7 +47,7 @@ const CommentApproval = Vue.component('CommentApproval', {
   },
   template: `
     <article class="comment-approval" :class="{ 'comment-approval--lifted': lifted }" tabindex="-1" :data-comment-id="approval._id">
-      <span class="comment-approval__mark" aria-hidden="true"><span class="lucide lucide-check-check"></span></span>
+      <span class="comment-approval__mark" aria-hidden="true"><span class="lucide lucide-check-circle"></span></span>
       <div class="comment-approval__body">
         <p class="comment-approval__head">
           <strong class="comment-approval__name">{{ author }}</strong> {{ t('comments-approved-the-email') }}
