@@ -111,14 +111,21 @@
     .qc-status__icon { color: @qc-success; }
   }
 
+  // Flat tints, no frame, as the ready card: the card says where the email
+  // stands, the findings under it are the framed ones.
   &--blocking {
-    border-color: color-mix(in srgb, @qc-error 30%, var(--white));
-    background: color-mix(in srgb, @qc-error 8%, var(--white));
+    border-color: transparent;
+    background: @qc-tint-error;
 
     .qc-status__icon { color: @qc-error-text; }
   }
 
-  &--todo .qc-status__icon { color: @qc-warning; }
+  &--todo {
+    border-color: transparent;
+    background: @qc-tint-warning;
+
+    .qc-status__icon { color: @qc-warning-text; }
+  }
   // A check that could not run, or a ready email whose results predate the
   // last changes: neither ready nor to fix.
   &--incomplete .qc-status__icon,
