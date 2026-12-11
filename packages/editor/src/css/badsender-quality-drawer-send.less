@@ -226,11 +226,16 @@
     flex-direction: column;
     gap: 4px;
     padding: 12px;
-    border-radius: @qc-radius;
-    background: @qc-tint-success;
+    border: 1px solid var(--gray-200);
+    border-radius: @qc-radius-card;
+    background: var(--gray-50);
   }
 
+  // The links, as cards: the frame of a comment's and of a finding's.
   &__list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -244,8 +249,10 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 10px 0;
-    border-top: 1px solid var(--gray-200);
+    padding: 12px;
+    border: 1px solid var(--gray-200);
+    border-radius: @qc-radius-card;
+    background: var(--white);
     font-size: 12px;
   }
 
