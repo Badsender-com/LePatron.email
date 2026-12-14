@@ -17,6 +17,20 @@ jest.doMock(
   '../../../packages/server/common/models.common.js',
   () => store.models
 );
+
+// The features of the code that use an item (ADR 0019): none by default, so
+// a new item arrives published; a test names one to see the guard keep it a
+// draft (ADR 0039).
+const mockManifests = [];
+jest.doMock(
+  '../../../packages/server/ai-skill/services/manifest-registry.js',
+  () => ({
+    ...jest.requireActual(
+      '../../../packages/server/ai-skill/services/manifest-registry.js'
+    ),
+    listManifests: () => mockManifests,
+  })
+);
 jest.doMock('../../../packages/server/utils/logger.js', () => ({
   log: jest.fn(),
   info: jest.fn(),
@@ -128,14 +142,14 @@ describe('the skills export carries the published versions', () => {
     expect(file.format).toBeGreaterThan(FORMAT_1_FILE.format);
   });
 
-  it('adds the past versions the target lacks as archived, and the active one as a draft', async () => {
+  it('adds the past versions the target lacks as archived, and publishes the active one on a new item', async () => {
     await importInto(EMPTY_TARGET);
 
     expect(labels(prospect())).toEqual([
       '1.0 ARCHIVED',
       '1.1 ARCHIVED',
       '2.0 ARCHIVED',
-      '2.1 DRAFT',
+      '2.1 ACTIVE',
     ]);
     expect(versionOf(prospect(), '1.1')).toMatchObject({
       body: h.BODY_1_1,
@@ -299,11 +313,12 @@ describe('the skills export carries the published versions', () => {
     );
   });
 
-  // A real file of format 1, before the history: the active version only.
-  it('still imports a file of the previous format as before', async () => {
+  // A real file of format 1, before the history: the active version only,
+  // published on a new item as one of format 2 is (ADR 0039).
+  it('still imports a file of the previous format, its active version alone', async () => {
     await importInto(EMPTY_TARGET, FORMAT_1_FILE);
 
-    expect(labels(prospect())).toEqual(['2.1 DRAFT']);
+    expect(labels(prospect())).toEqual(['2.1 ACTIVE']);
   });
 
   // A file is read by its own format (ADR 0018): format 1 knows no pitch,
