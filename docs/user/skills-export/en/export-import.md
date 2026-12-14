@@ -58,7 +58,8 @@ Each imported item keeps the version number it has on the instance it comes from
 
 - **A new item arrives published**, as on the instance it comes from, if it passes the same checks as a publication from the back office. A version published without release notes gets "Version importée depuis &lt;instance&gt;.".
 - **An update arrives as a draft:** the active version here keeps serving until it is published.
-- **A new item that cannot be published here yet arrives as a draft:** schema missing, consumed expertise missing, or publication refused. The report gives the reason.
+- **A new item that cannot be published here yet arrives as a draft:** schema missing, consumed expertise missing or left as a draft, or publication refused. The preview says so and the report gives the reason.
+- **A new item a feature of the code uses arrives as a draft:** its publication goes through the publication check, which replays the feature's calls. The preview names the feature.
 
 An imported item:
 

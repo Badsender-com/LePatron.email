@@ -16,6 +16,20 @@ jest.doMock(
   '../../../packages/server/common/models.common.js',
   () => store.models
 );
+
+// The features of the code that use an item (ADR 0019): none by default, so
+// a new item arrives published; a test names one to see the guard keep it a
+// draft (ADR 0039).
+let mockManifests = [];
+jest.doMock(
+  '../../../packages/server/ai-skill/services/manifest-registry.js',
+  () => ({
+    ...jest.requireActual(
+      '../../../packages/server/ai-skill/services/manifest-registry.js'
+    ),
+    listManifests: () => mockManifests,
+  })
+);
 jest.doMock('../../../packages/server/utils/logger.js', () => ({
   log: jest.fn(),
   info: jest.fn(),
@@ -890,6 +904,127 @@ describe('the skills export', () => {
       expect(activeOf(expertiseOf(SPAM_WORDS))).toMatchObject({
         releaseNotes: `Version importée depuis ${ORIGIN}.`,
         changelog: `Version importée depuis ${ORIGIN}.`,
+      });
+    });
+
+    describe('a new item a feature of the code uses', () => {
+      const FEATURE = {
+        featureType: 'subject_generation',
+        description: 'Subject line generation',
+        usedSkills: [SUBJECT_IDEAS],
+        usedExpertise: [],
+        expertiseFilters: [],
+      };
+      beforeEach(() => {
+        mockManifests = [FEATURE];
+      });
+      afterEach(() => {
+        mockManifests = [];
+      });
+
+      // Its publication replays the feature's calls first (ADR 0019): the
+      // import never publishes it on its own.
+      it('arrives as a draft, the preview and the report naming the feature', async () => {
+        const preview = await previewImport(file);
+        const report = await importAll();
+
+        const guard = {
+          code: 'guard_required',
+          features: ['Subject line generation'],
+        };
+        expect(itemOf(preview, SUBJECT_IDEAS)).toMatchObject({
+          arrivesAs: 'draft',
+          warnings: [guard],
+        });
+        expect(
+          report.created.find((i) => i.id === SUBJECT_IDEAS)
+        ).toMatchObject({ status: 'draft', warnings: [guard] });
+        expect(skillOf(SUBJECT_IDEAS).activeVersion.major).toBeNull();
+        expect(skillOf(WRITE_SUBJECT).activeVersion).toEqual({
+          major: 1,
+          minor: 0,
+        });
+      });
+    });
+
+    // What the gate would refuse is said before anything is written.
+    it('says in the preview that a new item the gate refuses arrives as a draft', async () => {
+      file.skills.find((s) => s.skillId === WRITE_SUBJECT).version.procedure =
+        '   ';
+
+      const preview = await previewImport(file);
+
+      expect(itemOf(preview, WRITE_SUBJECT)).toMatchObject({
+        arrivesAs: 'draft',
+        warnings: [
+          {
+            code: 'not_publishable',
+            message: 'SKILL_PROCEDURE_REQUIRED_TO_PUBLISH',
+          },
+        ],
+      });
+    });
+
+    // The sentence that says a refusal reads what the refusal names.
+    it('keeps what a refused publication names, for the sentence that says it', async () => {
+      file.expertises.find(
+        (e) => e.expertiseId === SPAM_WORDS
+      ).version.releaseNotes = 'x'.repeat(5000);
+
+      const report = await importAll();
+
+      expect(report.created.find((i) => i.id === SPAM_WORDS)).toMatchObject({
+        status: 'draft',
+        warnings: [
+          {
+            code: 'not_published',
+            message: 'RELEASE_NOTE_TOO_LONG',
+            max: expect.any(Number),
+          },
+        ],
+      });
+    });
+
+    // A feature skill would be served without the expertise it reads: it
+    // waits for it, as the back office would warn.
+    it('keeps a skill a draft when an expertise it consumes stayed a draft', async () => {
+      file.expertises.find(
+        (e) => e.expertiseId === SPAM_WORDS
+      ).version.releaseNotes = 'x'.repeat(5000);
+
+      const report = await importAll();
+
+      expect(skillOf(WRITE_SUBJECT).activeVersion.major).toBeNull();
+      expect(report.created.find((i) => i.id === WRITE_SUBJECT)).toMatchObject({
+        status: 'draft',
+        warnings: [{ code: 'draft_expertises', expertiseIds: [SPAM_WORDS] }],
+      });
+    });
+
+    // Blocked before ADR 0039: a draft beside the active version may name a
+    // schema the code does not hold yet.
+    it('writes an update whose schema this instance lacks as a draft beside the active version', async () => {
+      store.seed({ ...EMPTY_TARGET, skills: [featureWriteSubject()] });
+      file.skills.find(
+        (s) => s.skillId === WRITE_SUBJECT
+      ).version.inputSchemaId = 'aSchemaFromANewerRelease';
+
+      const report = await importSkills(
+        file,
+        { skillIds: [WRITE_SUBJECT] },
+        { user: ALICE }
+      );
+
+      const skill = skillOf(WRITE_SUBJECT);
+      expect(skill.activeVersion).toEqual({ major: 0, minor: 1 });
+      expect(draftOf(skill)).toMatchObject({
+        inputSchemaId: 'aSchemaFromANewerRelease',
+      });
+      expect(report.updated[0]).toMatchObject({
+        status: 'draft',
+        warnings: expect.arrayContaining([
+          { code: 'missing_schema', schemaIds: ['aSchemaFromANewerRelease'] },
+        ]),
       });
     });
 

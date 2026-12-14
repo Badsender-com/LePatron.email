@@ -154,7 +154,15 @@ export default {
     warningText(warning) {
       return this.$t(
         `skillsImport.warnings.${warning.code}`,
-        warningValues(warning, (key) => this.$t(key))
+        warningValues(
+          warning,
+          (key) => this.$t(key),
+          // A refusal the server names by its code, in words.
+          (code, named) => {
+            const key = `aiSkills.errors.${code}`;
+            return this.$te(key) ? this.$t(key, named) : code;
+          }
+        )
       );
     },
   },

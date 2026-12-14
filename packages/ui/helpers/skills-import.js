@@ -17,16 +17,28 @@ export function defaultSelection(items) {
   return items.filter(isSelectable).map(keyOf);
 }
 
+// A list reads better joined than as "a,b".
+const joined = (params) =>
+  Object.fromEntries(
+    Object.entries(params).map(([key, value]) => [
+      key,
+      Array.isArray(value) ? value.join(', ') : value,
+    ])
+  );
+
 // What a warning of the preview fills its words with: the expertises it
-// names, the schemas this instance lacks, the nature the imported version
-// brings, in words (`t`), or why a publication was refused, its code in
-// words (`errorText`).
+// names, the schemas this instance lacks, the features that use the item,
+// the nature the imported version brings, in words (`t`), or why a
+// publication was or would be refused, its code in words with what it names
+// (`errorText`).
 export function warningValues(warning, t, errorText = (code) => code) {
+  const { code: _code, message, ...named } = warning;
   return {
     ids: (warning.expertiseIds || []).join(', '),
     schemas: (warning.schemaIds || []).join(', '),
+    features: (warning.features || []).join(', '),
     nature: warning.nature ? t(`aiSkills.natures.${warning.nature}`) : '',
-    reason: warning.message ? errorText(warning.message) : '',
+    reason: message ? errorText(message, joined(named)) : '',
   };
 }
 

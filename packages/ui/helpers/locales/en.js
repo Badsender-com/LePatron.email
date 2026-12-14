@@ -2251,6 +2251,9 @@ export default {
       nature_differs: 'Another nature here: the imported version will be a "{nature}" draft, and publishing it will change this skill\'s nature.',
       missing_schema: 'Schema missing from this instance ({schemas}): imported as a draft, publishable once the code ships here.',
       not_published: 'Imported as a draft, its publication was refused: {reason}',
+      not_publishable: 'Cannot be published on import: {reason}',
+      guard_required: 'Used by a feature ({features}): imported as a draft, to publish with the publication check.',
+      draft_expertises: 'Consumed expertises left as drafts here: {ids}. Publish them before this skill.',
     },
     arrivesAs: {
       active: 'Arrives published, as at the source.',

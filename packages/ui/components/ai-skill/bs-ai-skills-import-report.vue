@@ -38,11 +38,12 @@ export default {
         ? this.$t(key)
         : this.$t(`skillsImport.states.${item.reason}`);
     },
-    // A failure the server names by its code reads in words.
-    messageOf(item) {
+    // A failure the server names by its code reads in words, filled with
+    // what it names.
+    messageOf(item, named = {}) {
       const key = `aiSkills.errors.${item.message}`;
       return this.$te(key)
-        ? this.$t(key, { id: item.id, version: item.version })
+        ? this.$t(key, { id: item.id, version: item.version, ...named })
         : item.message;
     },
     warningText(warning, item) {
@@ -51,7 +52,7 @@ export default {
         warningValues(
           warning,
           (key) => this.$t(key),
-          (code) => this.messageOf({ ...item, message: code })
+          (code, named) => this.messageOf({ ...item, message: code }, named)
         )
       );
     },

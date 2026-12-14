@@ -17,6 +17,20 @@ jest.doMock(
   '../../../packages/server/common/models.common.js',
   () => store.models
 );
+
+// The features of the code that use an item (ADR 0019): none by default, so
+// a new item arrives published; a test names one to see the guard keep it a
+// draft (ADR 0039).
+const mockManifests = [];
+jest.doMock(
+  '../../../packages/server/ai-skill/services/manifest-registry.js',
+  () => ({
+    ...jest.requireActual(
+      '../../../packages/server/ai-skill/services/manifest-registry.js'
+    ),
+    listManifests: () => mockManifests,
+  })
+);
 jest.doMock('../../../packages/server/utils/logger.js', () => ({
   log: jest.fn(),
   info: jest.fn(),
