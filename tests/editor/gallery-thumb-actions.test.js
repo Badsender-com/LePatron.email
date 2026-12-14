@@ -51,9 +51,7 @@ describe('thumbnail actions — what the overlay holds', () => {
     expect(rename(vm).getAttribute('aria-label')).toBe(
       'Renommer mon image.png'
     );
-    expect(remove(vm).getAttribute('aria-label')).toBe(
-      'Supprimer mon image.png'
-    );
+    expect(remove(vm).getAttribute('aria-label')).toBe('Retirer mon image.png');
     vm.$destroy();
   });
 
@@ -61,7 +59,7 @@ describe('thumbnail actions — what the overlay holds', () => {
   it('names an image whose label holds a replacement pattern as it is', () => {
     const vm = mount({ ...FILE, label: "a $& b $' c.png" });
     expect(remove(vm).getAttribute('aria-label')).toBe(
-      "Supprimer a $& b $' c.png"
+      "Retirer a $& b $' c.png"
     );
     vm.$destroy();
   });
@@ -79,7 +77,7 @@ describe('thumbnail actions — what the overlay holds', () => {
   it('falls back to the file name when the image has no label', () => {
     const vm = mount({ ...FILE, label: null });
     expect(remove(vm).getAttribute('aria-label')).toBe(
-      'Supprimer 6a2135b7f802c2a6f99a4242-abc.png'
+      'Retirer 6a2135b7f802c2a6f99a4242-abc.png'
     );
     vm.$destroy();
   });

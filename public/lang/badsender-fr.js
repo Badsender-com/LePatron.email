@@ -22,20 +22,19 @@ module.exports = {
   'gallery-template': 'Galerie du template',
   'gallery-template-loading': 'Chargement de la galerie du template…',
   'gallery-template-empty': 'La galerie du template est vide',
-  'gallery-remove-image': 'Supprimer __label__',
+  'gallery-remove-image': 'Retirer __label__',
   // The no-break spaces inside the French quotation marks are escaped:
   // invisible in the file, they get replaced by an ordinary space at the
   // first copy-paste.
   'gallery-remove-image-confirm':
-    'Supprimer «\u00a0__label__\u00a0» de la galerie ?\n\n' +
+    'Retirer «\u00a0__label__\u00a0» de la galerie ?\n\n' +
     "L'image disparaît de la liste. Les emails qui l'utilisent déjà ne sont pas modifiés.",
   'gallery-request-unconfirmed':
     "Le serveur n'a pas répondu à temps : la modification a peut-être été faite, ou non. La galerie se recharge pour montrer son état réel.",
   'gallery-remove-image-forbidden':
-    "Vous n'avez pas le droit de supprimer les images de cette galerie",
-  'gallery-remove-image-success': "L'image a bien été supprimée de la galerie",
-  'gallery-remove-image-fail':
-    "Une erreur est survenue lors de la suppression de l'image :(",
+    "Vous n'avez pas le droit de retirer les images de cette galerie",
+  'gallery-remove-image-success': "L'image a bien été retirée de la galerie",
+  'gallery-remove-image-fail': "Une erreur est survenue en retirant l'image :(",
   'gallery-search-placeholder': 'Rechercher une image…',
   'gallery-search-clear': 'Effacer la recherche',
   'gallery-list-label': 'Images de la galerie',

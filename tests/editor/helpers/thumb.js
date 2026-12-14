@@ -7,7 +7,7 @@ const Vue = require('vue/dist/vue.common');
 const Thumb = require('../../../packages/editor/src/js/vue/components/gallery/thumb.js');
 
 const STRINGS = {
-  remove: 'Supprimer __label__',
+  remove: 'Retirer __label__',
   editAction: 'Modifier __label__',
   renameAction: 'Renommer __label__',
   renameInput: 'rename-input',
