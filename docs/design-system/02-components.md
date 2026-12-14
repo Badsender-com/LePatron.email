@@ -1224,7 +1224,7 @@ Comment, quality finding, approval: the actions are a row under a **1px rule** (
 
 ### Preview links
 
-A link is a card: its creation date as the title, its validity as the description, a rule, then its author and its actions (copy, delete) on one line. The link just created sits in a neutral frame (`--gray-50`), not green: creating is not a success state to keep on screen.
+A link is a card: its creation date as the title, its validity as the description, a rule, then its author and its actions (copy, turn off) on one line. Turning a link off is for good: one verb, "Désactiver" / "Turn off", in the button's label, its tooltip and the confirmation (danger tone), and a link-off icon, not a trash can. The link just created sits in a neutral frame (`--gray-50`), not green: creating is not a success state to keep on screen.
 
 ### Confirmation
 
