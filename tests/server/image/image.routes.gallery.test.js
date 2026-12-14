@@ -201,4 +201,40 @@ describe('GET /gallery/:mongoId — what it answers', () => {
       'Bannière.jpg',
     ]);
   });
+
+  it('reads the parent in the group of the user only', async () => {
+    await request(app()).get(URL);
+
+    expect(Mailings.findOne).toHaveBeenCalledWith(
+      { _id: GALLERY_ID, _company: GROUP },
+      expect.anything()
+    );
+  });
+
+  it.each([
+    ['of another group', () => parentMailingIn('507f1f77bcf86cd799439c01')],
+    ['that does not exist', () => Mailings.findOne.mockResolvedValue(null)],
+  ])(
+    'refuses the gallery of a parent %s, and reads none',
+    async (_case, given) => {
+      given();
+
+      const res = await request(app()).get(URL);
+
+      expect(res.status).toBe(403);
+      expect(res.body.message).toBe(ERROR_CODES.FORBIDDEN_GALLERY_ACCESS);
+      expect(res.body.files).toBeUndefined();
+      expect(Galleries.findOne).not.toHaveBeenCalled();
+    }
+  );
+
+  it('answers the gallery of a template of the group', async () => {
+    Mailings.findOne.mockResolvedValue(null);
+    Templates.findOne.mockResolvedValue({ _id: GALLERY_ID });
+
+    const res = await request(app()).get(URL);
+
+    expect(res.status).toBe(200);
+    expect(res.body.files).toHaveLength(2);
+  });
 });
