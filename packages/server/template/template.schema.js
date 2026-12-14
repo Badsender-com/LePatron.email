@@ -103,6 +103,13 @@ const TemplateSchema = Schema(
         },
       ],
     },
+    // Overrides of the group's quality settings, one setting at a time
+    // (docs/adr/0009-quality-settings-per-group-and-template.md): what is not
+    // set here follows the group. Validated by sanitizeQualitySettings.
+    qualitySettings: {
+      type: Schema.Types.Mixed,
+      default: undefined,
+    },
     // Super-admin only: makes the generic "HTML code" block available in this
     // template's block palette. The block definition itself is always injected
     // client-side (see docs/plans/html-code-block.md): this flag only drives
@@ -143,6 +150,11 @@ TemplateSchema.virtual('hasMarkup').get(function () {
   return Boolean(this.markup);
 });
 TemplateSchema.index({ name: 1 });
+// The templates of a company (Activity page, ADR 0030): their count, and the
+// list to filter on, in creation order. Kept although small: without it both
+// read every template, markup included (a COLLSCAN, which ADR 0030 rules out
+// for its queries), and the nightly run counts them for every company.
+TemplateSchema.index({ _company: 1, createdAt: 1 });
 
 TemplateSchema.statics.findForApi = async function findForApi(query = {}) {
   const templates = await this.find(query, {
@@ -154,6 +166,7 @@ TemplateSchema.statics.findForApi = async function findForApi(query = {}) {
     _company: 1,
     assets: 1,
     trackingConfig: 1,
+    qualitySettings: 1,
     ...TEMPLATE_FLAG_PROJECTION,
   })
     .populate({ path: '_company', select: 'id name' })

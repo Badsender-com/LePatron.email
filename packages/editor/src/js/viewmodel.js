@@ -11,11 +11,13 @@ var console = require('console');
 var performanceAwareCaller = require('./timed-call.js').timedCall;
 const {
   isSyntheticBlock,
+  isComposedBlock,
   offersBlockTranslation,
   isEmptySyntheticBlock,
   emptyLabelKeyFor,
   paletteLabelKeyFor,
   paletteIconFor,
+  templateLabel,
 } = require('./ext/synthetic-blocks/block-state.js');
 const {
   stripEmptySyntheticBlocks,
@@ -35,6 +37,7 @@ const {
 const {
   addCanvasEntryToViewModel,
 } = require('./ext/synthetic-blocks/canvas-entry.js');
+const { pressByKey } = require('./ext/press-by-key.js');
 
 var toastr = require('toastr');
 toastr.options = {
@@ -89,7 +92,6 @@ function initializeEditor(content, blockDefs, thumbPathConverter, galleryUrl) {
     debug: ko.observable(false),
     contentListeners: ko.observable(0),
     loadedTemplate: ko.observable(false),
-    openTestModal: ko.observable(false),
     logoPath: 'rs/img/mosaico32.png',
     logoUrl: '.',
     logoAlt: 'mosaico',
@@ -152,6 +154,12 @@ function initializeEditor(content, blockDefs, thumbPathConverter, galleryUrl) {
   viewModel.syntheticBlockLabelKey = paletteLabelKeyFor;
   viewModel.syntheticBlockIcon = paletteIconFor;
 
+  // The saved-block list marks a composed entry (toolbox.tmpl.html, ADR 0027):
+  // it is the one that reopens in the Block Builder. Not canComposeBlock, which
+  // also asks for the right to compose: the mark says where a block comes from,
+  // whoever looks at it.
+  viewModel.isComposedBlock = isComposedBlock;
+
   // A synthetic block with no markup yet renders nothing at all — its content
   // is wrapped in a `ko if` by data-ko-display — and
   // `#main-edit-area .editable` has no min-height, so the block would be flat
@@ -187,10 +195,12 @@ function initializeEditor(content, blockDefs, thumbPathConverter, galleryUrl) {
     if (typeof paramObj !== 'undefined')
       for (var prop in paramObj)
         if (paramObj.hasOwnProperty(prop)) {
-          key = key.replace(
-            new RegExp('__' + prop + '__', 'g'),
-            paramObj[prop]
-          );
+          // A replacer function, not the value itself: a value can be the
+          // email's own content (a link label), and `$&` or `$'` in it would
+          // be read as replacement patterns.
+          key = key.replace(new RegExp('__' + prop + '__', 'g'), function () {
+            return paramObj[prop];
+          });
         }
     return key;
   };
@@ -204,8 +214,10 @@ function initializeEditor(content, blockDefs, thumbPathConverter, galleryUrl) {
   // currently called by editor.html to translate template-defined keys (label, help, descriptions)
   // the editor always uses the "template" category for that strings.
   // you can override this method as you like in order to provide translation or change the strings in any way.
+  // The synthetic blocks' own labels are LePatron's, in English: they are
+  // read in the user's language (ext/synthetic-blocks/block-state.js).
   viewModel.ut = function (category, key) {
-    return key;
+    return templateLabel(viewModel.t, key);
   };
 
   viewModel.templatePath = thumbPathConverter;
@@ -408,6 +420,9 @@ function initializeEditor(content, blockDefs, thumbPathConverter, galleryUrl) {
 
   // toggleContentFeedModal will be set by the Vue component
   viewModel.toggleContentFeedModal = ko.observable(null);
+
+  // block-wysiwyg.tmpl.html: the block's tools are reached by the keyboard too
+  viewModel.pressToolByKey = pressByKey;
 
   // block-wysiwyg.tmpl.html
   viewModel.moveBlock = function (index, parent, up) {
@@ -619,8 +634,9 @@ function initializeEditor(content, blockDefs, thumbPathConverter, galleryUrl) {
     if (!doNotUnselectItem) viewModel.selectItem(null);
     if (val != item) {
       valueAccessor(item);
-      // hide gallery on block selection
-      viewModel.showGallery(false);
+      // Selecting a block leaves the gallery; a click on the canvas's
+      // background (no block) keeps the « Images » tab open.
+      if (item !== null) viewModel.showGallery(false);
       if (item !== null && !doNotSelect && viewModel.selectedTool() === 0)
         viewModel.selectedTool(1);
     }
@@ -828,10 +844,10 @@ function initializeEditor(content, blockDefs, thumbPathConverter, galleryUrl) {
 
     // After the substitution, so the stylesheet cannot be mistaken for a marker,
     // and after every regex above, so it reaches the export exactly as written.
-    // A mailing without head CSS gets the very same string as before — and so
-    // does one without any HTML code block left: the CSS follows the blocks it
-    // exists to style, and stays stored for when one comes back
-    // (ext/head-css/exported-css.js).
+    // What is injected is the exported head stylesheet: the rules the composed
+    // blocks derive, and the author's CSS while an HTML code block is there to
+    // style (ext/head-css/exported-css.js). A mailing that needs neither gets
+    // the very same string as before; the author's CSS stays stored either way.
     return injectHeadCss(content, viewModel.exportedHeadCss());
   };
 

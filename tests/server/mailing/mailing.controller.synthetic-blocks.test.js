@@ -164,3 +164,105 @@ describe('GET /mailings/:mailingId/preview', () => {
     expect(headers['Content-Security-Policy']).toBe('sandbox');
   });
 });
+
+// The pipeline judges the right to compose (compose-gate.test.js); this pins
+// that the save hands it the capability of the user who is saving.
+describe('PUT /mailings/:mailingId/mosaico — the right to compose', () => {
+  const { builderBlock } = require('./synthetic-blocks.fixtures.js');
+  const {
+    generate,
+    emptyState,
+  } = require('../../../packages/shared/block-builder/generate.js');
+  const {
+    serialiseState,
+  } = require('../../../packages/shared/block-builder/state.js');
+  const {
+    singleColumnRows,
+  } = require('../../../packages/shared/block-builder/composition.js');
+
+  const composed = (content = 'Bonjour') => {
+    const state = {
+      ...emptyState(),
+      rows: singleColumnRows([{ id: 'el-1', type: 'text', content }]),
+    };
+    return builderBlock(generate(state), serialiseState(state));
+  };
+
+  it('refuses a new composed block from a writer', async () => {
+    const mailing = mockMailing(dataWith());
+    mockFlags({ blockBuilderEnabled: true });
+
+    const error = await save(
+      { data: dataWith(composed()) },
+      { ...user, role: 'writer' }
+    );
+
+    expect(error).toMatchObject({
+      status: 403,
+      message: 'BLOCK_BUILDER_NOT_PERMITTED',
+    });
+    expect(mailing.save).not.toHaveBeenCalled();
+  });
+
+  it('lets a writer save an email whose composed block is untouched', async () => {
+    const block = composed();
+    const mailing = mockMailing(dataWith({ ...block }));
+    mockFlags({ blockBuilderEnabled: true });
+
+    const error = await save(
+      { data: dataWith({ type: 'textBlock' }, { ...block }) },
+      { ...user, role: 'writer' }
+    );
+
+    expect(error).toBeNull();
+    expect(mailing.save).toHaveBeenCalled();
+  });
+
+  // Someone who may compose changed the block after the writer opened the
+  // email: the writer's editor sends the pair it loaded (ADR 0027).
+  it('tells a writer the composed block was changed by someone else', async () => {
+    const mailing = mockMailing(dataWith(composed('Changé ailleurs')));
+    mockFlags({ blockBuilderEnabled: true });
+
+    const error = await save(
+      { data: dataWith(composed()), composedBlocksAsLoaded: true },
+      { ...user, role: 'writer' }
+    );
+
+    expect(error).toMatchObject({
+      status: 409,
+      message: 'BLOCK_BUILDER_STALE',
+    });
+    expect(mailing.save).not.toHaveBeenCalled();
+  });
+
+  // The claim only picks the code, once the refusal is decided: the writer is
+  // told the block is stale, and nothing is stored.
+  it('stores nothing a writer claims as loaded but the email never held', async () => {
+    const mailing = mockMailing(dataWith());
+    mockFlags({ blockBuilderEnabled: true });
+
+    const error = await save(
+      { data: dataWith(composed()), composedBlocksAsLoaded: true },
+      { ...user, role: 'writer' }
+    );
+
+    expect(error).toMatchObject({
+      status: 409,
+      message: 'BLOCK_BUILDER_STALE',
+    });
+    expect(mailing.save).not.toHaveBeenCalled();
+  });
+
+  it('accepts a new composed block from a regular user', async () => {
+    mockMailing(dataWith());
+    mockFlags({ blockBuilderEnabled: true });
+
+    expect(
+      await save(
+        { data: dataWith(composed()) },
+        { ...user, role: 'regular_user' }
+      )
+    ).toBeNull();
+  });
+});

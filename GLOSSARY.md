@@ -32,7 +32,7 @@ A member of a company who edits the content of emails and declines them into var
 _UI_: Rédacteur
 
 **Reviewer**:
-A member of a company who reads, comments, approves, tests and exports emails, and changes none.
+A member of a company who reads, comments, approves, tests and exports emails, and changes none. Reads the image gallery, and changes nothing in it.
 _UI_: Relecteur
 _Avoid_: Validator, viewer
 
@@ -98,6 +98,55 @@ _Avoid_: Disable two-factor, remove two-factor
 A record, kept a year, of an action on an account's two-factor authentication, or of a company's MCP module opened or closed, its MCP access turned on or off, its retex allowed or stopped, a client registered by hand or deleted, named by its id and its name, or all its connections revoked: who did it, to whom, when.
 _Avoid_: Audit log, activity log
 
+### Activity
+
+**Activity page**:
+The page that shows how a company uses the platform over a period: active users, templates available, emails and custom blocks created, with the lists behind the figures and a CSV export of each. A company's view reads the database live, the platform's view reads rollups. It lives in the settings navigation; the Metabase dashboards of the CRM module are another thing.
+_UI_: Activité
+_Avoid_: Dashboard, statistics page, analytics
+
+**Company view**:
+The Activity page of one company, which a company admin or a tech admin opens locked to their own company, and a super admin opens by clicking a company in the Platform view. It charts the emails created, by month, or by day when the period is a single month.
+_UI_: Vue entreprise
+
+**Platform view**:
+The Activity page across every company, with a comparison between companies. A super admin lands on it by default, whatever their selected company; it lists the active companies unless other statuses are ticked.
+_UI_: Vue plateforme
+_Avoid_: Global view, admin view
+
+**Active user**:
+A user who, in the Paris month, signed in at least once or created an email, a custom block, a comment or a review decision; counted once a month, whatever the conditions met. Sign-ins come from the sign-in events (recorded since the release day); contributions give a history before that. Over a period of several months the page shows the figure of the period's last month, never a sum.
+_UI_: Utilisateur actif
+_Avoid_: Last activity (that date says when a user was last seen, not which months they were active)
+
+**Sign-in event**:
+A record, kept two years, of one sign-in: which user, which company, when. It holds no other data.
+_Avoid_: Login log, session
+
+**ESP export**:
+One entry of an email's `espIds`: the email was sent to an ESP, through a profile, as a campaign the provider identifies. It stores the date of the export (`exportedAt`) for the exports made since it was added; an older export holds none, and the Activity page shows a dash, never a date made up from the email. The page lists both the creation date of the email and the date of the export, and shows a connector it cannot name as Unknown. An email sent to two profiles has two exports.
+_UI_: Export ESP
+_Avoid_: sending
+
+**Call error**:
+A record (`Log`) of a call to an ESP that failed, written by the Adobe connector only when the call fails, never for a successful call: the status of the response, its start, the request, the user who made the call and that user's company at the time. A call error with no user belongs to no company (older records, or an error written without one) and is not listed by the Activity page. The page lists a company's call errors, by the company they hold, shortened and with secrets hidden.
+_UI_: Erreur d'appel API et ESP
+_Avoid_: Call log, API log (the record is an error log, not a journal of all calls)
+
+**Period**:
+The range of Paris calendar months the Activity page shows, from a first to a last month, both included, 20 years at most (a safety limit). It opens on the current month. Chosen in one select: presets (this month, previous month, this quarter, current year, previous year, since the start, which begins at the first month that holds data) or a custom range of months.
+_UI_: Période
+_Avoid_: Time window, date range
+
+**Templates available**:
+The number of templates a company can use now, a total with no period; the template filter of the page does not narrow it.
+_UI_: Templates disponibles
+_Avoid_: Templates created
+
+**Rollup**:
+The count of one metric for one company in one month, computed ahead of time so that the Platform view reads small documents instead of scanning every company's emails.
+_Avoid_: Aggregate, snapshot, cache
+
 ### Image gallery
 
 **Gallery**:
@@ -107,12 +156,12 @@ _Avoid_: Media library, image bank
 
 **Mailing gallery**:
 The gallery of one email: the images uploaded while designing it.
-_UI_: Spécifique à l'email
+_UI_: Dans cet email
 _Avoid_: Email images, local gallery
 
 **Template gallery**:
 The gallery of one template, shared by every email made from it.
-_UI_: Commun au template
+_UI_: Galerie du template
 _Avoid_: Shared gallery, common gallery
 
 **Stored name**:
@@ -153,6 +202,108 @@ What the email search looks through: the emails sitting directly in the current 
 _UI_: Dossier courant, Tous mes espaces de travail
 _Avoid_: Search mode, global search (in UI text)
 
+### Editor
+
+**Synthetic block**:
+A block the editor injects into every template's palette rather than finding in the template's own markup. There are two, and one shared mechanism carries both.
+_Avoid_: Virtual block, injected block
+
+**HTML code block**:
+The synthetic block whose content is markup the user pastes. LePatron does not own that markup.
+_UI_: Bloc Code HTML
+
+**Composed block**:
+The synthetic block whose content is assembled in the Block Builder. LePatron owns the markup it ships, and regenerates it from the composition.
+_UI_: Bloc composé
+_Avoid_: Builder block, custom block, personalized block
+
+**Template block**:
+A block a template provides, defined in the template's own markup. The counterpart of a composed block: one is received, the other assembled.
+_UI_: Blocs template (the palette tab that lists them)
+_Avoid_: Native block, standard block
+
+**Block library**:
+The saved blocks of one company, under one template. A block saved under a template is never offered under another.
+_UI_: Blocs perso (the palette tab that lists them)
+
+**Block Builder**:
+The tool a composed block is assembled in: a palette, a composition area and a settings panel. Its title and the button that opens it from the block's panel both read « Composer un bloc », even on a block already composed; the block's toolbar says « Composer le bloc ».
+_UI_: Composer un bloc
+
+**Saved block**:
+A block an author stored in the company's block library, for one template, to insert again in other emails. Any block can be saved, a template block whose settings were kept or a composed block: saving copies it, and the copy is no longer tied to the email. Saving is a state, not a kind: a saved composed block is still a composed block, and still reopens in the Block Builder.
+_UI_: Bloc personnalisé, Enregistrer dans la bibliothèque de blocs
+_Avoid_: Personalized block (the code's name, `PersonalizedBlock`), custom block
+
+**Library origin**:
+The library entry a composed block was inserted from, kept on the block (`libraryOrigin`) and never shown. A block composed in the email has none. Not the block's origin in the other sense, template block or composed block. The email lists the entries its composed blocks name, in `libraryEntries`, derived by the server.
+_Avoid_: Origin (alone), source, link
+
+**Composition**:
+What a composed block holds: the rows, their columns, the elements inside them, and the block's own styling. Always rows in memory. Stored as a serialised string whose version says its shape: `v: 1` for one row of one column with no row setting, written as a flat list of elements; `v: 2`, written as rows, for anything else.
+
+**Row**:
+One horizontal band of a composition, holding one to four columns. A composition is a list of rows; a row is not addressable by Mosaico, only from inside the Block Builder.
+_UI_: Ligne
+
+**Column**:
+One cell of a row, carrying a width in px, the width of its content, and a list of elements. A column keeps its cell in the export even when it holds nothing, so the layout does not collapse.
+_UI_: Colonne
+
+**Element**:
+The smallest thing a user places in a column: text, image, button, divider or spacer.
+_UI_: Élément
+_Avoid_: Component, widget, module
+
+**Blank element**:
+An element whose one indispensable value was never filled: a text with no words, an image with no source, a button with no label. The Block Builder draws it with its placeholder; the email does not carry it. A divider or a spacer is never blank.
+_UI_: « vide »
+
+**Preset**:
+A named set of column proportions offered in the panel (1, 2×50, 66/34, 34/66, 33/33/34, 4×25), each adding up to 100, applied to what the gutters leave. A shortcut for writing widths, never stored as such.
+_UI_: Structure
+_Avoid_: Layout (taken by the layout component)
+
+**Row layout**:
+How a row shares the width of the block: its columns' widths and the gutters between them, together filling it. Set on the bar of the structure panel.
+_UI_: Largeurs et gouttières
+
+**Gutter**:
+The horizontal space between two neighbouring columns of a row on a desktop, from 0 to 40 px: one per interval, each set on its own, never on the outer edges of the row. Dropped on a phone, where the columns stack at full width. Only a row of several columns has any.
+_UI_: Gouttière
+_Avoid_: Margin, column gap (alone: it does not say which device)
+
+**Stack spacing**:
+A row setting: the vertical space between its columns once they stack on a phone, from 0 to 40 px to the pixel, only between two columns that hold something. Independent of the gutters. Only a row of several columns has one.
+_UI_: Espacement empilé (mobile)
+_Avoid_: Mobile gutter, row gap
+
+### Generation
+
+**Slot**:
+A hole in a compiled component template, element or layout, declaring the escaping context its value goes through. A value cannot reach the markup without passing one.
+
+**Escaping context**:
+What a slot declares about where its value lands — text, attribute, URL, colour, pixels, CSS value, rich text, or markup. It carries the escaping, so escaping is a property of the slot rather than the author's vigilance.
+
+**MARKUP context**:
+The one escaping context that escapes nothing: the value is markup the generator built, inserted as it is. Only a layout component may declare it, which the compiler checks at build time and the template engine at run time.
+_Avoid_: Raw, HTML context
+
+**Layout component**:
+A compiled component that places other markup rather than showing content, declared `kind: 'layout'` in its manifest: today the column cell. Its slots are filled by the generator alone, never from the stored composition's text, which is what lets it hold a MARKUP slot.
+_Avoid_: Layout (alone: it also reads as a preset)
+
+**Generated class**:
+A class the generator puts on the markup it ships, for the few rules that cannot be inlined, such as stacking columns on a phone. Owned by the generator, prefixed `lp-`, and listed in `generated-classes.js`, where the markup and the generated CSS agree on its name. Not a hook for the author's stylesheet.
+
+**Generated CSS**:
+The stylesheet derived from a composition at export time, for the rules that cannot be inlined. Never stored: it is recomputed wherever the composition is rendered.
+
+**Head CSS**:
+The stylesheet an author writes by hand for an email, injected into the exported document's `<head>`.
+_UI_: CSS personnalisé
+
 ### Mailings
 
 **Mailing status**:
@@ -166,13 +317,13 @@ _UI_: Poussé vers l'ESP
 _Avoid_: Sent, exported (a ZIP download is also called an export)
 
 **Scheduled**:
-An approved mailing with a planned send date, whichever day it is, not pushed to an ESP. It says nothing about delivery either.
+An approved email (see Approved email) with a planned send date, whichever day it is, not pushed to an ESP. It says nothing about delivery either.
 _Avoid_: Planned (a draft may be planned too), sent
 
 **Approved**:
-A mailing whose latest top-level comment, not deleted, is an approval: any comment posted after it withdraws it, a reply does not. As a status, an approved mailing with no planned send date, not pushed to an ESP.
-_UI_: Approuvé
-_Avoid_: Validated
+As a status, an approved email (see Approved email, under Comments) with no planned send date, not pushed to an ESP.
+_UI_: Validé
+_Avoid_: Validated, Approuvé (in UI text)
 
 **Draft mailing**:
 A mailing not approved yet, with a planned send date or not, and not pushed to an ESP. Draft is a status of the mailing itself, whereas a draft version is a version of a skill or an expertise kept apart from the one in use.
@@ -185,10 +336,19 @@ _Avoid_: Send time, scheduled date
 
 ### Skills and expertises
 
+**Skill**:
+Versioned instructions the platform company writes and publishes in the admin for a model to follow: a feature skill or a task skill, as its version says.
+_UI_: Skill
+_Avoid_: Prompt, agent
+
 **Expertise**:
-A piece of email know-how the platform company writes, in Markdown and versioned, that a feature, a skill or an assistant reads before acting.
+A piece of email know-how the platform company writes, in Markdown and versioned, that a feature, a skill or an assistant reads before acting. It is either transversal or tied to one scope.
 _UI_: Expertise
 _Avoid_: Doctrine, knowledge base, guideline (a client's writing guidelines belong to its CRM governance)
+
+**Scope**:
+What an expertise covers: a part of the email (subject, preheader, call to action…) or an AI action (`correction`); a transversal expertise has none and applies to every part of the email.
+_Avoid_: Perimeter, category (an expertise has a category too, which is another thing)
 
 **Feature skill**:
 A skill a LePatron feature calls as a function: its input fills a template, its output follows a contract LePatron checks.
@@ -203,6 +363,15 @@ _Avoid_: Interface, API, signature
 A skill written as a procedure for an assistant, with the expertises it consumes in order, and no template or contract.
 _UI_: Skill de tâche
 _Avoid_: Workflow, playbook, recipe
+
+**Invocation**:
+One call of one skill by LePatron, with one input: the unit of logging, cost and traceability. An AI feature may make several invocations, chained in its own code.
+_Avoid_: Run, execution, request
+
+**Proposal**:
+One piece of text an AI feature offers the user, who picks it or not; nothing is written into the email until the user applies it.
+_UI_: Proposition
+_Avoid_: Suggestion, variant, generation
 
 **Audience**:
 The companies that may use a skill or an expertise, in the editor as through an assistant: the platform company alone, while it is tried, or every company. A new one starts with the platform company.
@@ -377,3 +546,178 @@ _Avoid_: Done, fixed, applied
 A retex a super admin decided not to act on, with the reason. It stays readable and no longer counts towards a convergence.
 _UI_: Écarté
 _Avoid_: Rejected, closed, deleted
+
+### Editor
+
+**Template**:
+The email model a company is given, built by the operator: its blocks, styles and defaults. Every mailing of the company starts from one.
+_UI_: Template
+_Avoid_: Wireframe (the code keeps `_wireframe`)
+
+**Right panel**:
+One of the three panels that take turns on the right of the editor, one open at a time: the comments, the quality panel ("Tester l'email") and the AI panel. They share one shell: header, close button, body, foot, empty, loading and error states.
+_UI_: Commentaires, Tester l'email, Actions IA
+_Avoid_: Drawer, sidebar, slidebar (in prose; the code keeps `.slidebar`)
+
+**Left bar**:
+The column on the left of the editor, under the top bar, with three tabs of two sub-tabs each: the blocks to add (the template's and the saved ones), the images (the email's gallery and the template's) and the settings (the content and the styles of the selected block, or of the email).
+_UI_: Blocs, Images, Réglages
+_Avoid_: Toolbox, sidebar (the code keeps `#main-toolbox`)
+
+**Saved block**:
+A block a user saved from an email, with its content, to add it again to the emails of the same template.
+_UI_: Enregistrés ; bloc enregistré
+_Avoid_: Custom block, personalized block (the code keeps `personalizedBlocks`)
+
+**Panel rail**:
+The vertical strip on the right edge of the editor, below the top bar, holding the button of each right panel and its badge.
+_Avoid_: Toolbar, dock
+
+**Comment markers rail**:
+The column beside the email, in the canvas, with a marker on each block that has unresolved comments.
+_Avoid_: Panel rail (the rail of the panel buttons)
+
+**Block name**:
+How the right panels name a block of the email: its type and its place among the email's blocks, « Content · bloc 3 »; a block outside the main list (a header, a footer) by its type alone.
+_UI_: Content · bloc 3
+_Avoid_: Hero #2 (numbering among the blocks of a type)
+
+### Comments
+
+**Comment**:
+A remark posted on an email, on the whole email or on one of its blocks, with a type and a priority; it is resolved once dealt with. A reply belongs to a root comment and has no reply of its own; its type and priority, if sent, are ignored on a reply.
+_UI_: Commentaire
+_Avoid_: Note, annotation
+
+**Comment target**:
+What a new comment is about: the whole email or one block. It follows the selection in the canvas until the user changes it, and is distinct from the filter of the list, which only reads.
+_UI_: « Sur : Tout l'email », « Sur : <bloc> »
+_Avoid_: Selected block, filter
+
+**Blocking comment**:
+A root comment of priority "blocking", not resolved. While one is open, the email cannot be approved. Not to be confused with a blocking rule of the quality control (see Rule state), which stops the export.
+_UI_: Bloquant
+
+**Approval**:
+The event by which someone allowed to approve says an email may be sent. It shows in the thread of comments but is not a comment to resolve: it has no type, priority or block, and counts in no counter of unresolved comments. Nobody replies to it, and only its author, while they still may approve, edits its text. Its author, or a moderator of the comments, withdraws it by deleting it; a later root comment lifts it (see Approved email); editing the email does neither.
+_UI_: « Approuver l'email » ; « Bon pour envoi »
+_Avoid_: Validation (for the event), sign-off
+
+**Approved email**:
+An email whose latest root comment, not deleted, is an approval, and that has no blocking comment open: the one rule the email list, the editor, the mailing status and the assistants read. A reply changes nothing. A later root comment lifts the approval, even once resolved: deleting that comment brings the approval back. Deleting the approval itself withdraws it, and the email is then approved only if the root comment before it is another approval. A blocking comment posted or reopened lifts the approval for as long as it stays open. Editing the email lifts nothing.
+_UI_: Validé
+_Avoid_: Validated, signed off, Approuvé (in UI text)
+
+### Quality control
+
+**Quality run**:
+One execution of the quality control on an email: one HTML export, parsed once, every rule run on the same context. Started from the quality panel, or by a download or an ESP send on the HTML they export.
+_UI_: Contrôle qualité
+_Avoid_: Scan, audit
+
+**Rule**:
+One check the quality control knows, in `ext/quality/rules/`: an id, a category, a default severity, a title and a "passed" message. A local rule runs in the browser on the export; a remote rule judges what the server measured (link states, image weights, threat lists); a local rule with a second look also reads the server's answer once it comes (the image formats rule, for an address that names no format), never blocks on it, and asks the server only while a remote rule reads the same images; an optional rule is listed only when the platform is configured for it.
+_UI_: Contrôle
+
+**Check**:
+The outcome of one rule in a quality run: passed, failed (with findings), or not run (the rule failed or was cancelled). A rule with nothing to judge in this email is not listed.
+_Avoid_: Test
+
+**Finding**:
+One problem a rule reports: a message, a severity (error, warning, info), a category, the block it belongs to, and a fingerprint.
+_UI_: Résultat
+_Avoid_: Issue, alert, warning (a warning is one severity)
+
+**Fingerprint**:
+What identifies a finding across quality runs without storing it: `rule|block|property|hash(faulty value)|rank`. It changes when the faulty value changes, and only then.
+_UI_: Empreinte
+
+**Client's edit**:
+What the quality control judges: what the client put in the blocks of the email. The template's frame (header, footer, wrapper outside blocks) is never judged; a value left at the template's default (sample image, placeholder link) counts as forgotten by the client.
+_Avoid_: User content
+
+**Resources**:
+The links and images of the client's blocks that the editor sends to the server for it to measure. The server measures and answers; it never judges and never stores.
+
+**Ignore**:
+Hide a finding for the whole team, by fingerprint, until its content changes. Stored on the mailing, never copied with it. A finding that blocks cannot be ignored. Ignoring, and stopping, takes `mailing.ignore-quality`, which a writer and a reviewer do not hold.
+_UI_: Ignorer
+_Avoid_: Dismiss, mute
+
+**Share link**:
+A public URL that shows the last saved version of an email to someone without an account, for 1, 7 or 30 days. Created from the "Send a test" tab of the quality panel by anyone who can send a test of the email (a reviewer included), when the email's company allows it. Revoked by hand from the email, by expiry, or when the mailing changes company. Suspended while the company has sharing turned off.
+_UI_: Lien d'aperçu
+_Avoid_: Public link, preview URL
+
+**Required tracking parameters**:
+Configured per company in its tracking settings. The rule that checks them is blocking by default; with the quality settings, a company can set it off, on or blocking like any other.
+_UI_: Paramètres de tracking obligatoires
+
+**Rule state**:
+How a rule applies to a company or a template: off, it does not run and is not listed; on, its findings warn; blocking, the findings of its most severe level stop the download and the ESP send from the editor, and its lower levels still only warn. In the quality settings and their catalogue (`CHECKS`, `checkStateOf`), the code calls a rule a "check".
+_UI_: Désactivé, Actif, Bloquant
+_Avoid_: Check state
+
+**Threshold**:
+A limit a rule compares an email with, such as the length of a subject or the weight of an image. Set within bounds by the quality settings.
+_UI_: Seuil
+_Avoid_: Limit, setting
+
+**Quality settings**:
+The state and thresholds of every rule for a company. A template overrides them one by one; whatever it does not set is inherited from its company.
+_UI_: Réglages du contrôle qualité
+_Avoid_: QC config, quality configuration
+
+**Recommended values**:
+The state and thresholds of a rule when nothing is set: the catalogue's. They cannot be changed.
+_UI_: Valeurs recommandées ; « Recommandé : 40 »
+_Avoid_: Default (in UI text)
+
+**Exception**:
+A rule whose state or thresholds a company or a template sets differently from what applies below it. The company's exceptions are its **general settings**, for all its templates; a template's own exceptions apply over them, for that template only. The settings page lists exceptions only, and names neither a company nor a group: its readers are the company's admins.
+_UI_: Exception ; Réglages généraux ; Exception propre à ce template ; « Réglage général : … »
+_Avoid_: Override, surcharge, Hérité du groupe, Propre au template
+
+**Ready email**:
+An email whose quality run went through every check and left no error and no warning unignored; an info counts only if it is blocking. Ready or not, only blocking findings stop the download and the ESP send.
+_UI_: Prêt ; « Prêt à partir »
+_Avoid_: Cleared, passed, valid
+
+### AI
+
+**AI feature**:
+A capability of the product that relies on an AI provider, enabled per company with its own integration and model (translation, text generation).
+_UI_: Fonctionnalité IA
+_Avoid_: Feature config, AI module
+
+**Text generation**:
+The AI feature that writes or corrects the text of an email for the user to accept: proposals to pick from (the subject, the preheader) or corrections to accept one by one.
+_UI_: Génération de texte
+_Avoid_: Textgen, copywriting, AI writing
+
+**AI action**:
+What the user triggers to have AI work on a target — the whole email, a block or a field —, from the AI panel or from the AI icon of that target; it relies on an AI feature and may chain several invocations.
+_UI_: Action IA
+_Avoid_: AI tool, AI command, prompt
+
+**AI panel**:
+The right-hand panel where the user picks an AI action, gives its options and instruction, chooses among its proposals or accepts its corrections; it shares its place with the comments and the quality control panels, one open at a time.
+_UI_: Actions IA
+_Avoid_: AI sidebar, AI drawer, assistant
+
+**Correction**:
+One localized change to the spelling, grammar or typography of a text, with the text before, the text after and the reason; the user accepts it or ignores it, and nothing is written until they accept. Never a change of style or meaning: one that changes more than three words is flagged as a rewriting, left out of accepting them all.
+_UI_: Correction
+_Avoid_: Suggestion, fix, mistake
+
+### Email
+
+**Subject**:
+The subject line of an email, edited in the email's metadata when the company uses them; otherwise it lives in the ESP.
+_UI_: Objet
+_Avoid_: Title, object
+
+**Preheader**:
+The hidden preview text shown after the subject in the inbox, declared by the template.
+_UI_: Préheader
+_Avoid_: Preview text, pre-header, view-online banner

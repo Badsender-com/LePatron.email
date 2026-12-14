@@ -2,6 +2,10 @@
 
 const { BLOCK_BUILDER_BLOCK } = require('./synthetic-blocks/block-types.js');
 const { userCan } = require('./user-can.js');
+const {
+  isComposedBlock,
+  isEmptySyntheticBlock,
+} = require('./synthetic-blocks/block-state.js');
 const { CAPABILITIES } = require('../../../../shared/access/roles.js');
 
 // Widget for the `blockBuilder` property type, declared by the injected block
@@ -46,14 +50,34 @@ module.exports = () => {
       return Boolean(vm.metadata && vm.metadata[BLOCK_BUILDER_BLOCK.flag]);
     };
 
-    // The template flag AND the role: composing rewrites the block's markup, a
-    // structure edit a writer or reviewer does not have. The panel keeps its
-    // "disabled" sentence for the flag only, it would mislead about a role.
+    // Composing, wherever the composition lands: the template flag AND the
+    // capability (ADR 0027), both of which the server checks.
+    const mayCompose = () =>
+      vm.isBlockBuilderEditable() && userCan(vm, CAPABILITIES.BLOCK_COMPOSE);
+
+    // Composing in this email, which writes it: the right to write where it
+    // lives as well. The panel keeps its "disabled" sentence for the flag
+    // only, it would mislead about a right.
     vm.canComposeBlocks = function () {
-      return (
-        vm.isBlockBuilderEditable() &&
-        userCan(vm, CAPABILITIES.MAILING_EDIT_STRUCTURE)
-      );
+      return mayCompose() && vm.canWriteMailing !== false;
+    };
+
+    // The canvas tool saving a block to the library. Writes the library, not
+    // this email, so a member who may only read the email may still save. A
+    // composed block also asks to compose, as the server does; an empty one
+    // composes nothing, and the server lets it through.
+    vm.offersSaveToLibrary = function (block) {
+      if (!userCan(vm, CAPABILITIES.BLOCK_LIBRARY_ADD)) return false;
+      if (!isComposedBlock(block) || isEmptySyntheticBlock(block)) return true;
+      return mayCompose();
+    };
+
+    // The palette's entries: the template flag already removed the composed
+    // block's when the template does not allow it; this hides it from whoever
+    // may not compose, whose save the server would refuse. A palette entry is
+    // read by Knockout, so it follows the user once they are known.
+    vm.isOfferedInPalette = function (blockDef) {
+      return !isComposedBlock(blockDef) || vm.canComposeBlocks();
     };
 
     vm.openBlockBuilder = function (propAccessor, blockProperties) {

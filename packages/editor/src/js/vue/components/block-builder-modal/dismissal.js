@@ -1,5 +1,6 @@
 'use strict';
 
+const { confirmDialog } = require('../../../ext/confirm-dialog');
 const {
   serialiseState,
 } = require('../../../../../../shared/block-builder/state.js');
@@ -62,10 +63,19 @@ const DismissalMixin = {
     confirmDismiss(event) {
       if (childDialogOpen(this.vm, event)) return false;
       if (!this.isModified()) return true;
-      // The browser's own dialog, as the comments do for a deletion
-      // (badsender-comments.js): it is modal over the modal, keyboard
-      // accessible, and needs no z-index of its own.
-      return window.confirm(this.vm.t('block-builder-discard-confirm'));
+      // The editor's own confirmation, over the modal. The modal is asked
+      // synchronously, so it stays open (false) and is closed here once the
+      // user agrees to lose the composition.
+      if (this.discardAsked) return false;
+      this.discardAsked = true;
+      confirmDialog(this.vm.t('block-builder-discard-confirm'), {
+        t: this.vm.t,
+        confirmLabel: this.vm.t('confirm-dialog-discard'),
+      }).then((agreed) => {
+        this.discardAsked = false;
+        if (agreed) this.closeModal();
+      });
+      return false;
     },
   },
 };

@@ -1,0 +1,31 @@
+////////
+// QUALITY DRAWER — notices of the results list.
+// Imported inside `#toolquality { }` by badsender-quality-drawer.less, which
+// also declares the @qc-* variables used here.
+////////
+
+// A check that could not run: neither passed nor failed.
+.qc-sev--not-run {
+  color: var(--gray-600);
+}
+
+// "The results date from before your last changes", above the summary: the
+// warning card of the summary (.qc-status--todo), one line, the card's own
+// gap to the one under it.
+.qc-stale {
+  margin-bottom: 0;
+
+  &__text { color: var(--gray-900); }
+
+  + .qc-status { margin-top: 8px; }
+}
+
+// The server could not check the links and images.
+.qc-remote--error {
+  background: var(--gray-50);
+  color: var(--gray-800);
+
+  > .lucide {
+    color: var(--gray-600);
+  }
+}

@@ -1,8 +1,9 @@
 'use strict';
 
 // Who may rename the label of a gallery image, played through the real route.
-// The capability is gallery.manage, held by every role (ADR 0004: every role
-// may use the image gallery). The scope is the gallery's parent: the gallery
+// The capability is gallery.manage, held by every role that writes an email:
+// the reviewer reads the gallery and changes nothing in it (ADR 0004,
+// amendment of 2026-11-30). The scope is the gallery's parent: the gallery
 // of an email follows the email's write scope, the same check as saving the
 // email (its workspace, or the workspace of its folder); the gallery of a
 // template follows the rule for editing a template (PUT /templates/:id, which
@@ -40,7 +41,11 @@ const {
   Folders,
 } = require('../../../packages/server/common/models.common.js');
 const ERROR_CODES = require('../../../packages/server/constant/error-codes.js');
-const { ROLES } = require('../../../packages/shared/access/roles.js');
+const {
+  ROLES,
+  CAPABILITIES,
+  roleCan,
+} = require('../../../packages/shared/access/roles.js');
 
 const GROUP = '507f1f77bcf86cd799439b01';
 const OTHER_GROUP = '507f1f77bcf86cd799439c01';
@@ -131,11 +136,18 @@ beforeEach(() => {
   });
 });
 
+// A role without gallery.manage is refused by the route's guard, before the
+// scope is read; the others by the scope.
+const refusalOf = (user) =>
+  user.role && !roleCan(user.role, CAPABILITIES.GALLERY_MANAGE)
+    ? ERROR_CODES.FORBIDDEN_CAPABILITY
+    : ERROR_CODES.FORBIDDEN_GALLERY_ACCESS;
+
 async function expectAnswer(user, status) {
   const res = await renameAs(user);
   expect(res.status).toBe(status);
   if (status === 403) {
-    expect(res.body.message).toBe(ERROR_CODES.FORBIDDEN_GALLERY_ACCESS);
+    expect(res.body.message).toBe(refusalOf(user));
     expect(Galleries.findOneAndUpdate).not.toHaveBeenCalled();
   } else {
     expect(Galleries.findOneAndUpdate).toHaveBeenCalled();
@@ -150,7 +162,7 @@ const EMAIL_RIGHTS = [
   [ROLES.GROUP_ADMIN, 200, 200, 403],
   [ROLES.REGULAR_USER, 200, 403, 403],
   [ROLES.WRITER, 200, 403, 403],
-  [ROLES.REVIEWER, 200, 403, 403],
+  [ROLES.REVIEWER, 403, 403, 403],
 ];
 
 // One column of a rights table: [role, expected status] for each role.

@@ -59,6 +59,7 @@ describe('the current user of the editor', () => {
     expect(vm.canSave()).toBe(false);
     expect(vm.isReadOnly()).toBe(false);
     expect(vm.lockMessageKey('content')).toBe('toolbox-rights-loading');
+    expect(vm.saveReasonKey()).toBe('toolbox-rights-loading');
   });
 
   it('says the rights are unknown when they cannot be loaded', async () => {
@@ -68,6 +69,7 @@ describe('the current user of the editor', () => {
 
     expect(vm.userCan('mailing.edit-content')).toBe(false);
     expect(vm.lockMessageKey('structure')).toBe('toolbox-rights-unavailable');
+    expect(vm.saveReasonKey()).toBe('toolbox-rights-unavailable');
     expect(vm.showComments).not.toHaveBeenCalled();
   });
 
@@ -97,7 +99,17 @@ describe('the current user of the editor', () => {
     expect(vm.canSave()).toBe(false);
     expect(vm.isReadOnly()).toBe(true);
     expect(vm.lockMessageKey('content')).toBe('toolbox-readonly-all');
+    expect(vm.saveReasonKey()).toBe('topbar-save-readonly');
     expect(vm.showComments).toHaveBeenCalledWith(true);
+  });
+
+  // Not only a reviewer: a member who may only read where the email lives.
+  it('tells a member who may only read why Save cannot save', async () => {
+    const { vm, arrive } = load(userOf('regular_user'), { canWrite: false });
+    await arrive();
+
+    expect(vm.canSave()).toBe(false);
+    expect(vm.saveReasonKey()).toBe('topbar-save-readonly');
   });
 });
 
@@ -197,8 +209,8 @@ describe('saveOnOpen', () => {
   });
 });
 
-// Deleting any comment, editing and deleting the group's saved blocks: for
-// whoever manages the platform, or manages the email's own group.
+// Deleting any comment: for whoever manages the platform, or manages the
+// email's own group.
 describe('managesCurrentGroup', () => {
   const MANAGES = {
     super_admin: { sameGroup: true, otherGroup: true },
@@ -248,5 +260,56 @@ describe('managesCurrentGroup', () => {
     const { vm } = load(userOf('super_admin'));
 
     expect(vm.managesCurrentGroup()).toBe(false);
+  });
+});
+
+// Renaming and deleting the group's saved blocks: `block-library.manage`, the
+// capability the library's routes ask for, in the email's own group.
+describe('managesBlockLibrary', () => {
+  const MANAGES = {
+    super_admin: { sameGroup: true, otherGroup: true },
+    company_admin_tech: { sameGroup: true, otherGroup: false },
+    company_admin: { sameGroup: true, otherGroup: false },
+    regular_user: { sameGroup: false, otherGroup: false },
+    writer: { sameGroup: false, otherGroup: false },
+    reviewer: { sameGroup: false, otherGroup: false },
+  };
+
+  it('covers every role of the product', () => {
+    expect(Object.keys(MANAGES).sort()).toEqual(
+      Object.values(ROLES).slice().sort()
+    );
+  });
+
+  it.each(Object.entries(MANAGES))(
+    'for a %s: %o',
+    async (role, { sameGroup, otherGroup }) => {
+      const inGroup = load(userOf(role));
+      const elsewhere = load({ ...userOf(role), group: { id: 'other' } });
+      await inGroup.arrive();
+      await elsewhere.arrive();
+
+      expect(inGroup.vm.managesBlockLibrary()).toBe(sameGroup);
+      expect(elsewhere.vm.managesBlockLibrary()).toBe(otherGroup);
+    }
+  );
+
+  it('asks the library capability, not the right to manage the company', async () => {
+    const { vm, arrive } = load({
+      ...userOf('company_admin'),
+      capabilities: capabilitiesOfRole('company_admin').filter(
+        (held) => held !== 'block-library.manage'
+      ),
+    });
+    await arrive();
+
+    expect(vm.managesCurrentGroup()).toBe(true);
+    expect(vm.managesBlockLibrary()).toBe(false);
+  });
+
+  it('is false while the user loads', () => {
+    const { vm } = load(userOf('super_admin'));
+
+    expect(vm.managesBlockLibrary()).toBe(false);
   });
 });

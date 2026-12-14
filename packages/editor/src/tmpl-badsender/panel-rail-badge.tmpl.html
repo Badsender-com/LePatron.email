@@ -1,0 +1,13 @@
+<!-- A badge of the panel rail (ADR 0020), over its button's top right corner:
+     $data is what ext/quality/rail-badge.js chose, said in words. A count
+     after an edit keeps its colour, the re-run arrow in place of the number
+     (decision A). -->
+<span class="panel-rail__badge" data-bind="css: 'panel-rail__badge--' + kind">
+  <!-- ko if: (kind === 'blocking' || kind === 'volume') && !$data.stale -->
+  <span aria-hidden="true" data-bind="text: shown"></span>
+  <!-- /ko -->
+  <!-- ko ifnot: (kind === 'blocking' || kind === 'volume') && !$data.stale -->
+  <span aria-hidden="true" data-bind="css: { lucide: true, 'lucide-rotate-ccw': $data.stale, 'lucide-check': kind === 'ready', 'lucide-loader': kind === 'running', 'lucide-minus': kind === 'incomplete' }"></span>
+  <!-- /ko -->
+  <span class="panel-rail__sr" data-bind="text: text"></span>
+</span>

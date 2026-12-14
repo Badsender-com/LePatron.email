@@ -53,6 +53,7 @@ import { GROUP, CAN, SELECTED_GROUP, USER } from '~/store/user';
 import { CAPABILITIES } from '../../../../shared/access/roles.js';
 import { Shield, Sparkles, FlaskConical, UserCog } from 'lucide-vue';
 import { isFlagEnabled } from '~/helpers/module-activation';
+import { activityNavigationEntry } from '~/helpers/activity.js';
 
 export default {
   name: 'BsSidebarSettingsList',
@@ -100,12 +101,25 @@ export default {
 
       const categories = [];
 
+      // Usage figures: shown by capability, not by role (ADR 0030). The
+      // Platform view is the first entry of the super admin category.
+      const activityEntry = activityNavigationEntry(this.can);
+      const activityItem = activityEntry && {
+        id: activityEntry.id,
+        label: this.$t('settingsNav.activity'),
+        icon: 'mdi-chart-bar',
+        route: activityEntry.route,
+      };
+
       // Super Admin category
       if (this.canManagePlatform) {
         categories.push({
           category: 'superAdmin',
           label: this.$t('settingsNav.categories.superAdmin'),
           items: [
+            ...(activityEntry && activityEntry.category === 'superAdmin'
+              ? [{ ...activityItem, superAdminOnly: true }]
+              : []),
             {
               id: 'companies-list',
               label: this.$t('settingsNav.companiesList'),
@@ -220,6 +234,11 @@ export default {
         ],
       });
 
+      // The Company view's entry, for the admins of a company.
+      if (activityEntry && activityEntry.category === 'general') {
+        generalItems.push(activityItem);
+      }
+
       categories.push({
         category: 'general',
         label: this.$t('settingsNav.categories.general'),
@@ -307,12 +326,22 @@ export default {
       }
 
       if (canAccessGroupAdmin) {
-        emailBuilderItems.push({
-          id: 'variables',
-          label: this.$t('global.variables'),
-          icon: 'mdi-code-braces',
-          route: `${this.settingsBasePath}/variables`,
-        });
+        emailBuilderItems.push(
+          {
+            id: 'variables',
+            label: this.$t('global.variables'),
+            icon: 'mdi-code-braces',
+            route: `${this.settingsBasePath}/variables`,
+          },
+          // A company admin sets the quality control of their own company
+          // (ADR 0009).
+          {
+            id: 'quality',
+            label: this.$t('qualitySettings.sidebarLabel'),
+            icon: 'mdi-shield-check-outline',
+            route: `${this.settingsBasePath}/quality`,
+          }
+        );
       }
 
       if (canAccessGroupAdminTech) {

@@ -1,9 +1,40 @@
 // Block builder modal.
 //
 // Three columns: what you can add and what you have added on the left, the
-// preview in the middle at the template's real width, the settings of the
-// selected element on the right. The preview is the widest column on purpose —
+// preview in the middle at the template's real width, the settings of what is
+// selected — an element, or a row — on the right. The preview is the widest column on purpose —
 // it is the thing being judged.
+
+// The look of anything you pick in the left panel — a row, an element.
+//
+// A NAMED mixin, not `.bb-modal__item` called as one: that selector is produced
+// by `&__item` inside `.bb-modal`, and LESS resolves a mixin against the
+// selectors written in the source, never against the ones `&` generates. The
+// call compiled to nothing you could see and broke the editor stylesheet.
+.bb-pickable() {
+  padding: 0.4375rem 0.625rem;
+  font-size: 0.8125rem;
+  cursor: pointer;
+  border-radius: 2px;
+  // A long text label must not push the column wider.
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &:hover {
+    background: #f5f5f5;
+  }
+
+  &--on {
+    background: rgba(0, 172, 220, 0.12);
+    font-weight: 500;
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgba(0, 172, 220, 0.6);
+    outline-offset: -2px;
+  }
+}
 
 .bb-modal {
   display: flex;
@@ -36,7 +67,7 @@
     }
 
     &--right {
-      flex: 0 0 280px;
+      flex: 0 0 300px;
       overflow-y: auto;
       border-left: 1px solid rgba(0, 0, 0, 0.12);
       padding-left: 1rem;
@@ -56,46 +87,12 @@
     }
   }
 
-  &__add {
-    display: block;
-    width: 100%;
-    margin-bottom: 0.25rem;
-    padding: 0.5rem 0.75rem;
-    font-size: 0.8125rem;
-    text-align: left;
-    // `grab` rather than `pointer`: the entry is dragged as much as it is
-    // clicked, and the cursor is what says it can be. A click still adds.
-    cursor: grab;
-    background: #fff;
-    border: 1px solid rgba(0, 0, 0, 0.16);
-    border-radius: 2px;
-    // A div standing in for a button (see element-list.js): pressing and
-    // moving must drag the entry, not select its label.
-    user-select: none;
-
-    &:hover {
-      background: #f5f5f5;
-    }
-
-    // What a <button> would have had from the browser. The secondary blue
-    // rather than the list's faded accent: a focus ring has to reach 3:1.
-    &:focus-visible {
-      outline: 2px solid @bs-secondary-color;
-      outline-offset: 1px;
-    }
-
-    // `grabbing` rather than `move`: the entry is not being taken out of the
-    // palette, a copy of it is being placed.
-    &:active {
-      cursor: grabbing;
-    }
-
-    // The entry being dragged, so the palette shows what is in flight — the
-    // drag image itself is the browser's, and we do not control it.
-    &--dragging {
-      opacity: 0.5;
-      border-color: #00acdc;
-    }
+  // The column the element list shows, when the block has more than one.
+  &__list-column {
+    margin: 0 0 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: rgba(0, 0, 0, 0.72);
   }
 
   &__empty {
@@ -111,53 +108,50 @@
   }
 
   &__item {
-    padding: 0.4375rem 0.625rem;
-    font-size: 0.8125rem;
+    .bb-pickable();
+  }
+
+  // The bar under a list, acting on what is selected in it: the element, or
+  // the row (badsender-block-builder-rows.less places that one).
+  &__actions {
+    display: flex;
+    gap: 0.25rem;
+    margin-top: 0.5rem;
+  }
+
+  // One button of that bar. A class of its own rather than `button` under the
+  // bar, so the element's and the row's actions share one look by name.
+  &__action {
+    flex: 1;
+    padding: 0.25rem;
     cursor: pointer;
+    background: #fff;
+    border: 1px solid rgba(0, 0, 0, 0.16);
     border-radius: 2px;
-    // A long text label must not push the column wider.
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 
     &:hover {
       background: #f5f5f5;
     }
 
-    &--on {
-      background: rgba(0, 172, 220, 0.12);
-      font-weight: 500;
-    }
-
-    &:focus-visible {
-      outline: 2px solid rgba(0, 172, 220, 0.6);
-      outline-offset: -2px;
-    }
-  }
-
-  &__actions {
-    display: flex;
-    gap: 0.25rem;
-    margin-top: 0.5rem;
-
-    button {
-      flex: 1;
-      padding: 0.25rem;
-      cursor: pointer;
-      background: #fff;
-      border: 1px solid rgba(0, 0, 0, 0.16);
-      border-radius: 2px;
+    // Removing: done at once, without a confirmation, so it says what it is
+    // before it is clicked — the error colour the UX guidelines give a
+    // destructive action. Kept on white: the glyph is 3:1 against it, not
+    // against the grey of the hover.
+    &--destructive {
+      color: @error-color;
 
       &:hover {
-        background: #f5f5f5;
-      }
-
-      // Disabled at the ends of the list, where moving further does nothing.
-      &:disabled {
-        cursor: default;
-        opacity: 0.4;
         background: #fff;
+        border-color: @error-color;
       }
+    }
+
+    // Disabled at the ends of the list, where moving further does nothing.
+    // Last, so a disabled button does not light up on hover.
+    &:disabled {
+      cursor: default;
+      opacity: 0.4;
+      background: #fff;
     }
   }
 
@@ -193,9 +187,11 @@
 
   // The preview must not inherit the editor's own styling: it shows what the
   // email will look like, not what the editor looks like.
+  // As tall as the stage, stretched rather than sized: a `min-height` of its
+  // own outgrew the stage by a few px and gave it a scrollbar for nothing.
   &__frame {
-    height: 100%;
-    min-height: 50vh;
+    align-self: stretch;
+    min-height: 0;
     background: #fff;
     border: none;
   }

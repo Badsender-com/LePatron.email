@@ -12,7 +12,11 @@ const WRITES_THE_EMAIL = [
   CAPABILITIES.MAILING_EDIT_STRUCTURE,
   CAPABILITIES.MAILING_EDIT_STYLE,
   CAPABILITIES.MAILING_ORGANIZE,
+  CAPABILITIES.MAILING_IGNORE_QUALITY,
 ];
+// `block.compose` is not among them: composing also feeds the library, which
+// does not write this email. Composing in the email asks for the write access
+// itself (vm.canComposeBlocks, badsender-widget-block-builder.js).
 
 /**
  * Whether the current user holds `capability`, one of the capabilities the

@@ -1,7 +1,12 @@
 /**
  * @jest-environment jsdom
  */
-'use strict';
+jest.mock('../../../packages/editor/src/js/ext/confirm-dialog', () => ({
+  confirmDialog: jest.fn(() => Promise.resolve(false)),
+}));
+const {
+  confirmDialog,
+} = require('../../../packages/editor/src/js/ext/confirm-dialog');
 
 // Who may upload, rename, edit (save a copy) and delete the images of a gallery, for
 // every role, in an editor that may write the email and in a read-only one,
@@ -9,7 +14,8 @@
 // (ext/gallery-actions.js); each extension refuses before any request what
 // it does not allow.
 //
-// Decisions: ADR 0004 ("Every role may … use the image gallery"); renaming a
+// Decisions: ADR 0004 (every role that writes an email manages the gallery,
+// the reviewer reads it only: amendment of 2026-11-30); renaming a
 // label writes in the gallery's parent, so it takes the parent's scope: the
 // right to write the email, or `platform.manage` for a template.
 
@@ -84,7 +90,8 @@ function viewModelFor(role, writable) {
 
 beforeEach(() => {
   $.ajax = jest.fn(() => new Promise(() => {}));
-  window.confirm = jest.fn(() => false);
+  confirmDialog.mockReset();
+  confirmDialog.mockResolvedValue(false);
   global.fetch = jest.fn(() => new Promise(() => {}));
   document.body.innerHTML = `
     <div class="gallery-panel">
@@ -97,7 +104,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  delete window.confirm;
+  confirmDialog.mockReset();
   delete global.fetch;
 });
 
@@ -153,7 +160,7 @@ describe('gallery actions — the extensions refuse what the rule does not allow
       vm.removeImage(FILE, type);
       const may = allowed(role, w, type).remove;
       // a delete the server would refuse is not even asked about
-      expect(window.confirm).toHaveBeenCalledTimes(may ? 1 : 0);
+      expect(confirmDialog).toHaveBeenCalledTimes(may ? 1 : 0);
       if (!may) {
         expect(vm.notifier.error).toHaveBeenCalledWith(
           'gallery-remove-image-forbidden'

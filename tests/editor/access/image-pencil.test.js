@@ -76,8 +76,13 @@ describe('the pencil on an image of the email', () => {
     expect(pencilShown(() => null)).toBe(false);
   });
 
-  // the matrix grants it to every role today; the next one may not
   it('is not offered to a user without gallery.manage', () => {
     expect(pencilShown(() => ({ role: 'x', capabilities: [] }))).toBe(false);
+  });
+
+  // ADR 0004, amendment of 2026-11-30: the reviewer writes no email and
+  // changes nothing in the gallery
+  it('is not offered to a reviewer, even in an editor that may write', () => {
+    expect(pencilShown(userOfRole(ROLES.REVIEWER))).toBe(false);
   });
 });

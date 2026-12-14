@@ -10,12 +10,8 @@ const {
 } = require('../utils/editor-only-metadata-keys');
 const { errorKeyFor } = require('../utils/email-metadata');
 const { saveErrorKeyFor } = require('./synthetic-blocks/save-error.js');
-const {
-  getErrorsForControlQuality,
-  displayErrors,
-  checkRequiredTrackingParams,
-  displayTrackingError,
-} = require('../ext/badsender-control-quality');
+const { createExportMenu } = require('./topbar/export-menu.js');
+const { staleComposition } = require('./synthetic-blocks/stale-composition.js');
 
 function getData(viewModel) {
   // gather meta
@@ -43,6 +39,9 @@ function loader(opts) {
       name: 'Save', // l10n happens in the template
       enabled: ko.observable(true),
     };
+    // The composed blocks as loaded, to tell a block changed elsewhere since
+    // from one changed here (stale-composition.js).
+    const compositions = staleComposition(viewModel, viewModel.exportJS());
 
     /**
      * The email settings, PATCHed on their own route, before the email itself.
@@ -123,6 +122,7 @@ function loader(opts) {
           // viewModel.headCss. Always sent, so clearing it is a save like any
           // other; the server only writes the field when it is present.
           headCss: viewModel.headCss(),
+          composedBlocksAsLoaded: compositions.asLoaded(data.data),
         };
         // force JSON for bodyparser to catch up
         // => keep types server side
@@ -131,14 +131,20 @@ function loader(opts) {
           method: 'PUT',
           contentType: 'application/json',
           data: JSON.stringify(data),
-          success: onPostSuccess,
+          success: function () {
+            // The pairs sent, not those the server stored after its rebuild, on
+            // purpose: only a composer's save brings a pair to rebuild, and the
+            // gate does not judge a composer; anyone else sends stored pairs.
+            compositions.saved(data.data);
+            onPostSuccess();
+          },
           error: onPostError,
         });
       }
 
       // use callback for easier jQuery updates
       // => Deprecation notice for .success(), .error(), and .complete()
-      function onPostSuccess(data, textStatus, jqXHR) {
+      function onPostSuccess() {
         // The email content IS saved here, metadata failure or not. Showing the
         // metadata error alone would leave the user reading a failure with no way
         // to know their work went through — and the natural reaction, clicking
@@ -162,6 +168,8 @@ function loader(opts) {
         if (metadataErrorKey) {
           viewModel.notifier.error(viewModel.t(metadataErrorKey));
         }
+        // Changed since it was opened: offers to reload rather than a message.
+        if (compositions.refused(jqXHR)) return;
         // A refusal that names its reason (the HTML code block is disabled on
         // the template, or too large) says so instead of the generic message.
         viewModel.notifier.error(
@@ -172,17 +180,6 @@ function loader(opts) {
       function onPostComplete() {
         saveCmd.enabled(true);
       }
-    };
-
-    /// ///
-    // EMAIL
-    /// ///
-    const testCmd = {
-      name: 'Test', // l10n happens in the template
-      enabled: ko.observable(true),
-    };
-    testCmd.execute = function () {
-      viewModel.openTestModal(true);
     };
 
     /// ///
@@ -200,32 +197,27 @@ function loader(opts) {
 
     const dlDefault = { forCdn: false, forFtp: false };
     downloadCmd.execute = function downloadMail(downloadOptions = dlDefault) {
-      // ====================================
-      // Block download if required tracking params are missing
-      const missingTracking = checkRequiredTrackingParams(viewModel);
-      if (missingTracking.length > 0) {
-        displayTrackingError(missingTracking, viewModel);
-        document.getElementById('main-wysiwyg-area').scrollTo({
-          behavior: 'smooth',
-          top: 0,
+      // One export at a time: the button waits for the checks' verdict, and
+      // greys out before they run.
+      if (!downloadCmd.enabled()) return;
+      downloadCmd.enabled(false);
+      // The quality gate of the same export the ZIP is built from
+      // (ext/quality/quality-gate.js, ADR 0009). Taken at the click, with the
+      // tracking it goes with: an edit made while the checks run does not
+      // leave unchecked.
+      const exported = {
+        html: viewModel.exportHTML(),
+        tracking: ko.toJS(viewModel.content().tracking),
+      };
+      viewModel.quality
+        .gate({ html: exported.html, target: 'download' })
+        .then(({ leaves }) => {
+          if (leaves) download(exported, downloadOptions);
+          else downloadCmd.enabled(true);
         });
-        return;
-      }
+    };
 
-      // ====================================
-      // Check for missing input values
-      const errors = getErrorsForControlQuality(viewModel);
-      if (errors && errors.length > 0) {
-        displayErrors(errors, viewModel);
-        // Scroll to top so the user can see warnings if there is any
-        document.getElementById('main-wysiwyg-area').scrollTo({
-          behavior: 'smooth',
-          top: 0,
-        })
-      } else {
-        $('.error-message').remove();
-      }
-
+    function download({ html, tracking }, downloadOptions) {
       downloadCmd.enabled(false);
 
       viewModel.notifier.info(viewModel.t('Downloading...'));
@@ -235,14 +227,14 @@ function loader(opts) {
         method: 'POST',
         contentType: 'application/json',
         data: JSON.stringify({
-          html: viewModel.exportHTML(),
+          html,
           filename: viewModel.metadata.name(),
           downLoadForCdn: downloadOptions.forCdn,
           downLoadForFtp: downloadOptions.forFtp,
-          // Send the live tracking state from the builder so the backend
-          // validates / rewrites against the latest values rather than the
-          // last saved snapshot in mailing.data.tracking.
-          tracking: ko.toJS(viewModel.content().tracking),
+          // The live tracking state from the builder, as it was checked, so
+          // the backend validates / rewrites against it rather than the last
+          // saved snapshot in mailing.data.tracking.
+          tracking,
         }),
         xhrFields: { responseType: 'blob' },
         success: function(blob) {
@@ -262,11 +254,13 @@ function loader(opts) {
           downloadCmd.enabled(true);
         },
       });
-    };
+    }
 
     viewModel.save = saveCmd;
-    viewModel.test = testCmd;
+    // Sending a test lives in the quality drawer (viewModel.quality.open('send')).
     viewModel.download = downloadCmd;
+    // Its menu in the top bar, when there are several ways out.
+    viewModel.exportMenu = createExportMenu(ko);
   };
 }
 

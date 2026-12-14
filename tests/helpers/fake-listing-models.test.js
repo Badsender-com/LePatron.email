@@ -234,6 +234,55 @@ describe('fake listing models, dotted projections and aggregations', () => {
     ]);
   });
 
+  // The approval reads how many blocking comments are open (comment.schema.js).
+  it('sums and maxes a $cond of $and, $eq and $ne, a missing field as null', () => {
+    const comments = [
+      { _mailing: 'm1', resolved: false, severity: 'blocking' },
+      { _mailing: 'm1', resolved: true, severity: 'blocking' },
+      {
+        _mailing: 'm1',
+        resolved: false,
+        severity: 'blocking',
+        decision: 'approved',
+      },
+      { _mailing: 'm2', resolved: false, severity: 'info' },
+    ];
+    const open = {
+      $and: [
+        { $eq: ['$resolved', false] },
+        { $eq: ['$severity', 'blocking'] },
+        { $ne: ['$decision', 'approved'] },
+      ],
+    };
+
+    expect(
+      aggregated(comments, [
+        {
+          $group: {
+            _id: '$_mailing',
+            open: { $sum: { $cond: [open, 1, 0] } },
+            blocking: {
+              $max: { $cond: [{ $eq: ['$severity', 'blocking'] }, 1, 0] },
+            },
+          },
+        },
+      ])
+    ).toEqual([
+      { _id: 'm1', open: 1, blocking: 1 },
+      { _id: 'm2', open: 0, blocking: 0 },
+    ]);
+    expect(() =>
+      aggregated(comments, [
+        {
+          $group: {
+            _id: '$_mailing',
+            n: { $sum: { $cond: [{ $gt: ['$x', 1] }, 1, 0] } },
+          },
+        },
+      ])
+    ).toThrow('is not supported');
+  });
+
   // `$strLenCP` counts code points, as MongoDB does, and fails on what is no
   // string: a preview's length is read without the preview.
   it('measures a string in code points, and nothing else', () => {

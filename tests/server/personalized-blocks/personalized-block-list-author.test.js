@@ -54,3 +54,33 @@ describe('the author of a saved block, in the list', () => {
     expect(searchesOnAuthor).toBe(true);
   });
 });
+
+describe('the library search', () => {
+  const searchPatterns = (pipeline) =>
+    pipeline
+      .filter((stage) => stage.$match?.$or)
+      .flatMap((stage) => stage.$match.$or)
+      .map((clause) => Object.values(clause)[0]);
+
+  it('matches the text as typed, special characters included', async () => {
+    const patterns = searchPatterns(await listPipeline('Bandeau (v2).'));
+
+    expect(patterns).toHaveLength(3);
+    patterns.forEach(({ $regex, $options }) => {
+      const matches = (text) => new RegExp($regex, $options).test(text);
+      expect(matches('Mon bandeau (V2). final')).toBe(true);
+      expect(matches('Bandeau v2x')).toBe(false);
+    });
+  });
+
+  it('answers 400 to a search that is not text, and lists nothing', async () => {
+    await expect(
+      service.getPersonalizedBlocks(GROUP, TEMPLATE, { $ne: '' })
+    ).rejects.toMatchObject({ status: 400 });
+    expect(PersonalizedBlocks.aggregate).not.toHaveBeenCalled();
+  });
+
+  it('lists every block when there is no search', async () => {
+    expect(searchPatterns(await listPipeline(undefined))).toEqual([]);
+  });
+});

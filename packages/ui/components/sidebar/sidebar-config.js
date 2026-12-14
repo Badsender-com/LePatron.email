@@ -77,3 +77,28 @@ export const SYSTEM_ITEMS = [
     action: 'logout',
   },
 ];
+
+/**
+ * The sidebar module a page declares with `meta: { sidebarModule }`, or null.
+ * `$route.meta` is NOT filled from a page's `meta` option (Nuxt does that on
+ * the route of the context only, for the middleware), so it is read from the
+ * components the route matched, as Nuxt does. Route records meta comes next.
+ * @param {{ matched?: Array<{ components?: object, meta?: object }> }} route
+ * @returns {string|null}
+ */
+export function declaredSidebarModule(route) {
+  const matched = (route && route.matched) || [];
+  for (const record of matched) {
+    const components = Object.values(record.components || {});
+    const metas = components
+      .map(
+        (component) => component && component.options && component.options.meta
+      )
+      .concat(record.meta);
+    const declared = metas
+      .map((meta) => meta && meta.sidebarModule)
+      .find(Boolean);
+    if (declared) return declared;
+  }
+  return null;
+}

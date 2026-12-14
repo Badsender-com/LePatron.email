@@ -44,8 +44,13 @@ const CAPABILITIES = Object.freeze({
   // apart in a save until #1103.
   MAILING_EDIT_STRUCTURE: 'mailing.edit-structure',
   MAILING_EDIT_STYLE: 'mailing.edit-style',
-  // Comment, reply, resolve, approve.
+  // Comment, reply, resolve.
   MAILING_COMMENT: 'mailing.comment',
+  // Ignore a quality finding, or stop ignoring it: the choice holds for
+  // everyone who works on the email, so it is not the writer's to make.
+  MAILING_IGNORE_QUALITY: 'mailing.ignore-quality',
+  // Approve an email: say it may be sent (ADR 0020).
+  MAILING_APPROVE: 'mailing.approve',
   MAILING_SEND_TEST: 'mailing.send-test',
   // ZIP, FTP or CDN hosting, ESP.
   MAILING_EXPORT: 'mailing.export',
@@ -57,6 +62,22 @@ const CAPABILITIES = Object.freeze({
   GALLERY_MANAGE: 'gallery.manage',
   // Save a block to the company's library.
   BLOCK_LIBRARY_ADD: 'block-library.add',
+  // The Activity page, company view: the usage figures of one's own company
+  // (ADR 0030). Independent of group.manage, so a later read-only role can
+  // hold it without admin rights.
+  ACTIVITY_READ: 'activity.read',
+  // The Activity page, platform view: every company and the comparison.
+  ACTIVITY_READ_PLATFORM: 'activity.read-platform',
+  // Rename, edit or delete an entry of the company's library: its curation,
+  // held by the roles that manage the company.
+  BLOCK_LIBRARY_MANAGE: 'block-library.manage',
+  // Compose a block in the Block Builder: its rows, columns, elements and
+  // settings, in an email or in the library. Held by the roles that edit a
+  // structure, but a capability of its own (ADR 0027): the two gestures are
+  // unrelated, and who may compose can now move alone. The texts of a composed
+  // block are content; until inline editing tells them apart, the server
+  // judges the whole block, texts included.
+  BLOCK_COMPOSE: 'block.compose',
 });
 
 const ALL_CAPABILITIES = Object.freeze(
@@ -67,18 +88,25 @@ const ALL_CAPABILITIES = Object.freeze(
 
 const C = CAPABILITIES;
 
-// Reads, comments, approves, sends tests and exports. Writes no email.
-const REVIEWER_CAPABILITIES = [
+// What every role holds: comment, send tests, export.
+const MEMBER_CAPABILITIES = [
   C.MAILING_COMMENT,
   C.MAILING_SEND_TEST,
   C.MAILING_EXPORT,
-  C.GALLERY_MANAGE,
 ];
+
+// Reads, comments, approves, sends tests and exports. Writes no email, so
+// does not manage the gallery either: it reads it (ADR 0004, amendment of
+// 2026-11-30).
+const REVIEWER_CAPABILITIES = MEMBER_CAPABILITIES.concat([C.MAILING_APPROVE]);
 
 // Edits the content and declines the existing emails into variants (copy,
 // duplicate). Starts no email from a template and deletes nothing; the
-// structure and the style are locked in the editor.
-const WRITER_CAPABILITIES = REVIEWER_CAPABILITIES.concat([
+// structure and the style are locked in the editor. Does not approve: whoever
+// designs an email does not say it may be sent (ADR 0020).
+// Manages the gallery, as every role that writes an email does.
+const WRITER_CAPABILITIES = MEMBER_CAPABILITIES.concat([
+  C.GALLERY_MANAGE,
   C.MAILING_EDIT_CONTENT,
   C.MAILING_ORGANIZE,
   C.FOLDER_MANAGE,
@@ -87,14 +115,20 @@ const WRITER_CAPABILITIES = REVIEWER_CAPABILITIES.concat([
 const REGULAR_USER_CAPABILITIES = WRITER_CAPABILITIES.concat([
   C.MAILING_CREATE,
   C.MAILING_DELETE,
+  C.MAILING_IGNORE_QUALITY,
   C.MAILING_EDIT_STRUCTURE,
   C.MAILING_EDIT_STYLE,
   C.FOLDER_DELETE,
   C.BLOCK_LIBRARY_ADD,
+  C.BLOCK_COMPOSE,
 ]);
 
+// The admins approve, as the reviewer does (ADR 0020).
 const GROUP_ADMIN_CAPABILITIES = REGULAR_USER_CAPABILITIES.concat([
   C.GROUP_MANAGE,
+  C.ACTIVITY_READ,
+  C.MAILING_APPROVE,
+  C.BLOCK_LIBRARY_MANAGE,
 ]);
 
 // A company admin with the technical settings on top (product decision of

@@ -2,7 +2,6 @@
 
 var $ = require('jquery');
 var ko = require('knockout');
-var console = require('console');
 var userCan = require('./user-can.js').userCan;
 var CAPABILITIES = require('../../../../shared/access/roles.js').CAPABILITIES;
 
@@ -23,20 +22,26 @@ function handleCreationName(viewModel) {
 
   viewModel.enableEditCreationName = function (data, event) {
     if (!viewModel.canRenameCreation()) return;
-    console.log('enableEditCreationName', data);
     originalValue = viewModel.metadata.name();
     viewModel.titleMode('edit');
   };
 
+  // Back to the name's button, re-created when the form goes.
+  function focusName() {
+    setTimeout(function () {
+      var button = document.querySelector('.creation-name__button');
+      if (button) button.focus();
+    }, 0);
+  }
+
   viewModel.cancelEditCreationName = function (data, event) {
-    console.log('cancelEditCreationName');
     viewModel.metadata.name(originalValue);
     originalValue = '';
     viewModel.titleMode('show');
+    focusName();
   };
 
   viewModel.saveEditCreationName = function (data, event) {
-    console.log('saveEditCreationName', viewModel.metadata.name());
     viewModel.titleMode('saving');
     viewModel.notifier.info(viewModel.t('edit-title-ajax-pending'));
 
@@ -50,12 +55,15 @@ function handleCreationName(viewModel) {
         viewModel.metadata.name(mosaicoCreation.metadata.name);
         viewModel.notifier.success(viewModel.t('edit-title-ajax-success'));
       },
+      // Refused: the email keeps its name, so does the top bar.
       error: function () {
+        viewModel.metadata.name(originalValue);
         viewModel.notifier.error(viewModel.t('edit-title-ajax-fail'));
       },
       complete: function () {
         originalValue = '';
         viewModel.titleMode('show');
+        focusName();
       },
     });
   };

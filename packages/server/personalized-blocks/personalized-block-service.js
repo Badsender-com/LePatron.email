@@ -9,6 +9,7 @@ const mongoose = require('mongoose');
 const ERROR_CODES = require('../constant/error-codes.js');
 const { NotFound, BadRequest } = require('http-errors');
 const logger = require('../utils/logger');
+const { escapeRegex } = require('../utils/query-scalars.js');
 const {
   hasSyntheticBlock,
   asModel,
@@ -17,6 +18,11 @@ const {
 const {
   normalizeAndGuardSyntheticContent,
 } = require('../mailing/synthetic-content-pipeline.js');
+const {
+  assertSyntheticBlockAtRootOnly,
+  withoutBlockInformation,
+  withoutOrigin,
+} = require('./library-content.js');
 
 module.exports = {
   getPersonalizedBlocks,
@@ -48,8 +54,24 @@ function assertObjectIds(...ids) {
   }
 }
 
+/**
+ * The search as typed, matched literally and case-insensitively.
+ *
+ * @param {*} searchTerm
+ * @returns {string} a pattern, or '' for no search
+ * @throws {BadRequest} INVALID_REQUEST unless the search is text
+ */
+function searchPatternOf(searchTerm) {
+  if (searchTerm === undefined || searchTerm === null) return '';
+  if (typeof searchTerm !== 'string') {
+    throw new BadRequest(ERROR_CODES.INVALID_REQUEST);
+  }
+  return searchTerm && escapeRegex(searchTerm);
+}
+
 async function getPersonalizedBlocks(groupId, templateId, searchTerm = '') {
   assertObjectIds(groupId, templateId);
+  const search = searchPatternOf(searchTerm);
   try {
     // Initialize MongoDB aggregation query
     const query = [];
@@ -87,7 +109,7 @@ async function getPersonalizedBlocks(groupId, templateId, searchTerm = '') {
     });
 
     // Step 4: Conditionally filter results based on the search term
-    if (searchTerm) {
+    if (search) {
       query.push({
         // Search in the "name" field of users
         // Search in the "name" field of blocks
@@ -95,9 +117,9 @@ async function getPersonalizedBlocks(groupId, templateId, searchTerm = '') {
         // The 'i' option makes the search case-insensitive "block" will match "Block", "BLOCK", and "bLoCk".
         $match: {
           $or: [
-            { name: { $regex: searchTerm, $options: 'i' } },
-            { category: { $regex: searchTerm, $options: 'i' } },
-            { 'userDetails.name': { $regex: searchTerm, $options: 'i' } },
+            { name: { $regex: search, $options: 'i' } },
+            { category: { $regex: search, $options: 'i' } },
+            { 'userDetails.name': { $regex: search, $options: 'i' } },
           ],
         },
       });
@@ -119,13 +141,15 @@ async function getPersonalizedBlocks(groupId, templateId, searchTerm = '') {
  * markup its template does not allow. A personalized block is shared with the
  * whole company and dropped into other people's mailings, so it goes through
  * the same pipeline as the mailing save (mailing/synthetic-content-pipeline.js):
- * sizes, a composed block's markup rebuilt from its state, the template flags.
- * Loads the template only when the content holds a synthetic block.
+ * sizes, a composed block's markup rebuilt from its state, the template flags,
+ * the right to compose. Loads the template only when the content holds a
+ * synthetic block.
  */
 async function normalizeAndGuardBlockContent({
   content,
   previousContent,
   templateId,
+  mayCompose,
 }) {
   await normalizeAndGuardSyntheticContent({
     data: asModel(content),
@@ -134,6 +158,10 @@ async function normalizeAndGuardBlockContent({
       templateId
         ? Templates.findById(templateId).select(TEMPLATE_FLAG_PROJECTION).lean()
         : null,
+    // Gated like the email save (ADR 0027): a composition put in the library
+    // is inserted by others, so who may not compose may not bring one here
+    // either — even while every role that may save a block may also compose.
+    mayCompose,
   });
 }
 
@@ -148,16 +176,6 @@ const updatableOf = (block) =>
     }
     return fields;
   }, {});
-
-// A saved block's content is the block alone: the palette builds its
-// `blockInformation` from the list entry each time it lists the blocks.
-const withoutBlockInformation = (content) => {
-  if (!content || typeof content !== 'object' || Array.isArray(content)) {
-    return content;
-  }
-  const { blockInformation: _blockInformation, ...block } = content;
-  return block;
-};
 
 // A block is read, changed or deleted through its group: the route checks the
 // caller belongs to the group named in the request, and this is what ties the
@@ -180,11 +198,27 @@ async function assertTemplateInGroup(templateId, groupId) {
   if (!template) throw new NotFound(ERROR_CODES.TEMPLATE_NOT_FOUND);
 }
 
-async function addPersonalizedBlock(block, groupId, templateId, userId) {
+/**
+ * @param {Object} block name, category and content
+ * @param {string} groupId
+ * @param {string} templateId
+ * @param {string} userId
+ * @param {Object} [options]
+ * @param {boolean} [options.mayCompose] whether the author holds
+ *   `block.compose`; anything but `true` refuses a composition
+ */
+async function addPersonalizedBlock(
+  block,
+  groupId,
+  templateId,
+  userId,
+  { mayCompose } = {}
+) {
   assertObjectIds(groupId, templateId);
   await assertTemplateInGroup(templateId, groupId);
-  const content = withoutBlockInformation(block.content);
-  await normalizeAndGuardBlockContent({ content, templateId });
+  const content = withoutOrigin(withoutBlockInformation(block.content));
+  assertSyntheticBlockAtRootOnly(content);
+  await normalizeAndGuardBlockContent({ content, templateId, mayCompose });
 
   const newBlock = await PersonalizedBlocks.create({
     ...block,
@@ -198,11 +232,24 @@ async function addPersonalizedBlock(block, groupId, templateId, userId) {
   return newBlock;
 }
 
-async function updatePersonalizedBlock(id, groupId, updatedBlock) {
+/**
+ * @param {string} id
+ * @param {string} groupId
+ * @param {Object} updatedBlock name, category and content, any of them
+ * @param {Object} [options]
+ * @param {boolean} [options.mayCompose] see addPersonalizedBlock
+ */
+async function updatePersonalizedBlock(
+  id,
+  groupId,
+  updatedBlock,
+  { mayCompose } = {}
+) {
   assertObjectIds(id, groupId);
   const changes = updatableOf(updatedBlock);
   if ('content' in changes) {
-    changes.content = withoutBlockInformation(changes.content);
+    changes.content = withoutOrigin(withoutBlockInformation(changes.content));
+    assertSyntheticBlockAtRootOnly(changes.content);
   }
 
   if (hasSyntheticBlock(changes.content)) {
@@ -216,6 +263,7 @@ async function updatePersonalizedBlock(id, groupId, updatedBlock) {
       content: changes.content,
       previousContent: existing.content,
       templateId: existing._template,
+      mayCompose,
     });
   }
 

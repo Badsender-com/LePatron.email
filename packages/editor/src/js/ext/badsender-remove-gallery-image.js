@@ -10,6 +10,7 @@ const {
 const { removeByName } = require('./gallery-list.js');
 const { mayDo } = require('./gallery-actions.js');
 const { fillLabel } = require('../vue/utils/fill-label.js');
+const { confirmDialog } = require('./confirm-dialog');
 
 function removeGalleryImage(viewModel) {
   /**
@@ -23,10 +24,10 @@ function removeGalleryImage(viewModel) {
       return Promise.resolve(false);
     }
 
-    // A bare window.confirm, the same stop sign this editor already puts in
-    // front of deleting a comment and of discarding a block being built. It
-    // guards the action rather than the button, so a second caller cannot
-    // skip it by accident.
+    // The editor's own confirmation (ext/confirm-dialog.js), the same stop
+    // sign as in front of deleting a comment or discarding a block being
+    // built. It guards the action rather than the button, so a second caller
+    // cannot skip it by accident.
     //
     // It names the image: the button that opened it is one of three 24px
     // icons that appear under the pointer, and a mis-click is the whole
@@ -38,9 +39,14 @@ function removeGalleryImage(viewModel) {
       viewModel.t('gallery-remove-image-confirm'),
       label
     );
-    if (!window.confirm(question)) return Promise.resolve(false);
-
-    return new Promise((resolve) => sendDelete(viewModel, data, type, resolve));
+    return confirmDialog(question, {
+      t: viewModel.t,
+      confirmLabel: viewModel.t('confirm-dialog-remove'),
+    }).then((agreed) =>
+      agreed
+        ? new Promise((resolve) => sendDelete(viewModel, data, type, resolve))
+        : false
+    );
   };
 }
 

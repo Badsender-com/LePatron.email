@@ -243,6 +243,8 @@ Defined in `style_variables.less`:
 | `@large-border-radius`         | 7px   | Cards, dialogs  |
 | `@large-balloon-border-radius` | 3em   | Round badges    |
 
+The editor's right panels have their own radii (`@qc-radius` 5px controls and badges, `@qc-radius-card` 7px cards, `@qc-radius-pill` chips, `@qc-radius-tool` 6px, `@qc-radius-group` 8px, `@qc-radius-float` 12px): see [02-components.md](./02-components.md#right-panels-editor-comments-quality-control-ai) and `badsender-right-panel-ui.less`. They exist because the editor sets `@standard-border-radius` to 2px.
+
 ### Vuetify
 
 Use `rounded` prop on components:

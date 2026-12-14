@@ -1,0 +1,504 @@
+'use strict';
+
+/**
+ * The Activity module's service (ADR 0030): what a company did, read live.
+ * The Platform view's is activity.platform.service.js.
+ * It checks nothing about who asks: the route did (capability and scope).
+ */
+
+const createError = require('http-errors');
+const mongoose = require('mongoose');
+
+const ERROR_CODES = require('../constant/error-codes.js');
+const months = require('./activity.months.js');
+const queries = require('./activity.queries.js');
+const { activeUsersByMonth } = require('./activity.active-users.js');
+const { firstMonthOf } = require('./activity.first-month.js');
+const {
+  DEFAULT_PAGE_SIZE,
+  MAX_PAGE_SIZE,
+  OBJECT_ID,
+  periodMonths,
+  assertObjectId,
+  assertOwnTemplate,
+  encodeCursor,
+  decodeCursor,
+  checkedPageArguments,
+  readPage,
+} = require('./activity.arguments.js');
+const {
+  Templates,
+  Users,
+  Workspaces,
+  Folders,
+  Profiles,
+} = require('../common/models.common.js');
+
+// The rows of a monthly count as { 'YYYY-MM': count }.
+function countsByMonth(rows) {
+  return Object.fromEntries(
+    rows.map(({ _id: { year, month }, count }) => [
+      `${year}-${String(month).padStart(2, '0')}`,
+      count,
+    ])
+  );
+}
+
+// The rows of a daily count as { day: count }.
+async function runDailyCount({ model, pipeline }) {
+  const rows = await model.aggregate(pipeline);
+  return Object.fromEntries(
+    rows.map(({ _id: { day }, count }) => [day, count])
+  );
+}
+
+function daysOf(month, counts, now) {
+  return Array.from({ length: months.daysShown(month, now) }, (_, i) => ({
+    day: i + 1,
+    emails: counts[i + 1] || 0,
+  }));
+}
+
+async function runCount({ model, pipeline }) {
+  return countsByMonth(await model.aggregate(pipeline));
+}
+
+/**
+ * The figures of one company, one row per month of the period, the months
+ * with nothing included.
+ *
+ * @param {Object} params
+ * @param {string} params.companyId a company id, as a string
+ * @param {string} [params.templateId] narrows the emails and the custom
+ *   blocks to one template of the company (404 if it is not one of its own)
+ * @param {string} [params.from] first month, 'YYYY-MM' (Paris)
+ * @param {string} [params.to] last month, not before `from`, at most 240 months
+ *   in all and not in the future; none is the current month
+ * @param {Date} [params.now]
+ * @returns {Promise<{timezone: string, firstMonth: ?string, activeUsersHistoryStartsOn: ?Date, templatesAvailable: number, templateOptions: Array<{id: string, name: string}>, months: Array<{month: string, emails: number, customBlocks: number, activeUsers: number}>}>}
+ */
+async function getCompanySummary({
+  companyId,
+  templateId,
+  from,
+  to,
+  now = new Date(),
+}) {
+  // A string only: an object would be read by MongoDB as an operator.
+  if (typeof companyId !== 'string' || !mongoose.isValidObjectId(companyId)) {
+    throw new createError.BadRequest(ERROR_CODES.INVALID_OBJECT_ID);
+  }
+  if (
+    templateId !== undefined &&
+    (typeof templateId !== 'string' || !mongoose.isValidObjectId(templateId))
+  ) {
+    throw new createError.BadRequest(ERROR_CODES.INVALID_OBJECT_ID);
+  }
+  const list = periodMonths(from, to, now);
+  const start = months.startOfMonth(list[0]);
+  const end = months.startOfMonth(months.addMonths(list[list.length - 1]));
+
+  // The template must be one of the company: another company's template, or
+  // one that does not exist, is refused the same way, so that nothing is
+  // learnt about it.
+  await assertOwnTemplate(companyId, templateId);
+
+  const first = queries.firstSignInEvent(companyId);
+  const options = queries.templateOptions(companyId);
+  const available = queries.templatesAvailable(companyId);
+  // A period of a single month also gets its emails by day (the chart).
+  const single = list.length === 1;
+  const [
+    emails,
+    templatesCount,
+    customBlocks,
+    activeUsers,
+    firstEvent,
+    templateDocs,
+    dailyRows,
+    firstMonth,
+  ] = await Promise.all([
+    runCount(queries.emailsSeries(companyId, start, end, templateId)),
+    available.model.countDocuments(available.filter),
+    runCount(queries.customBlocksSeries(companyId, start, end, templateId)),
+    activeUsersByMonth(companyId, start, end),
+    first.model
+      .findOne(first.filter)
+      .sort(first.sort)
+      .select('createdAt')
+      .lean(),
+    options.model.find(options.filter).sort(options.sort).select('name').lean(),
+    single
+      ? runDailyCount(queries.emailsDaily(companyId, start, end, templateId))
+      : null,
+    firstMonthOf(companyId),
+  ]);
+
+  return {
+    timezone: months.ACTIVITY_TIMEZONE,
+    // The first month that holds an email, a custom block or a comment,
+    // whatever the period and the template: where "since the start" begins.
+    firstMonth,
+    // The day the sign-in history starts; null when none was recorded yet.
+    activeUsersHistoryStartsOn: firstEvent ? firstEvent.createdAt : null,
+    // The templates available to the company now, whatever the period.
+    templatesAvailable: templatesCount,
+    templateOptions: templateDocs.map(({ _id, name }) => ({
+      id: String(_id),
+      name,
+    })),
+    // The emails of the month by day, 1 to the last day (today, for the
+    // current month); days with none are zero. Only for a single month.
+    days: single ? daysOf(list[0], dailyRows, now) : null,
+    months: list.map((month) => ({
+      month,
+      emails: emails[month] || 0,
+      customBlocks: customBlocks[month] || 0,
+      activeUsers: activeUsers[month] || 0,
+    })),
+  };
+}
+
+const byId = (docs) => new Map(docs.map((doc) => [String(doc._id), doc]));
+const present = (ids) => [...new Set(ids.filter(Boolean).map(String))];
+
+// Where each email sits, from the workspace down, as names. One query for the
+// folders of the page, one for the parents of the subfolders, one for the
+// workspaces: three at most, whatever the page holds. A subfolder is known by
+// its parent folder (one from older data may still name a workspace).
+async function locationsOf(companyId, mailings) {
+  const folderIds = present(mailings.map((m) => m._parentFolder));
+  const folders = folderIds.length
+    ? await Folders.find(
+        { _id: { $in: folderIds } },
+        'name _workspace _parentFolder'
+      ).lean()
+    : [];
+  const parentIds = present(
+    folders.map((folder) => folder._parentFolder)
+  ).filter((id) => !folderIds.includes(id));
+  const parents = parentIds.length
+    ? await Folders.find(
+        { _id: { $in: parentIds } },
+        'name _workspace _parentFolder'
+      ).lean()
+    : [];
+  const folderById = byId([...folders, ...parents]);
+  const rootOf = (folder) =>
+    folder._parentFolder
+      ? folderById.get(String(folder._parentFolder))
+      : folder;
+
+  const workspaceIds = present([
+    ...mailings.map((m) => m._workspace),
+    ...[...folderById.values()].map((folder) => folder._workspace),
+  ]);
+  // The company again: a location is never read across companies.
+  const workspaces = workspaceIds.length
+    ? await Workspaces.find(
+        { _id: { $in: workspaceIds }, _company: companyId },
+        'name'
+      ).lean()
+    : [];
+  const workspaceById = byId(workspaces);
+
+  return (mailing) => {
+    const location = {};
+    const folder =
+      mailing._parentFolder && folderById.get(String(mailing._parentFolder));
+    const root = folder && rootOf(folder);
+    const workspace = workspaceById.get(
+      String(root ? root._workspace : mailing._workspace)
+    );
+    // No workspace of the company, no place: a folder is never named alone.
+    if (!workspace) return location;
+    location.workspace = workspace.name;
+    if (root) location.folder = root.name;
+    if (root && folder !== root) location.subfolder = folder.name;
+    return location;
+  };
+}
+
+/**
+ * One page of the emails created in a month (Paris), newest first, by keyset.
+ * Authors and templates are resolved with one query each for the whole page.
+ *
+ * @param {Object} params
+ * @param {string} params.companyId a company id, as a string
+ * @param {string} params.month `YYYY-MM`
+ * @param {string} [params.templateId] narrows to one template of the company
+ *   (404 if it is not one of its own)
+ * @param {string} [params.cursor] the `nextCursor` of the previous page
+ * @param {number} [params.limit=25] 1 to 100
+ * @returns {Promise<{items: Array<{id: string, name: string, author: ?string, template: ?string, location: Object, createdAt: Date}>, nextCursor: ?string}>}
+ */
+async function listEmails({
+  companyId,
+  month,
+  templateId,
+  cursor,
+  limit = DEFAULT_PAGE_SIZE,
+}) {
+  assertObjectId(companyId);
+  if (templateId !== undefined) assertObjectId(templateId);
+  if (typeof month !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+    throw new createError.BadRequest(ERROR_CODES.INVALID_ACTIVITY_MONTH);
+  }
+  if (!Number.isInteger(limit) || limit < 1 || limit > MAX_PAGE_SIZE) {
+    throw new createError.BadRequest(ERROR_CODES.INVALID_PAGE_SIZE);
+  }
+  const after = cursor === undefined ? null : decodeCursor(cursor);
+  await assertOwnTemplate(companyId, templateId);
+
+  const query = queries.emailsPage(
+    companyId,
+    month,
+    after,
+    limit + 1,
+    templateId
+  );
+  // One more than asked: its presence says there is a next page.
+  const found = await query.model
+    .find(query.filter)
+    .sort(query.sort)
+    .limit(query.limit)
+    .select(query.select)
+    .lean();
+  const rows = found.slice(0, limit);
+
+  const userIds = present(rows.map((row) => row._user));
+  const templateIds = present(rows.map((row) => row._wireframe));
+  const [users, templates, locate] = await Promise.all([
+    userIds.length ? Users.find({ _id: { $in: userIds } }, 'name').lean() : [],
+    templateIds.length
+      ? Templates.find(
+          { _id: { $in: templateIds }, _company: companyId },
+          'name'
+        ).lean()
+      : [],
+    locationsOf(companyId, rows),
+  ]);
+  const userById = byId(users);
+  const templateById = byId(templates);
+
+  return {
+    items: rows.map((row) => ({
+      id: String(row._id),
+      name: row.name,
+      // The author as the account says now; the name stored on the email
+      // when the account is gone.
+      author: userById.get(String(row._user))?.name || row.author || null,
+      template: templateById.get(String(row._wireframe))?.name || null,
+      location: locate(row),
+      createdAt: row.createdAt,
+    })),
+    nextCursor:
+      found.length > limit ? encodeCursor(rows[rows.length - 1]) : null,
+  };
+}
+
+/**
+ * One page of the custom blocks of a company, newest first, by keyset. The
+ * content of a block is never read.
+ *
+ * @param {Object} params
+ * @param {string} params.companyId a company id, as a string
+ * @param {string} [params.templateId] narrows to one template of the company
+ *   (404 if it is not one of its own)
+ * @param {string} [params.cursor] the `nextCursor` of the previous page
+ * @param {number} [params.limit=25] 1 to 100
+ * @returns {Promise<{items: Array<{id: string, name: string, category: ?string, template: ?string, author: ?string, createdAt: Date}>, nextCursor: ?string}>}
+ */
+async function listCustomBlocks({
+  companyId,
+  templateId,
+  cursor,
+  limit = DEFAULT_PAGE_SIZE,
+}) {
+  const after = await checkedPageArguments({
+    companyId,
+    templateId,
+    cursor,
+    limit,
+  });
+  const found = await readPage(
+    queries.customBlocksPage(companyId, templateId, after, limit + 1)
+  );
+  const rows = found.slice(0, limit);
+
+  const userIds = present(rows.map((row) => row._user));
+  const templateIds = present(rows.map((row) => row._template));
+  const [users, templates] = await Promise.all([
+    userIds.length ? Users.find({ _id: { $in: userIds } }, 'name').lean() : [],
+    templateIds.length
+      ? Templates.find(
+          { _id: { $in: templateIds }, _company: companyId },
+          'name'
+        ).lean()
+      : [],
+  ]);
+  const userById = byId(users);
+  const templateById = byId(templates);
+
+  return {
+    items: rows.map((row) => ({
+      id: String(row._id),
+      name: row.name,
+      category: row.category || null,
+      template: templateById.get(String(row._template))?.name || null,
+      author: userById.get(String(row._user))?.name || null,
+      createdAt: row.createdAt,
+    })),
+    nextCursor:
+      found.length > limit ? encodeCursor(rows[rows.length - 1]) : null,
+  };
+}
+
+// The id a stored reference holds, as a string, or none: the value is an id
+// as a 24-character hex string or as an ObjectId, nothing else.
+function storedIdOf(value) {
+  if (typeof value === 'string') return OBJECT_ID.test(value) ? value : null;
+  if (value instanceof mongoose.Types.ObjectId) return String(value);
+  return null;
+}
+
+const MAX_CAMPAIGN_LENGTH = 100;
+
+// A campaign is the provider's reference, a string or a number: any other
+// stored value is not shown.
+function campaignOf(value) {
+  const shown =
+    typeof value === 'string' || Number.isFinite(value) ? String(value) : null;
+  return shown ? shown.slice(0, MAX_CAMPAIGN_LENGTH) : null;
+}
+
+/**
+ * One page of the emails of a company exported to an ESP, newest first by
+ * creation, by keyset. A page holds `limit` emails and one row per export of
+ * each (an email sent to two profiles is two rows). `createdAt` is the
+ * creation of the email; `exportedAt` the date of the export, stored by
+ * `updateMailEspIds` since it was added, null for an older export (ADR 0030).
+ *
+ * @param {Object} params
+ * @param {string} params.companyId a company id, as a string
+ * @param {string} [params.cursor] the `nextCursor` of the previous page
+ * @param {number} [params.limit=25] 1 to 100 emails
+ * @returns {Promise<{items: Array<{id: string, mailingId: string, createdAt: Date, exportedAt: ?Date, author: ?string, espType: ?string, profile: ?string, email: string, template: ?string, campaign: ?string}>, nextCursor: ?string}>}
+ */
+async function listEspExports({
+  companyId,
+  cursor,
+  limit = DEFAULT_PAGE_SIZE,
+}) {
+  const after = await checkedPageArguments({ companyId, cursor, limit });
+  const found = await readPage(
+    queries.espExportsPage(companyId, after, limit + 1)
+  );
+  const rows = found.slice(0, limit);
+
+  // `espIds` is an untyped array: only a real id is looked up, any other
+  // value stays an unknown profile instead of failing the page.
+  const profileIds = present(
+    rows.flatMap((row) =>
+      (row.espIds || []).map((esp) => storedIdOf(esp?.profileId))
+    )
+  );
+  const userIds = present(rows.map((row) => row._user));
+  const templateIds = present(rows.map((row) => row._wireframe));
+  // One query each for the whole page. The company again: a profile or a
+  // template is never read across companies. Names (and the type of a
+  // profile) only: nothing of a profile's credentials is read.
+  const [profiles, users, templates] = await Promise.all([
+    profileIds.length
+      ? Profiles.find(
+          { _id: { $in: profileIds }, _company: companyId },
+          'name type'
+        ).lean()
+      : [],
+    userIds.length ? Users.find({ _id: { $in: userIds } }, 'name').lean() : [],
+    templateIds.length
+      ? Templates.find(
+          { _id: { $in: templateIds }, _company: companyId },
+          'name'
+        ).lean()
+      : [],
+  ]);
+  const profileById = byId(profiles);
+  const userById = byId(users);
+  const templateById = byId(templates);
+
+  return {
+    items: rows.flatMap((row) =>
+      (row.espIds || []).map((esp, index) => {
+        const profile = profileById.get(String(storedIdOf(esp?.profileId)));
+        return {
+          id: `${row._id}:${index}`,
+          // The email itself, to open it: the id of the row is the export's.
+          mailingId: String(row._id),
+          // When the email was created.
+          createdAt: row.createdAt,
+          // When it was exported: stored with the exports made since it was
+          // added, none (null) for the older ones, and never made up.
+          exportedAt: exportDateOf(esp),
+          // The account as it is now; the name stored on the email when the
+          // account is gone.
+          author: userById.get(String(row._user))?.name || row.author || null,
+          espType: profile?.type || null,
+          profile: profile?.name || null,
+          email: row.name,
+          // Likewise, the name stored on the email when the template is gone.
+          template:
+            templateById.get(String(row._wireframe))?.name ||
+            row.wireframe ||
+            null,
+          campaign: campaignOf(esp?.campaignId),
+        };
+      })
+    ),
+    nextCursor:
+      found.length > limit ? encodeCursor(rows[rows.length - 1]) : null,
+  };
+}
+
+// The date an export was stored with: `espIds` is an untyped array, so only a
+// real date is handed over.
+function exportDateOf(esp) {
+  const value = esp?.exportedAt;
+  return value instanceof Date && !Number.isNaN(+value) ? value : null;
+}
+
+/**
+ * One page of the call log, newest first, by keyset, read by the company the
+ * log holds (set when it is written, from the user who made the call). An
+ * error written without a user belongs to no company and is not part of any
+ * page.
+ *
+ * What comes back is the stored status, response and date of each log, never
+ * the stored request: the route builds what is sent from them (logView, in
+ * activity.logs.js), a redacted and shortened body.
+ *
+ * @param {Object} params
+ * @param {string} params.companyId the company, as a string
+ * @param {string} [params.cursor] the `nextCursor` of the previous page
+ * @param {number} [params.limit=25] 1 to 100
+ * @returns {Promise<{items: Array<{_id: *, responseStatus: ?number, response: *, createdAt: Date}>, nextCursor: ?string}>}
+ */
+async function listLogs({ companyId, cursor, limit = DEFAULT_PAGE_SIZE }) {
+  const after = await checkedPageArguments({ companyId, cursor, limit });
+  const found = await readPage(queries.logsPage(companyId, after, limit + 1));
+  const rows = found.slice(0, limit);
+
+  return {
+    items: rows,
+    nextCursor:
+      found.length > limit ? encodeCursor(rows[rows.length - 1]) : null,
+  };
+}
+
+module.exports = {
+  getCompanySummary,
+  listLogs,
+  listEmails,
+  listCustomBlocks,
+  listEspExports,
+};

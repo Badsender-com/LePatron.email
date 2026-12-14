@@ -6,7 +6,8 @@ import { ArrowRight, LogIn } from 'lucide-vue';
 
 import { PAGE, SHOW_SNACKBAR } from '~/store/page.js';
 import * as acls from '~/helpers/pages-acls.js';
-import { IS_BOOTSTRAP_ACCOUNT, USER, USER_SET } from '~/store/user';
+import { CAN, IS_BOOTSTRAP_ACCOUNT, USER, USER_SET } from '~/store/user';
+import { activityLandingRoute } from '~/helpers/activity.js';
 import {
   signInStepOf,
   STEP_SIGNED_IN,
@@ -189,12 +190,18 @@ export default {
       // Use action to fetch complete group data with module flags
       await this.$store.dispatch(`${USER}/${USER_SET}`, user);
 
-      // Back to the consent page the login was asked on; otherwise home,
-      // which will handle routing to the first enabled module; the
-      // bootstrap account, which has no role, stays in the settings
-      // (ADR 0002, amended).
+      // Back to the consent page the login was asked on (ADR 0012); else a
+      // super admin and the bootstrap account open the Activity page
+      // (ADR 0030); else the bootstrap account, which has no role, stays in
+      // the settings (ADR 0002, amended); anyone else goes home, which routes
+      // to the first enabled module.
+      const landing = activityLandingRoute(
+        this.$store.getters[`${USER}/${CAN}`]
+      );
       if (this.returnPath) {
         await $router.push(this.returnPath);
+      } else if (landing) {
+        await $router.push(landing);
       } else if (this.$store.getters[`${USER}/${IS_BOOTSTRAP_ACCOUNT}`]) {
         await $router.push('/groups');
       } else {

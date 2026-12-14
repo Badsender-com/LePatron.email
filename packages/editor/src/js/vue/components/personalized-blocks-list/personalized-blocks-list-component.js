@@ -3,7 +3,7 @@ const axios = require('axios');
 const { getPersonalizedBlocks } = require('../../utils/apis');
 const debounce = require('lodash.debounce');
 const { INPUT_DEBOUNCE_DELAY_MS } = require('../../constant/blocks');
-const { toPaletteBlock } = require('./palette-block');
+const { paletteEntryOf } = require('./palette-entry.js');
 
 const PersonalizedBlocksListComponent = Vue.component(
   'PersonalizedBlocksListComponent',
@@ -60,7 +60,7 @@ const PersonalizedBlocksListComponent = Vue.component(
           })
           .then((response) => {
             this.vm.personalizedBlocks(
-              response.data?.items.map(toPaletteBlock)
+              response.data?.items.map(paletteEntryOf)
             );
             this.isLoading = false;
           })
@@ -76,13 +76,14 @@ const PersonalizedBlocksListComponent = Vue.component(
     <div id="personalized-blocks-list">
       <!-- Input field with style and search icon -->
       <div class="bs-form-field search-container">
-        <input type="text"
+        <input type="search"
          v-model="searchTerm"
          @input="handleSearch"
          :placeholder="vm.t('personalized-blocks-search-placeholder')"
+         :aria-label="vm.t('personalized-blocks-search-placeholder')"
          class="search-input"
          id="searchBlock"/>
-        <label for="searchBlock"><i class="fa fa-search search-icon"></i></label> <!-- Search Icon -->
+        <label for="searchBlock"><span class="lucide lucide-search search-icon" aria-hidden="true"></span></label>
       </div>
       <div v-if="isLoading" class="loading-state">
         <!-- Loading Spinner -->

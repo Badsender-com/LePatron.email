@@ -9,8 +9,10 @@
  * also computes a field with `$strLenCP` (a string's length in code points,
  * an error for anything else) and `$ifNull`, of a top-level field or a value.
  * A `$group` keys on a field (`'$_mailing'`, `'$about.id'`) and accumulates with
- * `$first` of a field or `$sum` of a number or a field, its groups in the
- * order their first document came. Any other stage, operator or accumulator
+ * `$first` of a field, `$sum` of a number, a field or a `$cond`, or `$max` of a
+ * `$cond`, its groups in the order their first document came. A `$cond`
+ * reads `$and`, `$eq` and `$ne` of top-level fields and values (a missing
+ * field is null, as in MongoDB). Any other stage, operator or accumulator
  * throws, rather than answer what MongoDB would not.
  */
 
@@ -27,9 +29,54 @@ function fieldOf(expression, what) {
   return expression.slice(1);
 }
 
-// A number counts once per document; a field adds its numbers, nothing else.
+// A top-level field (`'$severity'`, null when missing) or a plain value.
+function operandOf(document, operand) {
+  if (typeof operand === 'string' && operand.startsWith('$')) {
+    const value = document[fieldOf(operand, 'the operand')];
+    return value === undefined ? null : value;
+  }
+  return operand;
+}
+
+const sameValue = (a, b) =>
+  JSON.stringify(comparable(a)) === JSON.stringify(comparable(b));
+
+// What a `$cond` reads: `$and`, `$eq` and `$ne`, nothing else.
+function truthOf(document, expression) {
+  const [[name, operands], ...others] = Object.entries(expression || {});
+  if (others.length || !Array.isArray(operands)) {
+    throw new Error(
+      `fake models: the condition ${JSON.stringify(
+        expression
+      )} is not supported`
+    );
+  }
+  if (name === '$and') return operands.every((one) => truthOf(document, one));
+  const [a, b] = operands.map((operand) => operandOf(document, operand));
+  if (name === '$eq') return sameValue(a, b);
+  if (name === '$ne') return !sameValue(a, b);
+  throw new Error(`fake models: the operator ${name} is not supported`);
+}
+
+// `{ $cond: [condition, then, else] }`, of plain values.
+function condOf(document, expression) {
+  const [condition, then, otherwise] = expression.$cond;
+  return truthOf(document, condition) ? then : otherwise;
+}
+
+const isCond = (expression) =>
+  isPlainObject(expression) && Array.isArray(expression.$cond);
+
+// A number counts once per document; a field adds its numbers, nothing else;
+// a `$cond` adds what it gives for each document.
 function sumOf(documents, expression) {
   if (typeof expression === 'number') return expression * documents.length;
+  if (isCond(expression)) {
+    return documents.reduce(
+      (total, document) => total + condOf(document, expression),
+      0
+    );
+  }
   const field = fieldOf(expression, '$sum of');
   return documents.reduce(
     (total, document) =>
@@ -42,6 +89,16 @@ const ACCUMULATORS = {
   $first: (documents, expression) =>
     documents[0][fieldOf(expression, '$first of')],
   $sum: sumOf,
+  $max: (documents, expression) => {
+    if (!isCond(expression)) {
+      throw new Error(
+        `fake models: $max of ${JSON.stringify(expression)} is not supported`
+      );
+    }
+    return Math.max(
+      ...documents.map((document) => condOf(document, expression))
+    );
+  },
 };
 
 function accumulated(documents, [field, accumulator]) {
