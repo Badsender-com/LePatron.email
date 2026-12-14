@@ -301,6 +301,7 @@ var _propEditor = function (
       ifSubsThreshold +
       ', gutter: ' +
       ifSubsGutter +
+      (typeof globalStyleProp == 'undefined' ? ', ownSubscriptions: true' : '') +
       ' } -->';
   }
 

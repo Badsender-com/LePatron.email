@@ -92,4 +92,17 @@ describe('gallery strings', () => {
     expect(fr[key]).toContain('__label__');
     expect(en[key]).toContain('__label__');
   });
+
+  // The image leaves the gallery's list, its file stays: one verb, « Retirer »,
+  // from the thumbnail's button to the confirmation's.
+  it.each([
+    ['fr', fr],
+    ['en', en],
+  ])('names the removal with one verb in %s', (lang, strings) => {
+    const verb = strings['confirm-dialog-remove'];
+    expect(strings['gallery-remove-image'].startsWith(`${verb} `)).toBe(true);
+    expect(strings['gallery-remove-image-confirm'].startsWith(`${verb} `)).toBe(
+      true
+    );
+  });
 });

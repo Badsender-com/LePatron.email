@@ -7,6 +7,12 @@
 // The comments panel in Vue, on the editor's comments (ADR 0020, P8): what
 // it shows comes from the store, what it writes goes through the view model.
 
+jest.mock('../../../packages/editor/src/js/ext/confirm-dialog', () => ({
+  confirmDialog: jest.fn(() => Promise.resolve(true)),
+}));
+const {
+  confirmDialog,
+} = require('../../../packages/editor/src/js/ext/confirm-dialog');
 const $ = require('jquery');
 const ko = require('knockout');
 const Vue = require('vue/dist/vue.common');
@@ -351,7 +357,7 @@ describe('the comments panel', () => {
       _parentComment: approval._id,
       _author: { id: 'u3' },
     });
-    jest.spyOn(window, 'confirm').mockImplementation(() => true);
+    confirmDialog.mockResolvedValue(true);
     const { root } = await open({ items: [approval, own, other] });
     const replies = root.querySelectorAll('.comment-approval .comment-reply');
     expect(replies).toHaveLength(2);
@@ -444,7 +450,7 @@ describe('the comments panel', () => {
         comment(fields),
         comment(fields),
       ];
-      jest.spyOn(window, 'confirm').mockImplementation(() => true);
+      confirmDialog.mockResolvedValue(true);
       const { root } = await open({ items: [older, middle, newer] });
       if (fields.resolved) {
         root.querySelector('.comments-list__resolved-toggle').click();
@@ -471,7 +477,7 @@ describe('the comments panel', () => {
 
     it('goes to the title when the list is left empty', async () => {
       const only = comment();
-      jest.spyOn(window, 'confirm').mockImplementation(() => true);
+      confirmDialog.mockResolvedValue(true);
       const { root } = await open({ items: [only] });
       root.querySelector('[aria-label="comments-delete"]').click();
       await settle();
@@ -480,7 +486,7 @@ describe('the comments panel', () => {
 
     it('stays where it is when the deletion is cancelled', async () => {
       const only = comment();
-      jest.spyOn(window, 'confirm').mockImplementation(() => false);
+      confirmDialog.mockResolvedValue(false);
       const { root } = await open({ items: [only] });
       const button = root.querySelector('[aria-label="comments-delete"]');
       button.focus();
@@ -498,7 +504,7 @@ describe('the comments panel', () => {
     'sends one request for a double click on %s',
     async (label, method, fields) => {
       const target = comment(fields);
-      jest.spyOn(window, 'confirm').mockImplementation(() => true);
+      confirmDialog.mockResolvedValue(true);
       const { root } = await open({ items: [target] });
       $.ajax.mockClear();
       if (fields.resolved) {

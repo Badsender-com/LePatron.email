@@ -46,7 +46,7 @@
     &__actions {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: @qc-gap-cards;
     }
 
     // An action of the list (boards a1, a2): its icon, its name on its
@@ -56,7 +56,7 @@
       align-items: center;
       gap: 12px;
       width: 100%;
-      padding: 10px 12px;
+      padding: @qc-pad-card;
       border: 1px solid var(--gray-200);
       border-radius: @qc-radius-card;
       background: var(--white);
@@ -77,7 +77,7 @@
       &--first,
       &--first:hover {
         border-color: var(--accent);
-        background: color-mix(in srgb, var(--accent) 8%, var(--white));
+        background: @qc-selected-bg;
       }
     }
 
@@ -116,20 +116,9 @@
       color: var(--gray-600);
     }
 
-    &__section {
-      margin: 4px 0 -4px;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--gray-600);
-    }
-
     // A selection: three sections, set closer (board a2).
     &__body--targeted {
-      gap: 10px;
 
-      .ai-panel__actions { gap: 10px; }
-      .ai-panel__section { margin: 6px 0 -2px; }
-      .ai-panel__action { padding: 9px 12px; }
 
       .ai-panel__action-icon {
         width: 30px;
@@ -145,38 +134,29 @@
     &__note {
       margin-top: auto;
       padding-top: 16px;
-      font-size: 12px;
-      line-height: 1.5;
-      color: var(--gray-700);
+      .qc-help();
     }
 
     // The heading of each list when an element is selected.
     &__section {
-      margin: 4px 0 0;
-      font-size: 13px;
-      font-weight: 600;
-      line-height: 1.4;
-      color: var(--gray-900);
+      .qc-section-title();
     }
 
     &__hint,
     &__label,
     &__meta {
-      font-size: 12px;
-      color: var(--gray-700);
+      .qc-help();
     }
 
     &__invite {
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 12px;
+      padding: @qc-pad-card;
       border: 1px solid var(--gray-200);
       border-radius: @qc-radius-card;
       background: var(--gray-50);
-      color: var(--gray-600);
-      font-size: @qc-font-sm;
-      line-height: 1.45;
+      .qc-help();
 
       > .lucide { flex: none; font-size: 17px; }
     }

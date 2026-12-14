@@ -75,6 +75,10 @@ function renderList(entries) {
       isComposedBlock,
       syntheticBlockLabelKey: paletteLabelKeyFor,
       syntheticBlockIcon: paletteIconFor,
+      blockActionLabel: (key, name) => `${key} ${name}`,
+      savedBlockName: (block) =>
+        ko.utils.unwrapObservable(block.blockInformation.name),
+      pressOnSpace: () => true,
       dragging: ko.observable(false),
     },
     list

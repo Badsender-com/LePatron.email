@@ -1,8 +1,12 @@
 /**
  * @jest-environment jsdom
  */
-
-'use strict';
+jest.mock('../../../packages/editor/src/js/ext/confirm-dialog', () => ({
+  confirmDialog: jest.fn(() => Promise.resolve(true)),
+}));
+const {
+  confirmDialog,
+} = require('../../../packages/editor/src/js/ext/confirm-dialog');
 
 // The CodeMirror modal was written for the HTML code block and is now shared
 // with the head CSS editor. Two things must hold, and neither is obvious from
@@ -170,12 +174,9 @@ describe('the shared code modal, read-only', () => {
   const button = (app, name) =>
     app.$el.querySelector('button[name="' + name + '"]');
 
-  let confirmSpy;
-  beforeEach(() => {
-    confirmSpy = jest.spyOn(window, 'confirm');
-  });
+  beforeEach(() => {});
   afterEach(() => {
-    confirmSpy.mockRestore();
+    confirmDialog.mockReset();
   });
 
   it('opens CodeMirror read-only, without Apply, saying why', async () => {
@@ -213,12 +214,15 @@ describe('the shared code modal, read-only', () => {
   it('clears the CSS in one undo step once Delete is confirmed', async () => {
     const { modal, vm } = mountModal();
     const accessor = jest.fn(() => '.a{color:red}');
-    confirmSpy.mockReturnValue(true);
+    confirmDialog.mockResolvedValue(true);
 
     await open(modal, { accessor, ...READ_ONLY_OPTIONS });
-    modal.handleDelete();
+    await modal.handleDelete();
 
-    expect(confirmSpy).toHaveBeenCalledWith('head-css-delete-confirm');
+    expect(confirmDialog).toHaveBeenCalledWith(
+      'head-css-delete-confirm',
+      expect.any(Object)
+    );
     expect(vm.startMultiple).toHaveBeenCalled();
     expect(accessor).toHaveBeenCalledWith('');
     expect(vm.stopMultiple).toHaveBeenCalled();
@@ -228,7 +232,7 @@ describe('the shared code modal, read-only', () => {
   it('keeps the CSS when Delete is not confirmed', async () => {
     const { modal } = mountModal();
     const accessor = jest.fn(() => '.a{color:red}');
-    confirmSpy.mockReturnValue(false);
+    confirmDialog.mockResolvedValue(false);
 
     await open(modal, { accessor, ...READ_ONLY_OPTIONS });
     modal.handleDelete();
@@ -245,7 +249,7 @@ describe('the shared code modal, read-only', () => {
     button(app, 'closeAction').click();
 
     expect(accessor).not.toHaveBeenCalledWith(expect.any(String));
-    expect(confirmSpy).not.toHaveBeenCalled();
+    expect(confirmDialog).not.toHaveBeenCalled();
   });
 
   // The read-only options must not leak into the next edit, as the CSS ones

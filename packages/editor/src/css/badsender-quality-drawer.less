@@ -17,7 +17,8 @@
 
 // Scoped under the panel: the editor's global h2/h3/p rules (em sizes,
 // margins) are more specific than a bare class and would win otherwise.
-#toolquality {
+#toolquality,
+#toolcomments {
 // ===== Drawer =====
 .qc-drawer {
   // Its layout is the shell's (badsender-right-panel-ui.less).
@@ -29,32 +30,31 @@
     text-align: center;
     flex: 1;
     justify-content: center;
-    padding: 40px 32px;
+    padding: 40px 24px;
   }
 
   &__empty-icon {
-    margin-bottom: 16px;
+    margin-bottom: 8px;
     color: var(--gray-500);
-    font-size: 30px;
+    font-size: 28px;
   }
 
   &__empty-title {
     margin: 0 0 8px;
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 600;
   }
 
   &__empty-text {
     max-width: 300px;
     margin: 0 0 8px;
+    .qc-help();
     line-height: 1.5;
-    color: var(--gray-700);
   }
 
   &__hint {
     margin: 24px 0 0;
-    font-size: 11px;
-    color: var(--gray-600);
+    .qc-help();
   }
 
   // Centred in the body, as the empty state before a run.
@@ -94,7 +94,6 @@
     font-weight: 600;
     color: var(--gray-900);
 
-    > .qc-status__icon { font-size: 15px; }
   }
 
   &__text {
@@ -111,14 +110,29 @@
     .qc-status__icon { color: @qc-success; }
   }
 
+  // Flat tints, no frame, as the ready card: the card says where the email
+  // stands, the findings under it are the framed ones.
   &--blocking {
-    border-color: color-mix(in srgb, @qc-error 30%, var(--white));
-    background: color-mix(in srgb, @qc-error 8%, var(--white));
+    border-color: transparent;
+    background: @qc-tint-error;
 
     .qc-status__icon { color: @qc-error-text; }
   }
 
-  &--todo .qc-status__icon { color: @qc-warning; }
+  // Something to do, nothing wrong: the info blue.
+  &--info {
+    border-color: transparent;
+    background: @qc-tint-info;
+
+    .qc-status__icon { color: @qc-info; }
+  }
+
+  &--todo {
+    border-color: transparent;
+    background: @qc-tint-warning;
+
+    .qc-status__icon { color: @qc-warning-text; }
+  }
   // A check that could not run, or a ready email whose results predate the
   // last changes: neither ready nor to fix.
   &--incomplete .qc-status__icon,

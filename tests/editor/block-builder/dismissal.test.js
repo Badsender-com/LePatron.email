@@ -9,7 +9,15 @@
 // and an Escape meant for the image gallery or a TinyMCE dialog, opened from
 // the modal, closed the modal too, since it listens on the whole document.
 
+jest.mock('../../../packages/editor/src/js/ext/confirm-dialog', () => ({
+  confirmDialog: jest.fn(() => Promise.resolve(false)),
+}));
+const {
+  confirmDialog,
+} = require('../../../packages/editor/src/js/ext/confirm-dialog');
 const Vue = require('vue/dist/vue.common');
+// The confirmation is a promise: let it, and what follows it, run.
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 const { open, unmountAll } = require('./modal-helpers.js');
 
@@ -32,14 +40,14 @@ function pressEscape(target) {
   (target || document).dispatchEvent(event);
 }
 
-let confirm;
+const confirm = confirmDialog;
 
 beforeEach(() => {
-  confirm = jest.spyOn(window, 'confirm').mockReturnValue(false);
+  confirm.mockReset();
+  confirm.mockResolvedValue(false);
 });
 
 afterEach(() => {
-  confirm.mockRestore();
   unmountAll();
 });
 
@@ -61,7 +69,10 @@ describe('dismissing a modified composition', () => {
 
     pressEscape();
 
-    expect(confirm).toHaveBeenCalledWith('block-builder-discard-confirm');
+    expect(confirm).toHaveBeenCalledWith(
+      'block-builder-discard-confirm',
+      expect.any(Object)
+    );
   });
 
   it('keeps the composition when the user declines', async () => {
@@ -75,11 +86,12 @@ describe('dismissing a modified composition', () => {
   });
 
   it('closes and forgets it when the user accepts', async () => {
-    confirm.mockReturnValue(true);
+    confirm.mockResolvedValue(true);
     const modal = await openModal();
     modal.addElement('text');
 
     pressEscape();
+    await settle();
 
     expect(isOpen(modal)).toBe(false);
     expect(modal.columnElements).toEqual([]);

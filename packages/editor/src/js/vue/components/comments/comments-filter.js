@@ -20,12 +20,15 @@ const CommentsFilter = Vue.component('CommentsFilter', {
   },
   template: `
     <div class="comments-filter" role="group" :aria-label="t('comments-filter-label')">
+      <!-- « Tous » alone, already read: nothing to choose, so nothing to click. -->
+      <span v-if="filter === null && !block" class="comments-filter__chip comments-filter__chip--static">{{ t('comments-filter-all') }} · {{ allCount }}</span>
       <button
+        v-else
         type="button"
         class="comments-filter__chip"
         :aria-pressed="filter === null ? 'true' : 'false'"
         @click="$emit('filter', null)"
-      ><span v-if="filter === null" class="lucide lucide-check" aria-hidden="true"></span>{{ t('comments-filter-all') }} · {{ allCount }}</button>
+      >{{ t('comments-filter-all') }} · {{ allCount }}</button>
       <button
         v-if="block"
         type="button"
@@ -33,7 +36,7 @@ const CommentsFilter = Vue.component('CommentsFilter', {
         :aria-pressed="filter === block.id ? 'true' : 'false'"
         @click="$emit('filter', block.id)"
       >
-        <span :class="['lucide', filter === block.id ? 'lucide-check' : 'lucide-box']" aria-hidden="true"></span>{{ block.type || block.label }} · {{ block.count }}
+        <span class="lucide lucide-box" aria-hidden="true"></span>{{ block.type || block.label }} · {{ block.count }}
       </button>
       <p v-if="filter && block && filter === block.id" class="comments-filter__note">{{ t('comments-filter-note', { block: block.label }) }}</p>
     </div>
