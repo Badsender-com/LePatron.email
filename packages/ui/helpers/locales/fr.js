@@ -2278,6 +2278,9 @@ export default {
       nature_differs: 'Autre nature ici : la version importée sera un brouillon « {nature} », et la publier changera la nature de ce skill.',
       missing_schema: 'Schéma absent de cette instance ({schemas}) : importé en brouillon, publiable une fois le code livré ici.',
       not_published: 'Importé en brouillon, sa publication a été refusée : {reason}',
+      not_publishable: 'Ne pourra pas être publié à l\'import : {reason}',
+      guard_required: 'Utilisé par une fonctionnalité ({features}) : importé en brouillon, à publier avec la vérification de publication.',
+      draft_expertises: 'Expertises consommées restées en brouillon ici : {ids}. À publier avant ce skill.',
     },
     arrivesAs: {
       active: 'Arrive publié, comme à la source.',

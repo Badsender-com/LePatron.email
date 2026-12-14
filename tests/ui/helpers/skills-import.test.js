@@ -117,7 +117,13 @@ describe('the preview of an import', () => {
         { code: 'missing_expertises', expertiseIds: ['a.b', 'c.d'] },
         t
       )
-    ).toEqual({ ids: 'a.b, c.d', schemas: '', nature: '', reason: '' });
+    ).toEqual({
+      ids: 'a.b, c.d',
+      schemas: '',
+      features: '',
+      nature: '',
+      reason: '',
+    });
     expect(
       helper.warningValues(
         { code: 'nature_differs', nature: 'task', current: 'feature' },
@@ -126,8 +132,39 @@ describe('the preview of an import', () => {
     ).toEqual({
       ids: '',
       schemas: '',
+      features: '',
       nature: 't(aiSkills.natures.task)',
       reason: '',
+    });
+  });
+
+  it('fills a warning with the features that use the item', () => {
+    expect(
+      helper.warningValues(
+        { code: 'guard_required', features: ['Subjects', 'Preheaders'] },
+        (key) => key
+      ).features
+    ).toBe('Subjects, Preheaders');
+  });
+
+  // The refusal's own data fills its sentence, a list joined.
+  it('gives a refusal what it names, for its sentence', () => {
+    const errorText = jest.fn(() => 'sentence');
+
+    helper.warningValues(
+      {
+        code: 'not_published',
+        message: 'SKILL_TEMPLATE_UNKNOWN_FIELDS',
+        schemaId: 'genericTextInput',
+        fields: ['tone', 'length'],
+      },
+      (key) => key,
+      errorText
+    );
+
+    expect(errorText).toHaveBeenCalledWith('SKILL_TEMPLATE_UNKNOWN_FIELDS', {
+      schemaId: 'genericTextInput',
+      fields: 'tone, length',
     });
   });
 

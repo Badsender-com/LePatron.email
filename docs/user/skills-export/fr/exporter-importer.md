@@ -58,7 +58,8 @@ Chaque élément importé garde le numéro de version qu'il a sur l'instance d'o
 
 - **Un élément nouveau arrive publié**, comme sur l'instance d'origine, s'il passe les mêmes vérifications qu'une publication depuis le back-office. Une version publiée sans notes de version reçoit « Version importée depuis &lt;instance&gt;. ».
 - **Une mise à jour arrive en brouillon :** la version active d'ici continue de servir jusqu'à la publication.
-- **Un élément nouveau qui ne peut pas encore être publié ici arrive en brouillon :** schéma absent, expertise consommée absente, ou publication refusée. Le compte-rendu en donne la raison.
+- **Un élément nouveau qui ne peut pas encore être publié ici arrive en brouillon :** schéma absent, expertise consommée absente ou restée en brouillon, ou publication refusée. L'aperçu l'annonce et le compte-rendu en donne la raison.
+- **Un élément nouveau utilisé par une fonctionnalité du code arrive en brouillon :** sa publication passe par la vérification de publication, qui rejoue les appels de la fonctionnalité. L'aperçu nomme la fonctionnalité.
 
 Un élément importé :
 

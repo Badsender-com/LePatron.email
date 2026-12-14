@@ -132,10 +132,10 @@ describe('the report of an import', () => {
       )
     ).toEqual([
       [
-        'skillsImport.warnings.missing_expertises {"ids":"tone","schemas":"","nature":"","reason":""}',
+        'skillsImport.warnings.missing_expertises {"ids":"tone","schemas":"","features":"","nature":"","reason":""}',
       ],
       [
-        'skillsImport.warnings.nature_differs {"ids":"","schemas":"","nature":"Task skill","reason":""}',
+        'skillsImport.warnings.nature_differs {"ids":"","schemas":"","features":"","nature":"Task skill","reason":""}',
       ],
       [],
     ]);
@@ -175,6 +175,36 @@ describe('the report of an import', () => {
         [...ul.querySelectorAll('a')].map((a) => a.getAttribute('href'))
       )
     ).toEqual([['/ai-skills/redaction.write'], ['/ai-skills/qc.review']]);
+  });
+
+  // The refusal's sentence is filled with what the refusal names.
+  it('says why a publication was refused, filled with what the refusal names', () => {
+    const vm = mountReport({
+      created: [
+        {
+          kind: 'skill',
+          id: 'qc.review',
+          version: '2.0',
+          status: 'draft',
+          warnings: [
+            {
+              code: 'not_published',
+              message: 'SKILL_TEMPLATE_UNKNOWN_FIELDS',
+              schemaId: 'genericTextInput',
+              fields: ['tone', 'length'],
+            },
+          ],
+        },
+      ],
+      updated: [],
+      skipped: [],
+      failed: [],
+    });
+
+    const [text] = texts(vm, '.bs-ai-skills-import-report__warning');
+    expect(text).toContain('genericTextInput');
+    expect(text).toContain('tone, length');
+    expect(text).not.toMatch(/\{\w+\}/);
   });
 
   it('says why an item was skipped, an item missing from the file too', () => {
