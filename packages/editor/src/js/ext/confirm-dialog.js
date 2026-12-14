@@ -30,6 +30,29 @@ const labelOf = (t, key, fallback) => {
   return text && text !== key ? text : fallback;
 };
 
+const FOCUSABLE =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+// The focus goes back where it was. When that element is gone, hidden or was
+// the page itself (the dialog opened from a backdrop click, or the action
+// closed what was under it), it goes to the modal still open under the
+// dialog, if any, rather than staying on the page's body.
+function restoreFocus(previous) {
+  if (
+    previous &&
+    previous !== document.body &&
+    previous.isConnected &&
+    typeof previous.focus === 'function'
+  ) {
+    previous.focus();
+    if (document.activeElement === previous) return;
+  }
+  const modals = document.querySelectorAll('.bs-modal-overlay:not(.bs-confirm)');
+  const modal = modals[modals.length - 1];
+  const target = modal && modal.querySelector(FOCUSABLE);
+  if (target) target.focus();
+}
+
 const ConfirmDialog = Vue.extend({
   data: () => ({
     message: '',
@@ -69,9 +92,7 @@ const ConfirmDialog = Vue.extend({
   },
   beforeDestroy() {
     document.removeEventListener('keydown', this.onKey, true);
-    if (this.previous && typeof this.previous.focus === 'function') {
-      this.previous.focus();
-    }
+    restoreFocus(this.previous);
   },
   methods: {
     answer(value) {

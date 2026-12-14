@@ -109,6 +109,31 @@ describe('confirmDialog', () => {
     expect(document.activeElement).toBe(opener);
   });
 
+  // Opened from a backdrop click, or the action closed what it came from:
+  // the focus is not left on the page's body when a modal is still open.
+  it('gives the focus to the modal under it when it came from nowhere', async () => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<div class="bs-modal-overlay"><button id="in-modal">ok</button></div>'
+    );
+    opener.blur();
+    expect(document.activeElement).toBe(document.body);
+    const answer = confirmDialog('Delete it?');
+    await flush();
+    cancel().click();
+    await answer;
+    expect(document.activeElement).toBe(document.getElementById('in-modal'));
+  });
+
+  it('does not throw when the element it came from is gone', async () => {
+    const answer = confirmDialog('Delete it?');
+    await flush();
+    opener.remove();
+    expect(() => cancel().click()).not.toThrow();
+    expect(await answer).toBe(false);
+    expect(dialogs()).toHaveLength(0);
+  });
+
   it('names its message to a screen reader, one id per dialog', async () => {
     confirmDialog('First?', { title: 'One' });
     confirmDialog('Second?', { title: 'Two' });
