@@ -34,9 +34,14 @@
 }
 
 // The subject's label row spreads its items apart: the icon stays by the label.
-.mo .email-metadata__label-row > .ai-field-icon {
-  align-self: center;
-  margin-right: auto;
+.mo .email-metadata__label-row {
+  align-items: center;
+  // The icon sits against the label as it does beside a property's label.
+  gap: 0;
+
+  > .ai-field-icon {
+    margin-right: auto;
+  }
 }
 
 // ===== The corrections (ADR 0011) =====
@@ -162,8 +167,8 @@
   }
 
   &__rewrite-badge {
-    padding: 2px 7px;
-    border-radius: 10px;
+    padding: 2px 6px;
+    border-radius: @qc-radius;
     background: @qc-tint-warning;
     color: @qc-warning-text;
     font-size: 11px;
@@ -212,11 +217,7 @@
 }
 
 #toolai .ai-panel__field-label {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--gray-600);
+  .qc-eyebrow();
 }
 
 #toolai .ai-panel {

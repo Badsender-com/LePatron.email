@@ -121,7 +121,9 @@ describe('the comments actions', () => {
     const confirm = jest.fn(() => true);
     const { actions, notifier, store } = setup({ confirm });
     await actions.remove({ _id: 'a1', decision: 'approved' });
-    expect(confirm).toHaveBeenCalledWith('comments-withdraw-confirm');
+    expect(confirm).toHaveBeenCalledWith('comments-withdraw-confirm', {
+      confirmLabel: 'confirm-dialog-remove',
+    });
     expect(store.remove).toHaveBeenCalledWith('a1');
     expect(notifier.success).toHaveBeenCalledWith('comments-withdrawn');
   });

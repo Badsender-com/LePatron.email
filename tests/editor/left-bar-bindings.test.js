@@ -234,3 +234,57 @@ describe('the hidden lists the tabs drive', () => {
     expect(hrefs).toEqual(['#toolimagesgallery', '#toolimagesgallerytemplate']);
   });
 });
+
+describe('the panels that sit off screen when hidden', () => {
+  it.each(['tooldebug', 'tooltheme', 'toolimages'])(
+    '%s is inert while hidden, so Tab never walks into it',
+    (id) => {
+      const flag = {
+        tooldebug: 'debug',
+        tooltheme: 'showTheme',
+        toolimages: 'showGallery',
+      }[id];
+      const vm = { [flag]: ko.observable(false) };
+      const panel = boundPanel(id, vm);
+      expect(panel.hasAttribute('inert')).toBe(true);
+      vm[flag](true);
+      expect(panel.hasAttribute('inert')).toBe(false);
+    }
+  );
+});
+
+describe('the buttons of a block card', () => {
+  it('say which block they act on, not only « Ajouter »', () => {
+    const { vm } = bind();
+    vm.t = (key, params = {}) =>
+      (({ 'left-bar-add-block': 'Add __label__' }[key] || key).replace(
+        '__label__',
+        () => params.label
+      ));
+    expect(vm.blockActionLabel('left-bar-add-block', 'Cover')).toBe(
+      'Add Cover'
+    );
+  });
+
+  // A name is the email's own content: `$&` in it stays as written.
+  it('keep a name with replacement patterns as written', () => {
+    const { vm } = bind();
+    vm.t = (key, params = {}) => key.replace('__label__', () => params.label);
+    expect(vm.blockActionLabel('Add __label__', 'prix $& $1')).toBe(
+      'Add prix $& $1'
+    );
+  });
+
+  // Their aria-label already says what the tooltip shows: a screen reader
+  // should not hear it a second time from jQuery UI's live region.
+  it('keep the tooltips of edit and delete out of the live region', () => {
+    const binds = ['left-bar-delete-block', 'left-bar-edit-block'].map((key) =>
+      toolbox
+        .split('\n')
+        .find((line) => line.includes(`blockActionLabel('${key}'`))
+    );
+    binds.forEach((line) => {
+      expect(line).toMatch(/tooltips: \{ quiet: true \}/);
+    });
+  });
+});

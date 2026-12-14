@@ -169,8 +169,12 @@
     padding: 0 5px;
     border-radius: @qc-radius-pill;
     box-sizing: border-box;
-    font-size: 10.5px;
+    // A button does not inherit the page's font: left alone, the count was set
+    // in the browser's serif.
+    font-family: @font-family;
+    font-size: 11px;
     font-weight: 700;
+    font-variant-numeric: tabular-nums;
     line-height: 1;
 
     > .lucide { font-size: 11px; }

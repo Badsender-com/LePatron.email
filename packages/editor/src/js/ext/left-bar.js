@@ -160,6 +160,17 @@ function leftBar(viewModel) {
       .includes(query);
   };
 
+  // What a card's buttons say to a screen reader: « Ajouter Cover », not ten
+  // times « Ajouter ».
+  viewModel.blockActionLabel = function (key, name) {
+    return viewModel.t(key, { label: name });
+  };
+
+  // The saved block's name, as its card shows it.
+  viewModel.savedBlockName = function (block) {
+    return ko.utils.unwrapObservable(block.blockInformation.name);
+  };
+
   viewModel.noBlockMatches = ko.pureComputed(function () {
     if (!viewModel.blockSearch().trim()) return false;
     return !ko.utils

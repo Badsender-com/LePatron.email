@@ -52,6 +52,15 @@ function makeViewModel(files) {
   };
 }
 
+jest.mock('../../packages/editor/src/js/ext/confirm-dialog', () => ({
+  confirmDialog: jest.fn(() => Promise.resolve(true)),
+}));
+const {
+  confirmDialog,
+} = require('../../packages/editor/src/js/ext/confirm-dialog');
+// The confirmation is a promise: let it, and what follows it, run.
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
 beforeEach(() => {
   requests = [];
   $.ajax = (settings) => {
@@ -63,24 +72,28 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  delete window.confirm;
+  confirmDialog.mockReset();
 });
 
 describe('deleting a gallery image', () => {
-  it('asks before deleting anything', () => {
-    window.confirm = jest.fn().mockReturnValue(true);
+  it('asks before deleting anything', async () => {
+    confirmDialog.mockResolvedValue(true);
 
     viewModel.removeImage(FILE, 'mailing');
 
-    expect(window.confirm).toHaveBeenCalledTimes(1);
+    await settle();
+
+    expect(confirmDialog).toHaveBeenCalledTimes(1);
     expect(requests).toHaveLength(1);
     expect(requests[0].url).toBe(FILE.deleteUrl);
   });
 
-  it('sends nothing at all when the answer is no', () => {
-    window.confirm = jest.fn().mockReturnValue(false);
+  it('sends nothing at all when the answer is no', async () => {
+    confirmDialog.mockResolvedValue(false);
 
     viewModel.removeImage(FILE, 'mailing');
+
+    await settle();
 
     expect(requests).toHaveLength(0);
     expect(viewModel.mailingGallery()).toHaveLength(1);
@@ -88,12 +101,14 @@ describe('deleting a gallery image', () => {
 
   // The button that opened it is an unlabelled icon, and the pointer may have
   // moved on by the time the dialog is read.
-  it('names the image it is about to remove', () => {
-    window.confirm = jest.fn().mockReturnValue(false);
+  it('names the image it is about to remove', async () => {
+    confirmDialog.mockResolvedValue(false);
 
     viewModel.removeImage(FILE, 'mailing');
 
-    expect(window.confirm.mock.calls[0][0]).toContain('mon image.png');
+    await settle();
+
+    expect(confirmDialog.mock.calls[0][0]).toContain('mon image.png');
   });
 
   // A label is free text, and `String.replace` with a string reads `$&`,
@@ -101,34 +116,40 @@ describe('deleting a gallery image', () => {
   // than the image about to go.
   it.each(['prix $& remise.png', "avant $' après.png", 'a $` b.png'])(
     'names %s exactly as it is labelled',
-    (label) => {
-      window.confirm = jest.fn().mockReturnValue(false);
+    async (label) => {
+      confirmDialog.mockResolvedValue(false);
 
       viewModel.removeImage({ ...FILE, label }, 'mailing');
 
-      expect(window.confirm.mock.calls[0][0]).toContain(
+      await settle();
+
+      expect(confirmDialog.mock.calls[0][0]).toContain(
         `«\u00a0${label}\u00a0»`
       );
     }
   );
 
-  it('falls back to the stored name when the image has no label', () => {
-    window.confirm = jest.fn().mockReturnValue(false);
+  it('falls back to the stored name when the image has no label', async () => {
+    confirmDialog.mockResolvedValue(false);
 
     viewModel.removeImage({ ...FILE, label: null }, 'mailing');
 
-    expect(window.confirm.mock.calls[0][0]).toContain(FILE.name);
+    await settle();
+
+    expect(confirmDialog.mock.calls[0][0]).toContain(FILE.name);
   });
 
   // Removal takes the image out of the gallery list; the stored file stays
   // where it is, on purpose, so emails already built with it keep working.
   // A dialog that overstated the stakes would be its own kind of wrong.
-  it('says what is not at stake, not only what is', () => {
-    window.confirm = jest.fn().mockReturnValue(false);
+  it('says what is not at stake, not only what is', async () => {
+    confirmDialog.mockResolvedValue(false);
 
     viewModel.removeImage(FILE, 'mailing');
 
-    const message = window.confirm.mock.calls[0][0];
+    await settle();
+
+    const message = confirmDialog.mock.calls[0][0];
     expect(message).toContain('de la galerie');
     expect(message).toContain("Les emails qui l'utilisent déjà");
     // no leftover placeholder reaching a user
@@ -138,18 +159,19 @@ describe('deleting a gallery image', () => {
 
 describe('deleting a gallery image — when the request fails', () => {
   beforeEach(() => {
-    window.confirm = jest.fn().mockReturnValue(true);
+    confirmDialog.mockResolvedValue(true);
   });
 
   // A stalled connection used to leave the thumbnail in place with no error
   // and no way to tell whether the delete went through.
-  it('gives the request a timeout', () => {
+  it('gives the request a timeout', async () => {
     viewModel.removeImage(FILE, 'mailing');
+    await settle();
 
     expect(requests[0].timeout).toBe(GALLERY_REQUEST_TIMEOUT_MS);
   });
 
-  it('tells the user when the delete is refused, and keeps the image', () => {
+  it('tells the user when the delete is refused, and keeps the image', async () => {
     // drive the error branch jQuery would call
     $.ajax = (settings) => {
       settings.error({ status: 500 }, 'error');
@@ -157,6 +179,8 @@ describe('deleting a gallery image — when the request fails', () => {
     };
 
     viewModel.removeImage(FILE, 'mailing');
+
+    await settle();
 
     // `t` resolves the key to its French string here, so assert an error was
     // shown and the image survived, not the raw key
@@ -166,7 +190,7 @@ describe('deleting a gallery image — when the request fails', () => {
 
   // Past the time budget, the DELETE may still have been applied: saying the
   // image is kept would be a guess, so the gallery is reloaded instead.
-  it('says it cannot tell when the delete times out, and reloads', () => {
+  it('says it cannot tell when the delete times out, and reloads', async () => {
     $.ajax = (settings) => {
       settings.error({ status: 0, statusText: 'timeout' }, 'timeout');
       return settings;
@@ -174,6 +198,8 @@ describe('deleting a gallery image — when the request fails', () => {
     viewModel.loadMailingGallery = jest.fn();
 
     viewModel.removeImage(FILE, 'mailing');
+
+    await settle();
 
     expect(viewModel.notifier.error).toHaveBeenCalledWith(
       FR['gallery-request-unconfirmed']

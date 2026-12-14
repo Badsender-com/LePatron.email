@@ -22,20 +22,19 @@ module.exports = {
   'gallery-template': 'Galerie du template',
   'gallery-template-loading': 'Chargement de la galerie du template…',
   'gallery-template-empty': 'La galerie du template est vide',
-  'gallery-remove-image': 'Supprimer __label__',
+  'gallery-remove-image': 'Retirer __label__',
   // The no-break spaces inside the French quotation marks are escaped:
   // invisible in the file, they get replaced by an ordinary space at the
   // first copy-paste.
   'gallery-remove-image-confirm':
-    'Supprimer «\u00a0__label__\u00a0» de la galerie ?\n\n' +
+    'Retirer «\u00a0__label__\u00a0» de la galerie ?\n\n' +
     "L'image disparaît de la liste. Les emails qui l'utilisent déjà ne sont pas modifiés.",
   'gallery-request-unconfirmed':
     "Le serveur n'a pas répondu à temps : la modification a peut-être été faite, ou non. La galerie se recharge pour montrer son état réel.",
   'gallery-remove-image-forbidden':
-    "Vous n'avez pas le droit de supprimer les images de cette galerie",
-  'gallery-remove-image-success': "L'image a bien été supprimée de la galerie",
-  'gallery-remove-image-fail':
-    "Une erreur est survenue lors de la suppression de l'image :(",
+    "Vous n'avez pas le droit de retirer les images de cette galerie",
+  'gallery-remove-image-success': "L'image a bien été retirée de la galerie",
+  'gallery-remove-image-fail': "Une erreur est survenue en retirant l'image :(",
   'gallery-search-placeholder': 'Rechercher une image…',
   'gallery-search-clear': 'Effacer la recherche',
   'gallery-list-label': 'Images de la galerie',
@@ -295,6 +294,9 @@ module.exports = {
   'left-bar-styles': 'Styles',
   'left-bar-block-search': 'Rechercher un bloc…',
   'left-bar-block-search-empty': 'Aucun bloc ne correspond à cette recherche.',
+  'left-bar-add-block': 'Ajouter __label__',
+  'left-bar-edit-block': 'Modifier __label__',
+  'left-bar-delete-block': 'Supprimer __label__',
   'topbar-export': 'Exporter',
   'topbar-preview-label': 'Aperçu',
   'topbar-save-readonly':
@@ -341,6 +343,12 @@ module.exports = {
   'comments-save': 'Enregistrer',
   'comments-cancel': 'Annuler',
   'comments-edit': 'Modifier',
+  'confirm-dialog-confirm': 'Confirmer',
+  'confirm-dialog-cancel': 'Annuler',
+  'confirm-dialog-delete': 'Supprimer',
+  'confirm-dialog-remove': 'Retirer',
+  'confirm-dialog-discard': 'Abandonner',
+  'confirm-dialog-reload': 'Recharger',
   'comments-delete': 'Supprimer',
   'comments-reply': 'Répondre',
   'comments-resolve': 'Résoudre',
@@ -720,6 +728,7 @@ module.exports = {
     "__count__ contrôles n'ont pas pu s'exécuter. Vous pouvez quand même envoyer un test.",
   'send-test-banner-stale':
     "Ces résultats datent d'avant vos dernières modifications.",
+  'send-test-banner-can-send': 'Vous pouvez quand même envoyer un test.',
   'send-test-banner-rerun': 'Relancer le contrôle',
   'send-test-banner-see-checks': 'Voir le contrôle',
   'send-test-banner-see-results': 'Voir les résultats',
@@ -1068,11 +1077,18 @@ module.exports = {
   '__count__ days': '__count__ jours',
   'Create a link': 'Créer un lien',
   'Preview link': "Lien d'aperçu",
+  'gallery-upload-title': 'Déposez vos images ici',
+  'gallery-upload-hint': 'ou cliquez pour parcourir',
+  'quality-share-line-created': 'Créé le __created__',
+  'quality-share-line-by': 'Par __name__',
+  'quality-share-line-until': "Valable jusqu'au __date__",
   'quality-share-copied': 'Copié',
   'Copy it now: it will not be shown again.':
     'Copiez-le maintenant : il ne sera plus affiché.',
   'Active links': 'Liens actifs',
   'quality-share-turn-off': 'Désactiver le lien',
+  'quality-share-turn-off-confirm':
+    'Désactiver ce lien ? Il ne fonctionnera plus, et il ne sera pas possible de le réactiver.',
   'The link could not be created': "Le lien n'a pas pu être créé",
   'Copy failed: select the link and copy it':
     'La copie a échoué : sélectionnez le lien et copiez-le',

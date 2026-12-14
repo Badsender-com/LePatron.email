@@ -238,6 +238,16 @@ _Measured in November 2026 on `packages/ui` (counts are of occurrences found in 
 
 ---
 
+### DEBT-022: Gaps left in the editor's right panels
+
+|               |                                                                                                                                                                                                                                                                                                                         |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Severity**  | Low                                                                                                                                                                                                                                                                                                                     |
+| **Current**   | Control heights differ (buttons 36px, fields 40px, comment menus 30px, chips 24 to 30px); the AI's and a few comment links underline by hand instead of `qc-link-button--go`; an error notice written as a bare paragraph has no icon; `alert()` and `prompt()` remain in `localstorage.js` and the legacy `index.html` |
+| **Direction** | A control-height token (`@qc-control-h`), the `--go` modifier everywhere, an icon on every notice, and the dialog of the editor for the last browser boxes                                                                                                                                                              |
+
+---
+
 ## Adding a Debt
 
 ```markdown
@@ -253,4 +263,4 @@ _Measured in November 2026 on `packages/ui` (counts are of occurrences found in 
 
 ---
 
-_Last updated: November 2026_
+_Last updated: December 2026_
