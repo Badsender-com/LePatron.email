@@ -1055,6 +1055,8 @@ module.exports = {
     'Copy it now: it will not be shown again.',
   'Active links': 'Active links',
   'quality-share-turn-off': 'Turn off the link',
+  'quality-share-turn-off-confirm':
+    'Turn this link off? It will stop working, and it cannot be turned back on.',
   'The link could not be created': 'The link could not be created',
   'Copy failed: select the link and copy it':
     'Copy failed: select the link and copy it',

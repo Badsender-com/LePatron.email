@@ -20,6 +20,8 @@ const Vue = require('vue/dist/vue.common');
 //                the focus on the cancelling one, as a destructive action
 //                deserves; 'default' the other way round
 
+let instances = 0;
+
 const FALLBACK_LABELS = { confirm: 'Confirm', cancel: 'Cancel' };
 
 const labelOf = (t, key, fallback) => {
@@ -35,6 +37,8 @@ const ConfirmDialog = Vue.extend({
     confirmLabel: '',
     cancelLabel: '',
     danger: true,
+    // One per dialog: two open at once would share their ids.
+    uid: 0,
   }),
   mounted() {
     this.previous = document.activeElement;
@@ -77,10 +81,10 @@ const ConfirmDialog = Vue.extend({
   template: `
     <div class="bs-modal-overlay bs-confirm" @click.self="answer(false)">
       <div class="bs-modal-container" style="max-width: 420px">
-        <div class="bs-modal-card" role="alertdialog" aria-modal="true" :aria-labelledby="title ? 'bs-confirm-title' : null" aria-describedby="bs-confirm-message">
+        <div class="bs-modal-card" role="alertdialog" aria-modal="true" :aria-labelledby="title ? 'bs-confirm-title-' + uid : null" :aria-describedby="'bs-confirm-message-' + uid">
           <div class="bs-modal-content-wrapper"><div class="bs-confirm__body">
-            <h2 v-if="title" id="bs-confirm-title" class="bs-confirm__title">{{ title }}</h2>
-            <p id="bs-confirm-message" class="bs-confirm__message">{{ message }}</p>
+            <h2 v-if="title" :id="'bs-confirm-title-' + uid" class="bs-confirm__title">{{ title }}</h2>
+            <p :id="'bs-confirm-message-' + uid" class="bs-confirm__message">{{ message }}</p>
           </div>
           <div class="bs-confirm__actions">
             <button ref="cancel" type="button" class="btn-flat" @click="answer(false)">{{ cancelLabel }}</button>
@@ -106,6 +110,7 @@ function confirmDialog(message, options = {}) {
         message,
         title,
         danger: tone !== 'default',
+        uid: (instances += 1),
         confirmLabel:
           options.confirmLabel ||
           labelOf(t, 'confirm-dialog-confirm', FALLBACK_LABELS.confirm),

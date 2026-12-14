@@ -1,4 +1,5 @@
 const Vue = require('vue/dist/vue.common');
+const { confirmDialog } = require('../../../ext/confirm-dialog');
 const { SimpleSelect } = require('../select/simpleSelect');
 const {
   listShareLinks,
@@ -191,8 +192,14 @@ const ShareLinkPanel = Vue.component('ShareLinkPanel', {
         );
       });
     },
-    revoke(link) {
+    async revoke(link) {
       if (this.revoking.includes(link.id)) return;
+      // For good: asked first, the icon being a small target next to « copy ».
+      const agreed = await confirmDialog(this.t('quality-share-turn-off-confirm'), {
+        t: this.t,
+        confirmLabel: this.t('quality-share-turn-off'),
+      });
+      if (!agreed || this.revoking.includes(link.id)) return;
       this.revoking.push(link.id);
       // Emptied, then filled once done: a second « Lien désactivé » is heard
       // too, though its words are the same.
@@ -293,7 +300,7 @@ const ShareLinkPanel = Vue.component('ShareLinkPanel', {
               aria-describedby="qc-share-definitive"
               @click="revoke(link)"
             >
-              <span class="lucide lucide-trash-2" aria-hidden="true"></span>
+              <span class="lucide lucide-link-2-off" aria-hidden="true"></span>
             </button>
           </div>
           </div>

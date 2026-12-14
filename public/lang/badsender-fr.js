@@ -1088,6 +1088,8 @@ module.exports = {
     'Copiez-le maintenant : il ne sera plus affiché.',
   'Active links': 'Liens actifs',
   'quality-share-turn-off': 'Désactiver le lien',
+  'quality-share-turn-off-confirm':
+    'Désactiver ce lien ? Il ne fonctionnera plus, et il ne sera pas possible de le réactiver.',
   'The link could not be created': "Le lien n'a pas pu être créé",
   'Copy failed: select the link and copy it':
     'La copie a échoué : sélectionnez le lien et copiez-le',

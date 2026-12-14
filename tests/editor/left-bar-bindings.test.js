@@ -256,21 +256,22 @@ describe('the panels that sit off screen when hidden', () => {
 describe('the buttons of a block card', () => {
   it('say which block they act on, not only « Ajouter »', () => {
     const { vm } = bind();
-    vm.t = (key) => ({ 'left-bar-add-block': 'Add __label__' }[key] || key);
+    vm.t = (key, params = {}) =>
+      (({ 'left-bar-add-block': 'Add __label__' }[key] || key).replace(
+        '__label__',
+        () => params.label
+      ));
     expect(vm.blockActionLabel('left-bar-add-block', 'Cover')).toBe(
       'Add Cover'
     );
   });
 
-  it('answer Space as a button does, and leave other keys alone', () => {
+  // A name is the email's own content: `$&` in it stays as written.
+  it('keep a name with replacement patterns as written', () => {
     const { vm } = bind();
-    const link = document.createElement('a');
-    const click = jest.fn();
-    link.addEventListener('click', click);
-    const space = { key: ' ', currentTarget: link, preventDefault: jest.fn() };
-    expect(vm.pressOnSpace({}, space)).toBe(false);
-    expect(space.preventDefault).toHaveBeenCalled();
-    expect(click).toHaveBeenCalledTimes(1);
-    expect(vm.pressOnSpace({}, { key: 'Tab' })).toBe(true);
+    vm.t = (key, params = {}) => key.replace('__label__', () => params.label);
+    expect(vm.blockActionLabel('Add __label__', 'prix $& $1')).toBe(
+      'Add prix $& $1'
+    );
   });
 });

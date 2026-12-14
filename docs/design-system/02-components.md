@@ -1173,8 +1173,6 @@ case-sensitive CI filesystem.
 
 ---
 
-_Last updated: 2026-05-15 (v2.5 - Primitive/shell distinction documented; Bs\* renamed to kebab-case across the board)_
-
 ## Right panels (editor): comments, quality control, AI
 
 The three panels of the editor's right side share one frame (the shell: 52px
@@ -1241,3 +1239,7 @@ The editor never uses the browser's `confirm()`: a dialog of the editor (`ext/co
 - A card list (template blocks, saved blocks, galleries) is 8px between cards and **8px under the search field**, in every tab.
 - The active sub-tab's line is 3px, sitting on the bar's rule; the keyboard reaches every card and every hidden panel.
 - A tooltip on an image names it in bold above a rule, its facts below.
+
+---
+
+_Last updated: 2026-12-14 (v2.6 - the editor's right panels, status cards, confirmation dialog; earlier: v2.5 - Primitive/shell distinction documented; Bs\* renamed to kebab-case across the board)_

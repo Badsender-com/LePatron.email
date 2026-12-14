@@ -80,7 +80,7 @@
             <!-- /ko -->
           </div>
           <a href="javascript:void(0)" class="addblockbutton" role="button"
-            data-bind="click: $root.addBlock, event: { keydown: $root.pressOnSpace }, attr: { 'aria-label': $root.blockActionLabel('left-bar-add-block', $root.blockDisplayName($data)) }, button: { label: $root.t('Add') }">Add</a>
+            data-bind="click: $root.addBlock, attr: { 'aria-label': $root.blockActionLabel('left-bar-add-block', $root.blockDisplayName($data)) }, button: { label: $root.t('Add') }">Add</a>
         </div>
 
       </div>
@@ -132,7 +132,7 @@
                   <span class="lucide lucide-pencil" aria-hidden="true"></span>
                 </button>
               </div>
-              <a href="javascript:void(0)" role="button" data-bind="click: $root.addBlock, event: { keydown: $root.pressOnSpace }, attr: { 'aria-label': $root.blockActionLabel('left-bar-add-block', $root.savedBlockName($data)) }, button: { label: $root.t('Add') }">Add</a>
+              <a href="javascript:void(0)" role="button" data-bind="click: $root.addBlock, attr: { 'aria-label': $root.blockActionLabel('left-bar-add-block', $root.savedBlockName($data)) }, button: { label: $root.t('Add') }">Add</a>
             </div>
           </div>
         </div>

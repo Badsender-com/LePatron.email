@@ -14,6 +14,12 @@ jest.mock('axios', () => ({
   delete: jest.fn(),
 }));
 
+jest.mock('../../../packages/editor/src/js/ext/confirm-dialog', () => ({
+  confirmDialog: jest.fn(() => Promise.resolve(true)),
+}));
+const {
+  confirmDialog,
+} = require('../../../packages/editor/src/js/ext/confirm-dialog');
 const axios = require('axios');
 const Vue = require('vue/dist/vue.common');
 const {
@@ -28,6 +34,8 @@ const fr = require('../../../public/lang/badsender-fr.js');
 const en = require('../../../public/lang/badsender-en.js');
 
 setupShareLinks();
+// The harness resets every mock before a test: the dialog agrees again.
+beforeEach(() => confirmDialog.mockResolvedValue(true));
 
 describe('ShareLinkPanel', () => {
   it('lists the active links, without any address', async () => {
@@ -126,6 +134,30 @@ describe('ShareLinkPanel', () => {
     expect(el.querySelectorAll('.qc-share__item')).toHaveLength(0);
   });
 
+  it('asks before turning a link off, and keeps it when told no', async () => {
+    axios.get.mockResolvedValue({
+      data: {
+        items: [
+          {
+            id: 'l1',
+            createdAt: '2099-09-29T15:20:00Z',
+            expiresAt: '2099-10-06T00:00:00Z',
+          },
+        ],
+      },
+    });
+    confirmDialog.mockResolvedValueOnce(false);
+    const { el } = await mount();
+    el.querySelector('.qc-share__item .qc-icon-button--danger').click();
+    await flush();
+    expect(confirmDialog).toHaveBeenCalledWith(
+      'quality-share-turn-off-confirm',
+      expect.any(Object)
+    );
+    expect(axios.delete).not.toHaveBeenCalled();
+    expect(el.querySelectorAll('.qc-share__item')).toHaveLength(1);
+  });
+
   it('says each link turned off, a second one too', async () => {
     axios.get.mockResolvedValue({
       data: {
@@ -147,6 +179,9 @@ describe('ShareLinkPanel', () => {
     expect(region.textContent).toBe('quality-share-revoked');
 
     turnOff();
+    // The dialog's answer, then the region emptied.
+    await Promise.resolve();
+    await Promise.resolve();
     await Vue.nextTick();
     // Emptied first: the same words, said again, are heard again.
     expect(region.textContent).toBe('');
@@ -201,6 +236,7 @@ describe('ShareLinkPanel', () => {
     ).find((b) => /^Turn off/.test(b.getAttribute('aria-label')));
     button.click();
     button.click();
+    await flush();
     expect(axios.delete).toHaveBeenCalledTimes(1);
     done({});
     await flush();
