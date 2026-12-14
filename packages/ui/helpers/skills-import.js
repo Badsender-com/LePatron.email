@@ -54,7 +54,7 @@ export function reportCounts(report) {
 // what to know about it.
 function linksOf(report, keep) {
   return [...(report.created || []), ...(report.updated || [])]
-    .filter(keep)
+    .filter((item) => keep(item))
     .map(({ kind, id, version, warnings }) => ({
       id,
       version,
