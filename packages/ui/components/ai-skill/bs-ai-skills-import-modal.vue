@@ -154,7 +154,15 @@ export default {
     warningText(warning) {
       return this.$t(
         `skillsImport.warnings.${warning.code}`,
-        warningValues(warning, (key) => this.$t(key))
+        warningValues(
+          warning,
+          (key) => this.$t(key),
+          // A refusal the server names by its code, in words.
+          (code, named) => {
+            const key = `aiSkills.errors.${code}`;
+            return this.$te(key) ? this.$t(key, named) : code;
+          }
+        )
       );
     },
   },
@@ -234,6 +242,9 @@ export default {
             </span>
             <span v-if="item.reason" class="bs-ai-skills-import__reason">
               {{ $t(`skillsImport.reasons.${item.reason}`) }}
+            </span>
+            <span v-if="item.arrivesAs" class="bs-ai-skills-import__arrives">
+              {{ $t(`skillsImport.arrivesAs.${item.arrivesAs}`) }}
             </span>
             <span
               v-for="warning in item.warnings || []"
@@ -344,10 +355,12 @@ export default {
 
   &__reason,
   &__warning,
+  &__arrives,
   &__past {
     font-size: 0.8125rem;
   }
 
+  &__arrives,
   &__past {
     color: var(--gray-600);
   }

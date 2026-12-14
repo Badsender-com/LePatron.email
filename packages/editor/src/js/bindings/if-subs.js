@@ -3,7 +3,15 @@
 var ko = require('knockout');
 var console = require('console');
 
+// Subscriptions that every property carries whatever the template does with it:
+// a deep `ko.watch` of the whole content (the undo stack's is part of the
+// threshold, any other one is not) adds two to each property, and without this
+// offset every property would read as « in use », the content tab listing the
+// fields of the other markets, brands... of a template.
+var foreignSubscriptions = ko.observable(0);
+
 ko.bindingHandlers['ifSubs'] = {
+  foreignSubscriptions: foreignSubscriptions,
   // cloneNodes from ko.utils.cloneNodes (missing in minimized KO)
   cloneNodes: function (nodesArray, shouldCleanNodes) {
     for (var i = 0, j = nodesArray.length, newNodesArray = []; i < j; i++) {
@@ -30,9 +38,11 @@ ko.bindingHandlers['ifSubs'] = {
     }
     ko.computed(
       function () {
-        var dataValue = ko.utils.unwrapObservable(
-            valueAccessor().data.subsCount
-          ),
+        var dataValue =
+            ko.utils.unwrapObservable(valueAccessor().data.subsCount) -
+            // Only for a property counted itself: a global style is counted
+            // on its computed, which the deep watch does not subscribe to.
+            (valueAccessor().ownSubscriptions ? foreignSubscriptions() : 0),
           isFirstRender = !savedNodes,
           shouldDisplay,
           needsRefresh,

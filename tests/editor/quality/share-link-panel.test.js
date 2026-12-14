@@ -14,6 +14,12 @@ jest.mock('axios', () => ({
   delete: jest.fn(),
 }));
 
+jest.mock('../../../packages/editor/src/js/ext/confirm-dialog', () => ({
+  confirmDialog: jest.fn(() => Promise.resolve(true)),
+}));
+const {
+  confirmDialog,
+} = require('../../../packages/editor/src/js/ext/confirm-dialog');
 const axios = require('axios');
 const Vue = require('vue/dist/vue.common');
 const {
@@ -28,13 +34,24 @@ const fr = require('../../../public/lang/badsender-fr.js');
 const en = require('../../../public/lang/badsender-en.js');
 
 setupShareLinks();
+// The harness resets every mock before a test: the dialog agrees again.
+beforeEach(() => confirmDialog.mockResolvedValue(true));
 
 describe('ShareLinkPanel', () => {
   it('lists the active links, without any address', async () => {
     const { el } = await mount();
     expect(axios.get).toHaveBeenCalledWith(URL);
     expect(el.querySelectorAll('.qc-share__item')).toHaveLength(1);
-    expect(el.textContent).toMatch(/Created .+ by Ana, until/);
+    // Title and description, then who made the link (where someone did); the
+    // sentence stays for the buttons' names (screen readers).
+    const meta = el.querySelector('.qc-share__item .qc-share__meta');
+    expect([...meta.children].map((line) => line.textContent)).toEqual([
+      'quality-share-line-created',
+      'quality-share-line-until',
+    ]);
+    expect(el.querySelector('.qc-share__item .qc-share__by').textContent).toBe(
+      'quality-share-line-by'
+    );
     expect(
       el
         .querySelector('.qc-share__item button:last-of-type')
@@ -117,6 +134,30 @@ describe('ShareLinkPanel', () => {
     expect(el.querySelectorAll('.qc-share__item')).toHaveLength(0);
   });
 
+  it('asks before turning a link off, and keeps it when told no', async () => {
+    axios.get.mockResolvedValue({
+      data: {
+        items: [
+          {
+            id: 'l1',
+            createdAt: '2099-09-29T15:20:00Z',
+            expiresAt: '2099-10-06T00:00:00Z',
+          },
+        ],
+      },
+    });
+    confirmDialog.mockResolvedValueOnce(false);
+    const { el } = await mount();
+    el.querySelector('.qc-share__item .qc-icon-button--danger').click();
+    await flush();
+    expect(confirmDialog).toHaveBeenCalledWith(
+      'quality-share-turn-off-confirm',
+      expect.any(Object)
+    );
+    expect(axios.delete).not.toHaveBeenCalled();
+    expect(el.querySelectorAll('.qc-share__item')).toHaveLength(1);
+  });
+
   it('says each link turned off, a second one too', async () => {
     axios.get.mockResolvedValue({
       data: {
@@ -131,13 +172,16 @@ describe('ShareLinkPanel', () => {
     const { el } = await mount();
     const region = el.querySelector('[aria-live]');
     const turnOff = () =>
-      el.querySelector('.qc-share__item .qc-link-button--danger').click();
+      el.querySelector('.qc-share__item .qc-icon-button--danger').click();
 
     turnOff();
     await flush();
     expect(region.textContent).toBe('quality-share-revoked');
 
     turnOff();
+    // The dialog's answer, then the region emptied.
+    await Promise.resolve();
+    await Promise.resolve();
     await Vue.nextTick();
     // Emptied first: the same words, said again, are heard again.
     expect(region.textContent).toBe('');
@@ -168,9 +212,10 @@ describe('ShareLinkPanel', () => {
 
   it('shows until when each link lasts, to the minute', async () => {
     const { el } = await mount();
-    expect(el.querySelector('.qc-share__meta').textContent).toMatch(
-      /until .*\d{1,2}:\d{2}/
-    );
+    // The sentence is the buttons' name; the lines say the same in words.
+    expect(
+      el.querySelector('.qc-share__item button').getAttribute('aria-label')
+    ).toMatch(/until .*\d{1,2}:\d{2}/);
   });
 
   it('loads the list only once its tab is shown', async () => {
@@ -191,6 +236,7 @@ describe('ShareLinkPanel', () => {
     ).find((b) => /^Turn off/.test(b.getAttribute('aria-label')));
     button.click();
     button.click();
+    await flush();
     expect(axios.delete).toHaveBeenCalledTimes(1);
     done({});
     await flush();
@@ -200,5 +246,16 @@ describe('ShareLinkPanel', () => {
     const { el } = await mount(null);
     expect(el.querySelector && el.querySelector('.qc-share')).toBeFalsy();
     expect(axios.get).not.toHaveBeenCalled();
+  });
+});
+
+describe('the lines of an active link', () => {
+  it.each([
+    ['fr', fr],
+    ['en', en],
+  ])('are said in %s, with their dates and name', (_lang, lang) => {
+    expect(lang['quality-share-line-created']).toContain('__created__');
+    expect(lang['quality-share-line-by']).toContain('__name__');
+    expect(lang['quality-share-line-until']).toContain('__date__');
   });
 });

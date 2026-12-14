@@ -22,14 +22,14 @@ module.exports = {
   'gallery-template': 'Template gallery',
   'gallery-template-loading': 'Loading template gallery…',
   'gallery-template-empty': 'The template gallery is empty',
-  'gallery-remove-image': 'Delete __label__',
+  'gallery-remove-image': 'Remove __label__',
   'gallery-remove-image-confirm':
     'Remove "__label__" from the gallery?\n\n' +
     'It disappears from the list. Emails already using it are left untouched.',
   'gallery-request-unconfirmed':
     'The server did not answer in time: the change may or may not have been made. The gallery is reloading to show where it stands.',
   'gallery-remove-image-forbidden':
-    'You are not allowed to delete the images of this gallery',
+    'You are not allowed to remove the images of this gallery',
   'gallery-remove-image-success':
     'This image has been removed from the gallery',
   'gallery-remove-image-fail':
@@ -379,6 +379,9 @@ module.exports = {
   'left-bar-styles': 'Styles',
   'left-bar-block-search': 'Search...',
   'left-bar-block-search-empty': 'No block matches this search.',
+  'left-bar-add-block': 'Add __label__',
+  'left-bar-edit-block': 'Edit __label__',
+  'left-bar-delete-block': 'Delete __label__',
   'topbar-export': 'Export',
   'topbar-preview-label': 'Preview',
   'topbar-save-readonly': 'Read only: you cannot edit this email.',
@@ -424,6 +427,12 @@ module.exports = {
   'comments-save': 'Save',
   'comments-cancel': 'Cancel',
   'comments-edit': 'Edit',
+  'confirm-dialog-confirm': 'Confirm',
+  'confirm-dialog-cancel': 'Cancel',
+  'confirm-dialog-delete': 'Delete',
+  'confirm-dialog-remove': 'Remove',
+  'confirm-dialog-discard': 'Discard',
+  'confirm-dialog-reload': 'Reload',
   'comments-delete': 'Delete',
   'comments-reply': 'Reply',
   'comments-resolve': 'Resolve',
@@ -794,6 +803,7 @@ module.exports = {
   'send-test-banner-not-run':
     '__count__ checks could not run. You can send a test anyway.',
   'send-test-banner-stale': 'These results date from before your last changes.',
+  'send-test-banner-can-send': 'You can still send a test.',
   'send-test-banner-rerun': 'Re-run the checks',
   'send-test-banner-see-checks': 'See the checks',
   'send-test-banner-see-results': 'See the results',
@@ -1131,11 +1141,18 @@ module.exports = {
   '__count__ days': '__count__ days',
   'Create a link': 'Create a link',
   'Preview link': 'Preview link',
+  'gallery-upload-title': 'Drop your images here',
+  'gallery-upload-hint': 'or click to browse',
+  'quality-share-line-created': 'Created __created__',
+  'quality-share-line-by': 'By __name__',
+  'quality-share-line-until': 'Valid until __date__',
   'quality-share-copied': 'Copied',
   'Copy it now: it will not be shown again.':
     'Copy it now: it will not be shown again.',
   'Active links': 'Active links',
   'quality-share-turn-off': 'Turn off the link',
+  'quality-share-turn-off-confirm':
+    'Turn this link off? It will stop working, and it cannot be turned back on.',
   'The link could not be created': 'The link could not be created',
   'Copy failed: select the link and copy it':
     'Copy failed: select the link and copy it',

@@ -7,9 +7,14 @@
 .slidebar.right-panel {
   // ===== An approval: an event of the thread =====
   .comment-approval {
+    // The card of a ready email (.qc-status--ready): a flat success tint, the
+    // icon beside its text, the name as the title.
     display: flex;
-    gap: 10px;
-    padding: 4px 0;
+    align-items: center;
+    gap: 12px;
+    padding: @qc-pad-card;
+    border-radius: @qc-radius-card;
+    background: @qc-tint-success;
 
     &:focus {
       outline: none;
@@ -21,19 +26,18 @@
     }
 
     &__mark {
-      display: inline-flex;
       flex: none;
-      align-items: center;
-      justify-content: center;
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      background: @qc-tint-success;
+      font-size: 20px;
+      line-height: 1;
       color: @qc-success;
     }
 
+    // An approval that no longer holds is a neutral card, as a stale check.
+    &--lifted {
+      background: var(--gray-50);
+    }
+
     &--lifted &__mark {
-      background: var(--gray-100);
       color: var(--gray-600);
     }
 
@@ -57,9 +61,8 @@
 
     &__text {
       align-self: stretch;
-      padding: 8px 12px;
-      border-radius: @qc-radius;
-      background: var(--gray-50);
+      .qc-help();
+      color: var(--gray-900);
     }
 
     // Its text being edited, and the replies written under it before it
@@ -70,10 +73,15 @@
     }
 
     // « Modifier » and « Retirer l'approbation ».
+    // Icon buttons, as the actions of a comment card, a rule above them.
     &__actions {
       display: flex;
-      gap: 12px;
-      margin: 0;
+      align-items: center;
+      gap: 4px;
+      align-self: stretch;
+      margin: 2px 0 0;
+      padding-top: 8px;
+      border-top: 1px solid color-mix(in srgb, @qc-success 25%, transparent);
     }
 
     &__lifted {

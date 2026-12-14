@@ -1,4 +1,5 @@
 const Vue = require('vue/dist/vue.common');
+const { confirmDialog } = require('../../../ext/confirm-dialog');
 const { ModalComponent } = require('../modal/modalComponent');
 const {
   validateHtmlCodeLength,
@@ -37,10 +38,11 @@ const DEFAULT_OPTIONS = {
 
 // The editor's other destructive actions confirm the same way
 // (badsender-comments.js); guarded for environments without a window.
-const confirmAction = (message) =>
-  typeof window !== 'undefined' && typeof window.confirm === 'function'
-    ? window.confirm(message)
-    : false;
+const confirmAction = (message, t) =>
+  confirmDialog(message, {
+    t,
+    confirmLabel: t('confirm-dialog-delete'),
+  });
 
 const HtmlCodeModalComponent = Vue.component('HtmlCodeModal', {
   components: {
@@ -140,9 +142,12 @@ const HtmlCodeModalComponent = Vue.component('HtmlCodeModal', {
 
     // Clearing is a write like Apply, so it is one step on the undo stack: a
     // Ctrl+Z after it gets the value back as it was.
-    handleDelete() {
+    async handleDelete() {
       if (!this.accessor || !this.options.deleteKey) return;
-      if (!confirmAction(this.vm.t(this.options.deleteConfirmKey))) return;
+      const accessor = this.accessor;
+      if (!(await confirmAction(this.vm.t(this.options.deleteConfirmKey), this.vm.t))) return;
+      // The modal may have been closed or reopened on another value meanwhile.
+      if (this.accessor !== accessor) return;
       this.vm.startMultiple();
       this.accessor('');
       this.vm.stopMultiple();

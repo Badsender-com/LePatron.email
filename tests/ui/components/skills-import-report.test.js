@@ -131,10 +131,80 @@ describe('the report of an import', () => {
         ].map((el) => el.textContent.trim())
       )
     ).toEqual([
-      ['skillsImport.warnings.missing_expertises {"ids":"tone","nature":""}'],
-      ['skillsImport.warnings.nature_differs {"ids":"","nature":"Task skill"}'],
+      [
+        'skillsImport.warnings.missing_expertises {"ids":"tone","schemas":"","features":"","nature":"","reason":""}',
+      ],
+      [
+        'skillsImport.warnings.nature_differs {"ids":"","schemas":"","features":"","nature":"Task skill","reason":""}',
+      ],
       [],
     ]);
+  });
+
+  it('lists the new items it published apart from the drafts', () => {
+    const vm = mountReport({
+      created: [
+        {
+          kind: 'skill',
+          id: 'redaction.write',
+          version: '1.0',
+          status: 'active',
+        },
+        {
+          kind: 'skill',
+          id: 'qc.review',
+          version: '2.0',
+          status: 'draft',
+          warnings: [{ code: 'missing_schema', schemaIds: ['qcInput'] }],
+        },
+      ],
+      updated: [],
+      skipped: [],
+      failed: [],
+    });
+    const lists = [
+      ...vm.$el.querySelectorAll('.bs-ai-skills-import-report__items'),
+    ];
+
+    expect(texts(vm, '.bs-ai-skills-import-report__intro')).toEqual([
+      'skillsImport.report.published',
+      'skillsImport.report.publish',
+    ]);
+    expect(
+      lists.map((ul) =>
+        [...ul.querySelectorAll('a')].map((a) => a.getAttribute('href'))
+      )
+    ).toEqual([['/ai-skills/redaction.write'], ['/ai-skills/qc.review']]);
+  });
+
+  // The refusal's sentence is filled with what the refusal names.
+  it('says why a publication was refused, filled with what the refusal names', () => {
+    const vm = mountReport({
+      created: [
+        {
+          kind: 'skill',
+          id: 'qc.review',
+          version: '2.0',
+          status: 'draft',
+          warnings: [
+            {
+              code: 'not_published',
+              message: 'SKILL_TEMPLATE_UNKNOWN_FIELDS',
+              schemaId: 'genericTextInput',
+              fields: ['tone', 'length'],
+            },
+          ],
+        },
+      ],
+      updated: [],
+      skipped: [],
+      failed: [],
+    });
+
+    const [text] = texts(vm, '.bs-ai-skills-import-report__warning');
+    expect(text).toContain('genericTextInput');
+    expect(text).toContain('tone, length');
+    expect(text).not.toMatch(/\{\w+\}/);
   });
 
   it('says why an item was skipped, an item missing from the file too', () => {
