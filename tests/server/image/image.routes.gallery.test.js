@@ -6,7 +6,6 @@
 // the requests the gallery API accepts or refuses.
 
 jest.mock('sharp', () => jest.fn());
-jest.mock('puppeteer', () => ({}));
 jest.mock('../../../packages/server/common/models.common.js', () => ({
   CacheImages: { findOne: jest.fn() },
   Galleries: {

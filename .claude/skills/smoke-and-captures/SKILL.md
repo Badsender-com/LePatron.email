@@ -65,7 +65,7 @@ It starts the PR branch on port 3101 and the base branch (`origin/develop`, `--b
 - **Editor changed**: `BUILD_EDITOR=1`, or the PR side keeps the editor last built in its checkout.
 - **One side only, on an app already running**: `node .claude/skills/smoke-and-captures/scripts/capture.mjs --plan <plan.json> --base-url <url> --suffix after`.
 
-The first run takes a few minutes: an editor build for the base worktree, then a Nuxt build for each side. Both sides read the same local database. The browser is the newest Chromium Playwright installed (the one bundled with the repository's Puppeteer crashes on recent macOS), or `CHROME_PATH`.
+The first run takes a few minutes: an editor build for the base worktree, then a Nuxt build for each side. Both sides read the same local database. The browser is `CHROME_PATH`, or else the newest Chromium Playwright installed (`npx playwright install chromium`): the repository has `puppeteer-core` only, without a browser.
 
 **When the path is not known in advance** (where a bug shows, how a screen behaves on odd data), explore first with a browser you drive step by step (the Playwright tools), on the app the script runs or on `yarn dev`. Then write what you found as a plan, so the checks and the captures can be run again.
 

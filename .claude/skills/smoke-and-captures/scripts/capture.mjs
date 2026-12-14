@@ -20,7 +20,7 @@ import path from 'node:path';
 const args = parseArgs(process.argv.slice(2));
 const repo = path.resolve(args.repo || process.cwd());
 const requireFromRepo = createRequire(path.join(repo, 'package.json'));
-const puppeteer = requireFromRepo('puppeteer');
+const puppeteer = requireFromRepo('puppeteer-core');
 
 const plan = JSON.parse(await readFile(args.plan, 'utf8'));
 const baseUrl = (args['base-url'] || 'http://localhost:3000').replace(
@@ -253,9 +253,8 @@ function watch(page, list) {
   });
 }
 
-// The Chromium bundled with the repository's Puppeteer is too old for recent
-// macOS: CHROME_PATH, else the newest Chromium Playwright installed, else
-// Puppeteer's own.
+// The repository has puppeteer-core only, without a browser: CHROME_PATH,
+// else the newest Chromium Playwright installed.
 function findBrowser() {
   if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
   const caches = [
@@ -280,7 +279,10 @@ function findBrowser() {
       if (found) return found;
     }
   }
-  return undefined;
+  console.error(
+    'No browser found: set CHROME_PATH, or install one with `npx playwright install chromium`.'
+  );
+  process.exit(1);
 }
 
 function parseArgs(argv) {

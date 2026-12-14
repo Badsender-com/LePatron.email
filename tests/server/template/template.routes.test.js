@@ -8,7 +8,6 @@
 // the block list by its technical admins; another company's template reads as
 // not found.
 
-jest.mock('puppeteer', () => ({}));
 jest.mock('../../../packages/server/common/models.common.js', () => ({
   Templates: { findOne: jest.fn(), findById: jest.fn() },
   Groups: { findById: jest.fn() },
@@ -19,17 +18,6 @@ jest.mock('../../../packages/server/common/models.common.js', () => ({
 jest.mock('../../../packages/server/common/file-manage.service.js', () => ({
   parseMultipart: jest.fn(),
 }));
-jest.mock(
-  '../../../packages/server/template/generate-preview.controller.js',
-  () => {
-    const answer = (req, res) => res.json({});
-    return {
-      previewMarkup: jest.fn(answer),
-      generatePreviews: jest.fn(answer),
-      previewEvents: jest.fn(answer),
-    };
-  }
-);
 jest.mock('../../../packages/server/utils/logger.js', () => ({
   log: jest.fn(),
   info: jest.fn(),
@@ -46,7 +34,6 @@ const {
   Mailings,
 } = require('../../../packages/server/common/models.common.js');
 const fileManager = require('../../../packages/server/common/file-manage.service.js');
-const previews = require('../../../packages/server/template/generate-preview.controller.js');
 const ERROR_CODES = require('../../../packages/server/constant/error-codes.js');
 const { ROLES } = require('../../../packages/shared/access/roles.js');
 const {
@@ -145,7 +132,7 @@ describe('a template id that is not an ObjectId', () => {
       );
 
   it('covers every route that takes one', () => {
-    expect(routesWithId()).toHaveLength(10);
+    expect(routesWithId()).toHaveLength(7);
   });
 
   it.each(['undefined', 'not-an-id', `${OWN_TEMPLATE}x`])(
@@ -162,20 +149,8 @@ describe('a template id that is not an ObjectId', () => {
       expect(Templates.findById).not.toHaveBeenCalled();
       expect(Mailings.find).not.toHaveBeenCalled();
       expect(fileManager.parseMultipart).not.toHaveBeenCalled();
-      expect(previews.previewMarkup).not.toHaveBeenCalled();
-      expect(previews.generatePreviews).not.toHaveBeenCalled();
-      expect(previews.previewEvents).not.toHaveBeenCalled();
     }
   );
-
-  it('lets an ObjectId through to the controller', async () => {
-    const res = await request(app(superAdmin)).get(
-      `/api/templates/${OWN_TEMPLATE}/preview`
-    );
-
-    expect(res.status).toBe(200);
-    expect(previews.previewMarkup).toHaveBeenCalledTimes(1);
-  });
 });
 
 describe('GET /api/templates/:templateId', () => {

@@ -2,8 +2,28 @@
 
 const { SectionIdRegex } = require('../constant/skill-constants.js');
 
-const H2_LINE = /^##\s+(.*)$/;
+// A level-2 heading, `## Title`, or `##` alone, an empty one.
+const H2_LINE = /^##(?:\s+(.*))?$/;
 const BRACKET_PREFIX = /^\[([^\]]+)\]\s*(.*)$/;
+
+// The level-2 headings of a Markdown text, by their content, read line by
+// line.
+const headingsOf = (markdown) =>
+  typeof markdown === 'string' && markdown.length
+    ? markdown.split(/\r?\n/).flatMap((line) => {
+        const match = H2_LINE.exec(line.trim());
+        return match ? [(match[1] || '').trim()] : [];
+      })
+    : [];
+
+/**
+ * The level-2 headings that do not start with their `[section-id]`.
+ *
+ * @param {string} markdown
+ * @returns {string[]} their content, as written
+ */
+const untitledHeadingsOf = (markdown) =>
+  headingsOf(markdown).filter((heading) => !BRACKET_PREFIX.test(heading));
 
 /**
  * Parse a Markdown body and extract `[section-id] Title` H2 sections.
@@ -25,18 +45,9 @@ function parseSections(markdown) {
   const warnings = [];
   const seenIds = new Set();
 
-  if (typeof markdown !== 'string' || markdown.length === 0) {
-    return { sections, errors, warnings };
-  }
-
-  const lines = markdown.split(/\r?\n/);
   let position = 0;
 
-  for (const line of lines) {
-    const h2Match = H2_LINE.exec(line.trim());
-    if (!h2Match) continue;
-
-    const h2Content = h2Match[1].trim();
+  for (const h2Content of headingsOf(markdown)) {
     const bracketMatch = BRACKET_PREFIX.exec(h2Content);
 
     if (!bracketMatch) {
@@ -67,4 +78,4 @@ function parseSections(markdown) {
   return { sections, errors, warnings };
 }
 
-module.exports = { parseSections };
+module.exports = { parseSections, untitledHeadingsOf };

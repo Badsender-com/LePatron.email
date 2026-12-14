@@ -224,6 +224,9 @@ MailingSchema.index({ tags: -1 });
 MailingSchema.index({ _company: 1, tags: 1 });
 MailingSchema.index({ _company: 1, _parentFolder: 1, updatedAt: -1 });
 MailingSchema.index({ _company: 1, _workspace: 1, updatedAt: -1 });
+// The same, by creation: list_mailings sorts by either (MCP, #1804).
+MailingSchema.index({ _company: 1, _parentFolder: 1, createdAt: -1 });
+MailingSchema.index({ _company: 1, _workspace: 1, createdAt: -1 });
 // Admin group-wide listing (GET /groups/:groupId/mailings → group.controller
 // readMailings) sorts ALL of a company's mailings by one column. Without a
 // composite { _company, <sortField> } index, Mongo scans a global single-field
@@ -370,6 +373,9 @@ MailingSchema.statics.findForApiWithPagination = async function findForApiWithPa
       _workspace: 1,
       _parentFolder: 1,
       espIds: 1,
+      // What a mailing's status reads besides its approval (MCP, ADR 0012).
+      subject: 1,
+      plannedSendDate: 1,
       updatedAt: 1,
       createdAt: 1,
     },

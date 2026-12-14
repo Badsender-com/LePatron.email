@@ -5,7 +5,10 @@ const path = require('path');
 const tmpl = require('blueimp-tmpl');
 
 const config = require('../node.config.js');
-const logger = require('../utils/logger.js');
+// The links in the emails are built on it.
+const { siteOrigin } = require('../utils/site-origin.js');
+// The email is in the account's language when it is translated.
+const { resolveLanguage } = require('../utils/account-language.js');
 const {
   COMMON_TEXTS,
   PASSWORD_TEXTS,
@@ -26,10 +29,6 @@ tmpl.load = function (id) {
 // put in cache
 const accountTemplate = tmpl('account-email');
 
-// The languages of the application: the emails speak those, no other.
-const LANGUAGES = ['fr', 'en'];
-const FALLBACK_LANGUAGE = 'en';
-
 // The images of the emails, built by scripts/build-email-images.js from the
 // logo and the icons of the application. The application serves them from its
 // public folder (public/media/email): an email links them by an absolute
@@ -39,38 +38,6 @@ const DEFAULT_ICON = 'lock';
 
 const PRIVACY_URL = 'https://www.badsender.com/vie-privee/';
 const DPO_EMAIL = 'dpo@badsender.com';
-
-// The links in the emails use the scheme the site is served with: https
-// everywhere but in development, as the FORCE HTTPS middleware of index.js
-// decides (`forcessl` arrives as a string from the environment, "false"
-// included, so it cannot tell).
-function siteOrigin() {
-  return `http${config.isDev ? '' : 's'}://${config.host}`;
-}
-
-/**
- * The language an email is written in: the account's when the application
- * translates it, English otherwise. An untranslated language is logged, so
- * it is not mistaken for a choice.
- *
- * @param {string} [lang]
- * @returns {'fr'|'en'}
- */
-function resolveLanguage(lang) {
-  // `fr-FR` and `FR` are French. The value is a free string of the account:
-  // it is logged quoted and cut, never raw.
-  const base =
-    typeof lang === 'string' ? lang.trim().toLowerCase().split(/[-_]/)[0] : '';
-  if (LANGUAGES.includes(base)) return base;
-  if (lang) {
-    logger.warn(
-      `[email] ${JSON.stringify(
-        String(lang).slice(0, 20)
-      )} is not a translated language: the email is in ${FALLBACK_LANGUAGE}`
-    );
-  }
-  return FALLBACK_LANGUAGE;
-}
 
 /**
  * Everything `mail.send` needs of an email but the recipient.
@@ -129,7 +96,6 @@ function composeEmail(texts, lang, { url, icon = DEFAULT_ICON, code } = {}) {
 module.exports = {
   composeEmail,
   siteOrigin,
-  resolveLanguage,
   PASSWORD_TEXTS,
   passwordTextsFor,
   ICONS,

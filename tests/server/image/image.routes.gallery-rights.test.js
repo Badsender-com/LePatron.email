@@ -12,7 +12,6 @@
 // MongoDB would: findOne honours `_id` and `_company`.
 
 jest.mock('sharp', () => jest.fn());
-jest.mock('puppeteer', () => ({}));
 jest.mock('../../../packages/server/common/models.common.js', () => ({
   CacheImages: { findOne: jest.fn() },
   Galleries: {
