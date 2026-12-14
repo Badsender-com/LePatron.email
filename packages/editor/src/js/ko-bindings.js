@@ -6,6 +6,7 @@ require('./bindings/jqueryui-spinner.js');
 require('./bindings/jqueryui-tabs.js');
 // require("./bindings/colorpicker.js");
 require('./bindings/badsender-colorpicker.js');
+require('./bindings/image-editor-preference.js');
 require('./bindings/blocks.js');
 require('./bindings/csstext.js');
 require('./bindings/bind-iframe.js');

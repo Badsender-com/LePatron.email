@@ -59,7 +59,7 @@ const computedKeys = [
 
 // The image editor's own strings travel through a separate bag, built in
 // app.js, and do not carry the `gallery-` prefix.
-const editorKeys = ['upload', 'upload-as-new-file', 'cancel'];
+const editorKeys = ['upload', 'cancel'];
 
 const keys = Array.from(new Set(literalKeys.concat(computedKeys, editorKeys)));
 

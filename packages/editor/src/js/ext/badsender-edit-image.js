@@ -38,9 +38,9 @@ const BLOCK_GALLERY_TYPE = 'mailing';
 // where the pencil looks for the label of the image it edits, in this order
 const GALLERY_TYPES = ['mailing', 'template'];
 
-// The editor's canvas (bindings/image-editor.js): present while an editor is
-// open, whose modal a second one would stack on.
-const EDITOR_CANVAS_ID = 'konva-editor';
+// The editor's dialog (vue/components/image-editor/editor.template.js): present
+// while an editor is open, over which a second one would stack.
+const OPEN_EDITOR = '.image-editor';
 
 function editImagePlugin(viewModel) {
   const opening = createOpeningLock();
@@ -110,7 +110,7 @@ function createOpeningLock() {
   let busy = false;
   return {
     run(trigger, open) {
-      if (busy || document.getElementById(EDITOR_CANVAS_ID)) {
+      if (busy || document.querySelector(OPEN_EDITOR)) {
         return Promise.resolve(false);
       }
       busy = true;
