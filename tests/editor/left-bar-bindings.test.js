@@ -274,4 +274,17 @@ describe('the buttons of a block card', () => {
       'Add prix $& $1'
     );
   });
+
+  // Their aria-label already says what the tooltip shows: a screen reader
+  // should not hear it a second time from jQuery UI's live region.
+  it('keep the tooltips of edit and delete out of the live region', () => {
+    const binds = ['left-bar-delete-block', 'left-bar-edit-block'].map((key) =>
+      toolbox
+        .split('\n')
+        .find((line) => line.includes(`blockActionLabel('${key}'`))
+    );
+    binds.forEach((line) => {
+      expect(line).toMatch(/tooltips: \{ quiet: true \}/);
+    });
+  });
 });
