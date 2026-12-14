@@ -6,6 +6,8 @@
 // the default, and loses the choice with the tab.
 
 const OPEN_ON_UPLOAD = 'badsender.imageEditor.openOnUpload';
+// the choice of this page, for a browser that keeps nothing
+let chosen = null;
 
 const storage = () => {
   try {
@@ -23,16 +25,18 @@ const storage = () => {
 function opensOnUpload() {
   try {
     const store = storage();
-    return !store || store.getItem(OPEN_ON_UPLOAD) !== 'false';
+    if (store) return store.getItem(OPEN_ON_UPLOAD) !== 'false';
   } catch (error) {
-    return true;
+    // read from the page below
   }
+  return chosen !== false;
 }
 
 /**
  * @param {boolean} opens
  */
 function setOpensOnUpload(opens) {
+  chosen = Boolean(opens);
   try {
     const store = storage();
     if (store) store.setItem(OPEN_ON_UPLOAD, opens ? 'true' : 'false');

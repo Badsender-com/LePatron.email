@@ -163,3 +163,122 @@ describe('image editor session — transform', () => {
     expect(session.state().flipY).toBe(false);
   });
 });
+
+describe('image editor session — a gesture is one step, and only one', () => {
+  let createSession;
+  let session;
+  const box = { x: 0, y: 0, width: 100, height: 100, color: '#000000' };
+
+  beforeAll(() => {
+    ({ createSession } = require(MODULE));
+  });
+
+  beforeEach(() => {
+    session = createSession(photo());
+  });
+
+  it('keeps two drags of the tilt handle apart, though the first is let go where it was', () => {
+    session.setTilt(12, { live: true });
+    session.setTilt(30, { live: true });
+    // the handle let go: the same angle again, not live
+    session.setTilt(30);
+    session.setTilt(45, { live: true });
+    session.setTilt(60, { live: true });
+    session.setTilt(60);
+
+    session.undo();
+
+    expect(session.state().tilt).toBe(30);
+  });
+
+  it('keeps two sliders dragged one after the other apart', () => {
+    session.setAdjustments({ brightness: 0.1 }, { live: true });
+    session.setAdjustments({ brightness: 0.3 }, { live: true });
+    session.setAdjustments({ brightness: 0.3 });
+    session.setAdjustments({ contrast: 20 }, { live: true });
+    session.setAdjustments({ contrast: 40 }, { live: true });
+    session.setAdjustments({ contrast: 40 });
+
+    session.undo();
+
+    expect(session.state().adjustments).toMatchObject({
+      brightness: 0.3,
+      contrast: 0,
+    });
+  });
+
+  it('keeps the same slider dragged twice apart', () => {
+    session.setAdjustments({ brightness: 0.3 }, { live: true });
+    session.setAdjustments({ brightness: 0.3 });
+    session.setAdjustments({ brightness: 0.6 }, { live: true });
+    session.setAdjustments({ brightness: 0.6 });
+
+    session.undo();
+
+    expect(session.state().adjustments.brightness).toBe(0.3);
+  });
+
+  it('keeps the opacity of two layers apart, and an opacity from a nudge', () => {
+    const a = session.addRectangle(box);
+    const b = session.addRectangle(box);
+    session.setLayerOpacity(a, 0.5, { live: true });
+    session.setLayerOpacity(a, 0.5);
+    session.setLayerOpacity(b, 0.2, { live: true });
+    session.setLayerOpacity(b, 0.2);
+    session.setLayerBox(b, { x: 10, y: 0 }, { live: true });
+
+    session.undo();
+    expect(session.layer(b)).toMatchObject({ x: 0, opacity: 0.2 });
+
+    session.undo();
+    expect(session.layer(b).opacity).toBe(1);
+    expect(session.layer(a).opacity).toBe(0.5);
+  });
+
+  it('keeps the nudges of two layers apart, and two runs on the same one once the key is released', () => {
+    const a = session.addRectangle(box);
+    const b = session.addRectangle(box);
+    session.setLayerBox(a, { x: 1, y: 0 }, { live: true });
+    session.setLayerBox(a, { x: 2, y: 0 }, { live: true });
+    session.setLayerBox(b, { x: 5, y: 0 }, { live: true });
+
+    session.undo();
+    expect(session.layer(a).x).toBe(2);
+    expect(session.layer(b).x).toBe(0);
+
+    session.endGesture();
+    session.setLayerBox(a, { x: 3, y: 0 }, { live: true });
+    session.undo();
+    expect(session.layer(a).x).toBe(2);
+  });
+
+  it('takes several layers away as one step', () => {
+    const ids = [box, box, box].map((each) => session.addRectangle(each));
+
+    session.removeLayers(ids);
+    expect(session.state().layers).toHaveLength(0);
+
+    session.undo();
+    expect(session.state().layers).toHaveLength(3);
+  });
+
+  it('makes no step of a size that is the one there is, and keeps what can be redone', () => {
+    session.rotate(90);
+    session.undo();
+    expect(session.canRedo()).toBe(true);
+
+    session.resize({ width: 1200 });
+
+    expect(session.canUndo()).toBe(false);
+    expect(session.canRedo()).toBe(true);
+  });
+
+  it('still says a size was cut to the ceiling when that changes nothing', () => {
+    const large = createSession({ ...photo(), width: 4000, height: 3000 });
+
+    large.resize({ width: 5000 });
+
+    expect(large.canUndo()).toBe(false);
+    expect(large.warnings()).toContain('size-capped');
+  });
+});

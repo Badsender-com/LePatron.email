@@ -3000,3 +3000,111 @@ describe('image editor contract — dialog', () => {
     });
   });
 });
+
+describe('image editor contract — what a review of the editor found', () => {
+  const key = (name, options = {}) =>
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: name,
+        bubbles: true,
+        cancelable: true,
+        ...options,
+      })
+    );
+  const rows = () => document.querySelectorAll('[data-editor-layer-select]');
+  const addRectangle = async () => {
+    await press('[data-editor-tool="shape"]');
+    await press('[data-editor-shape-add="rectangle"]');
+  };
+  const pickAlso = async (row) => {
+    row.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, shiftKey: true })
+    );
+    await flush();
+  };
+
+  it('tells the canvas which tool is open before it draws, so the layers are in reach as soon as a tool is left', async () => {
+    open();
+    await press('[data-editor-tool="resize"]');
+    await press('[data-editor-tool="text"]');
+
+    const lastMode = mockCanvas.setResizeMode.mock.calls.slice(-1)[0][0];
+    const told = mockCanvas.setResizeMode.mock.invocationCallOrder.slice(-1)[0];
+    const drawn = mockCanvas.render.mock.invocationCallOrder.slice(-1)[0];
+    expect(lastMode.active).toBe(false);
+    expect(told).toBeLessThan(drawn);
+  });
+
+  it('takes the selected layer away with Backspace as with Delete', async () => {
+    open();
+    await addRectangle();
+
+    key('Backspace');
+    await flush();
+
+    expect(lastDrawn().layers).toHaveLength(0);
+  });
+
+  it('gives several layers deleted together back with one undo', async () => {
+    open();
+    await addRectangle();
+    await press('[data-editor-shape-add="rectangle"]');
+    await pickAlso(rows()[1]);
+
+    key('Delete');
+    await flush();
+    expect(lastDrawn().layers).toHaveLength(0);
+
+    await press('[data-editor-undo]');
+    expect(lastDrawn().layers).toHaveLength(2);
+  });
+
+  it('still moves the layer that is left when an undo takes another of the selection away', async () => {
+    open();
+    await addRectangle();
+    await press('[data-editor-shape-add="rectangle"]');
+    // the first one added is the second row: it becomes the one selected
+    rows()[1].click();
+    await flush();
+    await pickAlso(rows()[0]);
+    // the adding of the second rectangle is undone
+    await press('[data-editor-undo]');
+    const start = lastDrawn().layers[0].x;
+
+    expect(() => key('ArrowRight')).not.toThrow();
+    await flush();
+
+    expect(lastDrawn().layers).toHaveLength(1);
+    expect(lastDrawn().layers[0].x).toBe(start + 1);
+  });
+
+  it('steps a narrow field by ten of its own steps with Shift, not from one end to the other', async () => {
+    open();
+    await press('[data-editor-tool="text"]');
+    await press('[data-editor-text-add]');
+    const field = $('[data-editor-text-line-height]');
+    field.value = '1.2';
+
+    field.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'ArrowUp',
+        shiftKey: true,
+        bubbles: true,
+        cancelable: true,
+      })
+    );
+    await flush();
+
+    expect(lastDrawn().layers[0].lineHeight).toBe(2.2);
+  });
+
+  it('does not take a size under a pixel', async () => {
+    open();
+    await press('[data-editor-tool="resize"]');
+
+    await typeInto('[data-editor-resize-width]', '0');
+
+    expect(lastDrawn()).toMatchObject({ width: 1200, height: 800 });
+    expect($('[data-editor-undo]').disabled).toBe(true);
+  });
+});

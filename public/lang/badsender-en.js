@@ -234,9 +234,6 @@ module.exports = {
   'vertical-mirror': 'Vertical mirror',
   'horizontal-mirror': 'Horizontal mirror',
   'error-server': 'An error has occured while calling server API :(',
-  'editor-text-color': 'Color',
-  'editor-text-size': 'Size',
-  'editor-text-font': 'Font',
   cancel: 'Cancel',
   upload: 'Save',
   // Reopening the editor on a stored image can only ever add one: the

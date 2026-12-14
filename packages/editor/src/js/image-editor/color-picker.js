@@ -19,6 +19,47 @@ const HIDE_DELAY = 2000;
 const GAP = 4;
 
 let shared = null;
+// takes the keys of the picker that is open back, when another opens
+let release = () => {};
+
+// The picker is put at the end of the page, outside the dialog it is opened
+// from: the Tab key never reaches it, and its own Escape only works once the
+// focus is in it. So the focus is put in its first field when it opens; Escape,
+// or Tab past either end, closes it and gives the focus back to the control.
+function reachByKeyboard(anchor) {
+  release();
+  const root = shared.$root && shared.$root.el;
+  if (!root || !root.querySelectorAll) return;
+  const fields = () =>
+    Array.from(root.querySelectorAll('input, button')).filter(
+      (field) => field.offsetParent !== null && !field.disabled
+    );
+  const leave = () => {
+    release();
+    if (shared && shared.hide) shared.hide();
+    anchor.focus();
+  };
+  const onKeydown = (event) => {
+    const shownFields = fields();
+    const first = shownFields[0];
+    const last = shownFields[shownFields.length - 1];
+    const pastAnEnd =
+      event.key === 'Tab' &&
+      (event.shiftKey ? event.target === first : event.target === last);
+    if (event.key !== 'Escape' && !pastAnEnd) return;
+    // the dialog behind has the same keys: this one is the picker's
+    event.preventDefault();
+    event.stopPropagation();
+    leave();
+  };
+  root.addEventListener('keydown', onKeydown);
+  release = () => {
+    root.removeEventListener('keydown', onKeydown);
+    release = () => {};
+  };
+  const [first] = fields();
+  if (first) first.focus();
+}
 
 /**
  * @param {{show: Function}} picker the editor's colour picker
@@ -28,6 +69,7 @@ function register(picker) {
 }
 
 function unregister() {
+  release();
   shared = null;
 }
 
@@ -53,6 +95,7 @@ function open({ anchor, color, onChange }) {
       if (normalized) onChange(normalized);
     }
   );
+  reachByKeyboard(anchor);
   return true;
 }
 

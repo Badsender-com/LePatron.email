@@ -13,7 +13,7 @@ const tilt = require('./tilt');
  * @param {() => object} session.state the state of the image
  * @param {(next: (state: object) => object) => void} session.change one step
  */
-function tiltActions({ transient, state, change }) {
+function tiltActions({ transient, state, change, settle }) {
   return {
     /**
      * Turns the base image to an angle, as it was before it was turned: the
@@ -25,7 +25,11 @@ function tiltActions({ transient, state, change }) {
      */
     setTilt(degrees, { live = false } = {}) {
       const angle = tilt.normalize(degrees);
-      if (angle === state().tilt) return;
+      if (angle === state().tilt) {
+        // a handle let go where it already was: the drag is over all the same
+        if (!live) settle();
+        return;
+      }
       change((next) => {
         // the image as it was before it was turned, which an earlier tilt kept
         const from = next.tiltFrom || {
@@ -50,7 +54,7 @@ function tiltActions({ transient, state, change }) {
         next.tilt = angle;
         next.tiltFrom = angle === 0 ? null : from;
         return next;
-      }, { merge: live });
+      }, { merge: live && 'tilt' });
     },
   };
 }

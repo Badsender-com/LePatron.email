@@ -2,7 +2,7 @@
 
 Épique : [#1717](https://github.com/Badsender-com/LePatron.email/issues/1717) · décisions : [ADR 0033](../adr/0033-the-image-editor-composes-layers-over-a-base-image.md) · vocabulaire : `GLOSSARY.md` (éditeur d'image, image de base, calque).
 
-Branche : `feat/image-editor-ui`, **une seule PR** (le ticket 01 inclus), avec un commit par ticket et le numéro du ticket dans le message.
+Branche d'origine : `feat/image-editor-ui` (#1843), un commit par ticket. Elle est livrée en **21 PR empilées** (#1844 à #1864, une par ticket ou groupe de tickets, puis les ajouts hors épique), fusionnées dans `feat/image-editor-integration`, puis une seule PR vers `develop`.
 
 ## Ce qui change
 

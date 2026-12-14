@@ -491,3 +491,37 @@ describe('image editor session — crop, with the rest of the editing', () => {
     expect(session.warnings()).toContain('enlarging-past-original');
   });
 });
+
+describe('image editor crop — the ceiling and the least of a selection', () => {
+  const crop = require('../../../packages/editor/src/js/image-editor/crop');
+  const free = { ratio: 'free', orientation: 'landscape' };
+
+  it('lets the selection of an image larger than the ceiling keep all of it', () => {
+    const frame = { width: 6000, height: 4000 };
+
+    expect(
+      crop.fit(frame, free, { x: 0, y: 100, width: 6000, height: 3900 })
+    ).toEqual({ x: 0, y: 100, width: 6000, height: 3900 });
+  });
+
+  it('still holds a selection that goes past a smaller image to the ceiling', () => {
+    const frame = { width: 1200, height: 800 };
+
+    expect(
+      crop.fit(frame, free, { x: 0, y: 0, width: 9000, height: 800 }).width
+    ).toBe(4000);
+  });
+
+  it('gives a ratio typed, however extreme, a pixel at least each way', () => {
+    const frame = { width: 400, height: 300 };
+
+    expect(crop.largestCentred(frame, '999:1', 'landscape')).toMatchObject({
+      width: 400,
+      height: 1,
+    });
+    expect(crop.largestCentred(frame, '1:999', 'landscape')).toMatchObject({
+      width: 1,
+      height: 300,
+    });
+  });
+});

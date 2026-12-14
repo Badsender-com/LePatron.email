@@ -66,10 +66,12 @@ function createSession({ width, height, mimeType, label }) {
   };
 
   // Every action goes through here: it is one step of the history. A `merge`
-  // change follows the one before it when that was one too, so that a handle
-  // dragged through a hundred angles is one step and not a hundred.
+  // change names the gesture it is part of, and follows the one before it when
+  // that was of the same gesture, so that a handle dragged through a hundred
+  // angles is one step and not a hundred. Two gestures never share a step:
+  // another name starts one, and so does a gesture that was let go (`settle`).
   function change(next, { merge = false } = {}) {
-    if (!(merge && transient.merging)) {
+    if (!(merge && transient.merging === merge)) {
       undoable.push(clone(state));
       if (undoable.length > HISTORY_LIMIT) undoable.shift();
       redoable = [];
@@ -95,6 +97,10 @@ function createSession({ width, height, mimeType, label }) {
     frame,
     state: () => state,
     change: (next, options) => change(next, options),
+    // the gesture is over: what comes next is a step of its own
+    settle: () => {
+      transient.merging = false;
+    },
   };
 
   return {
@@ -105,6 +111,9 @@ function createSession({ width, height, mimeType, label }) {
     ...backgroundActions(access),
     ...shadowActions(access),
     ...adjustActions(access),
+
+    // a handle let go, a key released: what comes next is a step of its own
+    endGesture: () => access.settle(),
 
     state: () => ({
       ...clone(state),
@@ -185,13 +194,18 @@ function createSession({ width, height, mimeType, label }) {
       if (!given.length || !given.every(Number.isFinite)) {
         throw new RangeError('resize needs a width or a height, as numbers');
       }
+      // The size there is, asked for again or cut back to it by the ceiling,
+      // is not a step: what could be redone still can, and the ceiling is told
+      const asking = { width: asked, height: askedHeight };
+      const wanted = size.resolve(state, asking, ratioLocked);
+      const same = wanted.width === state.width && wanted.height === state.height;
+      if (same && !state.tilt) {
+        capped = wanted.capped;
+        return;
+      }
       change((next) => {
         tilt.settle(next);
-        const resized = size.resolve(
-          next,
-          { width: asked, height: askedHeight },
-          ratioLocked
-        );
+        const resized = size.resolve(next, asking, ratioLocked);
         capped = resized.capped;
         next.layers = layers.scaled(
           next.layers,

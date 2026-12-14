@@ -134,7 +134,23 @@ function shapeNode(layer) {
     return new Konva.Rect({ ...box, cornerRadius: radiiOf(layer.corners) });
   }
   const points = pointsOf(layer.type, width, height, layer.points);
-  if (points) return new Konva.Line({ ...box, points, closed: true });
+  // Drawn as a shape of the size of the layer, not as a line: a line measures
+  // itself by its points, which do not reach the sides of the box for most
+  // stars, and the layer would shrink each time its handles are let go
+  if (points) {
+    return new Konva.Shape({
+      ...box,
+      sceneFunc(context, shape) {
+        context.beginPath();
+        context.moveTo(points[0], points[1]);
+        for (let i = 2; i < points.length; i += 2) {
+          context.lineTo(points[i], points[i + 1]);
+        }
+        context.closePath();
+        context.fillStrokeShape(shape);
+      },
+    });
+  }
   return new Konva.Shape({
     ...box,
     sceneFunc(context, shape) {
@@ -182,6 +198,7 @@ function drawLayers(
         measured[layer.id] = { width: node.width(), height: node.height() };
       }
       // a locked layer is not under the pointer: what is behind it can be reached
+      if (interactive && layer.locked) node.listening(false);
       if (interactive && !layer.locked) {
         node.setAttrs({ draggable: true });
         // Not on `dragstart`: picking redraws, and a node that is redrawn

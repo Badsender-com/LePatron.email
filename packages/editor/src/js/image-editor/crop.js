@@ -58,12 +58,13 @@ function largestCentred(frame, ratio, orientation) {
   }
   const value = ratioValue(ratio, orientation);
   const fitsByHeight = frame.width / frame.height > value;
+  // at least a pixel each way, whatever the ratio typed
   const width = fitsByHeight
-    ? Math.round(frame.height * value)
+    ? Math.max(1, Math.round(frame.height * value))
     : frame.width;
   const height = fitsByHeight
     ? frame.height
-    : Math.round(frame.width / value);
+    : Math.max(1, Math.round(frame.width / value));
   return {
     x: Math.round((frame.width - width) / 2),
     y: Math.round((frame.height - height) / 2),
@@ -88,6 +89,19 @@ function reach(frame, selection) {
 }
 
 /**
+ * The most a selection can measure: the ceiling of an image, or the image
+ * itself when it is already larger (it was opened so, and all of it can be kept).
+ * @param {{width: number, height: number}} frame
+ * @returns {{width: number, height: number}}
+ */
+function ceiling(frame) {
+  return {
+    width: Math.max(size.MAX_SIZE, frame.width),
+    height: Math.max(size.MAX_SIZE, frame.height),
+  };
+}
+
+/**
  * A rectangle made into a selection that can be: whole pixels, at least one, no
  * larger than the ceiling of an image, in the ratio when there is one (the width
  * leads), and holding at least a pixel of the image. It can go past the frame.
@@ -96,13 +110,14 @@ function reach(frame, selection) {
  * @param {{x: number, y: number, width: number, height: number}} rect
  */
 function fit(frame, { ratio, orientation }, rect) {
-  let width = clamp(Math.round(rect.width), 1, size.MAX_SIZE);
-  let height = clamp(Math.round(rect.height), 1, size.MAX_SIZE);
+  const most = ceiling(frame);
+  let width = clamp(Math.round(rect.width), 1, most.width);
+  let height = clamp(Math.round(rect.height), 1, most.height);
   if (ratio !== 'free') {
     const value = ratioValue(ratio, orientation);
     height = Math.max(1, Math.round(width / value));
-    if (height > size.MAX_SIZE) {
-      height = size.MAX_SIZE;
+    if (height > most.height) {
+      height = most.height;
       width = Math.max(1, Math.round(height * value));
     }
   }
@@ -115,4 +130,13 @@ function fit(frame, { ratio, orientation }, rect) {
   };
 }
 
-module.exports = { RATIOS, parseRatio, isRatio, ratioValue, largestCentred, reach, fit };
+module.exports = {
+  RATIOS,
+  parseRatio,
+  isRatio,
+  ratioValue,
+  largestCentred,
+  reach,
+  ceiling,
+  fit,
+};

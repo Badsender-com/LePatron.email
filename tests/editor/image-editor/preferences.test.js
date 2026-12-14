@@ -95,3 +95,41 @@ describe('image editor preferences — the checkbox of the gallery', () => {
     expect(prefs.opensOnUpload()).toBe(true);
   });
 });
+
+describe('image editor preferences — one choice, wherever it is shown', () => {
+  const checkbox = () => {
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    return box;
+  };
+
+  it('ticks the checkbox of every gallery when one is ticked', () => {
+    jest.resetModules();
+    const handlers = {};
+    jest.doMock('knockout', () => ({ bindingHandlers: handlers }));
+    require('../../../packages/editor/src/js/bindings/image-editor-preference');
+    const [email, template] = [checkbox(), checkbox()];
+    handlers.imageEditorOpensOnUpload.init(email);
+    handlers.imageEditorOpensOnUpload.init(template);
+
+    email.checked = false;
+    email.dispatchEvent(new Event('change'));
+
+    expect(template.checked).toBe(false);
+  });
+
+  it('keeps the choice for the page in a browser that stores nothing', () => {
+    jest.resetModules();
+    const prefs = require('../../../packages/editor/src/js/image-editor/preferences');
+    const getter = jest
+      .spyOn(window, 'localStorage', 'get')
+      .mockImplementation(() => {
+        throw new Error('storage is blocked');
+      });
+
+    prefs.setOpensOnUpload(false);
+
+    expect(prefs.opensOnUpload()).toBe(false);
+    getter.mockRestore();
+  });
+});

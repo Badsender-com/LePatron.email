@@ -12,11 +12,19 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
  * @param {object} session what the adjustments need of the session
  * @param {() => object} session.state the state of the image
  * @param {(next: (state: object) => object, options?: object) => void} session.change one step
+ * @param {() => void} session.settle ends the gesture that is going on
  */
-function adjustActions({ state, change }) {
-  const set = (values, merge) => {
+function adjustActions({ state, change, settle }) {
+  // `live` values are one gesture for each adjustment: two sliders dragged one
+  // after the other are two steps
+  const set = (values, live) => {
     const next = adjust.resolve(values, state().adjustments);
-    if (same(next, state().adjustments)) return;
+    const merge = live && `adjust:${Object.keys(values).sort().join(',')}`;
+    if (same(next, state().adjustments)) {
+      // the slider let go where it already was: its drag is over all the same
+      if (!live) settle();
+      return;
+    }
     change(
       (draft) => {
         draft.adjustments = next;

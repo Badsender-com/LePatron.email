@@ -18,6 +18,21 @@ const ARROWS = {
 // a press of an arrow, and one with Shift
 const STEP = 1;
 const BIG_STEP = 10;
+// the keys that take a layer away: a laptop has Backspace where Delete is
+const REMOVES = ['Delete', 'Backspace'];
+
+// How far Shift takes a number field: 10, or ten of its own steps when 10 is
+// more than the field can hold from end to end (a line height goes from 0.8 to
+// 3 by 0.1, and 10 would throw it from one end to the other)
+function bigStepOf(field) {
+  const step = Number(field.step) || 1;
+  const span = Number(field.max) - Number(field.min);
+  const narrow = field.min !== '' && field.max !== '' && span < BIG_STEP;
+  return narrow ? step * BIG_STEP : BIG_STEP;
+}
+
+// without the 0.30000000000000004 of a sum of decimals
+const tidy = (value) => Math.round(value * 1000) / 1000;
 const FOCUSABLE =
   'button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])';
 // the colour picker is not inside the dialog, and has its own keys
@@ -98,6 +113,9 @@ module.exports = {
 
     // Escape closes what is on top: the gallery, the question, or the editor
     onEscape(event) {
+      const active = document.activeElement;
+      // the colour picker closes itself
+      if (active && active.closest && active.closest(OWN_KEYS)) return;
       event.preventDefault();
       if (this.pickingFromGallery) this.closeGallery();
       else if (this.confirmingDiscard) this.keepEditing();
@@ -174,7 +192,9 @@ module.exports = {
       if (!delta) return;
       const min = field.min === '' ? -Infinity : Number(field.min);
       const max = field.max === '' ? Infinity : Number(field.max);
-      start.value = Math.min(Math.max(start.value + Math.sign(delta) * BIG_STEP, min), max);
+      start.value = tidy(
+        Math.min(Math.max(start.value + Math.sign(delta) * bigStepOf(field), min), max)
+      );
       field.value = String(start.value);
     },
 
@@ -186,7 +206,9 @@ module.exports = {
         !['ArrowUp', 'ArrowDown'].includes(event.key) ||
         !field ||
         field.tagName !== 'INPUT' ||
-        field.type !== 'number'
+        field.type !== 'number' ||
+        // the fields of the editor only: the colour picker has its own
+        !this.$el.contains(field)
       ) {
         return false;
       }
@@ -195,9 +217,17 @@ module.exports = {
       const min = field.min === '' ? -Infinity : Number(field.min);
       const max = field.max === '' ? Infinity : Number(field.max);
       const value = Number(field.value) || 0;
-      field.value = String(Math.min(Math.max(value + direction * BIG_STEP, min), max));
+      field.value = String(
+        tidy(Math.min(Math.max(value + direction * bigStepOf(field), min), max))
+      );
       field.dispatchEvent(new Event('change', { bubbles: true }));
       return true;
+    },
+
+    // A run of arrows is one step of the history, and it ends with the key: the
+    // next run, on the same layer or not, is a step of its own
+    onKeyup(event) {
+      if (ARROWS[event.key]) this.session.endGesture();
     },
 
     onKeydown(event) {
@@ -220,9 +250,12 @@ module.exports = {
         this.nudge(event);
         return;
       }
-      // Delete takes away the layer that is selected
-      if (event.key === 'Delete' && this.selectedId) {
-        [...this.selection].forEach((id) => this.removeLayer(id));
+      // Delete takes away what is selected, as one step; Backspace too, which
+      // is the key a laptop has in its place
+      if (REMOVES.includes(event.key) && this.selectedId) {
+        event.preventDefault();
+        this.session.removeLayers([...this.selection]);
+        this.sync();
         return;
       }
       if (!(event.ctrlKey || event.metaKey)) return;
