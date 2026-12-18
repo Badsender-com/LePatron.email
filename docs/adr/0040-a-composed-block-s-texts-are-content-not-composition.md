@@ -1,6 +1,6 @@
 # A composed block's texts are content, not composition
 
-- Status: proposed (draft, from the [inline text spike](../plans/block-builder-inline-text-spike.md))
+- Status: proposed (draft, from the [inline text spike](../plans/block-builder-canvas-composition-spike.md))
 - Date: 2026-12-18
 - Amends: [ADR 0027](./0027-a-saved-composed-block-is-a-stamp-that-remembers-its-origin.md), on what `block.compose` judges
 

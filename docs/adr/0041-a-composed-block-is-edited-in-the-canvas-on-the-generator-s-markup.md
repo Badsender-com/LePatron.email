@@ -1,0 +1,28 @@
+# A composed block is edited in the canvas, on the generator's markup
+
+- Status: proposed (draft, from the [canvas composition spike](../plans/block-builder-canvas-composition-spike.md))
+- Date: 2026-12-18
+
+A composed block is edited in a modal today, which hides the blocks around it and none of whose tools are the canvas's: no image upload, gallery or image editor, a text field of its own. The canvas's tools all work on Knockout observables (`wysiwyg` on a text, `wysiwygImg` on an image's source, `$root.selectItem` for the panel), not on the template converter. So a composed block is edited **in the canvas**: the canvas renders it with the shared generator, marks each editable slot, and hands each one an observable bound with the canvas's own binding. What is stored and exported does not change.
+
+## Decisions
+
+- **One renderer.** The canvas renders a composed block with `generate`, the function that writes `builderHtml`, with every editable slot replaced by a token; the markup is parsed inert, each token is found, emptied, and its node gets the canvas binding for its slot. No Knockout template mirrors the generator's markup: the March proof of concept had two generators that drifted, and this keeps one.
+- **An editing session per block.** The canvas holds the block's state as read, and one observable per editable slot. A change writes the sanitised value into the state, then `builderState` and `builderHtml` together, in one undo step. The canvas does not re-render the block from `builderHtml` while someone types: it re-renders only when the structure or a setting changes.
+- **Which slots are edited in place is declared by the element's manifest,** with the tool that edits them: a rich text with the canvas's text editor, a plain text with a text editor that allows no formatting, an image's source with the canvas's image tool. Not by the slot's name.
+- **The canvas's text editor writes only what the composed text keeps.** On a composed text it is configured as the sanitiser allows (`rich-text.js`: bold, italic, underline, links, `<br>`), not with the canvas's full toolbar, whose colours and paragraphs the sanitiser would drop on the next write. Widening what a composed text keeps is a change of the generator, decided on its own.
+- **The composed block gets its own canvas binding.** The HTML code block keeps `syntheticBlock` and its DOMPurify neutralisation. The generator's markup escapes every value it renders, so the composed block's canvas rendering does not need that neutralisation; to be confirmed by a security review when built.
+- **Nothing changes after the editor.** Stored shape, generator, server pipeline and export stay as ADR 0025 and 0027 set them: the editor still sends `builderState` + `builderHtml`, and the server still rebuilds the markup from the state.
+
+## Considered Options
+
+- **Keeping the modal and making it larger or docked**: rejected. It still hides the email around the block, and it would need a second copy of every canvas tool.
+- **A Knockout template per element, mirroring the generator's components**: rejected. It is a second renderer of the same markup, the drift the March review asked to remove.
+- **Expressing a composition as native Mosaico blocks**: rejected. Mosaico declares a block's properties once per template; a composition holds a variable number of rows, columns and elements, which no block definition can declare.
+- **Re-rendering the block from `builderHtml` on every change**: rejected. It destroys the text editor under the cursor.
+
+## Consequences
+
+- **Texts typed in the canvas reach the server as composition changes** until ADR 0040 ships: someone without `block.compose` cannot save them. The two go together.
+- **The modal's editing chrome moves into the editor's document.** Its classes (`lp-bb-*`) and its drag surface lived in an iframe; in the canvas they must be scoped, as the derived stylesheet already is.
+- **The image tool only accepts gallery URLs.** The generator refuses a `data:` source (`isSafeUrl`), so an image must be uploaded before it is set, as the canvas already does for a template block.
