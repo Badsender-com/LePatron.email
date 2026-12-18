@@ -199,6 +199,18 @@ une garde double-clic et droits (~20 lignes), la galerie (~15), l'annulation
 
 ## Questions tranchées
 
+- **Séparer contenu et composition** (Greg, 18/12) : deux modes. Par défaut,
+  on remplit le contenu dans le canevas comme un bloc template. « Composer le
+  bloc » ouvre un mode focus : le reste du canevas est voilé, le bloc garde un
+  cadre visible, les outils de composition n'apparaissent que là, on sort par
+  « Terminer » ou Échap. **À reprendre dans la maquette** (étape 3, avec
+  Héloïse), avec les onglets à gauche.
+- **Bloc de bibliothèque modifié** (Greg, 18/12) : on garde le tampon de
+  l'ADR 0027, les emails ne bougent pas. Message à qui modifie l'entrée :
+  « Ce bloc est utilisé dans N emails, ils ne seront pas modifiés ». Mise à
+  jour depuis la bibliothèque ou synchronisation : hors périmètre, à repenser
+  plus tard si on la veut.
+
 - **Barre de texte** : la barre complète, texte composé élargi (Greg, 18/12).
 - **Liens et images** : du contenu (Greg, 18/12).
 - **Vider un texte** : permis (Greg, 18/12).
