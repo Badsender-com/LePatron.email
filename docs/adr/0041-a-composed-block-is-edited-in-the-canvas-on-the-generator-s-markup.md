@@ -27,4 +27,5 @@ A composed block is edited in a modal today, which hides the blocks around it an
 
 - **Content changed in the canvas reaches the server as a composition change** until ADR 0040 ships: someone without `block.compose` cannot save it. The two go together.
 - **The modal's editing chrome moves into the editor's document.** Its classes (`lp-bb-*`) and its drag surface lived in an iframe; in the canvas they must be scoped, as the derived stylesheet already is.
-- **The image tool only accepts gallery URLs.** The generator refuses a `data:` source (`isSafeUrl`), so an image must be uploaded before it is set, as the canvas already does for a template block.
+- **The image tool only writes absolute URLs.** The generator refuses a `data:` source and a bare file name (`isSafeUrl`): an upload already ends with the absolute URL, but an image dragged from the gallery arrives as a file name and must be resolved before it is written, or the export ships the block without its image (seen in the spike).
+- **The canvas follows `builderState`.** Undo and redo restore the block's properties one by one; the canvas re-renders from the state and recomputes the markup from it, so the two never disagree after an undo (seen out of step on an image in the spike).

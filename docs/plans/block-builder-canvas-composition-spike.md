@@ -5,10 +5,9 @@
 > 2026), qui abandonnait déjà la modale. Le prototype est jetable et n'est pas
 > versionné : il chargeait le **vrai** binding `wysiwyg` de l'éditeur
 > (`bindings/wysiwygs.js`), Knockout 3.5.0, TinyMCE 4.5.8 et le **vrai**
-> générateur partagé, dans une page seule, pilotée par Playwright. Il n'a pas
-> tourné dans l'éditeur complet (pas de base ni de `$root` Mosaico) : ce qui
-> touche au panneau, à la galerie et à l'upload est lu dans le code, pas
-> essayé.
+> générateur partagé, dans une page seule, pilotée par Playwright. Un second
+> prototype a ensuite tourné dans l'éditeur complet, en local (voir
+> « Vérification dans l'éditeur complet »).
 >
 > Décisions en brouillon :
 > [ADR 0040](../adr/0040-a-composed-block-s-content-is-not-its-composition.md)
@@ -151,25 +150,52 @@ Hormis le texte élargi (générateur 1.2.0), rien de tout ça ne change le
 format stocké ni l'export : ce qui sort reste `builderState` + `builderHtml`,
 reconstruit par le serveur.
 
-## Suite du spike : vérifier dans l'éditeur complet
+## Vérification dans l'éditeur complet (18/12)
 
-Le prototype a tourné hors de l'éditeur. Avant de lancer le développement, un
-second passage dans l'application qui tourne (`yarn dev`, un email avec un bloc
-composé, rôles régulier et rédacteur) doit vérifier ce qui n'a été que lu :
+Un second prototype jetable, dans le vrai éditeur lancé en local (`yarn dev`,
+copie de la base locale, un compte standard et un compte rédacteur) : un
+binding `canvas-composed-block.js` (~200 lignes) et 7 lignes dans
+`synthetic-block.js`, actif en mode canevas et pour le bloc composé seulement.
+Rendu par jetons et `generate(copie, { elementIds: true })`, une observable
+par emplacement, écriture de `builderState` puis `builderHtml` groupée en une
+étape d'annulation (`startMultiple` / `stopMultiple`), pas de re-rendu pendant
+la frappe. Bloc de test : deux colonnes (texte, image), puis un bouton.
 
-- **l'image** : le vrai `wysiwygImg` sur la source d'une image composée,
-  avec l'import, le choix dans la galerie, l'éditeur d'image et le
-  glisser-déposer d'une image de la galerie ;
-- **le panneau** : un clic sur un élément du bloc sélectionne l'élément
-  (`$root.selectItem`) et montre ses réglages, et un clic à côté le
-  désélectionne ;
-- **le texte avec la barre complète** du canevas (`tinymce-config.js`, avec
-  les extensions Badsender et le bouton IA), sur une cellule de bloc composé ;
-- **annuler / rétablir** après une saisie, une image, un réglage ;
-- **l'enregistrement** : ce que le serveur reçoit et stocke, et l'export.
+| Vérification               | Résultat      | Détail                                                                                                                                                                                                                                  |
+| -------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Texte, barre complète      | partiel       | Barre complète présente, frappe et Entrée marchent. Comme prévu, le nettoyeur actuel fusionne deux paragraphes et perd une couleur visible dans le canevas : l'élargissement (générateur 1.2.0) est indispensable. Bouton IA non testé. |
+| Libellé du bouton          | OK            | Enregistré en texte simple ; il lui faut une barre sans mise en forme.                                                                                                                                                                  |
+| Image : import             | OK            | La `src` arrive dans l'état et dans `builderHtml`. Suppression OK.                                                                                                                                                                      |
+| Image : éditeur d'image    | OK            | Nouvelle URL enregistrée.                                                                                                                                                                                                               |
+| Image : glisser de galerie | KO            | Le modèle reçoit un nom de fichier seul ; le contexte URL du générateur le refuse : `builderHtml` a `src=""` alors que le canevas montre l'image. À résoudre en URL absolue avant d'écrire, comme l'import le fait déjà.                |
+| Sélection                  | OK, 2 défauts | Clic = sélection de l'élément, clic à côté = désélection. Le panneau ne montre encore que « Bloc composé ». Un double-clic dans un texte ouvre la modale ; la barre du bloc recouvre le haut de l'image.                                |
+| Annuler / rétablir         | partiel       | Texte et réglage : OK, sans éditeur TinyMCE orphelin. Image : KO, état et HTML désynchronisés après annulation (l'import écrit `_src` deux fois).                                                                                       |
+| Enregistrement             | OK            | 200 pour l'utilisateur standard. Rédacteur : 403 `BLOCK_BUILDER_NOT_PERMITTED`, comme prévu tant que l'ADR 0040 n'est pas codée, et toute sauvegarde suivante de l'email est refusée.                                                   |
+| Export                     | OK            | Contenu modifié présent ; ni `data-lp-el`, ni jeton, ni trace de TinyMCE. Idem en base.                                                                                                                                                 |
+| Console, réseau            | OK            | Aucune exception ; seulement des 404 de fichiers absents de la base locale.                                                                                                                                                             |
 
-Le prototype jetable (page seule, Playwright) est gardé hors du dépôt, dans
-les fichiers du projet.
+**Ce qu'il faut corriger pour en faire une fonctionnalité** (aucun point ne
+remet l'approche en cause) :
+
+1. **Galerie** : URL absolue avant d'écrire la `src` (~15 lignes).
+2. **Annuler sur une image** : le binding s'abonne à `builderState` comme
+   source de vérité, diffère le rendu, et recalcule le HTML depuis l'état
+   après annuler/rétablir (~40 lignes).
+3. **Droits** : sans l'ADR 0040, un rédacteur modifie le bloc puis ne peut
+   plus enregistrer l'email. L'ADR 0040 (contenu modifiable sans
+   `block.compose`) doit arriver avec, ou avant ; d'ici là, le bloc reste
+   inerte pour qui n'a pas le droit.
+4. **Texte** : élargir le nettoyeur (générateur 1.2.0), barre sans mise en
+   forme pour le libellé du bouton.
+
+Et des finitions : hauteur minimale d'une image vide (ses outils passent sous
+la barre du bloc), pas de double-clic vers la modale dans un champ éditable,
+bascule sur l'onglet Réglages à la sélection d'un élément, réglages de
+l'élément dans le panneau.
+
+Taille estimée d'une version propre : le binding (~250 lignes et ses tests),
+une garde double-clic et droits (~20 lignes), la galerie (~15), l'annulation
+(~40), du CSS, plus le nettoyeur élargi.
 
 ## Questions tranchées
 
