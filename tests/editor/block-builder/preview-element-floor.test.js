@@ -62,3 +62,45 @@ describe('the frame of an image with no source', () => {
     expect(styleOf(doc, frame).height).toBe('120px');
   });
 });
+
+// A spacer is the one element whose height is the point: the floor made every
+// spacer under 24px look 24px tall in the preview, while the email kept the
+// height asked for. It is still reached from the element list, however thin.
+describe('a spacer', () => {
+  async function thinSpacer(columns) {
+    const { modal, doc } = await openModal(['spacer', 'text']);
+    const [row] = modal.state.rows;
+    if (columns > 1) modal.setRowWidths(row.id, [50, 50]);
+    const spacer = modal.state.rows[0].columns[0].elements[0];
+    modal.selectElement(spacer.id);
+    modal.applySetting({ key: 'height', value: 4 });
+    modal.renderPreview();
+    return { modal, doc };
+  }
+
+  it('has no floor in a flat block', async () => {
+    const { doc } = await thinSpacer(1);
+
+    const [spacer, text] = rowsOf(doc);
+    expect(spacer.tagName).toBe('TD');
+    expect(styleOf(doc, spacer).height).toBe('auto');
+    // and the element beside it keeps its own
+    expect(styleOf(doc, text).height).toBe('24px');
+  });
+
+  it('has no floor in a column', async () => {
+    const { doc } = await thinSpacer(2);
+
+    const [spacer, text] = rowsOf(doc);
+    expect(spacer.tagName).toBe('DIV');
+    expect(styleOf(doc, spacer).minHeight).toBe('0');
+    expect(styleOf(doc, text).minHeight).toBe('24px');
+  });
+
+  it('is told apart in the preview only, never in what the block stores', async () => {
+    const { modal, doc } = await thinSpacer(1);
+
+    expect(rowsOf(doc)[0].getAttribute('data-lp-type')).toBe('spacer');
+    expect(modal.html).not.toContain('data-lp-type');
+  });
+});

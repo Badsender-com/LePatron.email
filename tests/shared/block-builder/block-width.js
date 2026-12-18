@@ -4,17 +4,26 @@
 // now — for the reference fixtures, which were produced before
 // (flat-render-reference.json) and are data: nothing rewrites them.
 //
-// Two differences, and only these:
+// Three differences, and only these:
 //   - the block's outer table is 600px wide, centred, never wider than what
 //     holds it (atBlockWidth). Everything inside it is the byte-for-byte
 //     markup it always was;
 //   - a blank element is not sent (isBlankElement): a block holding nothing
-//     else renders nothing at all (renderedNow).
+//     else renders nothing at all (renderedNow);
+//   - in the preview, each element carries its type next to its id
+//     (withTypes), for the preview's stylesheet. Editing chrome: the export
+//     is untouched.
 // Not a test file — no `.test.js`.
 
 const {
   isBlankElement,
+  ELEMENT_ATTRIBUTE,
+  TYPE_ATTRIBUTE,
 } = require('../../../packages/shared/block-builder/element-markup.js');
+const {
+  escapeForContext,
+  ATTR,
+} = require('../../../packages/shared/block-builder/slot-contexts.js');
 
 const OUTER = /^<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="([^"]*)" style="background-color:([^"]*);">/;
 
@@ -37,6 +46,18 @@ function atBlockWidth(html) {
 }
 
 /**
+ * @param {string} html a preview's markup, as the generator wrote it before
+ * @param {Array<{id: string, type: string}>} elements the block's elements
+ * @returns {string} the same markup, each element's type next to its id
+ */
+function withTypes(html, elements) {
+  return elements.reduce((marked, { id, type }) => {
+    const mark = `${ELEMENT_ATTRIBUTE}="${escapeForContext(id, ATTR)}"`;
+    return marked.split(mark).join(`${mark} ${TYPE_ATTRIBUTE}="${type}"`);
+  }, html);
+}
+
+/**
  * What a reference fixture renders as now: nothing when every element is
  * blank and drawn as no starter, its markup held to its width otherwise.
  *
@@ -49,7 +70,10 @@ function renderedNow(fixture) {
   const sendsNothing = elements.every(
     (element) => isBlankElement(element) && !starters[element.type]
   );
-  return sendsNothing ? '' : atBlockWidth(fixture.html);
+  if (sendsNothing) return '';
+  const html = atBlockWidth(fixture.html);
+  const preview = fixture.options && fixture.options.elementIds;
+  return preview ? withTypes(html, elements) : html;
 }
 
 module.exports = { atBlockWidth, renderedNow };
