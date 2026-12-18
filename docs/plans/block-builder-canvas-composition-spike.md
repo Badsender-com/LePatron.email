@@ -52,7 +52,7 @@ couleur posée à la barre. Deux voies :
    du nettoyeur, tests de rendu Outlook) et un choix de design : la couleur
    d'un texte est aujourd'hui un réglage de l'élément, pas du balisage.
 
-**Décision de Greg (18/12) : voie 2.** Le marketeur garde la barre qu'il
+**Décision produit (18/12) : voie 2.** Le marketeur garde la barre qu'il
 connaît. Le texte composé n'est pas stocké brut pour autant, comme dans un bloc
 template : il est exporté octet pour octet (sans inliner ni CSS du template) et
 le canevas l'affiche dans le document de l'éditeur. Il faut donc :
@@ -125,7 +125,7 @@ nœud du rendu.
   réutilisé : un bloc générique, enregistré avec du faux texte et des images
   d'attente, que chaque email remplit. Celui qui le remplit doit changer ses
   textes, ses liens et ses images sans repasser par « Composer le bloc ».
-  Décision de Greg (18/12) : c'est du **contenu**, modifiable avec
+  Décision produit (18/12) : c'est du **contenu**, modifiable avec
   `mailing.edit-content` comme dans un bloc template. La **composition**
   (lignes, colonnes, quels éléments et dans quel ordre, couleurs, tailles,
   marges, largeurs) reste derrière `block.compose`. Aujourd'hui le serveur
@@ -199,18 +199,18 @@ une garde double-clic et droits (~20 lignes), la galerie (~15), l'annulation
 
 ## Questions tranchées
 
-- **Séparer contenu et composition** (Greg, 18/12) : deux modes. Par défaut,
+- **Séparer contenu et composition** (décision produit, 18/12) : deux modes. Par défaut,
   on remplit le contenu dans le canevas comme un bloc template. « Composer le
   bloc » ouvre un mode focus : le reste du canevas est voilé, le bloc garde un
   cadre visible, les outils de composition n'apparaissent que là, on sort par
   « Terminer » ou Échap. **À reprendre dans la maquette** (étape 3, avec
-  Héloïse), avec les onglets à gauche.
-- **Bloc de bibliothèque modifié** (Greg, 18/12) : on garde le tampon de
+  le design), avec les onglets à gauche.
+- **Bloc de bibliothèque modifié** (décision produit, 18/12) : on garde le tampon de
   l'ADR 0027, les emails ne bougent pas. Message à qui modifie l'entrée :
   « Ce bloc est utilisé dans N emails, ils ne seront pas modifiés ». Mise à
   jour depuis la bibliothèque ou synchronisation : hors périmètre, à repenser
   plus tard si on la veut.
 
-- **Barre de texte** : la barre complète, texte composé élargi (Greg, 18/12).
-- **Liens et images** : du contenu (Greg, 18/12).
-- **Vider un texte** : permis (Greg, 18/12).
+- **Barre de texte** : la barre complète, texte composé élargi (décision produit, 18/12).
+- **Liens et images** : du contenu (décision produit, 18/12).
+- **Vider un texte** : permis (décision produit, 18/12).
