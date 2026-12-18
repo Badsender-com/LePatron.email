@@ -22,7 +22,7 @@ Peut-on éditer un bloc composé directement dans le canevas, sans passer par
 une fenêtre, et ainsi utiliser les outils du canevas : import d'image, édition
 de texte, etc. ?
 
-## Verdict : oui, avec une décision produit à prendre sur le texte
+## Verdict : oui, avec la barre de texte complète du canevas
 
 Le canevas peut éditer un bloc composé avec ses propres outils, sans réécrire
 le générateur ni toucher à l'export. Le prototype l'a fait :
@@ -53,8 +53,23 @@ couleur posée à la barre. Deux voies :
    du nettoyeur, tests de rendu Outlook) et un choix de design : la couleur
    d'un texte est aujourd'hui un réglage de l'élément, pas du balisage.
 
-Recommandation : 1 d'abord, parce qu'elle ne touche pas à l'export ; 2 comme
-évolution du générateur, décidée à part si les marketeurs la demandent.
+**Décision de Greg (18/12) : voie 2.** Le marketeur garde la barre qu'il
+connaît. Le texte composé n'est pas stocké brut pour autant, comme dans un bloc
+template : il est exporté octet pour octet (sans inliner ni CSS du template) et
+le canevas l'affiche dans le document de l'éditeur. Il faut donc :
+
+- **élargir la liste du nettoyeur** (`rich-text.js`) à ce que produit la barre
+  (`ext/utils/tinymce-config.js`) : `p`, `sup`, `sub`, liens colorés, `span`
+  avec une liste fermée de propriétés de style (couleur, fond, taille,
+  espacement des lettres, souligné, barré), dont les valeurs sont vérifiées.
+  Le bouton « code » reste, ce qui sort de la liste est écarté ;
+- **donner aux `<p>` des marges explicites** dans le générateur, puisque la
+  CSS du template ne s'applique pas, sinon Outlook met les siennes ;
+- passer le générateur en **1.2.0**, avec des tests de rendu, dont Outlook.
+
+Estimation : 2 à 4 jours, le filtre des styles étant la partie sensible (revue
+sécurité). Indépendant de l'édition dans le canevas : les deux avancent en
+parallèle.
 
 ## Comment ça marche (la technique retenue)
 
@@ -117,18 +132,18 @@ nœud du rendu.
 
 ## Ordre proposé
 
-1. Texte dans le canevas, barre bridée (voie 1), avec la règle de droits de
-   l'ADR 0040.
+1. Texte dans le canevas avec la barre complète, avec la règle de droits de
+   l'ADR 0040 ; en parallèle, le texte composé élargi (générateur 1.2.0).
 2. Image dans le canevas avec le vrai `wysiwygImg`.
 3. Sélection d'un élément dans le canevas, réglages dans le panneau.
 4. Structure dans le canevas. La modale disparaît.
 
-Rien de tout ça ne change le format stocké, le générateur ni l'export : ce qui
-sort reste `builderState` + `builderHtml`, reconstruit par le serveur.
+Hormis le texte élargi (générateur 1.2.0), rien de tout ça ne change le
+format stocké ni l'export : ce qui sort reste `builderState` + `builderHtml`,
+reconstruit par le serveur.
 
 ## Questions ouvertes (pour Greg / Héloïse)
 
-- **Barre de texte** : bridée (voie 1) ou texte composé élargi (voie 2) ?
 - **Lien du bouton, image** : du contenu, que le rédacteur peut changer comme
   dans un bloc template ? Si oui, le manifeste gagne une marque « contenu »
   distincte de « traduisible » (on ne traduit pas une URL).
