@@ -30,7 +30,7 @@ A composed block is edited in a modal today, which hides the blocks around it an
 
 ## Consequences
 
-- **The count of emails using an entry is the first reader of `libraryEntries`.** ADR 0027 keeps that field out of every response until usage statistics (#1546) decide who may see where an entry is used. The message needs only a number, to whoever may change the entry (`block-library.manage`), scoped by company and template; it reveals no email. To be confirmed in the rights review when built.
+- **The count of emails using an entry is the first reader of `libraryEntries`.** ADR 0027 keeps that field out of every response until usage statistics (#1546) decide who may see where an entry is used. The message needs only a number, to whoever may change the entry (`block-library.manage`), scoped by company and template; it reveals no email. Agreed for a first version (2026-12-18); the rights review checks it when built.
 
 - **Content changed in the canvas reaches the server as a composition change** until ADR 0040 ships: someone without `block.compose` cannot save it. The two go together.
 - **The modal's editing chrome moves into the editor's document.** Its classes (`lp-bb-*`) and its drag surface lived in an iframe; in the canvas they must be scoped, as the derived stylesheet already is.
