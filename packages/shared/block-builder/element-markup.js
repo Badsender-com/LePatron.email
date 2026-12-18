@@ -26,6 +26,12 @@ const ELEMENT_ATTRIBUTE = 'data-lp-el';
 // ever carries it. Its value is the element type, for the preview's stylesheet.
 const STARTER_ATTRIBUTE = 'data-lp-starter';
 
+// The element's type, on every element of the preview, for its stylesheet: a
+// spacer has to escape the floor every other element gets, its height being
+// the whole point of it. Editing chrome, written with ELEMENT_ATTRIBUTE and
+// for the same reason only there.
+const TYPE_ATTRIBUTE = 'data-lp-type';
+
 // Blank as a reader sees it: a rich text the editor emptied can still hold a
 // `<br>` or a non-breaking space, and renders nothing all the same. Shared with
 // the modal's rich-text field, whose placeholder shows exactly when the
@@ -127,8 +133,9 @@ function resolveElement(element, options, containerWidth) {
   return {
     markup: definition.render(fitted),
     attributes:
-      (id ? ` ${ELEMENT_ATTRIBUTE}="${id}"` : '') +
-      (starter ? ` ${STARTER_ATTRIBUTE}="${definition.type}"` : ''),
+      (id
+        ? ` ${ELEMENT_ATTRIBUTE}="${id}" ${TYPE_ATTRIBUTE}="${definition.type}"`
+        : '') + (starter ? ` ${STARTER_ATTRIBUTE}="${definition.type}"` : ''),
   };
 }
 
@@ -189,4 +196,5 @@ module.exports = {
   isBlankRichText,
   ELEMENT_ATTRIBUTE,
   STARTER_ATTRIBUTE,
+  TYPE_ATTRIBUTE,
 };

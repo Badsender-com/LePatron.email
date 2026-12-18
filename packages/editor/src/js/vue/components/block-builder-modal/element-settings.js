@@ -1,5 +1,8 @@
 const Vue = require('vue/dist/vue.common');
 const { RichTextFieldComponent } = require('./rich-text-field');
+// The editor's own colour field, with the company's colours (ADR 0033). Taken
+// from the image editor where it lives, not moved: it is the same control.
+const ColorField = require('../image-editor/color-field');
 
 // The settings panel of the selected element.
 //
@@ -134,11 +137,12 @@ const LABEL_KEYS = Array.from(
   )
 );
 
-// Fields rendered as a plain <input>.
+// Fields whose control takes a <label for>: a plain <input>, or the swatch of
+// a colour, a <button>.
 const INPUT_TYPES = new Set(['text', 'color', 'number']);
 
 const ElementSettingsComponent = Vue.component('ElementSettings', {
-  components: { RichTextField: RichTextFieldComponent },
+  components: { RichTextField: RichTextFieldComponent, ColorField },
   props: {
     element: { type: Object, default: null },
     // Translated by the modal, which holds the view-model, keyed by i18n key
@@ -242,13 +246,13 @@ const ElementSettingsComponent = Vue.component('ElementSettings', {
         :value="element[field.key]"
         @input="update(field.key, $event.target.value)" />
 
-      <input
+      <color-field
         v-else-if="field.type === 'color'"
+        opaque
         :id="controlId(field)"
-        type="color"
-        class="bb-settings__input bb-settings__input--color"
         :value="element[field.key]"
-        @input="update(field.key, $event.target.value)" />
+        :label="label(field.labelKey)"
+        @input="update(field.key, $event)" />
 
       <input
         v-else-if="field.type === 'number'"

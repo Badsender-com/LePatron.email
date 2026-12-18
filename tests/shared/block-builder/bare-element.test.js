@@ -17,6 +17,7 @@ const {
   elementAttributes,
   ELEMENT_ATTRIBUTE,
   STARTER_ATTRIBUTE,
+  TYPE_ATTRIBUTE,
 } = require('../../../packages/shared/block-builder/generate.js');
 
 const text = (overrides) => ({
@@ -102,7 +103,7 @@ describe('elementAttributes', () => {
     });
 
     expect(attributes).toBe(
-      ` ${ELEMENT_ATTRIBUTE}="a&quot;&gt;&lt;script&gt;"`
+      ` ${ELEMENT_ATTRIBUTE}="a&quot;&gt;&lt;script&gt;" ${TYPE_ATTRIBUTE}="text"`
     );
   });
 

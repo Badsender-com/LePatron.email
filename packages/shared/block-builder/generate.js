@@ -20,6 +20,7 @@ const {
   isBlankRichText,
   ELEMENT_ATTRIBUTE,
   STARTER_ATTRIBUTE,
+  TYPE_ATTRIBUTE,
 } = require('./element-markup.js');
 const {
   generateRow,
@@ -79,8 +80,9 @@ function renderedFlatRow(state, options) {
 /**
  * @param {Object} state
  * @param {Object} [options]
- * @param {boolean} [options.elementIds] mark each element with its id.
- *   Editing chrome — see ELEMENT_ATTRIBUTE. Off unless the preview asks.
+ * @param {boolean} [options.elementIds] mark each element with its id and
+ *   its type. Editing chrome — see ELEMENT_ATTRIBUTE and TYPE_ATTRIBUTE. Off
+ *   unless the preview asks.
  * @param {boolean} [options.chrome] the preview's own markup around the
  *   elements: every column marked with its row and its index (see
  *   COLUMN_ROW_ATTRIBUTE), and the rows that hold nothing rendered too, as
@@ -189,6 +191,7 @@ module.exports = {
   GENERATOR_VERSION,
   ELEMENT_ATTRIBUTE,
   STARTER_ATTRIBUTE,
+  TYPE_ATTRIBUTE,
   COLUMN_ROW_ATTRIBUTE,
   COLUMN_INDEX_ATTRIBUTE,
   COLUMN_CHROME_CLASS,

@@ -180,11 +180,27 @@ describe('the settings panel', () => {
   it('ties every input to its label', async () => {
     await openWith(['button']);
 
-    const inputs = document.querySelectorAll('.bb-settings input');
+    // The colour field's fallback, the browser's own, is out of reach of the
+    // keyboard and of screen readers: the swatch in front of it is the control.
+    const inputs = document.querySelectorAll(
+      '.bb-settings input:not([aria-hidden="true"])'
+    );
     expect(inputs.length).toBeGreaterThan(0);
     inputs.forEach((input) => {
       const label = document.querySelector(`label[for="${input.id}"]`);
       expect(label).not.toBeNull();
+    });
+  });
+
+  it('names every colour swatch', async () => {
+    await openWith(['button']);
+
+    const swatches = document.querySelectorAll(
+      '.bb-settings [data-editor-color]'
+    );
+    expect(swatches.length).toBe(2);
+    swatches.forEach((swatch) => {
+      expect(swatch.getAttribute('aria-label')).toBeTruthy();
     });
   });
 

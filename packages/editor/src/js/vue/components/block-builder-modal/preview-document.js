@@ -4,6 +4,7 @@ const {
   COLUMN_CHROME_CLASS,
   ELEMENT_ATTRIBUTE,
   STARTER_ATTRIBUTE,
+  TYPE_ATTRIBUTE,
 } = require('../../../../../../shared/block-builder/generate.js');
 
 // The preview document of the block builder modal, and the names it is built
@@ -103,6 +104,11 @@ const PREVIEW_DOCUMENT = [
   // pointer would not, and `grabbing` takes over once it is held.
   `[${ELEMENT_ATTRIBUTE}]{cursor:grab;min-height:24px;}`,
   `td[${ELEMENT_ATTRIBUTE}]{height:24px;}`,
+  // …but a spacer, which is the height it is asked to be, however thin: it is
+  // still reached from the element list. Same weight as the floor, and after
+  // it, so it wins; the image starter's 120px is left alone.
+  `[${TYPE_ATTRIBUTE}="spacer"]{min-height:0;}`,
+  `td[${TYPE_ATTRIBUTE}="spacer"]{height:auto;}`,
   `[${ELEMENT_ATTRIBUTE}]:active,`,
   `body.${DRAGGING_CLASS} [${ELEMENT_ATTRIBUTE}]{cursor:grabbing;}`,
   `[${STARTER_ATTRIBUTE}]>table{opacity:0.6;}`,
