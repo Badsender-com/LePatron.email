@@ -11,13 +11,14 @@ module.exports = `
   <span class="image-editor__color">
     <button
       ref="swatch"
+      :id="id"
       type="button"
       class="image-editor__swatch"
       :class="{ 'image-editor__swatch--empty': !color }"
       data-editor-color
       :style="swatchStyle"
-      :title="label"
-      :aria-label="label"
+      :title="name"
+      :aria-label="name"
       :disabled="disabled"
       @click="open"
     ></button>

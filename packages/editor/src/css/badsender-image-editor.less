@@ -700,7 +700,10 @@
 }
 
 // --------------------------------------------------------------------------
-// A colour taken by a tool: the swatch, and the browser's own field behind it
+// A colour taken by a tool: the swatch, and the browser's own field behind it.
+// Shared with the block builder's settings panel, which takes its colours with
+// the same field: these rules stay at the top level, not under the editor's
+// root (badsender-block-builder-settings.less sizes the swatch for its panel).
 // --------------------------------------------------------------------------
 
 .image-editor__color {

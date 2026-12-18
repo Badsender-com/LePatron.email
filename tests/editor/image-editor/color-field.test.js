@@ -39,12 +39,22 @@ beforeEach(() => {
 afterEach(() => picker.unregister());
 
 describe('image editor colour field — as a tool shows it', () => {
-  it('shows the colour it has on a swatch, named after what it colours', () => {
+  // The colour is said, not only shown: a screen reader has no other way to
+  // know it, and a white swatch on a white panel shows next to nothing.
+  it('shows the colour it has on a swatch, named after what it colours and the colour it is', () => {
     mount();
 
     expect(swatch().style.backgroundColor).toBe('rgb(51, 102, 153)');
-    expect(swatch().getAttribute('aria-label')).toBe('Couleur du texte');
-    expect(swatch().getAttribute('title')).toBe('Couleur du texte');
+    expect(swatch().getAttribute('aria-label')).toBe(
+      'Couleur du texte (#336699)'
+    );
+    expect(swatch().getAttribute('title')).toBe('Couleur du texte (#336699)');
+  });
+
+  it('puts the id it is given on the swatch, for a <label for>', () => {
+    mount({ id: 'field-color' });
+
+    expect(swatch().id).toBe('field-color');
   });
 
   it('follows the colour it is given', async () => {
@@ -177,5 +187,46 @@ describe('image editor colour field — without the editor’s picker', () => {
 
     expect(native().getAttribute('tabindex')).toBe('-1');
     expect(native().getAttribute('aria-hidden')).toBe('true');
+  });
+});
+
+describe('image editor colour field — opaque', () => {
+  it('drops the opacity of the colour chosen when it takes only opaque colours', () => {
+    const shared = { show: jest.fn() };
+    picker.register(shared);
+    const { emitted } = mount({ opaque: true });
+    swatch().click();
+    const [, , whenChosen] = shared.show.mock.calls[0];
+
+    whenChosen('#ff880080');
+
+    expect(emitted).toEqual(['#ff8800']);
+  });
+
+  // The picker's opacity at 0 is #rrggbb00: six digits of it would be a flat
+  // colour (black, from `transparent`) nobody chose.
+  it('gives nothing back for a colour it would have to make opaque out of nothing', () => {
+    const shared = { show: jest.fn() };
+    picker.register(shared);
+    const { emitted } = mount({ opaque: true });
+    swatch().click();
+    const [, , whenChosen] = shared.show.mock.calls[0];
+
+    whenChosen('transparent');
+    whenChosen('#ff880000');
+
+    expect(emitted).toEqual([]);
+  });
+
+  it('keeps the opacity otherwise, as a tool of the image editor needs it', () => {
+    const shared = { show: jest.fn() };
+    picker.register(shared);
+    const { emitted } = mount();
+    swatch().click();
+    const [, , whenChosen] = shared.show.mock.calls[0];
+
+    whenChosen('#ff880080');
+
+    expect(emitted).toEqual(['#ff880080']);
   });
 });
