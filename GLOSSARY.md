@@ -255,7 +255,7 @@ The library entry a composed block was inserted from, kept on the block (`librar
 _Avoid_: Origin (alone), source, link
 
 **Composition**:
-What a composed block holds: the rows, their columns, the elements inside them, and the block's own styling. Always rows in memory. Stored as a serialised string whose version says its shape: `v: 1` for one row of one column with no row setting, written as a flat list of elements; `v: 2`, written as rows, for anything else. Its texts (the slots its elements' manifests declare as words: a text, a button's label, an image's alt) are content, not composition (ADR 0040).
+What a composed block holds: the rows, their columns, the elements inside them, and the block's own styling. Always rows in memory. Stored as a serialised string whose version says its shape: `v: 1` for one row of one column with no row setting, written as a flat list of elements; `v: 2`, written as rows, for anything else. Its content (what its elements' manifests declare as content: texts, a button's label and link, an image's source, alt and link) is not composition: it is edited without the right to compose (ADR 0040).
 
 **Row**:
 One horizontal band of a composition, holding one to four columns. A composition is a list of rows; a row is not addressable by Mosaico, only from inside the Block Builder.

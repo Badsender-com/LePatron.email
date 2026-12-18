@@ -11,8 +11,8 @@
 > essayé.
 >
 > Décisions en brouillon :
-> [ADR 0040](../adr/0040-a-composed-block-s-texts-are-content-not-composition.md)
-> (les textes sont du contenu, côté droits) et
+> [ADR 0040](../adr/0040-a-composed-block-s-content-is-not-its-composition.md)
+> (le contenu d'un bloc composé n'est pas sa composition, côté droits) et
 > [ADR 0041](../adr/0041-a-composed-block-is-edited-in-the-canvas-on-the-generator-s-markup.md)
 > (le canevas édite le bloc sur le HTML du générateur).
 
@@ -122,19 +122,28 @@ nœud du rendu.
   scopées comme la CSS dérivée (`scope-css.js`). C'est le plus gros morceau.
 - **Annuler / rétablir.** Chaque écriture met à jour deux observables ; il
   faudra une seule étape d'annulation par changement, comme « Appliquer ».
-- **Les droits** (ADR 0040). Un rédacteur (`writer`) doit pouvoir écrire les
-  textes d'un bloc composé ; aujourd'hui le serveur le refuse, faute de
-  distinguer un texte d'une composition. Le tri existe déjà dans les
-  manifestes (`translatableOf`) et a été vérifié par un script : texte,
-  libellé et alt passent ; lien, couleur, largeur et ajout d'élément restent
-  de la composition. La `src` d'une image n'y est pas : la mettre côté contenu
-  est une des questions ci-dessous.
+- **Les droits** (ADR 0040). Un bloc composé est souvent fait pour être
+  réutilisé : un bloc générique, enregistré avec du faux texte et des images
+  d'attente, que chaque email remplit. Celui qui le remplit doit changer ses
+  textes, ses liens et ses images sans repasser par « Composer le bloc ».
+  Décision de Greg (18/12) : c'est du **contenu**, modifiable avec
+  `mailing.edit-content` comme dans un bloc template. La **composition**
+  (lignes, colonnes, quels éléments et dans quel ordre, couleurs, tailles,
+  marges, largeurs) reste derrière `block.compose`. Aujourd'hui le serveur
+  refuse tout changement à qui n'a pas ce droit ; le tri se fait sur les
+  manifestes, vérifié par un script pour les textes (texte, libellé, alt
+  passent ; couleur, largeur, ajout d'élément restent de la composition).
+  Liens et sources d'image demandent une marque `content: true` dans le
+  manifeste, distincte de « traduisible ». Vider un texte ou retirer une image
+  est permis : l'élément vide n'est plus rendu, comme un texte vidé dans un
+  bloc template.
 
 ## Ordre proposé
 
 1. Texte dans le canevas avec la barre complète, avec la règle de droits de
    l'ADR 0040 ; en parallèle, le texte composé élargi (générateur 1.2.0).
-2. Image dans le canevas avec le vrai `wysiwygImg`.
+2. Image dans le canevas avec le vrai `wysiwygImg`, et liens modifiables
+   comme dans un bloc template.
 3. Sélection d'un élément dans le canevas, réglages dans le panneau.
 4. Structure dans le canevas. La modale disparaît.
 
@@ -142,10 +151,28 @@ Hormis le texte élargi (générateur 1.2.0), rien de tout ça ne change le
 format stocké ni l'export : ce qui sort reste `builderState` + `builderHtml`,
 reconstruit par le serveur.
 
-## Questions ouvertes (pour Greg / Héloïse)
+## Suite du spike : vérifier dans l'éditeur complet
 
-- **Lien du bouton, image** : du contenu, que le rédacteur peut changer comme
-  dans un bloc template ? Si oui, le manifeste gagne une marque « contenu »
-  distincte de « traduisible » (on ne traduit pas une URL).
-- **Vider un texte** fait disparaître l'élément du rendu (ADR 0025). On
-  l'accepte pour un rédacteur ?
+Le prototype a tourné hors de l'éditeur. Avant de lancer le développement, un
+second passage dans l'application qui tourne (`yarn dev`, un email avec un bloc
+composé, rôles régulier et rédacteur) doit vérifier ce qui n'a été que lu :
+
+- **l'image** : le vrai `wysiwygImg` sur la source d'une image composée,
+  avec l'import, le choix dans la galerie, l'éditeur d'image et le
+  glisser-déposer d'une image de la galerie ;
+- **le panneau** : un clic sur un élément du bloc sélectionne l'élément
+  (`$root.selectItem`) et montre ses réglages, et un clic à côté le
+  désélectionne ;
+- **le texte avec la barre complète** du canevas (`tinymce-config.js`, avec
+  les extensions Badsender et le bouton IA), sur une cellule de bloc composé ;
+- **annuler / rétablir** après une saisie, une image, un réglage ;
+- **l'enregistrement** : ce que le serveur reçoit et stocke, et l'export.
+
+Le prototype jetable (page seule, Playwright) est gardé hors du dépôt, dans
+les fichiers du projet.
+
+## Questions tranchées
+
+- **Barre de texte** : la barre complète, texte composé élargi (Greg, 18/12).
+- **Liens et images** : du contenu (Greg, 18/12).
+- **Vider un texte** : permis (Greg, 18/12).

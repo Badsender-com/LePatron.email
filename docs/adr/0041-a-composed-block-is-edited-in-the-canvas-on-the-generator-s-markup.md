@@ -25,6 +25,6 @@ A composed block is edited in a modal today, which hides the blocks around it an
 
 ## Consequences
 
-- **Texts typed in the canvas reach the server as composition changes** until ADR 0040 ships: someone without `block.compose` cannot save them. The two go together.
+- **Content changed in the canvas reaches the server as a composition change** until ADR 0040 ships: someone without `block.compose` cannot save it. The two go together.
 - **The modal's editing chrome moves into the editor's document.** Its classes (`lp-bb-*`) and its drag surface lived in an iframe; in the canvas they must be scoped, as the derived stylesheet already is.
 - **The image tool only accepts gallery URLs.** The generator refuses a `data:` source (`isSafeUrl`), so an image must be uploaded before it is set, as the canvas already does for a template block.
