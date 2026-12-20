@@ -1,0 +1,297 @@
+/**
+ * @jest-environment jsdom
+ */
+'use strict';
+
+/**
+ * Acceptance tests of the mailbox summary simulation (epic #1879, ADR 0042):
+ * the steps of an analysis action as the user sees them. Run, wait, read the
+ * cards, run again; nothing to pick, nothing to apply.
+ *
+ * Seam: the steps component, over a real session and a mocked API. The fixed
+ * labels (the warning, the display conditions) are asserted through the
+ * labels the component reads, never through their wording.
+ */
+
+const Vue = require('vue/dist/vue.common');
+
+Vue.config.productionTip = false;
+Vue.config.devtools = false;
+
+const ACTION = 'simulate-mailbox-summary';
+
+// Each key renders as itself, so that a test reads which label is shown.
+const t = (key) => key;
+
+const READING = {
+  subject: '-20 % sur une sélection de manteaux',
+  blocks: [
+    {
+      role: 'title',
+      area: 'body',
+      read: true,
+      position: { third: 'first' },
+      text: '-20 % sur une sélection de manteaux',
+    },
+  ],
+};
+
+const SIMULATIONS = [
+  {
+    restitution: 'apple-mail-list',
+    text: 'Résumé de la ligne Apple',
+    understoodAction: null,
+  },
+  {
+    restitution: 'apple-mail-open',
+    text: 'Résumé Apple à l’ouverture',
+    understoodAction: 'Commander',
+  },
+  { restitution: 'gmail', text: 'Résumé Gmail', understoodAction: 'Commander' },
+  {
+    restitution: 'outlook',
+    text: 'Résumé Outlook',
+    understoodAction: 'Commander avec le code',
+  },
+];
+
+const RESULT = {
+  emailLanguage: 'fr',
+  verifiedOn: '2026-12-20',
+  simulations: SIMULATIONS,
+  factsAtRisk: [],
+  unread: [],
+  limits: [],
+};
+
+let createActionSession;
+let definitionOf;
+let AiAnalysisSteps;
+
+function loadModules() {
+  // Required here, not at the top of the file: the component doesn't exist
+  // until #1881 ships it, and a top-level require would break the suite.
+  ({
+    createActionSession,
+  } = require('../../../packages/editor/src/js/ext/ai-panel/action-session'));
+  ({
+    definitionOf,
+  } = require('../../../packages/editor/src/js/ext/ai-panel/actions'));
+  ({
+    AiAnalysisSteps,
+  } = require('../../../packages/editor/src/js/vue/components/ai-panel/ai-analysis-steps'));
+}
+
+let reading;
+let api;
+let steps;
+let session;
+
+function mount() {
+  session = createActionSession({
+    action: ACTION,
+    api,
+    editor: { mailingId: 'm1', emailReading: () => reading },
+  });
+  Vue.observable(session.state);
+  steps = new AiAnalysisSteps({
+    propsData: {
+      vm: { t },
+      session,
+      action: { id: ACTION },
+      labelsOf: (id) => definitionOf(id).labels,
+    },
+  }).$mount();
+  document.body.appendChild(steps.$el);
+  return steps;
+}
+
+const settle = async () => {
+  await new Promise((resolve) => setTimeout(resolve));
+  await Vue.nextTick();
+};
+const text = () => steps.$el.textContent;
+const footButton = (id) =>
+  steps.footerButtons.find((button) => button.id === id);
+const run = async (result = RESULT) => {
+  api.generate.mockResolvedValue(result);
+  steps.onFooter(steps.footerButtons.find((b) => /^run/.test(b.id)).id);
+  await settle();
+};
+
+beforeEach(() => {
+  reading = READING;
+  api = { generate: jest.fn() };
+});
+
+afterEach(() => {
+  if (steps) steps.$destroy();
+  steps = null;
+  document.body.innerHTML = '';
+});
+
+// Turned on by #1881 (run the simulation and read the four summaries)
+describe.skip('ai panel: the steps of an analysis, run and read', () => {
+  beforeAll(loadModules);
+
+  it('starts on a run button and the warning that this is a simulation', () => {
+    mount();
+    expect(footButton('run')).toEqual(
+      expect.objectContaining({ primary: true })
+    );
+    expect(text()).toContain(definitionOf(ACTION).labels.warning);
+  });
+
+  it('says it is running while it waits, and offers no second run', async () => {
+    mount();
+    api.generate.mockReturnValue(new Promise(() => {}));
+    steps.onFooter('run');
+    await Vue.nextTick();
+    expect(text()).toContain(definitionOf(ACTION).labels.running);
+    expect(steps.footerButtons).toEqual([]);
+  });
+
+  it('shows one card per restitution, in order, each with its summary and understood action', async () => {
+    mount();
+    await run();
+    const cards = [...steps.$el.querySelectorAll('[data-restitution]')];
+    expect(cards.map((card) => card.dataset.restitution)).toEqual([
+      'apple-mail-list',
+      'apple-mail-open',
+      'gmail',
+      'outlook',
+    ]);
+    expect(cards[3].textContent).toContain('Résumé Outlook');
+    expect(cards[3].textContent).toContain('Commander avec le code');
+  });
+
+  it('says a summary lets the reader understand no action, when it does not', async () => {
+    mount();
+    await run();
+    const [appleList] = steps.$el.querySelectorAll('[data-restitution]');
+    expect(appleList.textContent).toContain(
+      definitionOf(ACTION).labels.noAction
+    );
+  });
+
+  it('keeps the warning above the result', async () => {
+    mount();
+    await run();
+    expect(text()).toContain(definitionOf(ACTION).labels.warning);
+  });
+
+  it('offers to run again once the result is read, and offers nothing to apply', async () => {
+    mount();
+    await run();
+    expect(footButton('run-again')).toBeTruthy();
+    expect(footButton('apply')).toBeUndefined();
+  });
+});
+
+// Turned on by #1882 (what is not read and where each block sits)
+describe.skip('ai panel: the steps of an analysis, what is not read', () => {
+  beforeAll(loadModules);
+
+  it('lists what the mailboxes do not read, folded', async () => {
+    mount();
+    await run({
+      ...RESULT,
+      unread: [
+        { content: 'Le logo d’en-tête', information: 'Le nom de la marque' },
+      ],
+    });
+    const unread = steps.$el.querySelector('[data-section="unread"]');
+    expect(unread.tagName).toBe('DETAILS');
+    expect(unread.open).toBe(false);
+    expect(unread.textContent).toContain('Le logo d’en-tête');
+  });
+});
+
+// Turned on by #1883 (the facts at risk, and the rule that fixes each)
+describe.skip('ai panel: the steps of an analysis, the facts at risk', () => {
+  beforeAll(loadModules);
+
+  const FACT = {
+    fact: 'Dès 100 € d’achat',
+    risk: 'left-out',
+    reason: 'Placée après le bouton.',
+    mailboxes: ['apple-mail', 'gmail'],
+    rules: [
+      {
+        id: 'conditions-pres-de-l-offre',
+        title: 'Les conditions près de l’offre',
+      },
+    ],
+  };
+
+  it('shows one card per fact at risk, with its risk, its reason, its mailboxes and the rule that fixes it', async () => {
+    mount();
+    await run({ ...RESULT, factsAtRisk: [FACT] });
+    const [card] = steps.$el.querySelectorAll('[data-fact-at-risk]');
+    expect(card.textContent).toContain('Dès 100 € d’achat');
+    expect(card.textContent).toContain(
+      definitionOf(ACTION).labels.risks['left-out']
+    );
+    expect(card.textContent).toContain('Placée après le bouton.');
+    expect(card.textContent).toContain('Les conditions près de l’offre');
+  });
+
+  it('says no fact is at risk, when none is', async () => {
+    mount();
+    await run();
+    expect(steps.$el.querySelectorAll('[data-fact-at-risk]')).toHaveLength(0);
+    expect(text()).toContain(definitionOf(ACTION).labels.noFactAtRisk);
+  });
+});
+
+// Turned on by #1884 (languages, display conditions and limits)
+describe.skip('ai panel: the steps of an analysis, conditions and limits', () => {
+  beforeAll(loadModules);
+
+  it('folds the display conditions of each mailbox under its card, from fixed labels', async () => {
+    mount();
+    await run();
+    const [appleList] = steps.$el.querySelectorAll('[data-restitution]');
+    const conditions = appleList.querySelector('details');
+    expect(conditions.open).toBe(false);
+    expect(conditions.textContent).toContain(
+      definitionOf(ACTION).labels.conditions['apple-mail-list']
+    );
+  });
+
+  it('dates the warning with the verification the server gives', async () => {
+    mount();
+    await run();
+    expect(text()).toContain('2026-12-20');
+  });
+
+  it('lists the limits of this email, folded', async () => {
+    mount();
+    await run({
+      ...RESULT,
+      limits: ['Le texte alternatif n’est pas vérifié chez Gmail.'],
+    });
+    const limits = steps.$el.querySelector('[data-section="limits"]');
+    expect(limits.open).toBe(false);
+    expect(limits.textContent).toContain(
+      'Le texte alternatif n’est pas vérifié chez Gmail.'
+    );
+  });
+});
+
+// Turned on by #1885 (the panel says the email changed since the simulation)
+describe.skip('ai panel: the steps of an analysis, once the email changed', () => {
+  beforeAll(loadModules);
+
+  it('says the email changed since the simulation, and runs it again on demand', async () => {
+    mount();
+    await run();
+    reading = { ...READING, subject: 'Un autre objet' };
+    // What the panel does on each change of the email.
+    steps.refresh();
+    await Vue.nextTick();
+    expect(text()).toContain(definitionOf(ACTION).labels.changed);
+    await run();
+    expect(text()).not.toContain(definitionOf(ACTION).labels.changed);
+  });
+});
