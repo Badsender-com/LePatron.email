@@ -72,10 +72,36 @@ describe('mailing text', () => {
     expect(textOf('<h2>Big<br>title</h2>')).toBe('## Big title');
   });
 
-  it('gives an image by its alternative text', () => {
-    expect(textOf('<p><img src="x.png" alt="Our new shoes"></p>')).toBe(
-      'Our new shoes'
-    );
+  describe('an image', () => {
+    // An assistant tells the words of an image from the email's text: an
+    // inbox's AI summary reads the text, never the alternative.
+    it('is marked as an image, with its alternative text', () => {
+      expect(
+        textOf('<p>Spring sale <img src="x.png" alt="20% off shoes"></p>')
+      ).toBe('Spring sale ![20% off shoes]');
+    });
+
+    it('is marked as an image without words when it has no alternative', () => {
+      expect(
+        textOf('<p><img src="a.png"></p><p><img src="b.png" alt=""></p>')
+      ).toBe('![]\n\n![]');
+    });
+
+    it('stays an image inside its link', () => {
+      expect(
+        textOf(
+          '<p><a href="https://shop.test/shoes"><img src="x.png" alt="Shop now"></a></p>'
+        )
+      ).toBe('[![Shop now]](https://shop.test/shoes)');
+    });
+
+    it('is left out when it is a tracking pixel', () => {
+      expect(
+        textOf(
+          '<p>Body</p><img src="https://track.test/open.gif" width="1" height="1" alt="">'
+        )
+      ).toBe('Body');
+    });
   });
 
   it('gives a card wrapped in one link as blocks, then the link', () => {

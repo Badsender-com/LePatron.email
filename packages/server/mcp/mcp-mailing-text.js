@@ -55,14 +55,26 @@ const holdsBlocks = (node) =>
 const hrefOf = (node) =>
   node.name === 'a' ? ((node.attribs && node.attribs.href) || '').trim() : '';
 
-// The visible words of an element, images by their alternative text.
+// A tracking pixel: an image a pixel wide or high, which shows nothing.
+const isPixel = (node) =>
+  ['width', 'height'].some((side) =>
+    /^[01](px)?$/i.test(((node.attribs && node.attribs[side]) || '').trim())
+  );
+
+// An image, marked as one: its alternative text is not the email's text, and
+// an inbox's AI summary never reads it. `![]` when it has none.
+function imageOf(node) {
+  if (isPixel(node)) return '';
+  return ` ![${tidy((node.attribs && node.attribs.alt) || '')}] `;
+}
+
+// The visible words of an element, images marked with their alternative text.
 function textOfNode(node) {
   if (node.type === 'text') return node.data;
   if (node.type !== 'tag' || SKIPPED.has(node.name) || isHidden(node)) {
     return '';
   }
-  if (node.name === 'img')
-    return ` ${(node.attribs && node.attribs.alt) || ''} `;
+  if (node.name === 'img') return imageOf(node);
   if (node.name === 'br') return ' ';
   const words = (node.children || []).map(textOfNode).join('');
   return isBlock(node) ? ` ${words} ` : words;
@@ -70,7 +82,8 @@ function textOfNode(node) {
 
 /**
  * The text of a mailing's HTML, as Markdown blocks: a heading after `#`, a link
- * as `[label](href)`, an image by its alternative text. Hidden elements are
+ * as `[label](href)`, an image as `![alternative text]` (`![]` without one,
+ * nothing for a tracking pixel). Hidden elements are
  * left out; the first one, before any visible word and hidden the way a
  * preheader is, is the preheader.
  *
