@@ -706,7 +706,7 @@ _UI_: Fonctionnalité IA
 _Avoid_: Feature config, AI module
 
 **Text generation**:
-The AI feature that writes or corrects the text of an email for the user to accept: proposals to pick from (the subject, the preheader) or corrections to accept one by one.
+The AI feature that works on the text of an email: proposals to pick from (the subject, the preheader), corrections to accept one by one, or an analysis to read (the mailbox summary simulation).
 _UI_: Génération de texte
 _Avoid_: Textgen, copywriting, AI writing
 
@@ -724,6 +724,25 @@ _Avoid_: AI sidebar, AI drawer, assistant
 One localized change to the spelling, grammar or typography of a text, with the text before, the text after and the reason; the user accepts it or ignores it, and nothing is written until they accept. Never a change of style or meaning: one that changes more than three words is flagged as a rewriting, left out of accepting them all.
 _UI_: Correction
 _Avoid_: Suggestion, fix, mistake
+
+**Action family**:
+The way an AI action unfolds in the AI panel: proposals to pick from, corrections to accept, or an analysis to read, where nothing is written into the email.
+_Avoid_: Action type, mode, flow
+
+**Mailbox summary simulation**:
+What the AI summary of a mailbox (Apple Mail, Gmail, Outlook) would keep from an email, as its known behaviours predict: never the summary a mailbox actually writes.
+_UI_: Simuler le résumé des messageries
+_Avoid_: Inbox summary, AI preview, résumé IA
+
+**Email reading**:
+The email as a mailbox reads it: the read text in its order, with the position of each block, apart from what is not read (images and their alternative text) and from the subject and the preheader.
+_UI_: Lecture de l'email
+_Avoid_: Email text, email copy, extraction
+
+**Fact at risk**:
+A fact of an email that commits the brand (offer, condition, date, code, brand, main action) and that a mailbox summary may lose or distort, with its risk: not read, probably left out, or ambiguous.
+_UI_: Fait en danger
+_Avoid_: Warning, issue, alert
 
 ### Email
 
