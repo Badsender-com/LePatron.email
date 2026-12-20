@@ -3,6 +3,7 @@
 const asyncHandler = require('express-async-handler');
 const textGenerationService = require('./text-generation.service.js');
 const textCorrectionService = require('./text-correction.service.js');
+const mailboxSummaryService = require('./mailbox-summary.service.js');
 
 /**
  * @api {post} /text-generation/subject Subject proposals for an email
@@ -83,8 +84,39 @@ async function correctText(req, res) {
   );
 }
 
+/**
+ * @api {post} /text-generation/mailbox-summary What the mailbox summaries would keep of an email
+ * @apiPermission user
+ * @apiName SimulateMailboxSummary
+ * @apiGroup TextGeneration
+ *
+ * @apiParam (Body) {String} mailingId the email being edited
+ * @apiParam (Body) {Object} reading the email reading the editor measured:
+ *   `{ subject?, preheader?, blocks: [{ role, area, read, text?, alt?, linked?, main?, position? }] }`
+ *
+ * @apiSuccess {Object[]} simulations `{ restitution, text, understoodAction }`,
+ *   one per restitution: Apple Mail in the list, Apple Mail at the opening,
+ *   Gmail, Outlook
+ *
+ * @apiError (400) INVALID_TEXT_GENERATION_REQUEST the body breaks the rules above
+ * @apiError (403) TEXT_GENERATION_DISABLED text generation is off for the group
+ * @apiError (404) mailing not found for the user
+ * @apiError (429) AI rate limit reached, `retryAfterSeconds` in the body
+ * @apiError (502) TEXT_GENERATION_FAILED the model answered out of contract
+ * @apiError (503) TEXT_GENERATION_UNAVAILABLE the skill or the engine is missing
+ */
+async function simulateMailboxSummary(req, res) {
+  res.json(
+    await mailboxSummaryService.simulateMailboxSummary({
+      user: req.user,
+      body: req.body,
+    })
+  );
+}
+
 module.exports = {
   generateSubject: asyncHandler(generateSubject),
   generatePreheader: asyncHandler(generatePreheader),
   correctText: asyncHandler(correctText),
+  simulateMailboxSummary: asyncHandler(simulateMailboxSummary),
 };

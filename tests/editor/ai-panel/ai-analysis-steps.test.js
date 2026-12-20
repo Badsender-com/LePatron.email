@@ -131,7 +131,7 @@ afterEach(() => {
 });
 
 // Turned on by #1881 (run the simulation and read the four summaries)
-describe.skip('ai panel: the steps of an analysis, run and read', () => {
+describe('ai panel: the steps of an analysis, run and read', () => {
   beforeAll(loadModules);
 
   it('starts on a run button and the warning that this is a simulation', () => {

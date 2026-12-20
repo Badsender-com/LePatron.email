@@ -1,0 +1,38 @@
+'use strict';
+
+/**
+ * Simulate the mailbox summaries of the email (ADR 0042), an action of text
+ * generation. Its steps are those of the "analysis" family: run, read, run
+ * again; nothing is written into the email, nothing is stored. Offered on the
+ * whole email alone: a mailbox summarizes the whole email.
+ */
+module.exports = {
+  id: 'simulate-mailbox-summary',
+  family: 'analysis',
+  feature: 'textGeneration',
+  skill: 'qc.simulation-resume',
+  targets: ['email'],
+  describe: () => ({}),
+
+  route: 'mailbox-summary',
+
+  icon: 'lucide-inbox',
+  labels: {
+    name: 'ai-panel-action-mailbox-summary',
+    description: 'ai-panel-mailbox-summary-desc',
+    run: 'mailbox-summary-run',
+    runAgain: 'mailbox-summary-run-again',
+    running: 'mailbox-summary-running',
+    // Above the result, from the start: a simulation, not what a mailbox does.
+    warning: 'mailbox-summary-warning',
+    // A summary that lets the reader understand no action.
+    noAction: 'mailbox-summary-no-action',
+    understoodAction: 'mailbox-summary-understood-action',
+    restitutions: {
+      'apple-mail-list': 'mailbox-summary-apple-mail-list',
+      'apple-mail-open': 'mailbox-summary-apple-mail-open',
+      gmail: 'mailbox-summary-gmail',
+      outlook: 'mailbox-summary-outlook',
+    },
+  },
+};

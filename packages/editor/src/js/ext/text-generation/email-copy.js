@@ -99,4 +99,6 @@ function extractEmailCopy(root, { sampleFor = () => undefined } = {}) {
   return fitEmailCopy(copy);
 }
 
-module.exports = { extractEmailCopy };
+// Shared with the email reading of the mailbox summary simulation
+// (ext/mailbox-summary/email-reading.js), which reads the email as a mailbox does.
+module.exports = { extractEmailCopy, textOf, textOfHtml, isHidden, roleOf };

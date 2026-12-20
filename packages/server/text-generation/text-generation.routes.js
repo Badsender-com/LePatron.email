@@ -36,4 +36,13 @@ router.post(
   textGeneration.correctText
 );
 
+// The mailbox summary simulation (ADR 0042): an analysis that writes nothing,
+// offered to whoever may run the other actions of text generation.
+router.post(
+  '/mailbox-summary',
+  GUARD_CAN(C.MAILING_EDIT_CONTENT),
+  aiRateLimit(),
+  textGeneration.simulateMailboxSummary
+);
+
 module.exports = router;
