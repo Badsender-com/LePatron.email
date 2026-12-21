@@ -4,6 +4,7 @@ const _ = require('lodash');
 const ko = require('knockout');
 const { getSubject, canWriteSubject, setSubject } = require('../email-subject');
 const { extractEmailCopy } = require('../text-generation/email-copy');
+const { readEmail } = require('../mailbox-summary/email-reading');
 const {
   readPreheader,
   canWritePreheader,
@@ -97,6 +98,18 @@ function hiddenInCanvas(blockId) {
  * Everything is read when asked, not once: the subject is typed in a form, the
  * template decides whether there is a preheader.
  */
+const canvasOf = () =>
+  document.getElementById('main-wysiwyg-area') || document;
+
+// The template's sample value of a block's field, to leave it out unchanged.
+const sampleForOf = (viewModel) => {
+  const defs = ko.toJS(viewModel.blockDefs) || [];
+  return (blockType, field) => {
+    const def = defs.find((d) => d.type === blockType);
+    return def && typeof def[field] === 'string' ? def[field] : undefined;
+  };
+};
+
 function createEditorAccess(viewModel) {
   // A subject the user generated and copied, for an email whose subject lives
   // in the sending platform: the preheader builds on it all the same.
@@ -115,19 +128,23 @@ function createEditorAccess(viewModel) {
     },
     // The text on screen, the sample values of the template left out.
     emailCopy() {
-      const defs = ko.toJS(viewModel.blockDefs) || [];
-      const sampleFor = (blockType, field) => {
-        const def = defs.find((d) => d.type === blockType);
-        return def && typeof def[field] === 'string' ? def[field] : undefined;
-      };
-      const canvas = document.getElementById('main-wysiwyg-area') || document;
-      return extractEmailCopy(canvas, { sampleFor });
+      return extractEmailCopy(canvasOf(), { sampleFor: sampleForOf(viewModel) });
+    },
+    // The email as a mailbox reads it (ADR 0042): its subject, its preheader
+    // when it shows, and every block on screen, header and footer included.
+    emailReading() {
+      return readEmail(canvasOf(), {
+        subject: getSubject(viewModel),
+        preheader: canWritePreheader(viewModel)
+          ? readPreheader(viewModel).value
+          : undefined,
+        sampleFor: sampleForOf(viewModel),
+      });
     },
     // Whether the email shows text at all, the template's own included: an
     // email with no copy of its own may still hold the template's.
     hasTemplateCopy() {
-      const canvas = document.getElementById('main-wysiwyg-area') || document;
-      return extractEmailCopy(canvas).length > 0;
+      return extractEmailCopy(canvasOf()).length > 0;
     },
     getSubject: () => getSubject(viewModel) || '',
     knownSubject,

@@ -1,0 +1,80 @@
+'use strict';
+
+const { z } = require('zod');
+
+const skillInvocation = require('../ai-skill/services/skill-invocation.service.js');
+const AIFeatureTypes = require('../constant/ai-feature-type.js');
+const {
+  RESTITUTIONS,
+  emailReadingSchema,
+} = require('../ai-skill/schemas/mailbox-summary.js');
+const {
+  readRequest,
+  prepare,
+  toSkillExpertise,
+  toConsumed,
+  toHttpError,
+} = require('./invocation-context.js');
+
+/**
+ * The mailbox summary simulation (ADR 0042): what the summaries of Apple Mail,
+ * Gmail and Outlook would keep of an email, an analysis of text generation.
+ *
+ * The editor sends the email reading it measured: what a mailbox reads, where
+ * each block sits, which button is the main one. The skill only simulates;
+ * the code puts its answer in the order the panel shows it. Nothing is
+ * stored: the panel shows the answer once.
+ */
+
+// The four restitutions and the diagnosis take a reasoning model longer than
+// a subject: the ceiling of one request, not a wait.
+const SIMULATION_TIMEOUT_MS = 90 * 1000;
+
+const requestSchema = z
+  .object({
+    mailingId: z.string().min(1),
+    reading: emailReadingSchema,
+  })
+  .strict();
+
+const inOrder = (simulations) =>
+  RESTITUTIONS.map((restitution) =>
+    simulations.find((simulation) => simulation.restitution === restitution)
+  );
+
+/**
+ * @param {{ user: Object, body: Object }} params
+ * @returns {Promise<{ simulations: Object[] }>}
+ */
+async function simulateMailboxSummary({ user, body }) {
+  const request = readRequest(requestSchema, body);
+  const prepared = await prepare({
+    user,
+    mailingId: request.mailingId,
+    scope: 'resume-messagerie',
+  });
+  const { expertise } = prepared;
+
+  let result;
+  try {
+    result = await skillInvocation.invoke({
+      skillId: 'qc.simulation-resume',
+      featureType: AIFeatureTypes.TEXT_GENERATION,
+      invocationSource: 'text-generation.mailbox-summary',
+      groupId: prepared.groupId,
+      userId: user.id,
+      input: {
+        reading: request.reading,
+        expertise: expertise.map(toSkillExpertise),
+      },
+      expertiseConsumed: expertise.map(toConsumed),
+      options: { timeoutMs: SIMULATION_TIMEOUT_MS },
+    });
+  } catch (err) {
+    throw toHttpError(err);
+  }
+
+  return { simulations: inOrder(result.output.simulations) };
+}
+
+module.exports = { simulateMailboxSummary };

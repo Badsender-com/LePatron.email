@@ -131,7 +131,7 @@ afterEach(() => {
 });
 
 // Turned on by #1881 (run the simulation and read the four summaries)
-describe.skip('ai panel: the steps of an analysis, run and read', () => {
+describe('ai panel: the steps of an analysis, run and read', () => {
   beforeAll(loadModules);
 
   it('starts on a run button and the warning that this is a simulation', () => {
@@ -178,6 +178,21 @@ describe.skip('ai panel: the steps of an analysis, run and read', () => {
     mount();
     await run();
     expect(text()).toContain(definitionOf(ACTION).labels.warning);
+  });
+
+  it('says to screen readers that the simulation is ready, or stops saying it runs when it fails', async () => {
+    mount();
+    const said = [];
+    steps.$on('announce', (message) => said.push(message));
+    await run();
+    const { labels } = definitionOf(ACTION);
+    expect(said).toEqual([labels.running, labels.done]);
+    said.length = 0;
+    api.generate.mockRejectedValue(new Error('network'));
+    steps.onFooter('run-again');
+    await settle();
+    // The error is an alert of its own: the running message is only taken back.
+    expect(said).toEqual([labels.running, '']);
   });
 
   it('offers to run again once the result is read, and offers nothing to apply', async () => {

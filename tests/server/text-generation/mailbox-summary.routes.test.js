@@ -217,7 +217,7 @@ function loadModules() {
 const body = { mailingId: MAILING_ID, reading: READING };
 
 // Turned on by #1881 (run the simulation and read the four summaries)
-describe.skip('mailbox summary simulation: POST /api/text-generation/mailbox-summary', () => {
+describe('mailbox summary simulation: POST /api/text-generation/mailbox-summary', () => {
   beforeEach(loadModules);
 
   describe('access', () => {

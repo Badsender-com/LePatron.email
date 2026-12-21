@@ -97,7 +97,7 @@ function fakeEditor(overrides = {}) {
 }
 
 // Turned on by #1881 (run the simulation and read the four summaries)
-describe.skip('ai panel: the mailbox summary simulation is offered', () => {
+describe('ai panel: the mailbox summary simulation is offered', () => {
   let availableActions;
 
   beforeAll(() => {
@@ -145,7 +145,7 @@ describe.skip('ai panel: the mailbox summary simulation is offered', () => {
 });
 
 // Turned on by #1881 (run the simulation and read the four summaries)
-describe.skip('ai panel: the steps of the mailbox summary simulation', () => {
+describe('ai panel: the steps of the mailbox summary simulation', () => {
   let createActionSession;
   let api;
   let editor;

@@ -13,6 +13,7 @@ const ACTIONS = Object.freeze([
   require('./generate-subject'),
   require('./generate-preheader'),
   require('./correct-text'),
+  require('./simulate-mailbox-summary'),
 ]);
 
 /**

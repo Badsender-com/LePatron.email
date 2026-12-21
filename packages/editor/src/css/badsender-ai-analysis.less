@@ -1,0 +1,41 @@
+// The steps of an "analysis" action in the AI panel (ADR 0042): the mailbox
+// summary simulation, one card per restitution.
+#toolai .ai-analysis {
+  &__cards {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    outline: none;
+  }
+
+  &__card {
+    padding: @qc-pad-card;
+    border: 1px solid var(--gray-200);
+    border-radius: @qc-radius-card;
+    background: var(--white);
+  }
+
+  &__name {
+    margin: 0 0 4px;
+    font-weight: 600;
+    color: var(--gray-900);
+  }
+
+  &__summary {
+    margin: 0 0 4px;
+    color: var(--gray-900);
+  }
+
+  &__action {
+    margin: 0;
+    font-size: 12px;
+    color: var(--gray-600);
+  }
+
+  &__label {
+    font-weight: 600;
+  }
+}

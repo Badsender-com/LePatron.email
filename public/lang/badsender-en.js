@@ -1235,6 +1235,23 @@ module.exports = {
   'ai-panel-next-preheader': 'Go on with the preheader',
   'ai-panel-loading': 'Generating…',
   'ai-panel-action-correct': 'Correct',
+  // The mailbox summary simulation (ADR 0042).
+  'ai-panel-action-mailbox-summary': 'Simulate the mailbox summaries',
+  'ai-panel-mailbox-summary-desc':
+    'What Apple Mail, Gmail and Outlook would keep of the email',
+  'mailbox-summary-run': 'Run the simulation',
+  'mailbox-summary-run-again': 'Run the simulation again',
+  'mailbox-summary-running': 'Simulating… It may take a minute.',
+  'mailbox-summary-done': 'Simulation ready.',
+  'mailbox-summary-warning':
+    'A simulation, based on what the mailboxes publish about their summaries: the real summary varies from one recipient to another and changes without notice.',
+  'mailbox-summary-no-action':
+    'No action understood: the summary does not say what to do.',
+  'mailbox-summary-understood-action': 'Action understood:',
+  'mailbox-summary-apple-mail-list': 'Apple Mail, in the list',
+  'mailbox-summary-apple-mail-open': 'Apple Mail, when opened',
+  'mailbox-summary-gmail': 'Gmail',
+  'mailbox-summary-outlook': 'Outlook',
   'ai-panel-selected-field': 'Selected field',
   'ai-panel-correcting': 'Checking…',
   'ai-panel-no-correction': 'No mistake found.',

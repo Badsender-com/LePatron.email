@@ -60,7 +60,7 @@ function loadReadEmail() {
 }
 
 // Turned on by #1881 (run the simulation and read the four summaries)
-describe.skip('editor: the email reading, its read text', () => {
+describe('editor: the email reading, its read text', () => {
   beforeAll(loadReadEmail);
 
   it('carries the subject and the preheader apart from the blocks', () => {

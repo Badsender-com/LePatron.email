@@ -6,6 +6,7 @@ const { placeFieldIcons } = require('../../../ext/ai-panel/field-icons');
 const { EMAIL, FIELD_TARGETS } = require('../../../ext/ai-panel/targets');
 const { AiProposalsSteps } = require('./ai-proposals-steps');
 const { AiCorrectionsSteps } = require('./ai-corrections-steps');
+const { AiAnalysisSteps } = require('./ai-analysis-steps');
 const { ROLE_LABELS } = require('./ai-corrections-state');
 const template = require('./ai-panel.template');
 const koMirror = require('../../mixins/ko-mirror');
@@ -15,6 +16,7 @@ const { RightPanelShell } = require('../right-panel/right-panel-shell');
 const STEPS_BY_FAMILY = {
   proposals: 'AiProposalsSteps',
   corrections: 'AiCorrectionsSteps',
+  analysis: 'AiAnalysisSteps',
 };
 
 // Where the fields that carry an AI icon live: the email settings and the
@@ -46,7 +48,12 @@ const TEXT_FIELDS =
  * (ext/right-panel.js); it also places the AI icons on the fields.
  */
 const AiPanel = Vue.component('AiPanel', {
-  components: { AiProposalsSteps, AiCorrectionsSteps, RightPanelShell },
+  components: {
+    AiProposalsSteps,
+    AiCorrectionsSteps,
+    AiAnalysisSteps,
+    RightPanelShell,
+  },
   mixins: [koMirror],
   props: {
     vm: { type: Object, required: true },
@@ -197,11 +204,13 @@ const AiPanel = Vue.component('AiPanel', {
     // block's correction counts the text fields it reads (board a2).
     // A copy-only action still says so, even by its name alone.
     sectionDescription(item, section) {
-      if (section.brief && item.canApply) return '';
+      if (section.brief && item.canApply !== false) return '';
       return this.descriptionOf(item, section.target);
     },
     descriptionOf(item, target) {
-      if (!item.canApply) return this.t('ai-panel-copy-only');
+      // Only a proposal the email has no field for is copy-only: an analysis
+      // writes nothing and describes no canApply.
+      if (item.canApply === false) return this.t('ai-panel-copy-only');
       const { labels } = definitionOf(item.id);
       const { kind } = target;
       const counted =
