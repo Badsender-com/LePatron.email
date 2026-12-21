@@ -44,7 +44,7 @@ const inOrder = (simulations) =>
 
 /**
  * @param {{ user: Object, body: Object }} params
- * @returns {Promise<{ simulations: Object[] }>}
+ * @returns {Promise<{ simulations: Object[], unread: Object[] }>}
  */
 async function simulateMailboxSummary({ user, body }) {
   const request = readRequest(requestSchema, body);
@@ -74,7 +74,12 @@ async function simulateMailboxSummary({ user, body }) {
     throw toHttpError(err);
   }
 
-  return { simulations: inOrder(result.output.simulations) };
+  const { output } = result;
+  return {
+    simulations: inOrder(output.simulations),
+    // What the mailboxes do not read, and the information it carries.
+    unread: output.unread,
+  };
 }
 
 module.exports = { simulateMailboxSummary };

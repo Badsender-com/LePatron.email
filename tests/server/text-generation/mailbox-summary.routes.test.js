@@ -81,14 +81,14 @@ const READING = {
       area: 'body',
       read: true,
       main: true,
-      position: { third: 'middle' },
+      position: { third: 'first' },
       text: 'Je commande',
     },
     {
       role: 'text',
       area: 'body',
       read: true,
-      position: { third: 'last', button: 'after' },
+      position: { third: 'middle', button: 'after' },
       text:
         'Avec le code LUMEN20, dès 100 € d’achat, jusqu’au dimanche 7 mars.',
     },
@@ -419,7 +419,7 @@ describe('mailbox summary simulation: POST /api/text-generation/mailbox-summary'
 });
 
 // Turned on by #1882 (what is not read and where each block sits)
-describe.skip('mailbox summary simulation: what the mailboxes do not read', () => {
+describe('mailbox summary simulation: what the mailboxes do not read', () => {
   beforeEach(loadModules);
 
   it('returns the unread content that carries information', async () => {

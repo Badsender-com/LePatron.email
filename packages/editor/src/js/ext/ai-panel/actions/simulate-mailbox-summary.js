@@ -30,6 +30,8 @@ module.exports = {
     // A summary that lets the reader understand no action.
     noAction: 'mailbox-summary-no-action',
     understoodAction: 'mailbox-summary-understood-action',
+    // What the mailboxes do not read, folded under the cards.
+    unread: 'mailbox-summary-unread',
     restitutions: {
       'apple-mail-list': 'mailbox-summary-apple-mail-list',
       'apple-mail-open': 'mailbox-summary-apple-mail-open',

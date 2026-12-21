@@ -97,6 +97,9 @@ async function correctText(req, res) {
  * @apiSuccess {Object[]} simulations `{ restitution, text, understoodAction }`,
  *   one per restitution: Apple Mail in the list, Apple Mail at the opening,
  *   Gmail, Outlook
+ * @apiSuccess {Object[]} unread `{ content, information }`: what the
+ *   mailboxes do not read (an image, its alternative text), and what of the
+ *   offer it carries
  *
  * @apiError (400) INVALID_TEXT_GENERATION_REQUEST the body breaks the rules above
  * @apiError (403) TEXT_GENERATION_DISABLED text generation is off for the group
