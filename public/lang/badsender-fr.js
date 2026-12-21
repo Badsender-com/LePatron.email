@@ -1309,6 +1309,8 @@ module.exports = {
     'Avec Copilot dans Outlook, quand le destinataire demande un résumé du message.',
   'mailbox-summary-verified-on': 'Comportements vérifiés le',
   'mailbox-summary-limits': 'Limites de cette simulation (__count__)',
+  'mailbox-summary-changed':
+    'L’email a changé depuis cette simulation : relancez-la pour voir ce que les messageries en retiendraient maintenant.',
   'mailbox-summary-apple-mail-list': 'Apple Mail, dans la liste',
   'mailbox-summary-apple-mail-open': 'Apple Mail, à l’ouverture',
   'mailbox-summary-gmail': 'Gmail',

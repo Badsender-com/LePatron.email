@@ -227,7 +227,7 @@ describe('ai panel: the steps of the mailbox summary simulation', () => {
 });
 
 // Turned on by #1885 (the panel says the email changed since the simulation)
-describe.skip('ai panel: a simulation of an email that changed since', () => {
+describe('ai panel: a simulation of an email that changed since', () => {
   let createActionSession;
   let api;
   let editor;

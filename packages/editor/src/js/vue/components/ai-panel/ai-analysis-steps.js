@@ -52,6 +52,10 @@ const AiAnalysisSteps = Vue.component('AiAnalysisSteps', {
     t(key, params) {
       return this.vm.t(key, params);
     },
+    // The email changed: the session reads it again (the panel calls this).
+    refresh() {
+      this.session.refresh();
+    },
     onFooter(id) {
       if (!this.footerButtons.some((button) => button.id === id)) return;
       this.run();
