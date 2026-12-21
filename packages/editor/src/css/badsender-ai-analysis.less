@@ -130,7 +130,10 @@
   &__points {
     margin: 4px 0 0;
     padding-left: 18px;
+    list-style: disc;
     color: var(--gray-900);
+
+    li { display: list-item; }
 
     li + li { margin-top: 2px; }
   }
@@ -188,6 +191,7 @@
     th,
     td {
       padding: 6px 2px;
+      background: none;
       border-bottom: 1px solid var(--gray-200);
       text-align: center;
     }
@@ -261,4 +265,12 @@
     padding-left: 18px;
     color: var(--gray-900);
   }
+}
+
+// The panel resets its lists (`#toolai .ai-panel ul`): the summaries keep
+// their bullets, as the mailboxes show them.
+#toolai .ai-panel .ai-analysis__points,
+#toolai .ai-panel .ai-analysis__list {
+  padding-left: 18px;
+  list-style: disc;
 }
