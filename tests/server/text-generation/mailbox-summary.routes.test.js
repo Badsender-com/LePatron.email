@@ -133,31 +133,35 @@ const WRITING_EXPERTISE = {
 const SIMULATIONS = [
   {
     restitution: 'apple-mail-list',
-    text: '-20 % sur une sélection de manteaux d’hiver.',
+    lead: '-20 % sur une sélection de manteaux d’hiver.',
     understoodAction: null,
   },
   {
     restitution: 'apple-mail-open',
-    text: 'Une sélection de manteaux est à -20 %. Un lien permet de commander.',
+    lead: 'Une sélection de manteaux est à -20 %. Un lien permet de commander.',
     understoodAction: 'Commander un manteau',
   },
   {
     restitution: 'gmail',
-    text: 'Une sélection de manteaux à -20 %, avec un lien pour commander.',
+    points: [
+      'Une sélection de manteaux à -20 %.',
+      'Un lien pour commander.',
+      'Une offre de saison.',
+    ],
     understoodAction: 'Commander un manteau',
   },
   {
     restitution: 'outlook',
-    text:
-      'L’email annonce -20 % sur une sélection de manteaux, dès 100 € avec le code LUMEN20, jusqu’au 7 mars.',
-    understoodAction: 'Commander un manteau avec le code LUMEN20',
+    lead: 'L’email annonce -20 % sur une sélection de manteaux.',
+    points: ['Dès 100 € avec le code LUMEN20, jusqu’au 7 mars.'],
+    understoodAction: 'Commander avec le code',
   },
 ];
 
 const FACT_AT_RISK = {
   fact: 'Dès 100 € d’achat',
   risk: 'left-out',
-  reason: 'Placée après le bouton, dans un bloc séparé de l’offre.',
+  advice: 'Remontez « dès 100 € d’achat » dans le bloc de l’offre.',
   mailboxes: ['apple-mail', 'gmail'],
   ruleIds: ['conditions-pres-de-l-offre'],
 };
@@ -166,6 +170,7 @@ function simulation(output = {}) {
   return {
     output: {
       simulations: SIMULATIONS,
+      keyFacts: [],
       factsAtRisk: [],
       unread: [],
       limits: [],
@@ -448,7 +453,7 @@ describe('mailbox summary simulation: the facts at risk', () => {
       {
         fact: 'Dès 100 € d’achat',
         risk: 'left-out',
-        reason: 'Placée après le bouton, dans un bloc séparé de l’offre.',
+        advice: 'Remontez « dès 100 € d’achat » dans le bloc de l’offre.',
         mailboxes: ['apple-mail', 'gmail'],
         rules: [
           {
@@ -474,6 +479,22 @@ describe('mailbox summary simulation: the facts at risk', () => {
     const res = await request(makeApp()).post(ROUTE).send(body);
     expect(res.body.factsAtRisk[0].rules.map((rule) => rule.id)).toEqual([
       'conditions-pres-de-l-offre',
+    ]);
+  });
+
+  it('returns the key facts, each with the summaries that keep it in the panel’s order', async () => {
+    invoke.mockResolvedValue(
+      simulation({
+        keyFacts: [
+          { fact: 'Code LUMEN20', keptIn: ['outlook', 'apple-mail-open'] },
+          { fact: '-20 %', keptIn: [] },
+        ],
+      })
+    );
+    const res = await request(makeApp()).post(ROUTE).send(body);
+    expect(res.body.keyFacts).toEqual([
+      { fact: 'Code LUMEN20', keptIn: ['apple-mail-open', 'outlook'] },
+      { fact: '-20 %', keptIn: [] },
     ]);
   });
 
