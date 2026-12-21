@@ -260,7 +260,7 @@ describe('ai panel: the steps of an analysis, the facts at risk', () => {
 });
 
 // Turned on by #1884 (languages, display conditions and limits)
-describe.skip('ai panel: the steps of an analysis, conditions and limits', () => {
+describe('ai panel: the steps of an analysis, conditions and limits', () => {
   beforeAll(loadModules);
 
   it('folds the display conditions of each mailbox under its card, from fixed labels', async () => {

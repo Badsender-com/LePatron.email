@@ -1257,6 +1257,17 @@ module.exports = {
   'mailbox-summary-risk-ambiguous': 'Ambiguous',
   'mailbox-summary-mailbox-apple-mail': 'Apple Mail',
   'mailbox-summary-fixed-by': 'Rule:',
+  'mailbox-summary-conditions': 'When this summary shows',
+  'mailbox-summary-conditions-apple-mail-list':
+    'On iPhone, iPad and Mac with Apple Intelligence on, in a language it supports: the summary replaces the message preview in the list.',
+  'mailbox-summary-conditions-apple-mail-open':
+    'With Apple Intelligence on, when the recipient taps “Summarize” at the top of the opened message.',
+  'mailbox-summary-conditions-gmail':
+    'With Gemini in Gmail (Google Workspace or a Google AI plan), mostly on mobile and for long messages; the recipient can also ask for it.',
+  'mailbox-summary-conditions-outlook':
+    'With Copilot in Outlook, when the recipient asks for a summary of the message.',
+  'mailbox-summary-verified-on': 'Behaviours verified on',
+  'mailbox-summary-limits': 'Limits of this simulation (__count__)',
   'mailbox-summary-apple-mail-list': 'Apple Mail, in the list',
   'mailbox-summary-apple-mail-open': 'Apple Mail, when opened',
   'mailbox-summary-gmail': 'Gmail',

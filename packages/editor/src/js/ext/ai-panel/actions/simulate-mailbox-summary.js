@@ -46,6 +46,16 @@ module.exports = {
       outlook: 'mailbox-summary-outlook',
     },
     fixedBy: 'mailbox-summary-fixed-by',
+    // When each mailbox shows its summary: fixed words, never the model's.
+    conditionsTitle: 'mailbox-summary-conditions',
+    conditions: {
+      'apple-mail-list': 'mailbox-summary-conditions-apple-mail-list',
+      'apple-mail-open': 'mailbox-summary-conditions-apple-mail-open',
+      gmail: 'mailbox-summary-conditions-gmail',
+      outlook: 'mailbox-summary-conditions-outlook',
+    },
+    verifiedOn: 'mailbox-summary-verified-on',
+    limits: 'mailbox-summary-limits',
     restitutions: {
       'apple-mail-list': 'mailbox-summary-apple-mail-list',
       'apple-mail-open': 'mailbox-summary-apple-mail-open',

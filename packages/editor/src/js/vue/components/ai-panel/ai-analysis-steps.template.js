@@ -10,7 +10,12 @@ module.exports = `
 <div class="ai-panel__steps ai-analysis">
   <div class="qc-notice ai-panel__notice ai-analysis__warning">
     <span class="lucide lucide-info" aria-hidden="true"></span>
-    <p class="qc-notice__text">{{ t(labels.warning) }}</p>
+    <p class="qc-notice__text">
+      {{ t(labels.warning) }}
+      <template v-if="result && result.verifiedOn">
+        {{ t(labels.verifiedOn) }} <time :datetime="result.verifiedOn">{{ result.verifiedOn }}</time>
+      </template>
+    </p>
   </div>
 
   <p v-if="state.error" class="qc-notice qc-notice--error" role="alert">{{ t(state.error) }}</p>
@@ -32,6 +37,10 @@ module.exports = `
           </template>
           <template v-else>{{ t(labels.noAction) }}</template>
         </p>
+        <details class="ai-analysis__conditions">
+          <summary>{{ t(labels.conditionsTitle) }}</summary>
+          <p>{{ t(labels.conditions[simulation.restitution]) }}</p>
+        </details>
       </li>
     </ul>
 
@@ -60,6 +69,13 @@ module.exports = `
         <li v-for="(item, index) in result.unread" :key="index">
           <span class="ai-analysis__label">{{ item.content }}</span> {{ item.information }}
         </li>
+      </ul>
+    </details>
+
+    <details v-if="result.limits && result.limits.length" class="ai-analysis__section" data-section="limits">
+      <summary class="ai-analysis__section-title">{{ t(labels.limits, { count: result.limits.length }) }}</summary>
+      <ul class="ai-analysis__list">
+        <li v-for="(limit, index) in result.limits" :key="index">{{ limit }}</li>
       </ul>
     </details>
   </template>
