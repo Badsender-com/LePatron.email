@@ -1298,6 +1298,17 @@ module.exports = {
   'mailbox-summary-risk-ambiguous': 'Ambigu',
   'mailbox-summary-mailbox-apple-mail': 'Apple Mail',
   'mailbox-summary-fixed-by': 'Règle :',
+  'mailbox-summary-conditions': 'Quand ce résumé s’affiche',
+  'mailbox-summary-conditions-apple-mail-list':
+    'Sur iPhone, iPad et Mac avec Apple Intelligence activé, dans une langue qu’elle prend en charge : le résumé remplace l’aperçu du message dans la liste.',
+  'mailbox-summary-conditions-apple-mail-open':
+    'Avec Apple Intelligence activé, quand le destinataire touche « Résumer » en haut du message ouvert.',
+  'mailbox-summary-conditions-gmail':
+    'Avec Gemini dans Gmail (Google Workspace ou abonnement Google AI), surtout sur mobile et pour les messages longs ; le destinataire peut aussi le demander.',
+  'mailbox-summary-conditions-outlook':
+    'Avec Copilot dans Outlook, quand le destinataire demande un résumé du message.',
+  'mailbox-summary-verified-on': 'Comportements vérifiés le',
+  'mailbox-summary-limits': 'Limites de cette simulation (__count__)',
   'mailbox-summary-apple-mail-list': 'Apple Mail, dans la liste',
   'mailbox-summary-apple-mail-open': 'Apple Mail, à l’ouverture',
   'mailbox-summary-gmail': 'Gmail',

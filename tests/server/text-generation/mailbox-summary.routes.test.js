@@ -483,7 +483,7 @@ describe('mailbox summary simulation: the facts at risk', () => {
 });
 
 // Turned on by #1884 (languages, display conditions and limits)
-describe.skip('mailbox summary simulation: languages, verification and limits', () => {
+describe('mailbox summary simulation: languages, verification and limits', () => {
   beforeEach(loadModules);
 
   it('gives the skill the language of the email when the editor knows it, and the language of the user', async () => {

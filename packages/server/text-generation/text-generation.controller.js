@@ -93,6 +93,7 @@ async function correctText(req, res) {
  * @apiParam (Body) {String} mailingId the email being edited
  * @apiParam (Body) {Object} reading the email reading the editor measured:
  *   `{ subject?, preheader?, blocks: [{ role, area, read, text?, alt?, linked?, main?, position? }] }`
+ * @apiParam (Body) {String} [emailLanguage] ISO 639-1, when the editor knows it
  *
  * @apiSuccess {Object[]} simulations `{ restitution, text, understoodAction }`,
  *   one per restitution: Apple Mail in the list, Apple Mail at the opening,
@@ -103,6 +104,10 @@ async function correctText(req, res) {
  * @apiSuccess {Object[]} factsAtRisk `{ fact, risk, reason, mailboxes, rules }`:
  *   a fact of the offer a summary may lose (`not-read`, `left-out`) or
  *   distort (`ambiguous`), and the rules that fix it, `{ id, title }`
+ * @apiSuccess {String[]} limits what weighs on this simulation of this email
+ * @apiSuccess {String} [emailLanguage] the email's language, given or detected
+ * @apiSuccess {String} [verifiedOn] YYYY-MM-DD, the latest publication of the
+ *   expertises read
  *
  * @apiError (400) INVALID_TEXT_GENERATION_REQUEST the body breaks the rules above
  * @apiError (403) TEXT_GENERATION_DISABLED text generation is off for the group

@@ -7,10 +7,13 @@ const AIFeatureTypes = require('../constant/ai-feature-type.js');
 const {
   RESTITUTIONS,
   emailReadingSchema,
+  languageSchema,
 } = require('../ai-skill/schemas/mailbox-summary.js');
 const {
   readRequest,
   prepare,
+  compact,
+  userLanguageOf,
   toSkillExpertise,
   toConsumed,
   toHttpError,
@@ -34,6 +37,8 @@ const requestSchema = z
   .object({
     mailingId: z.string().min(1),
     reading: emailReadingSchema,
+    // Known when the email carries its language; otherwise the skill detects it.
+    emailLanguage: languageSchema.optional(),
   })
   .strict();
 
@@ -71,6 +76,18 @@ function withRules(factsAtRisk, rules) {
 }
 
 /**
+ * The date of what the simulation knows of the mailboxes: the latest
+ * publication of the expertises it read, never a date the model writes.
+ */
+function verifiedOnOf(expertise) {
+  const dates = expertise
+    .map((e) => e.publishedAt && new Date(e.publishedAt))
+    .filter((date) => date && !Number.isNaN(date.getTime()));
+  if (!dates.length) return undefined;
+  return new Date(Math.max(...dates)).toISOString().slice(0, 10);
+}
+
+/**
  * @param {{ user: Object, body: Object }} params
  * @returns {Promise<{ simulations: Object[], unread: Object[], factsAtRisk: Object[] }>}
  */
@@ -80,6 +97,7 @@ async function simulateMailboxSummary({ user, body }) {
     user,
     mailingId: request.mailingId,
     scope: 'resume-messagerie',
+    language: request.emailLanguage,
   });
   const { expertise } = prepared;
 
@@ -93,6 +111,11 @@ async function simulateMailboxSummary({ user, body }) {
       userId: user.id,
       input: {
         reading: request.reading,
+        // The simulations in the email's language, the rest in the user's.
+        ...compact({
+          emailLanguage: request.emailLanguage,
+          userLanguage: userLanguageOf(user),
+        }),
         expertise: expertise.map(toSkillExpertise),
       },
       expertiseConsumed: expertise.map(toConsumed),
@@ -108,6 +131,12 @@ async function simulateMailboxSummary({ user, body }) {
     // What the mailboxes do not read, and the information it carries.
     unread: output.unread,
     factsAtRisk: withRules(output.factsAtRisk, rulesOf(expertise)),
+    // What weighs on this simulation of this email.
+    limits: output.limits,
+    ...compact({
+      emailLanguage: request.emailLanguage || output.emailLanguage,
+      verifiedOn: verifiedOnOf(expertise),
+    }),
   };
 }
 
