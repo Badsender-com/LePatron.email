@@ -1289,6 +1289,7 @@ module.exports = {
   'mailbox-summary-no-action':
     'Aucune action comprise : le résumé ne dit pas quoi faire.',
   'mailbox-summary-understood-action': 'Action comprise :',
+  'mailbox-summary-unread': 'Ce que les messageries ne lisent pas (__count__)',
   'mailbox-summary-apple-mail-list': 'Apple Mail, dans la liste',
   'mailbox-summary-apple-mail-open': 'Apple Mail, à l’ouverture',
   'mailbox-summary-gmail': 'Gmail',

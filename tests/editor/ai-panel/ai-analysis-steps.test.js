@@ -204,7 +204,7 @@ describe('ai panel: the steps of an analysis, run and read', () => {
 });
 
 // Turned on by #1882 (what is not read and where each block sits)
-describe.skip('ai panel: the steps of an analysis, what is not read', () => {
+describe('ai panel: the steps of an analysis, what is not read', () => {
   beforeAll(loadModules);
 
   it('lists what the mailboxes do not read, folded', async () => {

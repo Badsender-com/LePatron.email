@@ -1248,6 +1248,7 @@ module.exports = {
   'mailbox-summary-no-action':
     'No action understood: the summary does not say what to do.',
   'mailbox-summary-understood-action': 'Action understood:',
+  'mailbox-summary-unread': 'What the mailboxes do not read (__count__)',
   'mailbox-summary-apple-mail-list': 'Apple Mail, in the list',
   'mailbox-summary-apple-mail-open': 'Apple Mail, when opened',
   'mailbox-summary-gmail': 'Gmail',

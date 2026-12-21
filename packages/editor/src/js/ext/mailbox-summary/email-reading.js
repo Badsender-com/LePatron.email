@@ -11,6 +11,15 @@
  * the footer of the template are read too, text of their own included, and
  * marked as such. Left out all the same: a text the rendering hides, and a
  * field left at the template's sample value, which nobody wrote.
+ *
+ * What the code decides, so that the model never guesses it:
+ * - an image is never read: it is kept, with its alternative text, as a
+ *   content the mailboxes do not read; one a link wraps is a linked image,
+ *   never a button;
+ * - the main button is the first read button of the body;
+ * - each block of the body sits in a third of it, measured on its read text,
+ *   and before or after the main button. The header and the footer are read,
+ *   never measured.
  */
 
 const {
@@ -66,6 +75,18 @@ function readBlock(block, blockType, { sampleFor, document }) {
     return style.display === 'none' || style.visibility === 'hidden';
   };
 
+  const image = (element) => {
+    read.push({
+      role: 'image',
+      area,
+      read: false,
+      alt: (element.getAttribute('alt') || '').trim(),
+      ...(element.closest('a') && block.contains(element.closest('a')) && {
+        linked: true,
+      }),
+    });
+  };
+
   const walk = (node) => {
     if (node.nodeType === 3) {
       run += node.textContent;
@@ -77,6 +98,11 @@ function readBlock(block, blockType, { sampleFor, document }) {
       field(node);
       return;
     }
+    if (node.tagName === 'IMG') {
+      flush();
+      image(node);
+      return;
+    }
     const breaks = BLOCK_LEVEL.test(node.tagName);
     if (breaks) flush();
     node.childNodes.forEach(walk);
@@ -86,6 +112,33 @@ function readBlock(block, blockType, { sampleFor, document }) {
   block.childNodes.forEach(walk);
   flush();
   return read;
+}
+
+const THIRDS = ['first', 'middle', 'last'];
+
+/**
+ * The main button, and where each block of the body sits: in the third of
+ * its read text where the block starts (a mailbox that reads the first third
+ * reaches it), and before or after the main button.
+ */
+function place(blocks) {
+  const body = blocks.filter((block) => block.area === 'body');
+  const main = body.find((block) => block.role === 'button' && block.read);
+  if (main) main.main = true;
+  const total = body.reduce((sum, block) => sum + (block.text || '').length, 0);
+  let offset = 0;
+  let afterMain = false;
+  body.forEach((block) => {
+    const third = THIRDS[total ? Math.min(2, Math.floor((offset * 3) / total)) : 0];
+    offset += (block.text || '').length;
+    block.position = { third };
+    if (block === main) {
+      afterMain = true;
+      return;
+    }
+    if (main) block.position.button = afterMain ? 'after' : 'before';
+  });
+  return blocks;
 }
 
 /**
@@ -107,7 +160,7 @@ function readEmail(root, { subject, preheader, sampleFor = () => undefined } = {
   return {
     ...(subject && subject.trim() && { subject: subject.trim() }),
     ...(preheader && preheader.trim() && { preheader: preheader.trim() }),
-    blocks,
+    blocks: place(blocks),
   };
 }
 

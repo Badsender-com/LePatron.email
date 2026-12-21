@@ -116,7 +116,7 @@ describe('editor: the email reading, its read text', () => {
 });
 
 // Turned on by #1882 (what is not read and where each block sits)
-describe.skip('editor: the email reading, what is not read and where', () => {
+describe('editor: the email reading, what is not read and where', () => {
   beforeAll(loadReadEmail);
 
   it('reads the header and the footer of the template, text of their own included, and marks them', () => {

@@ -34,6 +34,15 @@ module.exports = `
         </p>
       </li>
     </ul>
+
+    <details v-if="result.unread && result.unread.length" class="ai-analysis__section" data-section="unread">
+      <summary class="ai-analysis__section-title">{{ t(labels.unread, { count: result.unread.length }) }}</summary>
+      <ul class="ai-analysis__list">
+        <li v-for="(item, index) in result.unread" :key="index">
+          <span class="ai-analysis__label">{{ item.content }}</span> {{ item.information }}
+        </li>
+      </ul>
+    </details>
   </template>
 </div>
 `;
