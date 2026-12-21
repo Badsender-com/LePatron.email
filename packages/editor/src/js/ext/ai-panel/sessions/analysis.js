@@ -28,6 +28,9 @@ function createAnalysisSession({ definition, target, api, editor }) {
     isLoading: false,
     error: null,
     result: null,
+    // The subject of the email the result was made from: Apple's list line
+    // shows it above the summary.
+    subject: null,
     // The email changed since the result: it no longer describes it.
     stale: false,
   };
@@ -65,6 +68,7 @@ function createAnalysisSession({ definition, target, api, editor }) {
           reading,
         });
         readOn = keyOf(reading);
+        state.subject = reading.subject || null;
         state.stale = false;
       } catch (err) {
         state.error = errorKey(err);

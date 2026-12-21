@@ -47,6 +47,13 @@ const inOrder = (simulations) =>
     simulations.find((simulation) => simulation.restitution === restitution)
   );
 
+/** The summaries that keep each key fact, in the order the panel shows them. */
+const keptInOrder = (keyFacts) =>
+  keyFacts.map(({ fact, keptIn }) => ({
+    fact,
+    keptIn: RESTITUTIONS.filter((restitution) => keptIn.includes(restitution)),
+  }));
+
 // The sections of an expertise, as it writes them: `## [id] Title`.
 const SECTION = /^##\s*\[([^\]\n]+)\]\s*(.+)$/gm;
 
@@ -91,7 +98,7 @@ function verifiedOnOf(expertise) {
 
 /**
  * @param {{ user: Object, body: Object }} params
- * @returns {Promise<{ simulations: Object[], unread: Object[], factsAtRisk: Object[] }>}
+ * @returns {Promise<{ simulations: Object[], keyFacts: Object[], unread: Object[], factsAtRisk: Object[] }>}
  */
 async function simulateMailboxSummary({ user, body }) {
   const request = readRequest(requestSchema, body);
@@ -130,6 +137,8 @@ async function simulateMailboxSummary({ user, body }) {
   const { output } = result;
   return {
     simulations: inOrder(output.simulations),
+    // Which summary keeps each fact that engages the brand.
+    keyFacts: keptInOrder(output.keyFacts),
     // What the mailboxes do not read, and the information it carries.
     unread: output.unread,
     factsAtRisk: withRules(output.factsAtRisk, rulesOf(expertise)),

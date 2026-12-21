@@ -100,27 +100,64 @@ const mailboxSummaryInputOf = ({ expertiseArraySchema, userLanguageSchema }) =>
     })
     .strict();
 
-const MAX_SIMULATION_LENGTH = 2000;
 const MAX_LINE_LENGTH = 600;
+const MAX_FACT_LENGTH = 120;
+const MAX_ADVICE_LENGTH = 160;
+const MAX_ACTION_LENGTH = 60;
+const MAX_POINT_LENGTH = 200;
+const MAX_LEAD_LENGTH = 600;
 const MAX_FACTS = 30;
-const MAX_LIMITS = 10;
+const MAX_KEY_FACTS = 10;
+const MAX_LIMITS = 3;
 
 const line = z.string().min(1).max(MAX_LINE_LENGTH);
+
+/**
+ * The shape each mailbox gives its summary (ADR 0042, amended by #1893):
+ * a lead (one or more sentences) and bullets, each required, allowed or
+ * refused. Gmail shows two or three short bullets, never a paragraph.
+ */
+const SHAPES = Object.freeze({
+  'apple-mail-list': { lead: true, points: [0, 0] },
+  'apple-mail-open': { lead: true, points: [0, 0] },
+  gmail: { lead: false, points: [2, 3] },
+  outlook: { lead: true, points: [1, 6] },
+});
+
+const simulationSchema = z
+  .object({
+    restitution: z.enum(RESTITUTIONS),
+    lead: z.string().min(1).max(MAX_LEAD_LENGTH).optional(),
+    points: z.array(z.string().min(1).max(MAX_POINT_LENGTH)).optional(),
+    // A short label; none when the summary lets the reader understand no action.
+    understoodAction: z.string().min(1).max(MAX_ACTION_LENGTH).nullable(),
+  })
+  .strict()
+  .superRefine((simulation, ctx) => {
+    const shape = SHAPES[simulation.restitution];
+    const [min, max] = shape.points;
+    const points = (simulation.points || []).length;
+    if (Boolean(simulation.lead) !== shape.lead) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `${simulation.restitution}: ${
+          shape.lead ? 'a lead' : 'no lead'
+        }`,
+      });
+    }
+    if (points < min || points > max) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `${simulation.restitution}: ${min} to ${max} bullets`,
+      });
+    }
+  });
 
 const mailboxSummaryOutput = z
   .object({
     emailLanguage: languageSchema.optional(),
     simulations: z
-      .array(
-        z
-          .object({
-            restitution: z.enum(RESTITUTIONS),
-            text: z.string().min(1).max(MAX_SIMULATION_LENGTH),
-            // None when the summary lets the reader understand no action.
-            understoodAction: line.nullable(),
-          })
-          .strict()
-      )
+      .array(simulationSchema)
       .length(RESTITUTIONS.length)
       .refine(
         (simulations) =>
@@ -128,13 +165,25 @@ const mailboxSummaryOutput = z
           RESTITUTIONS.length,
         'one simulation per restitution'
       ),
+    // The facts that engage the brand, and the summaries that keep each.
+    keyFacts: z
+      .array(
+        z
+          .object({
+            fact: z.string().min(1).max(MAX_FACT_LENGTH),
+            keptIn: z.array(z.enum(RESTITUTIONS)).max(RESTITUTIONS.length),
+          })
+          .strict()
+      )
+      .max(MAX_KEY_FACTS),
     factsAtRisk: z
       .array(
         z
           .object({
-            fact: line,
+            fact: z.string().min(1).max(MAX_FACT_LENGTH),
             risk: z.enum(RISKS),
-            reason: line,
+            // What to change, in the imperative: never why, the rule says it.
+            advice: z.string().min(1).max(MAX_ADVICE_LENGTH),
             mailboxes: z.array(z.enum(MAILBOXES)).min(1),
             // The sections of the writing expertise that fix it.
             ruleIds: z.array(z.string().min(1).max(100)).max(5),
@@ -153,6 +202,7 @@ module.exports = {
   RESTITUTIONS,
   MAILBOXES,
   RISKS,
+  SHAPES,
   emailReadingSchema,
   mailboxSummaryInputOf,
   languageSchema,

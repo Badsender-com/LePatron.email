@@ -34,6 +34,24 @@ module.exports = {
     unread: 'mailbox-summary-unread',
     // The facts of the offer a summary may lose or distort.
     factsAtRisk: 'mailbox-summary-facts-at-risk',
+    // Above the summaries: how many facts risk being lost, and a link to them.
+    atRiskCount: 'mailbox-summary-at-risk-count',
+    atRiskCountOne: 'mailbox-summary-at-risk-count-one',
+    seeAdvice: 'mailbox-summary-see-advice',
+    // The title of the summary drawn in its mailbox's shape.
+    summary: 'mailbox-summary-summary',
+    copilot: 'mailbox-summary-copilot',
+    // Which summary keeps each key fact, said in words beside the icons.
+    keyFacts: 'mailbox-summary-key-facts',
+    keyFact: 'mailbox-summary-key-fact',
+    kept: 'mailbox-summary-kept',
+    lost: 'mailbox-summary-lost',
+    restitutionsShort: {
+      'apple-mail-list': 'mailbox-summary-short-apple-mail-list',
+      'apple-mail-open': 'mailbox-summary-short-apple-mail-open',
+      gmail: 'mailbox-summary-gmail',
+      outlook: 'mailbox-summary-outlook',
+    },
     noFactAtRisk: 'mailbox-summary-no-fact-at-risk',
     risks: {
       'not-read': 'mailbox-summary-risk-not-read',

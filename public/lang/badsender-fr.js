@@ -1286,19 +1286,30 @@ module.exports = {
   'mailbox-summary-done': 'Simulation prête.',
   'mailbox-summary-warning':
     'Une simulation, d’après ce que les messageries publient de leurs résumés : le résumé réel varie d’un destinataire à l’autre et change sans préavis.',
-  'mailbox-summary-no-action':
-    'Aucune action comprise : le résumé ne dit pas quoi faire.',
+  'mailbox-summary-no-action': 'Aucune action comprise',
   'mailbox-summary-understood-action': 'Action comprise :',
   'mailbox-summary-unread': 'Ce que les messageries ne lisent pas (__count__)',
-  'mailbox-summary-facts-at-risk': 'Faits en danger',
+  'mailbox-summary-facts-at-risk':
+    'Pour que les messageries comprennent l’email',
+  'mailbox-summary-at-risk-count': '__count__ faits risquent d’être perdus',
+  'mailbox-summary-at-risk-count-one': '1 fait risque d’être perdu',
+  'mailbox-summary-see-advice': 'Voir les conseils',
+  'mailbox-summary-summary': 'Résumé',
+  'mailbox-summary-copilot': 'Résumé par Copilot',
+  'mailbox-summary-key-facts': 'Ce que chaque résumé garde',
+  'mailbox-summary-key-fact': 'Fait de l’email',
+  'mailbox-summary-kept': 'Gardé',
+  'mailbox-summary-lost': 'Perdu',
+  'mailbox-summary-short-apple-mail-list': 'Apple, liste',
+  'mailbox-summary-short-apple-mail-open': 'Apple, ouvert',
   'mailbox-summary-no-fact-at-risk':
     'Aucun fait de l’offre ne semble en danger dans ces résumés.',
   'mailbox-summary-risk-not-read': 'Non lu',
-  'mailbox-summary-risk-left-out': 'Omis',
+  'mailbox-summary-risk-left-out': 'Omis probable',
   'mailbox-summary-risk-ambiguous': 'Ambigu',
   'mailbox-summary-mailbox-apple-mail': 'Apple Mail',
   'mailbox-summary-fixed-by': 'Règle :',
-  'mailbox-summary-conditions': 'Quand ce résumé s’affiche',
+  'mailbox-summary-conditions': 'Quand ?',
   'mailbox-summary-conditions-apple-mail-list':
     'Sur iPhone, iPad et Mac avec Apple Intelligence activé, dans une langue qu’elle prend en charge : le résumé remplace l’aperçu du message dans la liste.',
   'mailbox-summary-conditions-apple-mail-open':
