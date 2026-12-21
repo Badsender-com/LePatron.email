@@ -56,6 +56,8 @@ module.exports = {
     },
     verifiedOn: 'mailbox-summary-verified-on',
     limits: 'mailbox-summary-limits',
+    // The email changed since the simulation.
+    changed: 'mailbox-summary-changed',
     restitutions: {
       'apple-mail-list': 'mailbox-summary-apple-mail-list',
       'apple-mail-open': 'mailbox-summary-apple-mail-open',

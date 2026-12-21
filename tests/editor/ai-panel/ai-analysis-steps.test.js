@@ -295,7 +295,7 @@ describe('ai panel: the steps of an analysis, conditions and limits', () => {
 });
 
 // Turned on by #1885 (the panel says the email changed since the simulation)
-describe.skip('ai panel: the steps of an analysis, once the email changed', () => {
+describe('ai panel: the steps of an analysis, once the email changed', () => {
   beforeAll(loadModules);
 
   it('says the email changed since the simulation, and runs it again on demand', async () => {

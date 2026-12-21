@@ -18,6 +18,11 @@ module.exports = `
     </p>
   </div>
 
+  <div v-if="state.stale && !state.isLoading" class="qc-notice ai-panel__notice" role="status">
+    <span class="lucide lucide-refresh-cw" aria-hidden="true"></span>
+    <p class="qc-notice__text">{{ t(labels.changed) }}</p>
+  </div>
+
   <p v-if="state.error" class="qc-notice qc-notice--error" role="alert">{{ t(state.error) }}</p>
 
   <p v-if="state.isLoading" class="ai-panel__status">

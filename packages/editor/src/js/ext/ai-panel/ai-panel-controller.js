@@ -92,6 +92,8 @@ function createAiPanel({
     blockActions(parent ? offer(parent, context).actions : []);
     targetNames(namesOf(listed));
     const current = session();
+    // An analysis says when the email changed since its result.
+    if (current && current.recheck) current.recheck();
     sessionAction(
       current
         ? offer(current.state.target, context).actions.find(
