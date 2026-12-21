@@ -39,18 +39,27 @@ const READING = {
 const SIMULATIONS = [
   {
     restitution: 'apple-mail-list',
-    text: 'Résumé de la ligne Apple',
+    lead: 'Résumé de la ligne Apple',
     understoodAction: null,
   },
   {
     restitution: 'apple-mail-open',
-    text: 'Résumé Apple à l’ouverture',
+    lead: 'Résumé Apple à l’ouverture',
     understoodAction: 'Commander',
   },
-  { restitution: 'gmail', text: 'Résumé Gmail', understoodAction: 'Commander' },
+  {
+    restitution: 'gmail',
+    points: [
+      'Première puce Gmail',
+      'Deuxième puce Gmail',
+      'Troisième puce Gmail',
+    ],
+    understoodAction: 'Commander',
+  },
   {
     restitution: 'outlook',
-    text: 'Résumé Outlook',
+    lead: 'Résumé Outlook',
+    points: ['Puce Outlook'],
     understoodAction: 'Commander avec le code',
   },
 ];
@@ -59,6 +68,7 @@ const RESULT = {
   emailLanguage: 'fr',
   verifiedOn: '2026-12-20',
   simulations: SIMULATIONS,
+  keyFacts: [],
   factsAtRisk: [],
   unread: [],
   limits: [],
@@ -165,6 +175,31 @@ describe('ai panel: the steps of an analysis, run and read', () => {
     expect(cards[3].textContent).toContain('Commander avec le code');
   });
 
+  // Turned on by #1893 (each summary in its mailbox's shape)
+  it('draws each summary the way its mailbox shows it', async () => {
+    mount();
+    await run();
+    const [appleList, appleOpen, gmail, outlook] = steps.$el.querySelectorAll(
+      '[data-restitution]'
+    );
+    // Apple's list line: the subject, and the summary in place of the preheader.
+    const line = appleList.querySelector('[data-shape="inbox-line"]');
+    expect(line.textContent).toContain(READING.subject);
+    expect(line.textContent).toContain('Résumé de la ligne Apple');
+    expect(
+      appleOpen.querySelector('[data-shape="on-open"]').textContent
+    ).toContain('Résumé Apple à l’ouverture');
+    const bullets = gmail.querySelectorAll('[data-shape="summary-card"] li');
+    expect([...bullets].map((li) => li.textContent.trim())).toEqual([
+      'Première puce Gmail',
+      'Deuxième puce Gmail',
+      'Troisième puce Gmail',
+    ]);
+    const pane = outlook.querySelector('[data-shape="copilot"]');
+    expect(pane.textContent).toContain('Résumé Outlook');
+    expect(pane.querySelectorAll('li')).toHaveLength(1);
+  });
+
   it('says a summary lets the reader understand no action, when it does not', async () => {
     mount();
     await run();
@@ -229,7 +264,7 @@ describe('ai panel: the steps of an analysis, the facts at risk', () => {
   const FACT = {
     fact: 'Dès 100 € d’achat',
     risk: 'left-out',
-    reason: 'Placée après le bouton.',
+    advice: 'Remontez « dès 100 € d’achat » avant le bouton.',
     mailboxes: ['apple-mail', 'gmail'],
     rules: [
       {
@@ -239,7 +274,7 @@ describe('ai panel: the steps of an analysis, the facts at risk', () => {
     ],
   };
 
-  it('shows one card per fact at risk, with its risk, its reason, its mailboxes and the rule that fixes it', async () => {
+  it('shows one card per fact at risk, with its risk, its advice, its mailboxes and the rule that fixes it', async () => {
     mount();
     await run({ ...RESULT, factsAtRisk: [FACT] });
     const [card] = steps.$el.querySelectorAll('[data-fact-at-risk]');
@@ -247,8 +282,36 @@ describe('ai panel: the steps of an analysis, the facts at risk', () => {
     expect(card.textContent).toContain(
       definitionOf(ACTION).labels.risks['left-out']
     );
-    expect(card.textContent).toContain('Placée après le bouton.');
+    expect(card.textContent).toContain(
+      'Remontez « dès 100 € d’achat » avant le bouton.'
+    );
     expect(card.textContent).toContain('Les conditions près de l’offre');
+  });
+
+  // Turned on by #1893 (key facts and short advice)
+  it('counts the facts at risk above the summaries, with a link to them', async () => {
+    mount();
+    await run({ ...RESULT, factsAtRisk: [FACT, { ...FACT, fact: 'Code' }] });
+    const link = steps.$el.querySelector('[data-at-risk-count]');
+    expect(link.textContent).toContain(definitionOf(ACTION).labels.atRiskCount);
+    const target = steps.$el.querySelector(link.getAttribute('href'));
+    expect(target.dataset.section).toBe('facts');
+  });
+
+  it('says which summary keeps each key fact, in words as well as icons', async () => {
+    mount();
+    await run({
+      ...RESULT,
+      keyFacts: [{ fact: 'Code LUMEN20', keptIn: ['outlook'] }],
+    });
+    const { labels } = definitionOf(ACTION);
+    const table = steps.$el.querySelector('[data-section="key-facts"] table');
+    const [row] = table.querySelectorAll('tbody tr');
+    expect(row.querySelector('th').textContent).toContain('Code LUMEN20');
+    const cells = [...row.querySelectorAll('td')].map((td) =>
+      td.textContent.trim()
+    );
+    expect(cells).toEqual([labels.lost, labels.lost, labels.lost, labels.kept]);
   });
 
   it('says no fact is at risk, when none is', async () => {
