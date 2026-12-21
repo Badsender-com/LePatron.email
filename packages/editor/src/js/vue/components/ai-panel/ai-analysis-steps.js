@@ -59,7 +59,12 @@ const AiAnalysisSteps = Vue.component('AiAnalysisSteps', {
     async run() {
       this.$emit('announce', this.t(this.labels.running));
       await this.session.request();
-      if (this.state.error) return;
+      // The error is an alert of its own: the running message is taken back.
+      if (this.state.error) {
+        this.$emit('announce', '');
+        return;
+      }
+      this.$emit('announce', this.t(this.labels.done));
       // The result replaces the button the user pressed: the focus goes to it.
       this.$nextTick(() => {
         if (this.$refs.result) this.$refs.result.focus();

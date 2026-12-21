@@ -23,6 +23,8 @@ module.exports = {
     run: 'mailbox-summary-run',
     runAgain: 'mailbox-summary-run-again',
     running: 'mailbox-summary-running',
+    // Said to screen readers once the result is shown.
+    done: 'mailbox-summary-done',
     // Above the result, from the start: a simulation, not what a mailbox does.
     warning: 'mailbox-summary-warning',
     // A summary that lets the reader understand no action.

@@ -204,11 +204,13 @@ const AiPanel = Vue.component('AiPanel', {
     // block's correction counts the text fields it reads (board a2).
     // A copy-only action still says so, even by its name alone.
     sectionDescription(item, section) {
-      if (section.brief && item.canApply) return '';
+      if (section.brief && item.canApply !== false) return '';
       return this.descriptionOf(item, section.target);
     },
     descriptionOf(item, target) {
-      if (!item.canApply) return this.t('ai-panel-copy-only');
+      // Only a proposal the email has no field for is copy-only: an analysis
+      // writes nothing and describes no canApply.
+      if (item.canApply === false) return this.t('ai-panel-copy-only');
       const { labels } = definitionOf(item.id);
       const { kind } = target;
       const counted =

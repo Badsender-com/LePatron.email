@@ -1242,6 +1242,7 @@ module.exports = {
   'mailbox-summary-run': 'Run the simulation',
   'mailbox-summary-run-again': 'Run the simulation again',
   'mailbox-summary-running': 'Simulating… It may take a minute.',
+  'mailbox-summary-done': 'Simulation ready.',
   'mailbox-summary-warning':
     'A simulation, based on what the mailboxes publish about their summaries: the real summary varies from one recipient to another and changes without notice.',
   'mailbox-summary-no-action':

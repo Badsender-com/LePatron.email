@@ -1283,6 +1283,7 @@ module.exports = {
   'mailbox-summary-run-again': 'Relancer la simulation',
   'mailbox-summary-running':
     'Simulation en cours… Elle peut prendre une minute.',
+  'mailbox-summary-done': 'Simulation prête.',
   'mailbox-summary-warning':
     'Une simulation, d’après ce que les messageries publient de leurs résumés : le résumé réel varie d’un destinataire à l’autre et change sans préavis.',
   'mailbox-summary-no-action':
