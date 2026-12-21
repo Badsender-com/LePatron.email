@@ -436,7 +436,7 @@ describe('mailbox summary simulation: what the mailboxes do not read', () => {
 });
 
 // Turned on by #1883 (the facts at risk, and the rule that fixes each)
-describe.skip('mailbox summary simulation: the facts at risk', () => {
+describe('mailbox summary simulation: the facts at risk', () => {
   beforeEach(loadModules);
 
   it('returns each fact at risk with the title of the rule that fixes it', async () => {

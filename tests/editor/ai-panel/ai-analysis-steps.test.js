@@ -223,7 +223,7 @@ describe('ai panel: the steps of an analysis, what is not read', () => {
 });
 
 // Turned on by #1883 (the facts at risk, and the rule that fixes each)
-describe.skip('ai panel: the steps of an analysis, the facts at risk', () => {
+describe('ai panel: the steps of an analysis, the facts at risk', () => {
   beforeAll(loadModules);
 
   const FACT = {

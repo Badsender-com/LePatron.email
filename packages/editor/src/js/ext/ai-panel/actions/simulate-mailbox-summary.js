@@ -32,6 +32,20 @@ module.exports = {
     understoodAction: 'mailbox-summary-understood-action',
     // What the mailboxes do not read, folded under the cards.
     unread: 'mailbox-summary-unread',
+    // The facts of the offer a summary may lose or distort.
+    factsAtRisk: 'mailbox-summary-facts-at-risk',
+    noFactAtRisk: 'mailbox-summary-no-fact-at-risk',
+    risks: {
+      'not-read': 'mailbox-summary-risk-not-read',
+      'left-out': 'mailbox-summary-risk-left-out',
+      ambiguous: 'mailbox-summary-risk-ambiguous',
+    },
+    mailboxes: {
+      'apple-mail': 'mailbox-summary-mailbox-apple-mail',
+      gmail: 'mailbox-summary-gmail',
+      outlook: 'mailbox-summary-outlook',
+    },
+    fixedBy: 'mailbox-summary-fixed-by',
     restitutions: {
       'apple-mail-list': 'mailbox-summary-apple-mail-list',
       'apple-mail-open': 'mailbox-summary-apple-mail-open',

@@ -42,9 +42,37 @@ const inOrder = (simulations) =>
     simulations.find((simulation) => simulation.restitution === restitution)
   );
 
+// The sections of an expertise, as it writes them: `## [id] Title`.
+const SECTION = /^##\s*\[([^\]\n]+)\]\s*(.+)$/gm;
+
+/** The title of each rule the expertises read hold, by its id. */
+function rulesOf(expertise) {
+  const rules = new Map();
+  expertise.forEach(({ body }) => {
+    for (const [, id, title] of String(body || '').matchAll(SECTION)) {
+      if (!rules.has(id.trim())) rules.set(id.trim(), title.trim());
+    }
+  });
+  return rules;
+}
+
+/**
+ * Each fact at risk with the rules that fix it, by their title. A rule the
+ * expertises do not hold is dropped: the model may name one that does not
+ * exist, the panel never shows it. The fact is kept.
+ */
+function withRules(factsAtRisk, rules) {
+  return factsAtRisk.map(({ ruleIds, ...fact }) => ({
+    ...fact,
+    rules: [...new Set(ruleIds)]
+      .filter((id) => rules.has(id))
+      .map((id) => ({ id, title: rules.get(id) })),
+  }));
+}
+
 /**
  * @param {{ user: Object, body: Object }} params
- * @returns {Promise<{ simulations: Object[], unread: Object[] }>}
+ * @returns {Promise<{ simulations: Object[], unread: Object[], factsAtRisk: Object[] }>}
  */
 async function simulateMailboxSummary({ user, body }) {
   const request = readRequest(requestSchema, body);
@@ -79,6 +107,7 @@ async function simulateMailboxSummary({ user, body }) {
     simulations: inOrder(output.simulations),
     // What the mailboxes do not read, and the information it carries.
     unread: output.unread,
+    factsAtRisk: withRules(output.factsAtRisk, rulesOf(expertise)),
   };
 }
 
