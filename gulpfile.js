@@ -262,7 +262,7 @@ const babelify = require('babelify');
 const envify = require('envify/custom');
 const watchify = require('watchify');
 
-const badsenderEditorLibs = ['lodash.find', 'lodash.debounce', 'cropperjs'];
+const badsenderEditorLibs = ['lodash.find', 'lodash.debounce'];
 const basedir = path.join(__dirname, '/packages/editor/src/js');
 
 function mosaicoBadsenderLib(done) {

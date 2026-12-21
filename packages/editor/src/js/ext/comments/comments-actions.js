@@ -1,5 +1,7 @@
 'use strict';
 
+const { confirmDialog } = require('../confirm-dialog');
+
 /**
  * What the comments panel writes (ADR 0020): a comment, a reply or an
  * approval, an edit, a deletion, a resolution and its undoing. Each request
@@ -51,7 +53,7 @@ function createCommentsActions({
   mailingId,
   notifier,
   t,
-  confirm = (message) => window.confirm(message),
+  confirm = (message, options) => confirmDialog(message, { t, ...options }),
   announce = () => false,
 }) {
   const commentUrl = (id) => `${apiBaseUrl}/comments/${encodeURIComponent(id)}`;
@@ -126,11 +128,17 @@ function createCommentsActions({
       );
     },
     // Asks first; a withdrawn approval is said as such.
-    remove(comment) {
+    async remove(comment) {
       const approval = comment.decision === 'approved';
-      if (!confirm(t(approval ? 'comments-withdraw-confirm' : 'comments-delete-confirm'))) {
-        return Promise.resolve(false);
-      }
+      const agreed = await confirm(
+        t(approval ? 'comments-withdraw-confirm' : 'comments-delete-confirm'),
+        {
+          confirmLabel: t(
+            approval ? 'confirm-dialog-remove' : 'confirm-dialog-delete'
+          ),
+        }
+      );
+      if (!agreed) return false;
       return request(
         { url: commentUrl(comment._id), method: 'DELETE' },
         {

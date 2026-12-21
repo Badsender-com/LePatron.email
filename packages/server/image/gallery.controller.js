@@ -26,7 +26,7 @@ module.exports = {
 
 /**
  * @api {get} /images/gallery/:mailingOrTemplateId gallery images list
- * @apiPermission public
+ * @apiPermission user
  * @apiName GetGalleryImages
  * @apiGroup Images
  *
@@ -41,6 +41,9 @@ module.exports = {
 // …are handled separately in wireframes.js#update
 async function list(req, res) {
   const { mongoId } = req.params;
+
+  // the gallery of an email or a template of the user's group, and no other
+  await imageService.assertCanReadGallery(req.user, mongoId);
 
   // The whole gallery: the editor searches, filters and sorts it itself,
   // with packages/shared/gallery/filter.js.

@@ -40,6 +40,36 @@
 @qc-radius-float: 12px;
 // The small text of chips, menus and tabs.
 @qc-font-sm: 12.5px;
+// ===== Shared by the three panels (comments, quality, AI) =====
+// The gap between two cards of any list.
+@qc-gap-cards: 8px;
+// The padding of a card.
+@qc-pad-card: 10px 12px;
+// A picked card, chip or option: the accent's tint on white.
+@qc-selected-bg: color-mix(in srgb, var(--accent) 12%, var(--white));
+// A title over a list or a group of fields.
+.qc-section-title() {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--gray-800);
+}
+// The micro title of a set of choices: the section title, small caps.
+.qc-eyebrow() {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gray-600);
+}
+// Help, a note, a description: one size, one grey, one line height.
+.qc-help() {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--gray-700);
+}
 // A block's technical name, as the left bar's cards give it.
 @qc-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 // These are global to the editor's styles: the left bar and the canvas use
@@ -241,6 +271,18 @@
 
     // An action that cannot be undone.
     &--danger { color: @qc-error-text; }
+
+    // « Go to block », on a comment and on a quality finding alike: a link
+    // that ends the row of actions, an arrow after it.
+    &--go {
+      margin-left: auto;
+      white-space: nowrap;
+      color: var(--primary);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+
+      &:hover { text-decoration-thickness: 2px; }
+    }
   }
 
   .qc-icon-button {
@@ -250,6 +292,27 @@
     font-size: 16px;
 
     &:hover { background: var(--gray-100); }
+
+    // An action that cannot be undone, red when it is about to be pressed.
+    &--danger:hover:not([disabled]) {
+      background: @qc-tint-error;
+      color: @qc-error-text;
+    }
+
+    // What closes or validates, green when it is about to be pressed.
+    &--success:hover:not([disabled]) {
+      background: @qc-tint-success;
+      color: @qc-success;
+    }
+
+    // Done: the check that answers a press, green as the check of a comment.
+    &--done,
+    &--done:hover {
+      background: @qc-tint-success;
+      color: @qc-success;
+    }
+
+    &[disabled] { cursor: not-allowed; opacity: 0.5; }
   }
 
   .qc-sr-only {
@@ -271,20 +334,26 @@
     align-items: center;
     gap: 8px;
     padding: 10px 12px;
-    border-radius: @qc-radius;
+    border: 1px solid transparent;
+    border-radius: @qc-radius-card;
     background: @qc-tint-info;
     color: @qc-info;
     font-size: 12px;
 
+    // Every notice is a flat tint, as the cards of the quality summary
+    // (.qc-status): no frame, the tone in the tint and the icon, the text
+    // in the panel's ink.
     &--error {
       background: @qc-tint-error;
-      color: @qc-error;
+      color: @qc-error-text;
+
+      .qc-notice__text { color: var(--gray-900); }
     }
 
     // What is left to fix, nothing blocking (board v3-test-q4): a neutral box,
     // the warning colour on its icon only.
     &--warning {
-      background: var(--gray-50);
+      background: @qc-tint-warning;
       color: @qc-warning;
     }
 
@@ -298,10 +367,16 @@
       color: @qc-success;
     }
 
+    > .lucide { flex: none; font-size: 16px; }
+
+    // An error written as a bare paragraph carries its text itself.
+    &--error:not(:has(.qc-notice__text)) { color: var(--gray-900); }
+
     &__text {
       flex: 1;
       min-width: 0;
-      color: var(--gray-800);
+      color: var(--gray-700);
+      line-height: 1.45;
     }
 
     &__actions {
@@ -311,6 +386,17 @@
       flex-basis: 100%;
       padding-left: 20px; // the icon and the gap
     }
+
+    // A link in a notice: the accent is 2.3:1 on the tint, under AA. It takes
+    // the notice's own colour (5:1) and is underlined, so it reads as a link
+    // by more than its colour.
+    .qc-link-button {
+      color: inherit;
+      font-weight: 600;
+      text-decoration: underline;
+    }
+
+    &--error .qc-link-button { color: var(--gray-900); }
   }
 
   // ===== Spinner =====

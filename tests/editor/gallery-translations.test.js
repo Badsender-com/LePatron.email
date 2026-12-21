@@ -59,7 +59,7 @@ const computedKeys = [
 
 // The image editor's own strings travel through a separate bag, built in
 // app.js, and do not carry the `gallery-` prefix.
-const editorKeys = ['upload', 'upload-as-new-file', 'cancel'];
+const editorKeys = ['upload', 'cancel'];
 
 const keys = Array.from(new Set(literalKeys.concat(computedKeys, editorKeys)));
 
@@ -91,5 +91,18 @@ describe('gallery strings', () => {
   ])('%s keeps its __label__ placeholder in both languages', (key) => {
     expect(fr[key]).toContain('__label__');
     expect(en[key]).toContain('__label__');
+  });
+
+  // The image leaves the gallery's list, its file stays: one verb, « Retirer »,
+  // from the thumbnail's button to the confirmation's.
+  it.each([
+    ['fr', fr],
+    ['en', en],
+  ])('names the removal with one verb in %s', (lang, strings) => {
+    const verb = strings['confirm-dialog-remove'];
+    expect(strings['gallery-remove-image'].startsWith(`${verb} `)).toBe(true);
+    expect(strings['gallery-remove-image-confirm'].startsWith(`${verb} `)).toBe(
+      true
+    );
   });
 });

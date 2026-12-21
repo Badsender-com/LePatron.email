@@ -11,7 +11,15 @@
 // composed blocks as it loaded them, so the refusal names the real cause; on
 // that refusal it offers to reload, and holds back no later save.
 
+jest.mock('../../../packages/editor/src/js/ext/confirm-dialog', () => ({
+  confirmDialog: jest.fn(() => Promise.resolve(false)),
+}));
+const {
+  confirmDialog,
+} = require('../../../packages/editor/src/js/ext/confirm-dialog');
 const $ = require('jquery');
+// The confirmation is a promise: let it, and what follows it, run.
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 const serverStorage = require('../../../packages/editor/src/js/ext/badsender-server-storage.js');
 const {
@@ -79,7 +87,8 @@ function openEditor(loaded, settingsStore) {
 
 beforeEach(() => {
   jest.restoreAllMocks();
-  jest.spyOn(window, 'confirm').mockReturnValue(false);
+  confirmDialog.mockReset();
+  confirmDialog.mockResolvedValue(false);
   jest.spyOn(page, 'reload').mockImplementation(() => {});
 });
 
@@ -128,15 +137,17 @@ describe('the save says whether the composed blocks are as loaded', () => {
 });
 
 describe('a composed block changed by someone else', () => {
-  it('offers to reload, with its own message', () => {
+  it('offers to reload, with its own message', async () => {
     answerSaves('BLOCK_BUILDER_STALE');
     const editor = openEditor(dataWith(composed('a')));
-    window.confirm.mockReturnValue(true);
+    confirmDialog.mockResolvedValue(true);
 
     editor.save.execute();
+    await settle();
 
-    expect(window.confirm).toHaveBeenCalledWith(
-      'save-message-block-builder-stale'
+    expect(confirmDialog).toHaveBeenCalledWith(
+      'save-message-block-builder-stale',
+      expect.any(Object)
     );
     expect(page.reload).toHaveBeenCalled();
     expect(editor.notifier.error).not.toHaveBeenCalledWith(
@@ -163,7 +174,7 @@ describe('a composed block changed by someone else', () => {
     editor.save.execute();
 
     expect(sent).toHaveLength(2);
-    expect(window.confirm).toHaveBeenCalledTimes(2);
+    expect(confirmDialog).toHaveBeenCalledTimes(2);
     expect(editor.save.enabled()).toBe(true);
   });
 
@@ -218,7 +229,7 @@ describe('a composed block changed by someone else', () => {
     expect(editor.notifier.error).toHaveBeenCalledWith(
       'save-message-block-builder-not-permitted'
     );
-    expect(window.confirm).not.toHaveBeenCalled();
+    expect(confirmDialog).not.toHaveBeenCalled();
     expect(sent).toHaveLength(2);
   });
 });

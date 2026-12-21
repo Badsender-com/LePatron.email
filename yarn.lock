@@ -7149,7 +7149,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"axios@npm:^0.21.1":
+"axios@npm:0.21.4, axios@npm:^0.21.1":
   version: 0.21.4
   resolution: "axios@npm:0.21.4"
   dependencies:
@@ -10246,13 +10246,6 @@ __metadata:
   version: 1.1.1
   resolution: "create-require@npm:1.1.1"
   checksum: 10c0/157cbc59b2430ae9a90034a5f3a1b398b6738bf510f713edc4d4e45e169bc514d3d99dd34d8d01ca7ae7830b5b8b537e46ae8f3c8f932371b0875c0151d7ec91
-  languageName: node
-  linkType: hard
-
-"cropperjs@npm:1.5.6":
-  version: 1.5.6
-  resolution: "cropperjs@npm:1.5.6"
-  checksum: 10c0/b245c7c74a90fb1761f2a7803321678bb7a083f6315739ac7de24a866d5112f1c90d433cc382bb590cd35b0338d196ef9e072513d21d1e55a104b40992042e25
   languageName: node
   linkType: hard
 
@@ -19588,6 +19581,7 @@ __metadata:
     autoprefixer: "npm:9.6.4"
     autoprefixer-core: "npm:6.0.1"
     aws-sdk: "npm:2.543.0"
+    axios: "npm:0.21.4"
     babel-eslint: "npm:10.1.0"
     babel-loader: "npm:8.4.1"
     babelify: "npm:10.0.0"
@@ -19613,7 +19607,6 @@ __metadata:
     cookie: "npm:0.3.1"
     cookie-parser: "npm:1.4.4"
     core-js: "npm:^3.8.2"
-    cropperjs: "npm:1.5.6"
     csswring: "npm:7.0.0"
     cypress: "npm:8.1.0"
     cypress-jest-adapter: "npm:0.1.1"
@@ -19759,6 +19752,7 @@ __metadata:
     ua-parser-js: "npm:1.0.41"
     uglifyify: "npm:5.0.2"
     url: "npm:0.11.0"
+    uuid: "npm:3.3.2"
     validator: "npm:10.11.0"
     vinyl: "npm:2.2.1"
     vinyl-buffer: "npm:1.0.1"
@@ -19774,6 +19768,7 @@ __metadata:
     vue3: "npm:vue@3.5.43"
     vuelidate: "npm:0.7.4"
     vuepress: "npm:1.8.0"
+    vuetify: "npm:2.7.2"
     vuex: "npm:3.6.2"
     watchify: "npm:3.11.1"
     webpack-cli: "npm:3.3.9"
@@ -32319,7 +32314,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"vuetify@npm:^2.6":
+"vuetify@npm:2.7.2, vuetify@npm:^2.6":
   version: 2.7.2
   resolution: "vuetify@npm:2.7.2"
   peerDependencies:

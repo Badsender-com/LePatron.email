@@ -47,7 +47,7 @@ const CommentApproval = Vue.component('CommentApproval', {
   },
   template: `
     <article class="comment-approval" :class="{ 'comment-approval--lifted': lifted }" tabindex="-1" :data-comment-id="approval._id">
-      <span class="comment-approval__mark" aria-hidden="true"><span class="lucide lucide-check-check"></span></span>
+      <span class="comment-approval__mark" aria-hidden="true"><span class="lucide lucide-check-circle"></span></span>
       <div class="comment-approval__body">
         <p class="comment-approval__head">
           <strong class="comment-approval__name">{{ author }}</strong> {{ t('comments-approved-the-email') }}
@@ -65,7 +65,7 @@ const CommentApproval = Vue.component('CommentApproval', {
             <p class="comment-reply__head">
               <span class="comment-item__author">{{ authorOf(reply) }}</span>
               <span class="comment-item__date">{{ formatDate(reply.createdAt) }}</span>
-              <button v-if="can('delete', reply)" type="button" class="qc-icon-button comment-reply__delete" :aria-label="t('comments-delete')" :title="t('comments-delete')" @click="$emit('delete', reply)">
+              <button v-if="can('delete', reply)" type="button" class="qc-icon-button qc-icon-button--danger comment-reply__delete" :aria-label="t('comments-delete')" :title="t('comments-delete')" @click="$emit('delete', reply)">
                 <span class="lucide lucide-trash-2" aria-hidden="true"></span>
               </button>
             </p>
@@ -73,8 +73,8 @@ const CommentApproval = Vue.component('CommentApproval', {
           </li>
         </ul>
         <p v-if="(canEdit && !editing) || canWithdraw" class="comment-approval__actions">
-          <button v-if="canEdit && !editing" type="button" class="qc-link-button comment-approval__edit" @click="$emit('edit', approval)">{{ t('comments-edit') }}</button>
-          <button v-if="canWithdraw" type="button" class="qc-link-button comment-approval__withdraw" @click="$emit('withdraw', approval)">{{ t('comments-withdraw-approval') }}</button>
+          <button v-if="canEdit && !editing" type="button" class="qc-icon-button comment-approval__edit" :aria-label="t('comments-edit')" :title="t('comments-edit')" @click="$emit('edit', approval)"><span class="lucide lucide-pencil" aria-hidden="true"></span></button>
+          <button v-if="canWithdraw" type="button" class="qc-icon-button comment-approval__withdraw" :aria-label="t('comments-withdraw-approval')" :title="t('comments-withdraw-approval')" @click="$emit('withdraw', approval)"><span class="lucide lucide-undo-2" aria-hidden="true"></span></button>
         </p>
       </div>
     </article>

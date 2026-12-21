@@ -213,4 +213,21 @@ describe('the list of the AI panel', () => {
       null,
     ]);
   });
+
+  it('says what an analysis does: it writes nothing, so it is never copy-only', () => {
+    // An analysis describes no canApply: nothing of it goes into the email.
+    const root = mount({ kind: 'email' }, [], {
+      actions: [{ id: 'simulate-mailbox-summary' }],
+    });
+    const desc = root.querySelector('.ai-panel__action-desc');
+    expect(desc.textContent).toBe('ai-panel-mailbox-summary-desc');
+    // Under a selection, it goes by its name alone, as every action that is
+    // not copy-only.
+    const under = mount(COVER, CORRECT, {
+      names: { block: 'Cover · bloc 2', textFields: 1 },
+      actions: [{ id: 'simulate-mailbox-summary' }],
+    });
+    const [, simulate] = [...under.querySelectorAll('.ai-panel__action')];
+    expect(simulate.querySelector('.ai-panel__action-desc')).toBeNull();
+  });
 });

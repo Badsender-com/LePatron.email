@@ -1,5 +1,7 @@
 'use strict';
 
+const { confirmDialog } = require('../confirm-dialog');
+
 // A composed block changed since this editor opened the email (ADR 0027), by
 // someone else or in another tab. The editor then holds a pair the email no
 // longer stores, and the server refuses a save that brings it. Two halves:
@@ -53,9 +55,13 @@ function staleComposition(viewModel, loadedData) {
     /** Offers to reload on a stale refusal and says so; leaves any other. */
     refused(jqXHR) {
       if (refusalCodeOf(jqXHR) !== STALE_CODE) return false;
-      if (window.confirm(viewModel.t(SAVE_ERROR_KEYS[STALE_CODE]))) {
-        page.reload();
-      }
+      confirmDialog(viewModel.t(SAVE_ERROR_KEYS[STALE_CODE]), {
+        t: viewModel.t,
+        tone: 'default',
+        confirmLabel: viewModel.t('confirm-dialog-reload'),
+      }).then((agreed) => {
+        if (agreed) page.reload();
+      });
       return true;
     },
   };
