@@ -100,6 +100,9 @@ async function correctText(req, res) {
  * @apiSuccess {Object[]} unread `{ content, information }`: what the
  *   mailboxes do not read (an image, its alternative text), and what of the
  *   offer it carries
+ * @apiSuccess {Object[]} factsAtRisk `{ fact, risk, reason, mailboxes, rules }`:
+ *   a fact of the offer a summary may lose (`not-read`, `left-out`) or
+ *   distort (`ambiguous`), and the rules that fix it, `{ id, title }`
  *
  * @apiError (400) INVALID_TEXT_GENERATION_REQUEST the body breaks the rules above
  * @apiError (403) TEXT_GENERATION_DISABLED text generation is off for the group

@@ -35,6 +35,25 @@ module.exports = `
       </li>
     </ul>
 
+    <section class="ai-analysis__section" data-section="facts">
+      <p class="ai-analysis__section-title">{{ t(labels.factsAtRisk) }}</p>
+      <ul v-if="result.factsAtRisk && result.factsAtRisk.length" class="ai-analysis__cards">
+        <li v-for="(item, index) in result.factsAtRisk" :key="index" class="ai-analysis__card" data-fact-at-risk>
+          <p class="ai-analysis__name">{{ item.fact }}</p>
+          <p class="ai-analysis__action">
+            <span class="ai-analysis__label">{{ t(labels.risks[item.risk]) }}</span>
+            · {{ item.mailboxes.map((mailbox) => t(labels.mailboxes[mailbox])).join(', ') }}
+          </p>
+          <p class="ai-analysis__summary">{{ item.reason }}</p>
+          <p v-if="item.rules.length" class="ai-analysis__action">
+            <span class="ai-analysis__label">{{ t(labels.fixedBy) }}</span>
+            {{ item.rules.map((rule) => rule.title).join(' · ') }}
+          </p>
+        </li>
+      </ul>
+      <p v-else class="ai-panel__hint">{{ t(labels.noFactAtRisk) }}</p>
+    </section>
+
     <details v-if="result.unread && result.unread.length" class="ai-analysis__section" data-section="unread">
       <summary class="ai-analysis__section-title">{{ t(labels.unread, { count: result.unread.length }) }}</summary>
       <ul class="ai-analysis__list">
