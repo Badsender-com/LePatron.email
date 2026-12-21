@@ -81,7 +81,9 @@ function withRules(factsAtRisk, rules) {
  */
 function verifiedOnOf(expertise) {
   const dates = expertise
-    .map((e) => e.publishedAt && new Date(e.publishedAt))
+    // The repository projects the active version: its activation is its
+    // publication.
+    .map((e) => e.activatedAt && new Date(e.activatedAt))
     .filter((date) => date && !Number.isNaN(date.getTime()));
   if (!dates.length) return undefined;
   return new Date(Math.max(...dates)).toISOString().slice(0, 10);

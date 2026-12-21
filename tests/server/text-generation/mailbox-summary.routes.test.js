@@ -110,7 +110,8 @@ const READING_EXPERTISE = {
   isTransversal: false,
   versionMajor: 1,
   versionMinor: 0,
-  publishedAt: new Date('2026-12-20T21:12:10.000Z'),
+  // As the expertise repository projects an active version.
+  activatedAt: new Date('2026-12-20T21:12:10.000Z'),
 };
 const WRITING_EXPERTISE = {
   expertiseId: 'redaction.ecrire-pour-resumes-ia',
@@ -125,7 +126,8 @@ const WRITING_EXPERTISE = {
   isTransversal: false,
   versionMajor: 1,
   versionMinor: 0,
-  publishedAt: new Date('2026-12-20T21:11:00.000Z'),
+  // As the expertise repository projects an active version.
+  activatedAt: new Date('2026-12-20T21:11:00.000Z'),
 };
 
 const SIMULATIONS = [
