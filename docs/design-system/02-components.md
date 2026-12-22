@@ -369,6 +369,8 @@ Small icon-only buttons for contextual actions (edit, delete, reply, etc.).
 
 Every popin of the Vue app has **one anatomy**, whatever its content (a confirmation, a form, a picker). It is written once, in `packages/ui/assets/global-styles/dialogs.scss`, and applies to a plain `v-dialog` / `v-card` as well as to `BsModalConfirm`, `BsModalConfirmForm` and `BsModalForm`. **A dialog never restyles itself**: no `flat tile`, no `headline` or `text-h6` title, no local `.modal-actions` rule. If one must differ, the design system decides it first.
 
+**Content inside a dialog names its own classes.** `.v-card__title` under a dialog is the dialog's title, whatever card holds it: a card listed in a dialog (a template card) does not use `v-card-title` or `v-card-subtitle`.
+
 ```
 ┌──────────────────────────────────────────┐
 │ Title                       Inter 20 / 600 │  24px 24px 8px, --v-primary-base
