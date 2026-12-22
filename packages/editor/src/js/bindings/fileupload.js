@@ -12,7 +12,9 @@
 
 var $ = require('jquery');
 var ko = require('knockout');
+var escapeHtml = require('lodash/escape');
 var console = require('console');
+var uploadRules = require('./upload-rules.js');
 
 ko.bindingHandlers['fudroppable'] = {
   init: function (element, valueAccessor) {
@@ -133,8 +135,9 @@ ko.bindingHandlers['fileupload'] = {
       dataType: 'json',
       dropZone: $parent.find('.mo-uploadzone')[0],
       autoUpload: true,
-      acceptFileTypes: /(\.|\/)(gif|jpe?g|png|webp)$/i,
-      maxFileSize: 1024 * 1024,
+      acceptFileTypes: uploadRules.ACCEPTED_TYPES,
+      maxFileSize: uploadRules.MAX_BYTES,
+      loadImageFileTypes: uploadRules.RESIZABLE_TYPES,
       // Enable image resizing, except for Android and Opera,
       // which actually support image resizing, but fail to
       // send Blob objects via XHR requests:
@@ -175,6 +178,7 @@ ko.bindingHandlers['fileupload'] = {
         reset_editor: 'Reset',
         cancel: 'CANCEL',
         upload: 'UPLOAD',
+        heavy_image: 'This image weighs {size} MB: aim for 1 MB at most',
       },
     });
 
@@ -186,7 +190,9 @@ ko.bindingHandlers['fileupload'] = {
 
     var cleanup = function () {
       if (--working === 0) {
-        if (dataValue) {
+        // Nothing went through (a refused or a failed upload): the image in
+        // place stays.
+        if (dataValue && firstWorked !== '') {
           dataValue(firstWorked);
         }
         firstWorked = '';
@@ -220,9 +226,10 @@ ko.bindingHandlers['fileupload'] = {
       options.url = ko.bindingHandlers['fileupload'].extendOptions.url.mailing;
     }
     // resize images with croppie
-    if (cropImage) {
-      options.processQueue = [{ action: 'cropImage' }];
-    }
+    options.processQueue = uploadRules.processQueueFor(
+      cropImage,
+      $.blueimp.fileupload.prototype.options.processQueue
+    );
 
     //-----
 
@@ -230,6 +237,7 @@ ko.bindingHandlers['fileupload'] = {
 
     var events = [
       'fileuploadadd',
+      'fileuploadsubmit',
       'fileuploadprocessalways',
       'fileuploadprogressall',
       'fileuploaddone',
@@ -238,6 +246,26 @@ ko.bindingHandlers['fileupload'] = {
     var eventHandler = function (e, data) {
       if (e.type == 'fileuploadadd') {
         working++;
+      }
+      // Only what is really sent gets here: not a refused file, nor one the
+      // image editor gave up.
+      if (e.type == 'fileuploadsubmit') {
+        // A GIF is not drawn on a canvas: it has no preview, only the bar.
+        if (canvasPreview) {
+          $parent.addClass('uploading');
+          $parent.find('.progress-bar').css('width', 0);
+        }
+        var weight = uploadRules.heavyWeight(data.files[0].size);
+        if (weight !== null && options.onwarning) {
+          options.onwarning(
+            options.messages.heavy_image.replace(
+              '{size}',
+              weight.toLocaleString()
+            ),
+            // Escaped: a toast reads its title as HTML.
+            escapeHtml(data.files[0].name)
+          );
+        }
       }
       if (e.type == 'fileuploadfail') {
         console.log('fileuploadfail', e, data);
@@ -310,7 +338,11 @@ ko.bindingHandlers['fileupload'] = {
           // File type not allowed
           // File is too large
           if (options.onerror) {
-            options.onerror(translatedMessage(file.error));
+            // Escaped: a toast reads its title as HTML.
+            options.onerror(
+              translatedMessage(file.error),
+              escapeHtml(file.name)
+            );
           }
           cleanup();
         }

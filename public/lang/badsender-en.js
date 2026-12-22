@@ -1143,6 +1143,7 @@ module.exports = {
   'Preview link': 'Preview link',
   'gallery-upload-title': 'Drop your images here',
   'gallery-upload-hint': 'or click to browse',
+  'upload-heavy-image': 'This image weighs {size} MB: aim for 1 MB at most',
   'quality-share-line-created': 'Created __created__',
   'quality-share-line-by': 'By __name__',
   'quality-share-line-until': 'Valid until __date__',

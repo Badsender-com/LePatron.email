@@ -151,6 +151,7 @@ var start = function (
         abort: vm.t('File upload aborted'),
         image_resize: vm.t('Failed to resize image'),
         generic: vm.t('Unexpected upload error'),
+        heavy_image: vm.t('upload-heavy-image'),
         rotate_left: vm.t('rotate-left'),
         rotate_right: vm.t('rotate-right'),
         vertical_mirror: vm.t('vertical-mirror'),
@@ -306,6 +307,9 @@ var start = function (
 
     // where the image editor takes other pictures from, besides the computer
     fileuploadConfig.imageSources = imageSourcesFor(vm);
+    fileuploadConfig.onwarning = function (message, title) {
+      vm.notifier.warning(message, title);
+    };
 
     ko.bindingHandlers['fileupload'].extendOptions = fileuploadConfig;
   };

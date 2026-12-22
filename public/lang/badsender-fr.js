@@ -1180,6 +1180,7 @@ module.exports = {
   'Preview link': "Lien d'aperçu",
   'gallery-upload-title': 'Déposez vos images ici',
   'gallery-upload-hint': 'ou cliquez pour parcourir',
+  'upload-heavy-image': 'Cette image pèse {size} Mo : visez 1 Mo au maximum',
   'quality-share-line-created': 'Créé le __created__',
   'quality-share-line-by': 'Par __name__',
   'quality-share-line-until': "Valable jusqu'au __date__",
