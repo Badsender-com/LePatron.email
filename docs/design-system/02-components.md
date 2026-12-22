@@ -1187,7 +1187,7 @@ Comment Card values above where they differ (they predate ADR 0020).
 | Padding of a card               | `@qc-pad-card`             | 10px 12px                                                                                                                |
 | Card frame                      |                            | 1px `--gray-200`, `@qc-radius-card` (7px), white                                                                         |
 | Picked card, chip, option       | `@qc-selected-bg`          | accent 12% on white, accent border                                                                                       |
-| Title over a list or group      | `.qc-section-title()`      | 12px / 600, `--gray-800`                                                                                                 |
+| Title over a list, group, field | `.qc-section-title()`      | 12px / 600, `--gray-800`                                                                                                 |
 | Micro title of a set of choices | `.qc-eyebrow()`            | 11px / 600, uppercase, 0.06em, `--gray-600`                                                                              |
 | Help, note, description         | `.qc-help()`               | 12px, 1.45, `--gray-700`                                                                                                 |
 | Badge                           |                            | padding 2px 6px, 11px / 600, line-height 16px, `@qc-radius`; tinted (`@qc-tint-*` + the tone's text colour), never solid |
