@@ -13,10 +13,6 @@ const {
 const {
   CommentInlineForm,
 } = require('../../../packages/editor/src/js/vue/components/comments/comment-inline-form.js');
-const {
-  CommentsMenu,
-} = require('../../../packages/editor/src/js/vue/components/comments/comments-menu.js');
-
 Vue.config.productionTip = false;
 Vue.config.devtools = false;
 
@@ -70,61 +66,44 @@ afterEach(() => {
 });
 
 describe('the comment form', () => {
+  // The path to what the comment is on: the whole email, then the block.
+  const levels = (root) =>
+    [...root.querySelectorAll('.comment-composer__target label')].map((label) =>
+      label.textContent.trim().replace(/\s+/g, ' ')
+    );
+  const picked = (root) =>
+    root.querySelector('.comment-composer__target input:checked').value;
+
   it('names its target, the whole email by default', () => {
     const { root } = composer();
-    expect(
-      root.querySelector('.comment-composer__target').textContent
-    ).toContain('comments-whole-email');
+    expect(levels(root)).toEqual(['comments-whole-email']);
+    expect(picked(root)).toBe('');
   });
 
-  it('offers the whole email and the block selected, and says how the target follows', async () => {
+  it('draws the path to the block selected, and says how the target follows', () => {
     const { root, events } = composer({
       target: 'b1',
       selected: { id: 'b1', label: 'Cover' },
     });
-    root.querySelector('.comment-composer__target button').click();
-    await Vue.nextTick();
-    const options = [...root.querySelectorAll('[role="option"]')];
-    expect(
-      options.map((o) => o.textContent.trim().replace(/\s+/g, ' '))
-    ).toEqual([
-      'comments-whole-email comments-context-global',
+    expect(levels(root)).toEqual([
+      'comments-whole-email',
       'Cover comments-target-selected',
     ]);
-    expect(options[1].getAttribute('aria-selected')).toBe('true');
+    expect(picked(root)).toBe('b1');
     expect(root.textContent).toContain('comments-target-note');
-    options[0].click();
+    root.querySelector('.comment-composer__target input').click();
     expect(events).toEqual([['target', null]]);
   });
 
-  it('keeps a target that is not the block selected, as the quality control sets it', async () => {
+  it('keeps a target that is not the block selected, as the quality control sets it', () => {
     const { root } = composer({ target: 'b9', selected: null });
-    root.querySelector('.comment-composer__target button').click();
-    await Vue.nextTick();
-    expect(root.querySelectorAll('[role="option"]')).toHaveLength(2);
+    expect(levels(root)).toHaveLength(2);
+    expect(picked(root)).toBe('b9');
   });
 
-  it('still names a target block that was deleted', async () => {
+  it('still names a target block that was deleted', () => {
     const { root } = composer({ target: 'gone', labelOf: () => undefined });
-    expect(
-      root.querySelector('.comment-composer__target .comments-menu__value')
-        .textContent
-    ).toBe('comments-block-deleted');
-    root.querySelector('.comment-composer__target button').click();
-    await Vue.nextTick();
-    const options = root.querySelectorAll('[role="option"]');
-    expect(options[1].textContent).toContain('comments-block-deleted');
-  });
-
-  it('reads the note of « Sur » once, from its list', async () => {
-    const { root } = composer();
-    root.querySelector('.comment-composer__target button').click();
-    await Vue.nextTick();
-    const list = root.querySelector(
-      '.comment-composer__target [role="listbox"]'
-    );
-    const note = document.getElementById(list.getAttribute('aria-describedby'));
-    expect(note.textContent).toBe('comments-target-note');
+    expect(levels(root)[1]).toContain('comments-block-deleted');
   });
 
   const radios = (root, choice) => [
@@ -217,48 +196,6 @@ describe('the comment form', () => {
     expect(root.querySelector('button[type="submit"]').disabled).toBe(true);
     root.dispatchEvent(new Event('submit'));
     expect(events).toEqual([]);
-  });
-});
-
-describe('a menu of the form', () => {
-  const menu = () =>
-    mount(
-      CommentsMenu,
-      {
-        label: 'Type',
-        value: 'b',
-        options: [
-          { value: 'a', label: 'A' },
-          { value: 'b', label: 'B' },
-          { value: 'c', label: 'C' },
-        ],
-      },
-      ['input']
-    );
-
-  it('opens on the chosen option and moves with the arrows', async () => {
-    const { root, events } = menu();
-    const button = root.querySelector('button');
-    key(button, 'ArrowDown');
-    await Vue.nextTick();
-    await Vue.nextTick();
-    expect(document.activeElement.textContent.trim()).toBe('B');
-    key(document.activeElement, 'ArrowDown');
-    key(document.activeElement, 'Enter');
-    expect(events).toEqual([['input', 'c']]);
-  });
-
-  it('closes on Escape without letting the panel close', async () => {
-    const { root } = menu();
-    const panelEscape = jest.fn();
-    document.body.addEventListener('keydown', panelEscape);
-    root.querySelector('button').click();
-    await Vue.nextTick();
-    key(root.querySelector('[role="option"]'), 'Escape');
-    await Vue.nextTick();
-    expect(root.querySelector('[role="listbox"]')).toBeNull();
-    expect(panelEscape).not.toHaveBeenCalled();
-    document.body.removeEventListener('keydown', panelEscape);
   });
 });
 

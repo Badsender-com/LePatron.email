@@ -1242,6 +1242,25 @@ radios, so the group takes one tab stop. A priority wears the tone of its badge
 (info, warning, error): the icon always, the tint, border and text when chosen.
 A type takes the picked state (accent 12%).
 
+### Target path (AI panel, comment form)
+
+What an action or a comment is on is drawn as the path to it in the email, never
+named in a sentence or hidden in a menu: the whole email, then the block, then
+the field, each one step further in (16px). One level is picked (accent 12%).
+Component: `right-panel/target-path.js`, native radios, so the group takes one
+tab stop and the arrows move between levels. Icons: `lucide-mail` (email),
+`lucide-box` (block), `lucide-type` (field).
+
+- **AI panel**: shown under a selection, above the actions; only the actions of
+  the picked level are listed. The finest level is picked first, and again on
+  every new selection. With nothing selected there is no path, the invitation
+  to select stands in its place.
+- **Comment form**: two levels, a comment is never on a field. The level of a
+  block says why it is offered (« Sélectionné », « Choisi »), in help text at the
+  end of the row; the block's name gives way to it only when both do not fit.
+- It only offers the selection and the whole email: another block is picked in
+  the canvas.
+
 ### Left bar
 
 - A card list (template blocks, saved blocks, galleries) is 8px between cards and **8px under the search field**, in every tab.

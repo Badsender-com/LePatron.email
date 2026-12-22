@@ -419,7 +419,6 @@ module.exports = {
   'comments-filter-all': 'All',
   'comments-no-block-selected': 'No block',
   'comments-context-block': 'Comment on',
-  'comments-context-global': 'Global comment',
   'comments-context-clear': 'Switch to global comment',
   'comments-show-all': 'Show all',
   'comments-placeholder': 'Write a comment...',
@@ -480,8 +479,8 @@ module.exports = {
   'comments-filter-note':
     'Reading filter: you read the comments of the block __block__. Your next comment is on what the « On » field shows, below.',
   'comments-target': 'On',
-  'comments-target-selected': 'Block selected in the canvas',
-  'comments-target-chosen': 'Block chosen',
+  'comments-target-selected': 'Selected',
+  'comments-target-chosen': 'Chosen',
   'comments-target-note':
     'The target follows the canvas selection until you change it here. For another block, select it in the email.',
   'comments-type': 'Type',
@@ -1235,6 +1234,9 @@ module.exports = {
   'ai-panel-next-preheader': 'Go on with the preheader',
   'ai-panel-loading': 'Generating…',
   'ai-panel-action-correct': 'Correct',
+  'ai-panel-target': 'Target',
+  'ai-panel-target-subject': 'Subject',
+  'ai-panel-target-preheader': 'Preheader',
   'ai-panel-selected-field': 'Selected field',
   'ai-panel-correcting': 'Checking…',
   'ai-panel-no-correction': 'No mistake found.',

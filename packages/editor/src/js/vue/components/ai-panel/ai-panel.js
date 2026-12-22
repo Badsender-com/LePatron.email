@@ -10,6 +10,7 @@ const { ROLE_LABELS } = require('./ai-corrections-state');
 const template = require('./ai-panel.template');
 const koMirror = require('../../mixins/ko-mirror');
 const { RightPanelShell } = require('../right-panel/right-panel-shell');
+const { TargetPath } = require('../right-panel/target-path');
 
 // The component that renders the steps of each family of AI actions.
 const STEPS_BY_FAMILY = {
@@ -46,7 +47,12 @@ const TEXT_FIELDS =
  * (ext/right-panel.js); it also places the AI icons on the fields.
  */
 const AiPanel = Vue.component('AiPanel', {
-  components: { AiProposalsSteps, AiCorrectionsSteps, RightPanelShell },
+  components: {
+    AiProposalsSteps,
+    AiCorrectionsSteps,
+    RightPanelShell,
+    TargetPath,
+  },
   mixins: [koMirror],
   props: {
     vm: { type: Object, required: true },
@@ -62,6 +68,9 @@ const AiPanel = Vue.component('AiPanel', {
     session: null,
     sessionAction: null,
     selectionChanged: null,
+    // The level of the path picked by the user: 'email', 'block' or 'field'.
+    // Null for the selection's finest.
+    pickedLevel: null,
     // A new key each time another session is shown: its steps are drawn from
     // its state, a request it left under way announces nothing here.
     sessionKey: 0,
@@ -73,9 +82,43 @@ const AiPanel = Vue.component('AiPanel', {
     footer: [],
   }),
   computed: {
-    // The lists of actions (boards a1, a2), each under the heading that names
-    // what it is on: the selection's — a field, then its block — and the
-    // whole email's.
+    // The path to the selection: the whole email, its block, its field. One
+    // level when nothing is selected, and then no path is drawn.
+    levels() {
+      const { kind } = this.target;
+      const names = this.targetNames || {};
+      const levels = [
+        {
+          value: 'email',
+          label: this.t('ai-panel-whole-email'),
+          icon: 'lucide-mail',
+        },
+      ];
+      if (kind === 'block' || this.blockTarget) {
+        levels.push({
+          value: 'block',
+          label: names.block || this.t('ai-panel-selected-block'),
+          icon: 'lucide-box',
+        });
+      }
+      if (kind !== 'email' && kind !== 'block') {
+        const role = kind === 'blockField' && ROLE_LABELS[names.field];
+        // The subject and the preheader are fields of no block.
+        const own = FIELD_TARGETS[kind] && `ai-panel-target-${kind}`;
+        levels.push({
+          value: 'field',
+          label: this.t(role || own || 'ai-panel-selected-field'),
+          icon: 'lucide-type',
+        });
+      }
+      return levels.map((level, depth) => ({ ...level, depth }));
+    },
+    level() {
+      const picked = this.levels.find((l) => l.value === this.pickedLevel);
+      return picked ? picked.value : this.levels[this.levels.length - 1].value;
+    },
+    // The list of actions of the level picked, under the heading that names
+    // what it is on.
     sections() {
       const { kind } = this.target;
       const names = this.targetNames || {};
@@ -84,6 +127,7 @@ const AiPanel = Vue.component('AiPanel', {
       if (kind !== 'email') {
         sections.push({
           id: 'ai-panel-target-actions',
+          level: kind === 'block' ? 'block' : 'field',
           title:
             kind === 'block'
               ? 'ai-panel-selected-block'
@@ -94,9 +138,11 @@ const AiPanel = Vue.component('AiPanel', {
           empty: 'ai-panel-no-action-yet',
         });
       }
-      if (this.blockTarget && this.blockActions.length) {
+      if (this.blockTarget) {
         sections.push({
           id: 'ai-panel-block-actions',
+          level: 'block',
+          empty: 'ai-panel-no-action-yet',
           title: 'ai-panel-selected-block',
           meta: [names.block].filter(Boolean),
           target: this.blockTarget,
@@ -105,14 +151,19 @@ const AiPanel = Vue.component('AiPanel', {
       }
       sections.push({
         id: 'ai-panel-email-actions',
+        level: 'email',
         title: 'ai-panel-whole-email',
         meta: [],
         target: EMAIL,
         actions: this.actions,
-        // Under a selection, by their name alone (board a2).
-        brief: kind !== 'email',
       });
-      return sections;
+      return sections.filter((section) => section.level === this.level);
+    },
+  },
+  watch: {
+    // Another selection starts again from its finest level.
+    target() {
+      this.pickedLevel = null;
     },
   },
   created() {
@@ -195,11 +246,6 @@ const AiPanel = Vue.component('AiPanel', {
     },
     // What an action does there; only copied, when it cannot write. A
     // block's correction counts the text fields it reads (board a2).
-    // A copy-only action still says so, even by its name alone.
-    sectionDescription(item, section) {
-      if (section.brief && item.canApply) return '';
-      return this.descriptionOf(item, section.target);
-    },
     descriptionOf(item, target) {
       if (!item.canApply) return this.t('ai-panel-copy-only');
       const { labels } = definitionOf(item.id);

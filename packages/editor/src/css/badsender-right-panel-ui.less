@@ -408,6 +408,82 @@
     border-radius: 50%;
     animation: qc-spin 0.7s linear infinite;
   }
+
+  // ===== The path to what an action or a comment is on =====
+  .target-path {
+    margin: 0;
+    padding: 4px;
+    min-width: 0;
+    border: 1px solid var(--gray-200);
+    border-radius: @qc-radius-card;
+
+    &__legend {
+      float: left;
+      width: 100%;
+      margin: 0;
+      padding: 2px 6px 4px;
+      border: 0;
+      .qc-help();
+    }
+
+    &__level {
+      display: block;
+      clear: both;
+      margin: 0;
+      font-weight: 400;
+      cursor: pointer;
+    }
+
+    &__row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 8px;
+      border: 1px solid transparent;
+      border-radius: @qc-radius;
+      font-size: @qc-font-sm;
+      line-height: 1.4;
+      color: var(--gray-900);
+
+      // One step per level: the path reads as a tree.
+      &--depth-1 { margin-left: 16px; }
+      &--depth-2 { margin-left: 32px; }
+
+      > .lucide { flex: none; color: var(--gray-600); }
+    }
+
+    &__level:hover &__row { background: var(--gray-50); }
+
+    input:checked + .target-path__row {
+      border-color: var(--accent);
+      background: @qc-selected-bg;
+    }
+
+    input:focus-visible + .target-path__row {
+      outline: 2px solid var(--primary);
+      outline-offset: 1px;
+    }
+
+    &__name {
+      min-width: 0;
+      overflow: hidden;
+      font-weight: 500;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    &__hint {
+      margin-left: auto;
+      .qc-help();
+      white-space: nowrap;
+    }
+  }
+
+  .comment-composer__note {
+    margin: 0;
+    .qc-help();
+  }
+
 }
 
 @keyframes qc-spin {

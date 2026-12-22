@@ -436,7 +436,6 @@ module.exports = {
   'comments-filter-all': 'Tous',
   'comments-no-block-selected': 'Aucun bloc',
   'comments-context-block': 'Commentaire sur',
-  'comments-context-global': 'Commentaire global',
   'comments-context-clear': 'Passer en commentaire global',
   'comments-show-all': 'Tout afficher',
   'comments-placeholder': 'Écrire un commentaire...',
@@ -498,8 +497,8 @@ module.exports = {
   'comments-filter-note':
     "Filtre de lecture : vous lisez les commentaires du bloc __block__. Votre prochain commentaire porte sur ce qu'indique le champ « Sur », plus bas.",
   'comments-target': 'Sur',
-  'comments-target-selected': 'Bloc sélectionné dans le canevas',
-  'comments-target-chosen': 'Bloc choisi',
+  'comments-target-selected': 'Sélectionné',
+  'comments-target-chosen': 'Choisi',
   'comments-target-note':
     "La cible suit la sélection du canevas tant que vous ne la changez pas ici. Pour un autre bloc, sélectionnez-le dans l'email.",
   'comments-type': 'Type',
@@ -1275,6 +1274,9 @@ module.exports = {
   'ai-panel-next-preheader': 'Continuer avec le préheader',
   'ai-panel-loading': 'Génération en cours…',
   'ai-panel-action-correct': 'Corriger',
+  'ai-panel-target': 'Visé',
+  'ai-panel-target-subject': 'Objet',
+  'ai-panel-target-preheader': 'Préheader',
   'ai-panel-selected-field': 'Champ sélectionné',
   'ai-panel-correcting': 'Analyse en cours…',
   'ai-panel-no-correction': 'Aucune faute trouvée.',

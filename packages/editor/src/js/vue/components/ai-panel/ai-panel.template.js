@@ -26,30 +26,30 @@ module.exports = `
   <div class="ai-panel__body" :class="{ 'ai-panel__body--targeted': !session && target.kind !== 'email' }">
     <p class="qc-sr-only" aria-live="polite">{{ liveMessage }}</p>
 
-    <!-- The lists (boards a1, a2): what the selection offers, the action of
-         the finest selection first and set forth — a field's, then its
-         block's —, then the whole email's. Each button is named by its
-         action, its description said apart; under a selection, the whole
-         email's go by their name alone (a2). -->
+    <!-- The list (boards a1, a2): under a selection, the path to it, then
+         the actions of the level picked, the finest one first. Each button is
+         named by its action, its description said apart. -->
     <template v-if="!session">
       <p v-if="target.kind === 'email'" class="ai-panel__invite">
         <span class="lucide lucide-box" aria-hidden="true"></span>
         {{ t('ai-panel-select-invite') }}
       </p>
-      <template v-for="(section, s) in sections">
-        <h3 :id="section.id" :key="section.id" class="ai-panel__section">
+      <target-path v-if="levels.length > 1" :label="t('ai-panel-target')" hide-label
+                   :value="level" :levels="levels" @input="pickedLevel = $event"></target-path>
+      <template v-for="section in sections">
+        <h3 :id="section.id" :key="section.id" class="ai-panel__section" :class="{ 'qc-sr-only': levels.length > 1 }">
           {{ t(section.title) }}<span v-for="name in section.meta" class="ai-panel__section-meta"> · {{ name }}</span>
         </h3>
         <ul v-if="section.actions.length" :key="section.id + '-list'" class="ai-panel__actions" :aria-labelledby="section.id">
           <li v-for="(item, i) in section.actions" :key="item.id">
-            <button type="button" class="ai-panel__action" :class="{ 'ai-panel__action--first': s === 0 && i === 0 && section.target.kind !== 'email' }"
+            <button type="button" class="ai-panel__action" :class="{ 'ai-panel__action--first': i === 0 && section.target.kind !== 'email' }"
                     :aria-labelledby="section.id + '-' + item.id + '-name'"
-                    :aria-describedby="sectionDescription(item, section) ? section.id + '-' + item.id + '-desc' : null"
+                    :aria-describedby="descriptionOf(item, section.target) ? section.id + '-' + item.id + '-desc' : null"
                     @click="openAction(item.id, section.target)">
               <span :class="['lucide', iconOf(item.id), 'ai-panel__action-icon']" aria-hidden="true"></span>
               <span class="ai-panel__action-text">
                 <span :id="section.id + '-' + item.id + '-name'" class="ai-panel__action-name">{{ nameOf(item.id, section.target) }}</span>
-                <span v-if="sectionDescription(item, section)" :id="section.id + '-' + item.id + '-desc'" class="ai-panel__action-desc">{{ sectionDescription(item, section) }}</span>
+                <span v-if="descriptionOf(item, section.target)" :id="section.id + '-' + item.id + '-desc'" class="ai-panel__action-desc">{{ descriptionOf(item, section.target) }}</span>
               </span>
               <span class="lucide lucide-chevron-right ai-panel__action-chevron" aria-hidden="true"></span>
             </button>

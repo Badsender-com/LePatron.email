@@ -2,7 +2,7 @@
 
 const Vue = require('vue/dist/vue.common');
 const { CommentChoice } = require('./comment-choice');
-const { CommentsMenu } = require('./comments-menu');
+const { TargetPath } = require('../right-panel/target-path');
 const { MentionTextarea } = require('./mention-textarea');
 
 let uid = 0;
@@ -31,7 +31,7 @@ const SEVERITIES = [
  * event the panel carries out.
  */
 const CommentComposer = Vue.component('CommentComposer', {
-  components: { CommentChoice, CommentsMenu, MentionTextarea },
+  components: { CommentChoice, MentionTextarea, TargetPath },
   props: {
     text: { type: String, default: '' },
     users: { type: Array, default: () => [] },
@@ -57,8 +57,8 @@ const CommentComposer = Vue.component('CommentComposer', {
         {
           value: null,
           label: this.t('comments-whole-email'),
-          hint: this.t('comments-context-global'),
           icon: 'lucide-mail',
+          depth: 0,
         },
       ];
       // A block deleted since it was chosen has no label left.
@@ -69,6 +69,7 @@ const CommentComposer = Vue.component('CommentComposer', {
         label: blockLabel(id),
         hint: this.t(hintKey),
         icon: 'lucide-box',
+        depth: 1,
       });
       if (this.selected) {
         options.push({
@@ -121,14 +122,14 @@ const CommentComposer = Vue.component('CommentComposer', {
         @input="$emit('input', $event)"
         @mention="$emit('mention', $event)"
       ></mention-textarea>
-      <comments-menu
+      <target-path
         class="comment-composer__target"
         :label="t('comments-target')"
         :value="target"
-        :options="targets"
-        :note="t('comments-target-note')"
+        :levels="targets"
         @input="$emit('target', $event)"
-      ></comments-menu>
+      ></target-path>
+      <p class="comment-composer__note">{{ t('comments-target-note') }}</p>
       <comment-choice class="comment-composer__type" :label="t('comments-type')" :value="category" :options="categories" @input="$emit('category', $event)"></comment-choice>
       <comment-choice class="comment-composer__priority" :label="t('comments-priority')" :value="severity" :options="severities" @input="$emit('severity', $event)"></comment-choice>
       <!-- Who may approve: below a rule across the foot (boards c3, c5). -->
