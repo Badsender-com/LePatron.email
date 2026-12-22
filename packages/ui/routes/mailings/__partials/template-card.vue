@@ -43,8 +43,14 @@ export default {
     @click="onClick"
   >
     <bs-template-cover-image :src="coverSrc" :fit-cover="!hasCover" />
-    <v-card-title>{{ template.name }}</v-card-title>
-    <v-card-subtitle>{{ template.description }}</v-card-subtitle>
+    <!-- Its own classes: inside a dialog, `.v-card__title` is styled as the
+         dialog's title (dialogs.scss). -->
+    <div class="bs-template-card__text">
+      <div class="bs-template-card__name">{{ template.name }}</div>
+      <div v-if="template.description" class="bs-template-card__description">
+        {{ template.description }}
+      </div>
+    </div>
   </v-card>
 </template>
 
@@ -54,6 +60,24 @@ export default {
   --cover-max-height: 200px;
   max-width: 30%;
   box-shadow: 0 0 0 1px var(--v-primary-base) !important;
+}
+
+.bs-template-card__text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+.bs-template-card__name {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.bs-template-card__description {
+  font-size: 14px;
+  line-height: 1.45;
+  color: rgba(0, 0, 0, 0.6);
 }
 
 .bs-template-card {
