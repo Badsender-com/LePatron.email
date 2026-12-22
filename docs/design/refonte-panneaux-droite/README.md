@@ -63,6 +63,6 @@ Seulement la droite de l'éditeur : la coque (topbar et rail) et les trois panne
 
 ## Partis pris de la maquette
 
-- Commentaires : Type et Priorité en deux menus ; la cible ne propose que « Tout l'email » ou le bloc sélectionné ; les nouveaux commentaires arrivent derrière une pastille « N nouveaux commentaires · Afficher » ; le bouton dit « Approuver l'email ».
+- Commentaires : Type et Priorité en pastilles, avec picto et couleur, tous les choix visibles (au lieu des deux menus des planches, revu le 22/12/2026) ; la cible ne propose que « Tout l'email » ou le bloc sélectionné ; les nouveaux commentaires arrivent derrière une pastille « N nouveaux commentaires · Afficher » ; le bouton dit « Approuver l'email ».
 - Outils IA : chaque action nomme sa portée (« Corriger ce champ », « Corriger ce bloc », « Corriger tout l'email ») ; correction affichée avant barré / après, avec Accepter et Ignorer ; « Tout accepter » est l'action principale du pied ; bilan chiffré en fin d'analyse.
 - Tester l'email : « Lancer le contrôle » et « Envoyer un test » dans le pied ; bandeau rouge seulement s'il y a un bloquant ; un seul champ Destinataires pour les adresses et les listes enregistrées ; un seul bouton « Copier » pour le lien.

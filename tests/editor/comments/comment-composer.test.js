@@ -127,42 +127,40 @@ describe('the comment form', () => {
     expect(note.textContent).toBe('comments-target-note');
   });
 
-  it('chooses the type and the priority', async () => {
+  const radios = (root, choice) => [
+    ...root.querySelectorAll(`.comment-composer__${choice} input`),
+  ];
+
+  it('chooses the type and the priority', () => {
     const { root, events } = composer();
-    const [, type, priority] = root.querySelectorAll('.comments-menu__button');
-    type.click();
-    await Vue.nextTick();
-    root.querySelectorAll('[role="option"]')[1].click();
-    priority.click();
-    await Vue.nextTick();
-    root.querySelectorAll('[role="option"]')[2].click();
+    radios(root, 'type')[1].click();
+    radios(root, 'priority')[2].click();
     expect(events).toEqual([
       ['category', 'design'],
       ['severity', 'blocking'],
     ]);
   });
 
-  it('names the type and the priority without icons, the priority’s kept to its list (board c1)', async () => {
+  it('shows every type and priority with its icon, the current one checked', () => {
     const { root } = composer({ severity: 'blocking' });
-    const [target, type, priority] = root.querySelectorAll(
-      '.comments-menu__button'
+    ['type', 'priority'].forEach((choice) => {
+      const options = root.querySelectorAll(
+        `.comment-composer__${choice} .comment-choice__option`
+      );
+      expect(options).toHaveLength(3);
+      options.forEach((option) =>
+        expect(option.querySelector('.lucide')).not.toBeNull()
+      );
+    });
+    expect(radios(root, 'priority').map((radio) => radio.checked)).toEqual([
+      false,
+      false,
+      true,
+    ]);
+    // One group each, for the arrows to move within one.
+    expect(radios(root, 'type')[0].name).not.toBe(
+      radios(root, 'priority')[0].name
     );
-    expect(target.querySelectorAll('.lucide')).toHaveLength(2);
-    expect(type.querySelectorAll('.lucide')).toHaveLength(1);
-    expect(priority.querySelectorAll('.lucide')).toHaveLength(1);
-    priority.click();
-    await Vue.nextTick();
-    expect(
-      root.querySelector('[role="option"] .lucide-alert-circle')
-    ).not.toBeNull();
-    priority.click();
-    type.click();
-    await Vue.nextTick();
-    expect(
-      [
-        ...type.parentElement.querySelectorAll('[role="option"]'),
-      ].some((option) => option.querySelector('.lucide:not(.lucide-check)'))
-    ).toBe(false);
   });
 
   it('adds the comment, once while it is on its way', () => {
@@ -176,19 +174,6 @@ describe('the comment form', () => {
     expect(busy.root.querySelector('button[type="submit"]').disabled).toBe(
       true
     );
-  });
-
-  it('adds on the type and priority line for whom may not approve (board c1)', () => {
-    const { root } = composer({ text: 'Hi' });
-    expect(
-      root.querySelector('.comment-composer__row button[type="submit"]')
-    ).not.toBeNull();
-    const approver = composer({ text: 'Hi', canApprove: true });
-    expect(
-      approver.root.querySelector(
-        '.comment-composer__actions button[type="submit"]'
-      )
-    ).not.toBeNull();
   });
 
   it('sets approving apart, under a rule across the foot (boards c3, c5)', () => {

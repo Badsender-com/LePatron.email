@@ -5,8 +5,7 @@ const Vue = require('vue/dist/vue.common');
 let uid = 0;
 
 /**
- * A choice of the comment form (ADR 0020, board v3-comments-c2): « Sur »,
- * « Type », « Priorité ». A button that names the choice and its value, and a
+ * The « Sur » choice of the comment form (ADR 0020, board v3-comments-c2). A button that names the choice and its value, and a
  * list of options, with an optional note below them.
  *
  * At the keyboard: Enter, Space or Down opens on the chosen option, Up on the
@@ -22,9 +21,6 @@ const CommentsMenu = Vue.component('CommentsMenu', {
     // [{ value, label, hint?, icon? }]
     options: { type: Array, required: true },
     note: { type: String, default: '' },
-    // The chosen option's icon in the button: « Sur » shows it (board c1),
-    // « Priorité » keeps it to its list.
-    iconInButton: { type: Boolean, default: true },
   },
   data: () => ({ open: false, active: 0 }),
   computed: {
@@ -108,7 +104,6 @@ const CommentsMenu = Vue.component('CommentsMenu', {
         ref="button"
         type="button"
         class="comments-menu__button"
-        :class="chosen.tone ? 'comments-menu__button--' + chosen.tone : null"
         aria-haspopup="listbox"
         :aria-expanded="open ? 'true' : 'false'"
         :aria-controls="open ? listId : null"
@@ -117,7 +112,7 @@ const CommentsMenu = Vue.component('CommentsMenu', {
         @keydown.up.prevent="show(true)"
       >
         <span class="comments-menu__label">{{ label }}</span>
-        <span v-if="iconInButton && chosen.icon" :class="['lucide', chosen.icon]" aria-hidden="true"></span>
+        <span v-if="chosen.icon" :class="['lucide', chosen.icon]" aria-hidden="true"></span>
         <span class="comments-menu__value">{{ chosen.label }}</span>
         <span :class="['lucide', open ? 'lucide-chevron-up' : 'lucide-chevron-down', 'comments-menu__chevron']" aria-hidden="true"></span>
       </button>
@@ -130,7 +125,6 @@ const CommentsMenu = Vue.component('CommentsMenu', {
             role="option"
             tabindex="-1"
             class="comments-menu__option"
-            :class="option.tone ? 'comments-menu__option--' + option.tone : null"
             :aria-selected="option.value === value ? 'true' : 'false'"
             @click="choose(option)"
             @mouseenter="active = i"

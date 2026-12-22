@@ -1,14 +1,19 @@
 'use strict';
 
 const Vue = require('vue/dist/vue.common');
+const { CommentChoice } = require('./comment-choice');
 const { CommentsMenu } = require('./comments-menu');
 const { MentionTextarea } = require('./mention-textarea');
 
 let uid = 0;
 
-// The type goes by its name alone, as on the cards (board c1); a priority's
-// icon is the one of its badge, in its list only.
-const CATEGORIES = ['general', 'design', 'content'];
+// Each value with its icon; a priority wears the colour of its badge on the
+// cards, a type the accent.
+const CATEGORIES = [
+  ['general', 'lucide-message-square'],
+  ['design', 'lucide-paintbrush'],
+  ['content', 'lucide-file-text'],
+];
 const SEVERITIES = [
   ['info', 'lucide-info'],
   ['important', 'lucide-triangle-alert'],
@@ -19,14 +24,14 @@ const SEVERITIES = [
  * The comment form, in the panel's foot (ADR 0020, boards v3-comments-c1 to
  * c5): the text, with mentions; « Sur », the explicit target (decision 7),
  * the whole email or the block selected, which it follows until changed;
- * « Type » and « Priorité »; « Ajouter », and « Approuver l'email » for whom
+ * « Type » and « Priorité », as pills; « Ajouter », and « Approuver l'email » for whom
  * may approve, disabled with its reason while a blocking comment is open.
  *
  * It holds nothing: the draft is the comments' store's, and each choice an
  * event the panel carries out.
  */
 const CommentComposer = Vue.component('CommentComposer', {
-  components: { CommentsMenu, MentionTextarea },
+  components: { CommentChoice, CommentsMenu, MentionTextarea },
   props: {
     text: { type: String, default: '' },
     users: { type: Array, default: () => [] },
@@ -77,8 +82,10 @@ const CommentComposer = Vue.component('CommentComposer', {
       return options;
     },
     categories() {
-      return CATEGORIES.map((value) => ({
+      return CATEGORIES.map(([value, icon]) => ({
         value,
+        icon,
+        tone: 'type',
         label: this.t(`comments-category-${value}`),
       }));
     },
@@ -122,19 +129,16 @@ const CommentComposer = Vue.component('CommentComposer', {
         :note="t('comments-target-note')"
         @input="$emit('target', $event)"
       ></comments-menu>
-      <div class="comment-composer__row">
-        <comments-menu :label="t('comments-type')" :value="category" :options="categories" @input="$emit('category', $event)"></comments-menu>
-        <comments-menu :label="t('comments-priority')" :value="severity" :options="severities" :icon-in-button="false" @input="$emit('severity', $event)"></comments-menu>
-        <!-- Who may not approve adds on this line (board c1); who may, below. -->
-        <button v-if="!canApprove" type="submit" class="qc-button qc-button--cta comment-composer__add" :disabled="busy || !text.trim()">{{ t('comments-add') }}</button>
-      </div>
+      <comment-choice class="comment-composer__type" :label="t('comments-type')" :value="category" :options="categories" @input="$emit('category', $event)"></comment-choice>
+      <comment-choice class="comment-composer__priority" :label="t('comments-priority')" :value="severity" :options="severities" @input="$emit('severity', $event)"></comment-choice>
       <!-- Who may approve: below a rule across the foot (boards c3, c5). -->
-      <div v-if="canApprove" class="comment-composer__approval">
-      <p v-if="approveBlocked" :id="reasonId" class="comment-composer__blocked">
+      <div :class="{ 'comment-composer__approval': canApprove }">
+      <p v-if="canApprove && approveBlocked" :id="reasonId" class="comment-composer__blocked">
         <span class="lucide lucide-alert-circle" aria-hidden="true"></span>{{ t('comments-approve-blocked') }}
       </p>
       <div class="comment-composer__actions">
         <button
+          v-if="canApprove"
           type="button"
           class="qc-button qc-button--outline comment-composer__approve"
           :aria-disabled="approveBlocked || busy ? 'true' : 'false'"
@@ -143,7 +147,7 @@ const CommentComposer = Vue.component('CommentComposer', {
         >
           <span class="lucide lucide-check-check" aria-hidden="true"></span>{{ t('comments-approve-email') }}
         </button>
-        <button type="submit" class="qc-button qc-button--cta" :disabled="busy || !text.trim()">{{ t('comments-add') }}</button>
+        <button type="submit" class="qc-button qc-button--cta comment-composer__add" :disabled="busy || !text.trim()">{{ t('comments-add') }}</button>
       </div>
       </div>
     </form>

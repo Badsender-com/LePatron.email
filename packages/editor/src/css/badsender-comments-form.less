@@ -1,6 +1,6 @@
 ////////
 // COMMENTS PANEL, in Vue — writing (ADR 0020, boards v3-comments-c1 to c5):
-// the form in the panel's foot, its menus (« Sur », « Type », « Priorité »),
+// the form in the panel's foot, its menus « Sur », the pills of « Type » and « Priorité »,
 // the mentions, and the reply or edit written in the thread.
 ////////
 
@@ -16,22 +16,6 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-  }
-
-  .comment-composer__row {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-
-    // Type and Priority at their own width, « Ajouter » pushed right (c1).
-    > .comments-menu { flex: none; min-width: 0; }
-    > .comment-composer__add { flex: none; margin-left: auto; }
-
-    // The right-hand menu opens from its right edge, inside the panel.
-    > .comments-menu:last-child .comments-menu__popup {
-      left: auto;
-      right: 0;
-    }
   }
 
   // Approving: under a rule across the whole foot, its padding undone.
@@ -91,6 +75,86 @@
 
     // A text field: the focus of every field.
     &:focus { .field-focus(); }
+  }
+
+  // ===== The pills of « Type » and « Priorité » =====
+  .comment-choice {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    &__label {
+      .qc-eyebrow();
+      margin-bottom: 4px;
+      padding: 0;
+      border: 0;
+    }
+
+    // Equal shares of the panel's width.
+    &__options {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    &__option {
+      position: relative;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    &__pill {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 30px;
+      padding: 0 6px;
+      border: 1px solid var(--gray-300);
+      border-radius: @qc-radius-pill;
+      background: var(--white);
+      color: var(--gray-900);
+      font-size: @qc-font-sm;
+      white-space: nowrap;
+    }
+
+    &__option:hover &__pill { background: var(--gray-100); }
+
+    input:focus-visible + .comment-choice__pill {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    input:checked + .comment-choice__pill { font-weight: 600; }
+
+    // The icon keeps its colour, chosen or not; the pill takes it when chosen.
+    &__option--info .lucide { color: @qc-info; }
+    &__option--important .lucide { color: @qc-warning; }
+    &__option--blocking .lucide { color: @qc-error; }
+
+    &__option--type input:checked + .comment-choice__pill {
+      border-color: var(--accent);
+      background: @qc-selected-bg;
+    }
+
+    &__option--info input:checked + .comment-choice__pill {
+      border-color: @qc-info;
+      background: @qc-tint-info;
+      color: @qc-info;
+    }
+
+    &__option--important input:checked + .comment-choice__pill {
+      border-color: @qc-warning;
+      background: @qc-tint-warning;
+      color: @qc-warning-text;
+    }
+
+    &__option--blocking input:checked + .comment-choice__pill {
+      border-color: @qc-error;
+      background: @qc-tint-error;
+      color: @qc-error-text;
+    }
   }
 
   // ===== A menu of the form =====
@@ -179,37 +243,7 @@
         outline: 2px solid var(--primary);
         outline-offset: -2px;
       }
-
-      // The priorities wear the colours of the badges on the cards: red for
-      // what blocks, amber for what matters, the info blue for the rest.
-      &--info > .lucide:first-child { color: @qc-info; }
-
-      &--important {
-        color: @qc-warning-text;
-
-        > .lucide:first-child { color: @qc-warning; }
-
-        &:hover,
-        &:focus { background: @qc-tint-warning; }
-
-        &[aria-selected='true'] { background: @qc-tint-warning; }
-      }
-
-      &--blocking {
-        color: @qc-error-text;
-
-        > .lucide:first-child { color: @qc-error; }
-
-        &:hover,
-        &:focus { background: @qc-tint-error; }
-
-        &[aria-selected='true'] { background: @qc-tint-error; }
-      }
     }
-
-    // What the button says of the chosen priority, in the same colours.
-    &__button--important &__value { color: @qc-warning-text; }
-    &__button--blocking &__value { color: @qc-error-text; }
 
     &__text {
       display: flex;
