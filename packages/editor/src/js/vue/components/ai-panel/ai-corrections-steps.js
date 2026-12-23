@@ -77,6 +77,10 @@ const AiCorrectionsSteps = Vue.component('AiCorrectionsSteps', {
           c.status === 'reverted'
       );
     },
+    // A rewrite still to answer: « Tout accepter » leaves it.
+    hasRewrites() {
+      return this.state.corrections.some(isOpenRewrite);
+    },
     // The corrections by block on the whole email; one group otherwise.
     groups() {
       const { corrections } = this.state;
@@ -270,14 +274,6 @@ const AiCorrectionsSteps = Vue.component('AiCorrectionsSteps', {
         all
       );
       this.focusRef('summary', 'status');
-    },
-    acceptBlock(group) {
-      const { blockId, corrections } = group;
-      this.sayAccepted(
-        this.acceptAmong(corrections, () => this.session.acceptBlock(blockId)),
-        corrections
-      );
-      this.focusNext(corrections[corrections.length - 1]);
     },
     // « Annuler » (board a4): the session writes the inverse correction as a
     // new step of the editor's undo. The focus stays on the card: on

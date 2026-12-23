@@ -1229,10 +1229,13 @@ module.exports = {
   'ai-panel-select-invite':
     'Select a field or a block in the email to correct it.',
   'ai-panel-no-subject':
-    'This email has no subject yet. The preheader complements it: better start with the subject.',
+    'The preheader complements it: better start with the subject.',
+  'ai-panel-no-subject-title': 'This email has no subject yet',
+  'ai-panel-left-aside': 'Left aside',
+  'ai-panel-rewrites-one-by-one': 'Rewrites are accepted one by one.',
   'ai-panel-subject-first': 'Generate the subject first',
   'ai-panel-preheader-anyway': 'Generate the preheader anyway',
-  'ai-panel-next-preheader': 'Go on with the preheader',
+  'ai-panel-next-preheader': 'Generate preheader',
   'ai-panel-loading': 'Generating…',
   'ai-panel-action-correct': 'Correct',
   'ai-panel-selected-field': 'Selected field',
@@ -1269,7 +1272,6 @@ module.exports = {
   'ai-panel-correction-finished-one': 'Check done: 1 correction to review.',
   'ai-panel-blocks-failed':
     'These blocks could not be checked, try again later: __blocks__.',
-  'ai-panel-accept-block': 'Accept all in this block',
   'ai-panel-go-to-block': 'Go to block',
   'ai-panel-nothing-to-correct': 'There is no text to correct here.',
   'ai-panel-field-title': 'Title',
@@ -1298,9 +1300,6 @@ module.exports = {
   'ai-panel-correction-rewrite': 'Rewrite',
   'ai-panel-correction-rewrite-hint':
     'Changes more than the spelling: read it before accepting.',
-  'ai-panel-accept-all-but-rewrites': 'Accept all but the rewrites',
-  'ai-panel-accept-block-but-rewrites':
-    'Accept all in this block but the rewrites',
   'ai-panel-rewrites-left': '__count__ rewrites left to review.',
   'ai-panel-rewrites-left-one': '1 rewrite left to review.',
   'ai-panel-generate-subject': 'Suggest subjects',

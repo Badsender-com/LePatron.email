@@ -1269,10 +1269,13 @@ module.exports = {
   'ai-panel-select-invite':
     "Sélectionnez un champ ou un bloc dans l'email pour le corriger.",
   'ai-panel-no-subject':
-    "Cet email n'a pas encore d'objet. Le préheader le complète : mieux vaut commencer par l'objet.",
+    'Le préheader le complète : mieux vaut commencer par l’objet.',
+  'ai-panel-no-subject-title': 'Cet email n’a pas encore d’objet',
+  'ai-panel-left-aside': 'Laissé de côté',
+  'ai-panel-rewrites-one-by-one': 'Les réécritures se valident une par une.',
   'ai-panel-subject-first': "Générer d'abord l'objet",
   'ai-panel-preheader-anyway': 'Générer le préheader quand même',
-  'ai-panel-next-preheader': 'Continuer avec le préheader',
+  'ai-panel-next-preheader': 'Générer le préheader',
   'ai-panel-loading': 'Génération en cours…',
   'ai-panel-action-correct': 'Corriger',
   'ai-panel-selected-field': 'Champ sélectionné',
@@ -1312,7 +1315,6 @@ module.exports = {
     'Analyse terminée : 1 correction à examiner.',
   'ai-panel-blocks-failed':
     "Ces blocs n'ont pas pu être analysés, réessayez plus tard : __blocks__.",
-  'ai-panel-accept-block': 'Tout accepter dans ce bloc',
   'ai-panel-go-to-block': 'Aller au bloc',
   'ai-panel-nothing-to-correct': "Il n'y a pas de texte à corriger ici.",
   'ai-panel-field-title': 'Titre',
@@ -1344,16 +1346,13 @@ module.exports = {
   'ai-panel-correction-rewrite': 'Réécriture',
   'ai-panel-correction-rewrite-hint':
     "Change plus que l'orthographe : à relire avant d'accepter.",
-  'ai-panel-accept-all-but-rewrites': 'Tout accepter sauf les réécritures',
-  'ai-panel-accept-block-but-rewrites':
-    'Tout accepter dans ce bloc sauf les réécritures',
   'ai-panel-rewrites-left': '__count__ réécritures restent à relire.',
   'ai-panel-rewrites-left-one': '1 réécriture reste à relire.',
   'ai-panel-generate-subject': 'Proposer des objets',
   'ai-panel-generate-preheader': 'Proposer des préheaders',
   'ai-panel-proposed-one': '__count__ proposition',
   'ai-panel-proposed': '__count__ propositions',
-  'ai-panel-undo': 'Annuler la modification',
+  'ai-panel-undo': 'Annuler',
   'ai-panel-undone': 'Modification annulée.',
   'ai-panel-undo-changed':
     "Le champ a été modifié depuis : rien n'a été annulé.",

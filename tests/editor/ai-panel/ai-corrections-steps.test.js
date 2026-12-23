@@ -145,9 +145,12 @@ describe('ai panel: the steps of a corrections action, rendered', () => {
 
   const flush = () => new Promise((resolve) => setTimeout(resolve));
   const text = () => steps.$el.textContent;
+  // A button by its words, or by its name when it is an icon.
   const button = (label) =>
     Array.from(steps.$el.querySelectorAll('button')).find(
-      (element) => element.textContent.trim() === label
+      (element) =>
+        (element.getAttribute('aria-label') || element.textContent.trim()) ===
+        label
     );
   // A main button, drawn in the panel's foot (ADR 0020, board a4).
   const footButton = (id) =>
@@ -471,7 +474,7 @@ describe('ai panel: the steps of a corrections action, rendered', () => {
     ]);
   });
 
-  it('names its block for « Go to block » and « Accept all in this block »', async () => {
+  it('names its block for « Go to block »', async () => {
     const session = fakeSession({
       done: true,
       corrections: [correction(1), correction(2)],
@@ -480,11 +483,11 @@ describe('ai panel: the steps of a corrections action, rendered', () => {
     await Vue.nextTick();
     const heading = steps.$el.querySelector('h3');
     expect(heading.id).toBe('ai-panel-group-ko_textBlock_1');
-    [en['ai-panel-go-to-block'], en['ai-panel-accept-block']].forEach(
-      (label) => {
-        expect(button(label).getAttribute('aria-describedby')).toBe(heading.id);
-      }
-    );
+    expect(
+      button(en['ai-panel-go-to-block']).getAttribute('aria-describedby')
+    ).toBe(heading.id);
+    // One « Tout accepter », in the foot.
+    expect(steps.$el.querySelector('.ai-panel__group > button')).toBeNull();
   });
 
   describe('a rewrite', () => {
@@ -518,22 +521,18 @@ describe('ai panel: the steps of a corrections action, rendered', () => {
       mount(session);
       await Vue.nextTick();
       const acceptAll = footButton('accept-all');
-      expect(acceptAll.label).toBe(en['ai-panel-accept-all-but-rewrites']);
+      expect(acceptAll.label).toBe(
+        t('ai-panel-accept-all-count', { count: 2 })
+      );
+      expect(steps.$el.textContent).toContain(
+        en['ai-panel-rewrites-one-by-one']
+      );
       steps.onFooter('accept-all');
       expect(session.accept.mock.calls.map(([id]) => id)).toEqual([1, 2]);
       expect(session.acceptAll).not.toHaveBeenCalled();
       expect(announced).toContain(
         '2 corrections accepted. 1 rewrite left to review.'
       );
-    });
-
-    it('is left out of « Accept all in this block »', async () => {
-      const session = withRewrite();
-      mount(session);
-      await Vue.nextTick();
-      button(en['ai-panel-accept-block-but-rewrites']).click();
-      expect(session.accept.mock.calls.map(([id]) => id)).toEqual([1, 2]);
-      expect(session.acceptBlock).not.toHaveBeenCalled();
     });
 
     it('is accepted on its own', async () => {

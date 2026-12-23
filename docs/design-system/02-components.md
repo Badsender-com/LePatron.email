@@ -1234,6 +1234,16 @@ The editor never uses the browser's `confirm()`: a dialog of the editor (`ext/co
 - A destructive action: red button (`#b71c1c`, 7:1) and the **focus on Cancel**. A reversible one (reload): accent button, focus on it.
 - Escape and the backdrop cancel; Tab stays between the two buttons; the focus returns where it was.
 
+### Steps of an AI action
+
+- The value the proposals would replace is a card (title, value).
+- Every message is the status card of the quality control (« Status card and
+  notice »): info, success, error, its ways out as underlined links.
+- A correction is a card like a comment's, with the same actions row: accept
+  (check), ignore (ban), undo (undo-2), then « Aller au bloc » at the right.
+- One « Tout accepter », in the foot; a rewrite is accepted on its own.
+- With nothing proposed yet, the instruction takes the height left.
+
 ### Instruction of an AI action
 
 Written like a comment: a text field at the panel's foot, on the foot's ground,

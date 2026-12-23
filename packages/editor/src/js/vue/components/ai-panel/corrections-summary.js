@@ -3,7 +3,6 @@
 const {
   isOpen,
   isAcceptable,
-  isOpenRewrite,
 } = require('./ai-corrections-state');
 
 /**
@@ -79,12 +78,9 @@ function readSummaryOf(state, tCount) {
  */
 function footerOf(state, { summary, t }) {
   const acceptable = state.corrections.filter(isAcceptable).length;
-  const rewrites = state.corrections.filter(isOpenRewrite).length;
   const acceptAll = acceptable > 1 && {
     id: 'accept-all',
-    label: rewrites
-      ? t('ai-panel-accept-all-but-rewrites')
-      : t('ai-panel-accept-all-count', { count: acceptable }),
+    label: t('ai-panel-accept-all-count', { count: acceptable }),
     primary: true,
   };
   if (state.isLoading) {

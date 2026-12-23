@@ -56,6 +56,7 @@ module.exports = {
     // Offered after the subject, as the next step.
     continueWith: 'ai-panel-next-preheader',
     // Urged to write the subject first.
+    firstNoticeTitle: 'ai-panel-no-subject-title',
     firstNotice: 'ai-panel-no-subject',
     firstAnyway: 'ai-panel-preheader-anyway',
   },

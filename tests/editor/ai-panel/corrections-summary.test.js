@@ -164,7 +164,7 @@ describe('the foot of a correction', () => {
         correction(3, 'pending', { rewrite: true }),
       ],
     });
-    expect(buttons[0].label).toBe('ai-panel-accept-all-but-rewrites');
+    expect(buttons[0].label).toBe('ai-panel-accept-all-count 2');
     expect(
       ids(
         foot({
