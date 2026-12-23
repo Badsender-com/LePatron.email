@@ -1187,7 +1187,7 @@ Comment Card values above where they differ (they predate ADR 0020).
 | Padding of a card               | `@qc-pad-card`             | 10px 12px                                                                                                                |
 | Card frame                      |                            | 1px `--gray-200`, `@qc-radius-card` (7px), white                                                                         |
 | Picked card, chip, option       | `@qc-selected-bg`          | accent 12% on white, accent border                                                                                       |
-| Title over a list or group      | `.qc-section-title()`      | 12px / 600, `--gray-800`                                                                                                 |
+| Title over a list, group, field | `.qc-section-title()`      | 12px / 600, `--gray-800`                                                                                                 |
 | Micro title of a set of choices | `.qc-eyebrow()`            | 11px / 600, uppercase, 0.06em, `--gray-600`                                                                              |
 | Help, note, description         | `.qc-help()`               | 12px, 1.45, `--gray-700`                                                                                                 |
 | Badge                           |                            | padding 2px 6px, 11px / 600, line-height 16px, `@qc-radius`; tinted (`@qc-tint-*` + the tone's text colour), never solid |
@@ -1233,6 +1233,31 @@ The editor never uses the browser's `confirm()`: a dialog of the editor (`ext/co
 - The question in a sentence, no title unless it adds something; two buttons at the right: the cancel (flat) then the action named by its verb ("Supprimer", "Retirer", "Abandonner"), never "OK".
 - A destructive action: red button (`#b71c1c`, 7:1) and the **focus on Cancel**. A reversible one (reload): accent button, focus on it.
 - Escape and the backdrop cancel; Tab stays between the two buttons; the focus returns where it was.
+
+### Steps of an AI action
+
+- The value the proposals would replace is a card (title, value).
+- Every message is the status card of the quality control (« Status card and
+  notice »): info, success, error, its ways out as underlined links.
+- A correction is a card like a comment's, with the same actions row: accept
+  (check), ignore (ban), undo (undo-2), then « Aller au bloc » at the right.
+- An answered correction keeps the card and its actions row; its answer is a
+  badge (accepted, ignored, undone, not applied).
+- The end of an analysis: its status card, a card counting the answers (icon,
+  label, count), then « Laissé de côté » as an info card.
+- One « Tout accepter », in the foot; a rewrite is accepted on its own.
+- With nothing proposed yet, the instruction takes the height left.
+- What was left aside is said above the corrections, in one info card.
+- Foot: « Relancer » (refresh icon) and « Revoir » are secondary, short enough
+  to hold on one line; the main button is at the right. Once a generated text is
+  applied: « Annuler », then the next action, or « Terminé », which goes back to
+  the list of actions.
+
+### Instruction of an AI action
+
+Written like a comment: a text field at the panel's foot, on the foot's ground,
+above the button that sends it. No visible title, the placeholder says it is
+optional and gives an example; six lines, resizable.
 
 ### Left bar
 

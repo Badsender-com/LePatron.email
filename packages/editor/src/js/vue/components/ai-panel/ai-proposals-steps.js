@@ -11,7 +11,8 @@ const template = require('./ai-proposals-steps.template');
  * where the user goes on.
  *
  * Emits `open-action` (the suggested or next action), `announce` (said to
- * screen readers), `changed` (the email changed: the panel re-reads it) and
+ * screen readers), `changed` (the email changed: the panel re-reads it),
+ * `back` (to the list of actions) and
  * `footer` (its main buttons, [{ id, label, primary?, disabled? }], drawn in
  * the panel's foot, which calls `onFooter(id)`).
  */
@@ -81,9 +82,9 @@ const AiProposalsSteps = Vue.component('AiProposalsSteps', {
         primary: true,
       };
       if (this.state.applied) {
-        return [{ id: 'undo', label: this.t('ai-panel-undo') }, next].filter(
-          Boolean
-        );
+        // With nothing to chain, « Terminé » goes back to the actions.
+        const done = { id: 'done', label: this.t('ai-panel-done'), primary: true };
+        return [{ id: 'undo', label: this.t('ai-panel-undo') }, next || done];
       }
       if (!this.state.proposals.length) {
         return [
@@ -136,6 +137,7 @@ const AiProposalsSteps = Vue.component('AiProposalsSteps', {
       const button = this.footerButtons.find((b) => b.id === id);
       if (!button || button.disabled) return;
       if (id === 'next') this.$emit('open-action', this.nextAction);
+      else if (id === 'done') this.$emit('back');
       else if (id === 'undo') this.undo();
       else if (id === 'generate') this.generate();
       else if (id === 'more') this.more();

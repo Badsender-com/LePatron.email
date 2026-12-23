@@ -434,7 +434,7 @@ describe('text generation: POST /api/text-generation/subject', () => {
           proposals: [
             {
               text: 'Webinar : 3 astuces pour gagner du temps',
-              angle: 'Chiffre concret',
+              angle: 'Chiffre concret — le prix est dans le texte',
             },
             { text: 'Bonjour {{prenom}}', angle: 'Personnalisation' },
           ],
@@ -666,7 +666,14 @@ describe('text generation: POST /api/text-generation/subject', () => {
         'a proposal to avoid longer than 300 characters',
         { avoid: ['x'.repeat(301)] },
       ],
-      ['an instruction longer than 500 characters', { brief: 'x'.repeat(501) }],
+      [
+        'an instruction longer than 2,000 characters',
+        { brief: 'x'.repeat(2001) },
+      ],
+      [
+        'a current subject longer than 500 characters',
+        { currentSubject: 'x'.repeat(501) },
+      ],
       [
         'more than 200 pieces of content',
         { content: Array(201).fill({ role: 'text', text: 'x' }) },

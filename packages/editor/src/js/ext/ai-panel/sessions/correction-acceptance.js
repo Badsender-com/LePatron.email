@@ -181,7 +181,11 @@ function createAcceptance({ editor, state }) {
       },
       ignore(id) {
         const correction = find(id);
-        if (correction && correction.status === 'pending') {
+        // Undone ones too: still to answer, either way.
+        if (
+          correction &&
+          ['pending', 'undone', 'reverted'].includes(correction.status)
+        ) {
           correction.status = 'ignored';
         }
       },

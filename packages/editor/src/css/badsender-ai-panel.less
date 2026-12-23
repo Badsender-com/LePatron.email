@@ -9,6 +9,8 @@
 ////////
 
 #toolai {
+  @import (multiple) 'badsender-status-card.less';
+
   #ai-panel { height: 100%; }
 
   // Its layout is the shell's (badsender-right-panel-ui.less).
@@ -37,6 +39,7 @@
 
     // The steps of the action under way, by family, laid out like the body.
     &__steps {
+      flex: 1 0 auto;
       display: flex;
       flex-direction: column;
       gap: 12px;
@@ -143,9 +146,13 @@
     }
 
     &__hint,
-    &__label,
     &__meta {
       .qc-help();
+    }
+
+    // What names a field of an action (board a3): a title, not a note.
+    &__label {
+      .qc-section-title();
     }
 
     &__invite {
@@ -179,7 +186,76 @@
       &:focus { outline: none; }
     }
 
+    // Pushed to the foot and drawn as its upper part, out to the panel's
+    // edges.
+    // The value the proposals would replace, as a card.
+    &__current-card {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 12px;
+      border: 1px solid var(--gray-200);
+      border-radius: @qc-radius-card;
+    }
+
+    // Messages, the cards of the quality control, inside the panel's padding.
+    .qc-status {
+      align-items: flex-start;
+      margin: 0;
+
+      &:focus { outline: none; }
+
+      // A link in a card: the text's colour, underlined.
+      .qc-link-button {
+        color: var(--gray-900);
+        font-weight: 600;
+        text-decoration: underline;
+      }
+    }
+
+    &__ways {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      margin-top: 6px;
+    }
+
+    // The foot of a card, as a comment's (design system, « Actions of a card »).
+    &__card-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 2px;
+      padding-top: 8px;
+      border-top: 1px solid var(--gray-200);
+    }
+
+    &__go { margin-left: auto; }
+
+    // With nothing proposed yet, the instruction takes the room left.
+    &__compose--roomy {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      margin-top: 0 !important;
+
+      .ai-panel__brief { flex: 1; min-height: 120px; }
+    }
+
+    &__compose {
+      margin: auto -16px -16px;
+      padding: 12px 16px 0;
+      border-top: 1px solid var(--gray-200);
+      background: var(--gray-50);
+    }
+
+    // One ground with the buttons under it: no rule between them.
+    &:has(.ai-panel__compose) .right-panel-shell__footer { border-top: 0; }
+
     &__brief {
+      display: block;
+      background: var(--white);
       width: 100%;
       box-sizing: border-box;
       padding: 8px 10px;

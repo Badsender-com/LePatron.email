@@ -116,6 +116,10 @@ const KINDS = {
   },
 };
 
+// The angle is asked for in a few words; a model may explain it after a dash or
+// a colon. The label keeps the words, not the explanation.
+const shortAngle = (angle) => angle.split(/\s+[—–:-]\s+/)[0].trim() || angle;
+
 /**
  * Keep the proposals that respect the rules, each with its facts.
  *
@@ -167,7 +171,11 @@ function screenProposals(
       return;
     }
     seen.add(text.trim());
-    kept.push({ text, angle, facts: facts(text, qualitySettings) });
+    kept.push({
+      text,
+      angle: shortAngle(angle),
+      facts: facts(text, qualitySettings),
+    });
   });
   // Three are shown, the first that respect the rules: a model sometimes
   // answers more than it was asked for. The others are not counted as set

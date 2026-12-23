@@ -33,3 +33,7 @@ Correcting the spelling, grammar and typography of a field, a block or the whole
 - An accepted correction the editor's undo took back shows as undone, and can be accepted again; Ctrl+Z (⌘Z) in the panel undoes in the editor.
 - « Annuler » on an accepted correction (board a4) undoes that one alone, whichever was accepted last: the code writes the inverse correction, the text after back to the text before, the way it wrote the correction, as a new step of the editor's undo. The history keeps its order, and Ctrl+Z after it applies the correction again. A correction undone so is accepted again only on its own, never by « Tout accepter »; when the text changed since, nothing is written and the card asks to fix it by hand.
 - A field is targeted from the element being edited: its DOM id is matched against the text fields of its block. The AI button comes first in the text editor's toolbar, which is wider than a narrow canvas; on an element no field matches, it opens the block.
+
+## Amendment (2026-12-23): one « Tout accepter », corrections as cards
+
+A block no longer has its own « Tout accepter »: next to the foot's, it read as the same button twice. Each correction is a card with the actions row of a comment card, « Aller au bloc » included.
