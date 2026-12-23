@@ -46,6 +46,16 @@ describe('the preheader of the email', () => {
       expect(writePreheader(vm, 'Nouveau')).toBe(false);
     });
 
+    it('ignores per market preheaders the template declares and never uses', () => {
+      const vm = viewModel({
+        preheaderText: ko.observable('Texte d’aperçu'),
+        cafrPreheaderText: ko.observable(null),
+        usaPreheaderText: ko.observable(null),
+      });
+      expect(readPreheader(vm).value).toBe('Texte d’aperçu');
+      expect(writePreheader(vm, 'Nouveau')).toBe(true);
+    });
+
     it('finds a preheader declared in a preheader block', () => {
       const vm = viewModel({
         preheaderBlock: ko.observable({
