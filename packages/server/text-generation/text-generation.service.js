@@ -31,17 +31,20 @@ const {
 
 // What the user puts into the prompt: an instruction, the current subject or
 // preheader. The AI rate limit caps the request; these keep the user's share of
-// the prompt to a few lines, not a document.
+// the prompt bounded: a long instruction, not a document.
+const MAX_BRIEF_LENGTH = 2000;
 const MAX_USER_TEXT_LENGTH = 500;
 const MAX_AVOID_LENGTH = 300;
 const MAX_AVOID_ITEMS = 30;
 
-const optionalText = z
-  .string()
-  .max(MAX_USER_TEXT_LENGTH)
-  .nullish()
-  // An empty or null field says nothing: the skill should not read "".
-  .transform((value) => (value?.trim() ? value : undefined));
+const optionalTextUpTo = (max) =>
+  z
+    .string()
+    .max(max)
+    .nullish()
+    // An empty or null field says nothing: the skill should not read "".
+    .transform((value) => (value?.trim() ? value : undefined));
+const optionalText = optionalTextUpTo(MAX_USER_TEXT_LENGTH);
 
 const requestSchema = z.object({
   mailingId: z.string().min(1),
@@ -62,7 +65,7 @@ const requestSchema = z.object({
         content.reduce((total, piece) => total + piece.text.length, 0) <=
         EMAIL_COPY_LIMITS.maxTotalLength
     ),
-  brief: optionalText,
+  brief: optionalTextUpTo(MAX_BRIEF_LENGTH),
   avoid: z
     .array(z.string().max(MAX_AVOID_LENGTH))
     .max(MAX_AVOID_ITEMS)

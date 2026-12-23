@@ -117,7 +117,7 @@ module.exports = `
          on its ground, above the button that sends it. -->
     <div class="ai-panel__compose">
       <label for="ai-panel-brief" class="qc-sr-only">{{ t('text-generation-brief-label') }}</label>
-      <textarea id="ai-panel-brief" ref="brief" class="ai-panel__brief" v-model="brief" rows="6" maxlength="500"
+      <textarea id="ai-panel-brief" ref="brief" class="ai-panel__brief" v-model="brief" rows="6" maxlength="2000"
                 :placeholder="t('text-generation-brief-placeholder')"></textarea>
     </div>
   </template>
