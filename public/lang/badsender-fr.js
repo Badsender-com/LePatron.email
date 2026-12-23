@@ -404,8 +404,9 @@ module.exports = {
     'Lecture seule : vous ne pouvez pas modifier cet email.',
   'panel-rail-unresolved-one': '1 commentaire non résolu',
   'panel-rail-unresolved': '__count__ commentaires non résolus',
-  'panel-rail-blocking-one': '1 point bloquant',
-  'panel-rail-blocking': '__count__ points bloquants',
+  'panel-rail-blocking-one': '__count__ point(s) à corriger, dont 1 bloquant',
+  'panel-rail-blocking':
+    '__count__ point(s) à corriger, dont __blocking__ bloquants',
   'panel-rail-ready': 'Prêt à partir',
   'panel-rail-not-run-one': '1 contrôle non exécuté',
   'panel-rail-not-run': '__count__ contrôles non exécutés',

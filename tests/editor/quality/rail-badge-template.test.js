@@ -41,7 +41,7 @@ function draw(state) {
 
 describe('the template of a rail badge', () => {
   it.each([
-    ['blocking', { blockingCount: 1, issueCount: 2 }, '1'],
+    ['blocking', { blockingCount: 1, issueCount: 2 }, '2'],
     ['left to fix', { issueCount: 4 }, '4'],
   ])('writes the count of what is %s', (_, state, count) => {
     expect(draw(state).textContent).toBe(count);

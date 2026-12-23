@@ -3,8 +3,8 @@
 /**
  * The badges of the panel rail (ADR 0020, decision 6), each said in words:
  * `{ kind, count?, labelKey, params?, stale? }`. `kind` picks the look:
- * red counts what blocks, yellow the errors and warnings left to fix, the
- * accent the comments, a green tick says ready, the grey ones the states the
+ * the quality control counts all that is left to fix, in red when something
+ * blocks and in yellow otherwise, the accent counts the comments, a green tick says ready, the grey ones the states the
  * board does not draw.
  */
 
@@ -27,10 +27,10 @@ function verdictOf({
   if (blockingCount > 0) {
     return {
       kind: 'blocking',
-      count: blockingCount,
+      count: issueCount,
       labelKey:
         blockingCount === 1 ? 'panel-rail-blocking-one' : 'panel-rail-blocking',
-      params: { count: blockingCount },
+      params: { count: issueCount, blocking: blockingCount },
     };
   }
   if (issueCount > 0) {

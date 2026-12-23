@@ -1207,6 +1207,9 @@ tinted like every other badge; the picked state is 12% in every panel.
 | ready      | `@qc-success`, tick            | ready to send                             |
 | not judged | `--gray-200`, icon             | running, incomplete, or ready then edited |
 
+The quality control's number is all that is left to fix, as on its card: the
+colour alone says whether something blocks.
+
 After an edit, a count keeps its colour and the re-run arrow takes its place.
 
 ### Status card and notice
