@@ -179,6 +179,12 @@
 
     > .lucide { font-size: 11px; }
 
+    // An icon is wider than a digit: without its side padding, a circle too.
+    &:has(> .lucide) {
+      width: 18px;
+      padding: 0;
+    }
+
     // All that is left to fix in the email, red when something blocks and
     // yellow otherwise; the accent counts the comments (ADR 0020). After an edit,
     // a count keeps its colour and the re-run arrow, in the number's colour,
