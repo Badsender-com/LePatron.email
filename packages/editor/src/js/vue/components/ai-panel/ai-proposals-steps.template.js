@@ -58,10 +58,6 @@ module.exports = `
       <p v-if="current" class="ai-panel__current">{{ current }}</p>
       <p v-else class="ai-panel__current ai-panel__current--empty">{{ t(labels.currentEmpty) }}</p>
     </template>
-    <label for="ai-panel-brief" class="ai-panel__label">{{ t('text-generation-brief-label') }}</label>
-    <textarea id="ai-panel-brief" ref="brief" class="ai-panel__brief" v-model="brief" rows="2" maxlength="500"
-              :placeholder="t('text-generation-brief-placeholder')"></textarea>
-
     <!-- « Proposer », « Proposer d'autres », « Appliquer », « Annuler » and
          what comes next are the panel's foot (footerButtons). -->
     <p v-if="!state.proposals.length && state.nothingNew" class="ai-panel__hint">{{ t(nothingNewKey) }}</p>
@@ -116,6 +112,14 @@ module.exports = `
     <p v-if="state.isLoading" class="ai-panel__status">
       <span class="qc-spinner" aria-hidden="true"></span>{{ t('ai-panel-loading') }}
     </p>
+
+    <!-- The instruction, written where a comment is: at the panel's foot,
+         on its ground, above the button that sends it. -->
+    <div class="ai-panel__compose">
+      <label for="ai-panel-brief" class="qc-sr-only">{{ t('text-generation-brief-label') }}</label>
+      <textarea id="ai-panel-brief" ref="brief" class="ai-panel__brief" v-model="brief" rows="6" maxlength="500"
+                :placeholder="t('text-generation-brief-placeholder')"></textarea>
+    </div>
   </template>
 </div>
 `;

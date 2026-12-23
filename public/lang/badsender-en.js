@@ -1327,7 +1327,8 @@ module.exports = {
     'This template has no editable preheader: copy a proposal and paste it in your sending platform.',
   'text-generation-preheaders-title': 'Pick a preheader',
   'text-generation-brief-label': 'Instruction (optional)',
-  'text-generation-brief-placeholder': 'E.g. stress the free delivery',
+  'text-generation-brief-placeholder':
+    'Instruction (optional). E.g. stress the free delivery',
   'text-generation-more': 'Suggest others',
   'text-generation-subjects-title': 'Pick a subject',
   'text-generation-length': '__count__ characters',

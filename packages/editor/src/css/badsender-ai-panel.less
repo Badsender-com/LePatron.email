@@ -37,6 +37,7 @@
 
     // The steps of the action under way, by family, laid out like the body.
     &__steps {
+      flex: 1 0 auto;
       display: flex;
       flex-direction: column;
       gap: 12px;
@@ -183,7 +184,21 @@
       &:focus { outline: none; }
     }
 
+    // Pushed to the foot and drawn as its upper part, out to the panel's
+    // edges.
+    &__compose {
+      margin: auto -16px -16px;
+      padding: 12px 16px 0;
+      border-top: 1px solid var(--gray-200);
+      background: var(--gray-50);
+    }
+
+    // One ground with the buttons under it: no rule between them.
+    &:has(.ai-panel__compose) .right-panel-shell__footer { border-top: 0; }
+
     &__brief {
+      display: block;
+      background: var(--white);
       width: 100%;
       box-sizing: border-box;
       padding: 8px 10px;

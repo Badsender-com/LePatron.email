@@ -1234,6 +1234,12 @@ The editor never uses the browser's `confirm()`: a dialog of the editor (`ext/co
 - A destructive action: red button (`#b71c1c`, 7:1) and the **focus on Cancel**. A reversible one (reload): accent button, focus on it.
 - Escape and the backdrop cancel; Tab stays between the two buttons; the focus returns where it was.
 
+### Instruction of an AI action
+
+Written like a comment: a text field at the panel's foot, on the foot's ground,
+above the button that sends it. No visible title, the placeholder says it is
+optional and gives an example; six lines, resizable.
+
 ### Left bar
 
 - A card list (template blocks, saved blocks, galleries) is 8px between cards and **8px under the search field**, in every tab.

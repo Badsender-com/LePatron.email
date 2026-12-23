@@ -1375,7 +1375,8 @@ module.exports = {
     "Ce template n'a pas de préheader modifiable : copiez une proposition pour la coller dans votre outil d'envoi.",
   'text-generation-preheaders-title': 'Choisissez un préheader',
   'text-generation-brief-label': 'Consigne (facultative)',
-  'text-generation-brief-placeholder': 'Ex. insister sur la livraison offerte',
+  'text-generation-brief-placeholder':
+    'Consigne (facultative). Ex. insister sur la livraison offerte',
   'text-generation-more': "Proposer d'autres",
   'text-generation-subjects-title': 'Choisissez un objet',
   'text-generation-length': '__count__ caractères',
