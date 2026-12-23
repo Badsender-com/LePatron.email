@@ -614,7 +614,7 @@ describe('QualityDrawer', () => {
     // The results stay readable meanwhile.
     expect(el.querySelector('.qc-row')).not.toBeNull();
 
-    // « Relancer », first in the panel's foot once the results are stale.
+    // « Relancer », the main action of the panel's foot.
     el.querySelector('.right-panel-shell__footer .qc-button--cta').click();
     await Vue.nextTick();
     expect(el.querySelector('.qc-stale')).toBeNull();
@@ -628,7 +628,13 @@ describe('QualityDrawer', () => {
     vm.quality.run();
     await Vue.nextTick();
 
-    el.querySelector('.right-panel-shell__footer .qc-button--cta').click();
+    // The main action, at the right, runs the checks again.
+    const [send, rerun] = el.querySelectorAll(
+      '.right-panel-shell__footer .qc-button'
+    );
+    expect(rerun.classList.contains('qc-button--cta')).toBe(true);
+    expect(rerun.textContent).toContain('Re-run');
+    send.click();
     await Vue.nextTick();
     await Vue.nextTick();
 

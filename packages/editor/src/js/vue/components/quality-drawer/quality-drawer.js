@@ -235,13 +235,14 @@ const QualityDrawer = Vue.component('QualityDrawer', {
         <button v-else-if="status === 'running'" key="stop" ref="foot-running" type="button" class="qc-button qc-button--outline" @click="stop">
           {{ t('quality-run-stop') }}
         </button>
-        <!-- Results of an earlier version: running again comes first. -->
+        <!-- « Relancer » is the main action, at the right, whether the
+             results are current or not. -->
         <template v-else>
-          <button key="rerun" ref="foot-done" type="button" :class="['qc-button', status === 'stale' ? 'qc-button--cta' : 'qc-button--outline']" @click="runFromFoot">
-            <span class="lucide lucide-refresh-cw" aria-hidden="true"></span>{{ t('Re-run') }}
-          </button>
-          <button key="send" type="button" :class="['qc-button', status === 'stale' ? 'qc-button--outline' : 'qc-button--cta']" @click="goTo('send')">
+          <button key="send" type="button" class="qc-button qc-button--outline" @click="goTo('send')">
             {{ t('quality-send-a-test') }}
+          </button>
+          <button key="rerun" ref="foot-done" type="button" class="qc-button qc-button--cta" @click="runFromFoot">
+            <span class="lucide lucide-refresh-cw" aria-hidden="true"></span>{{ t('Re-run') }}
           </button>
         </template>
       </template>
