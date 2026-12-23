@@ -1247,6 +1247,11 @@ The editor never uses the browser's `confirm()`: a dialog of the editor (`ext/co
   label, count), then « Laissé de côté » as an info card.
 - One « Tout accepter », in the foot; a rewrite is accepted on its own.
 - With nothing proposed yet, the instruction takes the height left.
+- What was left aside is said above the corrections, in one info card.
+- Foot: « Relancer » (refresh icon) and « Revoir » are secondary, short enough
+  to hold on one line; the main button is at the right. Once a generated text is
+  applied: « Annuler », then the next action, or « Terminé », which goes back to
+  the list of actions.
 
 ### Instruction of an AI action
 
