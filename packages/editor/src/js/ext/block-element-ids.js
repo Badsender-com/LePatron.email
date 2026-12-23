@@ -6,7 +6,9 @@
  * `<blockId>_<path>`, the first dot of its path turned into an underscore.
  */
 
-const BLOCK_ID = /^ko_([A-Za-z][A-Za-z0-9]*)_(\d+)$/;
+// A type may hold underscores (`cover_v2Block`). It never holds `_<n>_`:
+// that is where a field's id starts, past its block's.
+const BLOCK_ID = /^ko_([A-Za-z](?:[A-Za-z0-9]|_(?!\d+_))*)_(\d+)$/;
 
 const idOfPath = (path) => path.replace('.', '_');
 
