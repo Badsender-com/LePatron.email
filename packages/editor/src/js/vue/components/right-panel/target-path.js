@@ -43,7 +43,7 @@ const TargetPath = Vue.component('TargetPath', {
           <span v-if="level.hint" class="target-path__hint">{{ level.hint }}</span>
         </span>
       </label>
-      <p v-if="placeholder" class="target-path__placeholder">{{ placeholder }}</p>
+      <div v-if="placeholder" class="target-path__placeholder">{{ placeholder }}</div>
     </fieldset>
   `,
 });
