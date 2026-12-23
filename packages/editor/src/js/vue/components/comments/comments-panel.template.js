@@ -2,7 +2,8 @@
 
 /**
  * Markup of the comments panel (ADR 0020), kept out of the component: the
- * shell, its count or « Validé », the filter in its nav, the list in its body
+ * shell, its count or « Validé », the path to
+ * the target in its nav, the list in its body
  * and the form in its foot.
  */
 
@@ -29,20 +30,22 @@ module.exports = `
   </template>
 
   <template v-slot:nav>
-  <comments-filter
-    :filter="filter"
-    :all-count="roots.length"
-    :block="filterBlock"
-    :t="t"
-    @filter="vm.commentsStore.filter($event)"
-  ></comments-filter>
+  <target-path
+    class="comments-panel__target"
+    :label="t('comments-target')"
+    hide-label
+    :value="target"
+    :levels="levels"
+    :placeholder="selectedId ? '' : t('comments-select-invite')"
+    @input="vm.commentsStore.setTarget($event)"
+  ></target-path>
   </template>
 
   <p class="qc-sr-only" aria-live="polite">{{ announcement }}</p>
   <comments-list
     :comments="comments"
     :all-comments="allComments"
-    :filter="filter"
+    :filter="target"
     :status="status"
     :load-failed="loadFailed"
     :pending-count="pendingCount"
@@ -96,9 +99,6 @@ module.exports = `
   <comment-composer
     :text="text"
     :users="users"
-    :target="target"
-    :selected="selected"
-    :label-of="labelOf"
     :category="category"
     :severity="severity"
     :can-approve="canApprove && !approved"
@@ -107,7 +107,6 @@ module.exports = `
     :t="t"
     @input="vm.commentsStore.draftText($event)"
     @mention="mention"
-    @target="vm.commentsStore.setTarget($event)"
     @category="vm.commentsStore.draftCategory($event)"
     @severity="vm.commentsStore.draftSeverity($event)"
     @submit="submit"

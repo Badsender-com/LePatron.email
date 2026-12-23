@@ -69,3 +69,9 @@ The top bar spans the window: the way back to the list, then the email's name, r
 ## Amendment: Escape in an AI action
 
 In an AI action, Escape steps back to the lists of actions, from the header, the body or the foot, and the panel stays open; on the lists, it closes the panel. Two exceptions, where it does nothing: in a text field (« Consigne (facultative) »), where it would throw away what is being typed, and while an analysis runs, which going back would stop.
+
+## Amendment (2026-12-23): one path reads and writes
+
+Replaces « The filter of the comments only reads » above. The chips that filtered the list and the « Sur » field of the foot said the same thing twice, with a paragraph each to tell them apart. One path at the top of the panel (the whole email, then every block with a comment to resolve, or selected; each counts the comments to resolve, as the title, the rail and the listing do) is now both: the list shows the comments of the picked level, and a new comment is on it.
+
+It follows the selection in the canvas, so selecting a block narrows the list to it; « Tout l'email » shows everything. A comment posted keeps the level, so that it stays in sight. An approval concerns the whole email: posting one goes back to it. New comments shown from the pill widen the list to the whole email when one of them is elsewhere.

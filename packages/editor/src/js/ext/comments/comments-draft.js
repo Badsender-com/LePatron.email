@@ -3,7 +3,7 @@
 /**
  * The comment being written (ADR 0020): its target, its text, its priority
  * and its type. The target follows the canvas selection; the user may change
- * it until the next selection. It is not the filter of the list.
+ * it until the next selection. The list shows the comments of that target.
  */
 
 const unwrap = (value) => (typeof value === 'function' ? value() : value);
@@ -31,10 +31,6 @@ function createCommentDraft(ko, { selection }) {
     hasDraft: ko.pureComputed(() => draftText().trim() !== ''),
     setTarget(blockId) {
       target(blockId || null);
-    },
-    // Back to the block selected, as after posting a comment.
-    followSelection() {
-      target(idOfBlock(selection()));
     },
     // "Add a comment" of a quality finding: its block as the target, its text
     // after what the user was writing, its priority and type. Never posted.

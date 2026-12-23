@@ -11,9 +11,6 @@ const Vue = require('vue/dist/vue.common');
 const {
   CommentsList,
 } = require('../../../packages/editor/src/js/vue/components/comments/comments-list.js');
-const {
-  CommentsFilter,
-} = require('../../../packages/editor/src/js/vue/components/comments/comments-filter.js');
 
 Vue.config.productionTip = false;
 Vue.config.devtools = false;
@@ -440,50 +437,5 @@ describe('the states of the list', () => {
     expect(root.querySelector('.right-panel-state')).toBeNull();
     root.querySelector('.comments-new-pill').click();
     expect(events).toEqual([['show-new', undefined]]);
-  });
-});
-
-describe('the filter of the comments', () => {
-  it('reads all, or the block selected, each with its count', () => {
-    const { root, events } = mount(
-      {
-        filter: null,
-        allCount: 3,
-        block: { id: 'b1', label: 'Cover', count: 1 },
-      },
-      CommentsFilter
-    );
-    const [all, block] = root.querySelectorAll('button');
-    expect(all.getAttribute('aria-pressed')).toBe('true');
-    expect(block.textContent.trim()).toBe('Cover · 1');
-    block.click();
-    expect(events).toEqual([['filter', 'b1']]);
-  });
-
-  it('says it only reads while a block is read', () => {
-    const { root } = mount(
-      {
-        filter: 'b1',
-        allCount: 3,
-        block: { id: 'b1', label: 'Cover', count: 1 },
-      },
-      CommentsFilter
-    );
-    expect(root.querySelector('.comments-filter__note').textContent).toBe(
-      'comments-filter-note Cover'
-    );
-    expect(
-      mount(
-        { filter: null, block: { id: 'b1', label: 'Cover', count: 1 } },
-        CommentsFilter
-      ).root.querySelector('.comments-filter__note')
-    ).toBeNull();
-  });
-
-  it('shows « Tous » alone while no block is selected (board c1)', () => {
-    const { root } = mount({ block: null }, CommentsFilter);
-    // Already read, nothing else to choose: a label, not a button.
-    expect(root.querySelectorAll('button')).toHaveLength(0);
-    expect(root.querySelectorAll('.comments-filter__chip')).toHaveLength(1);
   });
 });
