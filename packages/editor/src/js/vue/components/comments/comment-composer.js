@@ -86,7 +86,7 @@ const CommentComposer = Vue.component('CommentComposer', {
       return CATEGORIES.map(([value, icon]) => ({
         value,
         icon,
-        tone: 'type',
+        tone: 'neutral',
         label: this.t(`comments-category-${value}`),
       }));
     },
@@ -94,8 +94,9 @@ const CommentComposer = Vue.component('CommentComposer', {
       return SEVERITIES.map(([value, icon]) => ({
         value,
         icon,
-        // The colour code of the badges on the cards.
-        tone: value,
+        // The colour code of the badges on the cards, for what calls for
+        // attention: « info » looks like a type.
+        tone: value === 'info' ? 'neutral' : value,
         label: this.t(`comments-severity-${value}`),
       }));
     },

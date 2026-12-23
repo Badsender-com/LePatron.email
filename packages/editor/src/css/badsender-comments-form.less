@@ -129,19 +129,12 @@
     input:checked + .comment-choice__pill { font-weight: 600; }
 
     // The icon keeps its colour, chosen or not; the pill takes it when chosen.
-    &__option--info .lucide { color: @qc-info; }
     &__option--important .lucide { color: @qc-warning; }
     &__option--blocking .lucide { color: @qc-error; }
 
-    &__option--type input:checked + .comment-choice__pill {
+    &__option--neutral input:checked + .comment-choice__pill {
       border-color: var(--accent);
       background: @qc-selected-bg;
-    }
-
-    &__option--info input:checked + .comment-choice__pill {
-      border-color: @qc-info;
-      background: @qc-tint-info;
-      color: @qc-info;
     }
 
     &__option--important input:checked + .comment-choice__pill {

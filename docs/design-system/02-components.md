@@ -1238,9 +1238,10 @@ The editor never uses the browser's `confirm()`: a dialog of the editor (`ext/co
 
 A choice of three values or fewer is not a menu: every value is a pill with its
 icon, in equal shares of the row, under an eyebrow that names the choice. Native
-radios, so the group takes one tab stop. A priority wears the tone of its badge
-(info, warning, error): the icon always, the tint, border and text when chosen.
-A type takes the picked state (accent 12%).
+radios, so the group takes one tab stop. A pill takes the picked state (accent
+12%), except « Important » and « Bloquant », which wear the tone of their badge
+(warning, error): the icon always, the tint, border and text when chosen.
+« Info » calls for no attention and takes no colour of its own.
 
 ### Target path (AI panel, comment form)
 
