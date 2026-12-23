@@ -1241,6 +1241,10 @@ The editor never uses the browser's `confirm()`: a dialog of the editor (`ext/co
   notice »): info, success, error, its ways out as underlined links.
 - A correction is a card like a comment's, with the same actions row: accept
   (check), ignore (ban), undo (undo-2), then « Aller au bloc » at the right.
+- An answered correction keeps the card and its actions row; its answer is a
+  badge (accepted, ignored, undone, not applied).
+- The end of an analysis: its status card, a card counting the answers (icon,
+  label, count), then « Laissé de côté » as an info card.
 - One « Tout accepter », in the foot; a rewrite is accepted on its own.
 - With nothing proposed yet, the instruction takes the height left.
 

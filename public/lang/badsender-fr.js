@@ -1237,7 +1237,6 @@ module.exports = {
   'ai-panel-tally-accepted': 'Acceptées',
   'ai-panel-tally-ignored': 'Ignorées',
   'ai-panel-tally-stale': "Non appliquées : le texte a changé depuis l'analyse",
-  'ai-panel-tally-unread': 'Non relus',
   'ai-panel-tally-sample': "Champs encore au texte d'exemple",
   'ai-panel-tally-too-long': 'Champs de plus de 5 000 caractères',
   'ai-panel-tally-dropped':

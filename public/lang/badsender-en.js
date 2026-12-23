@@ -1199,7 +1199,6 @@ module.exports = {
   'ai-panel-tally-accepted': 'Accepted',
   'ai-panel-tally-ignored': 'Ignored',
   'ai-panel-tally-stale': 'Not applied: the text changed since the analysis',
-  'ai-panel-tally-unread': 'Not read',
   'ai-panel-tally-sample': 'Fields still holding sample text',
   'ai-panel-tally-too-long': 'Fields over 5,000 characters',
   'ai-panel-tally-dropped': 'Corrections left out: they touched formatting',

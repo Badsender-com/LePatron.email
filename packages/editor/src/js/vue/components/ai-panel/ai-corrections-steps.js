@@ -24,6 +24,15 @@ const {
 } = require('./corrections-summary');
 const pauseCountdown = require('./ai-pause-countdown');
 
+const STATUS_ICONS = {
+  accepted: 'lucide-check',
+  ignored: 'lucide-ban',
+  undone: 'lucide-undo-2',
+  reverted: 'lucide-undo-2',
+  stale: 'lucide-triangle-alert',
+  dropped: 'lucide-circle-slash',
+};
+
 const IS_MAC =
   typeof navigator !== 'undefined' &&
   /Mac|iPhone|iPad/.test(navigator.platform || '');
@@ -52,6 +61,7 @@ const AiCorrectionsSteps = Vue.component('AiCorrectionsSteps', {
   },
   data: () => ({
     STATUS_LABELS,
+    STATUS_ICONS,
     ROLE_LABELS,
     undoKeys: IS_MAC ? '⌘Z' : 'Ctrl+Z',
     // The end of the analysis this component started was already said.
@@ -293,6 +303,13 @@ const AiCorrectionsSteps = Vue.component('AiCorrectionsSteps', {
       );
       if (reverted) this.$emit('changed');
       this.focusRef(reverted ? `accept-${correction.id}` : `undo-${correction.id}`);
+    },
+    // « ai-panel-tally-accepted » takes the icon of an accepted card.
+    tallyIcon(key) {
+      return STATUS_ICONS[key.replace('ai-panel-tally-', '')];
+    },
+    canGoTo(group) {
+      return Boolean(group.label && this.session.canGoToBlock(group.blockId));
     },
     goToBlock(blockId) {
       this.session.goToBlock(blockId);

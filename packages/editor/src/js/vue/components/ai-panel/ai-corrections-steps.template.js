@@ -29,13 +29,17 @@ const correction = `
             <ins class="ai-panel__after">{{ correction.after }}</ins>
           </p>
           <p v-if="isOpen(correction)" class="ai-panel__hint">{{ correction.reason }}</p>
+          <!-- Every answer is a badge, as a comment's; the card keeps its
+               layout and its actions row. -->
           <p v-if="correction.status !== 'pending'" class="ai-panel__status-label">
-            <span v-if="correction.status === 'accepted'" class="lucide lucide-check" aria-hidden="true"></span>{{ t(STATUS_LABELS[correction.status]) }}
+            <span class="ai-panel__status-badge" :class="'ai-panel__status-badge--' + correction.status">
+              <span class="lucide" :class="STATUS_ICONS[correction.status]" aria-hidden="true"></span>{{ t(STATUS_LABELS[correction.status]) }}
+            </span>
             <span v-if="correction.undoRefused" class="ai-panel__undo-refused">{{ t('ai-panel-correction-undo-stale') }}</span>
           </p>
           <!-- The actions of a card, as a comment's: icons, then the way to
                the block. -->
-          <div v-if="isOpen(correction) || correction.status === 'accepted'" class="ai-panel__card-actions">
+          <div v-if="isOpen(correction) || correction.status === 'accepted' || canGoTo(group)" class="ai-panel__card-actions">
             <template v-if="isOpen(correction)">
               <button :ref="'accept-' + correction.id" type="button" class="qc-icon-button qc-icon-button--success"
                       :aria-label="t('ai-panel-accept')" :title="t('ai-panel-accept')"
@@ -43,7 +47,7 @@ const correction = `
                       @click="accept(correction)">
                 <span class="lucide lucide-check" aria-hidden="true"></span>
               </button>
-              <button v-if="correction.status === 'pending'" type="button" class="qc-icon-button"
+              <button type="button" class="qc-icon-button"
                       :aria-label="t('ai-panel-ignore')" :title="t('ai-panel-ignore')"
                       :aria-describedby="'ai-correction-' + correction.id" @click="ignore(correction)">
                 <span class="lucide lucide-ban" aria-hidden="true"></span>
@@ -54,7 +58,7 @@ const correction = `
                     :aria-describedby="'ai-correction-' + correction.id" @click="undoCorrection(correction)">
               <span class="lucide lucide-undo-2" aria-hidden="true"></span>
             </button>
-            <button v-if="group.label && session.canGoToBlock(group.blockId)" type="button" class="qc-link-button qc-link-button--go ai-panel__go"
+            <button v-if="canGoTo(group)" type="button" class="qc-link-button qc-link-button--go ai-panel__go"
                     :aria-describedby="group.id" @click="goToBlock(group.blockId)">
               {{ t('ai-panel-go-to-block') }}<span class="lucide lucide-arrow-right" aria-hidden="true"></span>
             </button>
@@ -132,15 +136,29 @@ module.exports = `
         <p class="qc-status__text">{{ readSummary }}</p>
       </div>
     </div>
-    <h3 class="ai-panel__section">{{ t('ai-panel-tally-corrections') }}</h3>
-    <dl class="ai-panel__tally">
-      <div v-for="[key, count] in tally.done" :key="key"><dt>{{ tCount(key, count) }}</dt><dd>{{ count }}</dd></div>
-    </dl>
-    <template v-if="tally.unread.length">
-      <h3 class="ai-panel__section">{{ t('ai-panel-tally-unread') }}</h3>
+    <div v-if="tally.done.length" class="ai-panel__tally-card">
+      <h3 class="ai-panel__section">{{ t('ai-panel-tally-corrections') }}</h3>
       <dl class="ai-panel__tally">
-        <div v-for="[key, count] in tally.unread" :key="key"><dt>{{ tCount(key, count) }}</dt><dd>{{ count }}</dd></div>
+        <div v-for="[key, count] in tally.done" :key="key">
+          <span class="lucide" :class="tallyIcon(key)" aria-hidden="true"></span>
+          <dt>{{ tCount(key, count) }}</dt>
+          <dd>{{ count }}</dd>
+        </div>
       </dl>
+    </div>
+    <template v-if="tally.unread.length">
+      <div class="qc-status qc-status--info ai-panel__status-card">
+        <span class="lucide lucide-info qc-status__icon" aria-hidden="true"></span>
+        <div class="qc-status__body">
+          <p class="qc-status__title">{{ t('ai-panel-left-aside') }}</p>
+          <dl class="ai-panel__tally ai-panel__tally--plain">
+            <div v-for="[key, count] in tally.unread" :key="key">
+              <dt>{{ tCount(key, count) }}</dt>
+              <dd>{{ count }}</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
       <div v-if="state.failedBlocks.length" class="qc-status qc-status--blocking ai-panel__status-card">
     <span class="lucide lucide-alert-circle qc-status__icon" aria-hidden="true"></span>
     <div class="qc-status__body"><p class="qc-status__text">{{ t('ai-panel-blocks-failed', { blocks: failedLabels }) }}</p></div>
