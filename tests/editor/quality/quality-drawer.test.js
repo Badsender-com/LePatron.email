@@ -1276,7 +1276,7 @@ describe('the card of the checks panel', () => {
     const found = { ...base, issueCount: 2, remoteStatus: 'running' };
     expect(statusCardOf(found, t).kind).toBe('todo');
     expect(railBadgeOf({ ...found, status: 'done', ranCount: 3 }).kind).toBe(
-      'volume'
+      'warning'
     );
   });
 

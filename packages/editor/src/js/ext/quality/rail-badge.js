@@ -3,8 +3,9 @@
 /**
  * The badges of the panel rail (ADR 0020, decision 6), each said in words:
  * `{ kind, count?, labelKey, params?, stale? }`. `kind` picks the look:
- * red counts what blocks, the accent counts a number, a green tick says ready,
- * the grey ones the states the board does not draw.
+ * red counts what blocks, yellow the errors and warnings left to fix, the
+ * accent the comments, a green tick says ready, the grey ones the states the
+ * board does not draw.
  */
 
 // The checks that could not run, or were cancelled: never judged.
@@ -34,7 +35,7 @@ function verdictOf({
   }
   if (issueCount > 0) {
     return {
-      kind: 'volume',
+      kind: 'warning',
       count: issueCount,
       labelKey: '__count__ issues',
       params: { count: issueCount },
@@ -81,7 +82,7 @@ function railBadgeOf({
   });
   const stale = status === 'stale';
   if (!stale || verdict.kind === 'running') return { ...verdict, stale: false };
-  const keepsColour = verdict.kind === 'blocking' || verdict.kind === 'volume';
+  const keepsColour = verdict.kind === 'blocking' || verdict.kind === 'warning';
   return { ...verdict, kind: keepsColour ? verdict.kind : 'stale', stale };
 }
 
