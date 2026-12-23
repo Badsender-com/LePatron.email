@@ -203,7 +203,7 @@ describe('ai panel: the steps of a corrections action, rendered', () => {
       mount(session);
       await Vue.nextTick();
       expect(session.request).not.toHaveBeenCalled();
-      button(en['ai-panel-correction-restart']).click();
+      steps.onFooter('restart');
       expect(session.restart).toHaveBeenCalledTimes(1);
       expect(session.resume).not.toHaveBeenCalled();
     });
@@ -219,7 +219,7 @@ describe('ai panel: the steps of a corrections action, rendered', () => {
       await Vue.nextTick();
       expect(session.request).not.toHaveBeenCalled();
       expect(text()).toContain('Check stopped after 0 blocks of 12.');
-      button(en['ai-panel-correction-resume']).click();
+      steps.onFooter('resume');
       expect(session.resume).toHaveBeenCalledTimes(1);
       expect(session.restart).not.toHaveBeenCalled();
     });
@@ -230,8 +230,8 @@ describe('ai panel: the steps of a corrections action, rendered', () => {
       delete session.resume;
       mount(session);
       await Vue.nextTick();
-      expect(button(en['ai-panel-correction-restart'])).toBeUndefined();
-      expect(button(en['ai-panel-correction-resume'])).toBeUndefined();
+      expect(footButton('restart')).toBeUndefined();
+      expect(footButton('resume')).toBeUndefined();
     });
 
     it('does not say the analysis stopped once every block was done', async () => {
@@ -404,7 +404,7 @@ describe('ai panel: the steps of a corrections action, rendered', () => {
     steps.onFooter('review');
     await Vue.nextTick();
     expect(steps.$el.querySelector('.ai-panel__finished')).toBeNull();
-    button(en['ai-panel-correction-restart']).click();
+    steps.onFooter('restart');
     await flush();
     expect(steps.$el.querySelector('.ai-panel__finished')).not.toBeNull();
   });

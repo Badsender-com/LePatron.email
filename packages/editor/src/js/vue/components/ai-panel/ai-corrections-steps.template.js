@@ -63,7 +63,7 @@ const correction = `
 
 module.exports = `
 <div class="ai-panel__steps" @keydown="onKeydown">
-  <div v-if="state.error" class="qc-status qc-status--blocking ai-panel__status-card" role="alert">
+  <div v-if="state.error" ref="summary" tabindex="-1" class="qc-status qc-status--blocking ai-panel__status-card" role="alert">
     <span class="lucide lucide-alert-circle qc-status__icon" aria-hidden="true"></span>
     <div class="qc-status__body"><p class="qc-status__text">{{ t(state.error) }}</p></div>
   </div>
@@ -86,7 +86,7 @@ module.exports = `
   </div>
 
   <!-- The summary says a stopped analysis itself. -->
-  <div v-if="!state.isLoading && stoppedLabel && !summary" class="qc-status qc-status--info ai-panel__status-card">
+  <div v-if="!state.isLoading && stoppedLabel && !summary" ref="summary" tabindex="-1" class="qc-status qc-status--info ai-panel__status-card">
     <span class="lucide lucide-info qc-status__icon" aria-hidden="true"></span>
     <div class="qc-status__body"><p class="qc-status__text">{{ stoppedLabel }}</p></div>
   </div>
@@ -97,14 +97,30 @@ module.exports = `
     <div class="qc-status__body"><p class="qc-status__text">{{ t(emptyOutcome) }}</p></div>
   </div>
 
-  <div v-if="canResume || canRestart" class="ai-panel__buttons ai-panel__buttons--start">
-    <button v-if="canResume" ref="resume" type="button" class="qc-button qc-button--outline qc-button--sm" @click="resume">
-      {{ t('ai-panel-correction-resume') }}
-    </button>
-    <button v-if="canRestart" ref="restart" type="button" class="qc-button qc-button--outline qc-button--sm" @click="restart">
-      {{ t('ai-panel-correction-restart') }}
-    </button>
+  <!-- Fields left unchecked are said, summary or not; what the summary
+       counts as not read is said here only without it. -->
+  <template v-if="state.done || state.corrections.length">
+    <div v-if="state.unchecked" class="qc-status qc-status--blocking ai-panel__status-card">
+    <span class="lucide lucide-alert-circle qc-status__icon" aria-hidden="true"></span>
+    <div class="qc-status__body"><p class="qc-status__text">{{ tCount('ai-panel-unchecked', state.unchecked) }}</p></div>
   </div>
+    <template v-if="!summary">
+      <div v-if="state.failedBlocks.length" class="qc-status qc-status--blocking ai-panel__status-card" role="alert">
+    <span class="lucide lucide-alert-circle qc-status__icon" aria-hidden="true"></span>
+    <div class="qc-status__body"><p class="qc-status__text">{{ t('ai-panel-blocks-failed', { blocks: failedLabels }) }}</p></div>
+  </div>
+      <!-- What was not handled, said once, in one card. -->
+      <div v-if="(state.leftOut && state.leftOut.sample) || state.tooLong || state.dropped" class="qc-status qc-status--info ai-panel__status-card ai-panel__left-out">
+        <span class="lucide lucide-info qc-status__icon" aria-hidden="true"></span>
+        <div class="qc-status__body">
+          <p class="qc-status__title">{{ t('ai-panel-left-aside') }}</p>
+          <p v-if="state.leftOut && state.leftOut.sample" class="qc-status__text">{{ tCount('ai-panel-left-out-sample', state.leftOut.sample) }}</p>
+          <p v-if="state.tooLong" class="qc-status__text">{{ tCount('ai-panel-left-out-too-long', state.tooLong) }}</p>
+          <p v-if="state.dropped" class="qc-status__text">{{ tCount('ai-panel-corrections-dropped', state.dropped) }}</p>
+        </div>
+      </div>
+    </template>
+  </template>
 
   <!-- Everything answered (board a5): what became of the corrections, and
        what was not read. « Revoir les corrections » shows the list again. -->
@@ -144,31 +160,6 @@ module.exports = `
 
     <p v-if="hasRewrites" class="ai-panel__hint">{{ t('ai-panel-rewrites-one-by-one') }}</p>
     <p v-if="hasAccepted" class="ai-panel__hint">{{ t('ai-panel-correction-undo-hint', { keys: undoKeys }) }}</p>
-  </template>
-
-  <!-- Fields left unchecked are said, summary or not; what the summary
-       counts as not read is said here only without it. -->
-  <template v-if="state.done || state.corrections.length">
-    <div v-if="state.unchecked" class="qc-status qc-status--blocking ai-panel__status-card">
-    <span class="lucide lucide-alert-circle qc-status__icon" aria-hidden="true"></span>
-    <div class="qc-status__body"><p class="qc-status__text">{{ tCount('ai-panel-unchecked', state.unchecked) }}</p></div>
-  </div>
-    <template v-if="!summary">
-      <div v-if="state.failedBlocks.length" class="qc-status qc-status--blocking ai-panel__status-card" role="alert">
-    <span class="lucide lucide-alert-circle qc-status__icon" aria-hidden="true"></span>
-    <div class="qc-status__body"><p class="qc-status__text">{{ t('ai-panel-blocks-failed', { blocks: failedLabels }) }}</p></div>
-  </div>
-      <!-- What was not handled, said once, in one card. -->
-      <div v-if="(state.leftOut && state.leftOut.sample) || state.tooLong || state.dropped" class="qc-status qc-status--info ai-panel__status-card ai-panel__left-out">
-        <span class="lucide lucide-info qc-status__icon" aria-hidden="true"></span>
-        <div class="qc-status__body">
-          <p class="qc-status__title">{{ t('ai-panel-left-aside') }}</p>
-          <p v-if="state.leftOut && state.leftOut.sample" class="qc-status__text">{{ tCount('ai-panel-left-out-sample', state.leftOut.sample) }}</p>
-          <p v-if="state.tooLong" class="qc-status__text">{{ tCount('ai-panel-left-out-too-long', state.tooLong) }}</p>
-          <p v-if="state.dropped" class="qc-status__text">{{ tCount('ai-panel-corrections-dropped', state.dropped) }}</p>
-        </div>
-      </div>
-    </template>
   </template>
 </div>
 `;

@@ -69,14 +69,15 @@ function readSummaryOf(state, tCount) {
 }
 
 /**
- * The main buttons, [{ id, label, primary? }]. « Tout accepter (N) » from two
- * corrections to accept: for one, it would repeat its « Accepter ». It leaves
- * the rewrites out, and says so. After an error with no correction, nothing:
- * « Relancer l'analyse » is in the steps.
+ * The buttons of the panel's foot, [{ id, label, primary? }]: « Relancer
+ * l'analyse » and « Reprendre » first, then the main ones. « Tout accepter (N) »
+ * from two corrections to accept: for one, it would repeat its « Accepter ».
+ * After an error with no correction, only the way to try again.
  * @param {Object} state the session's state
- * @param {{ summary: boolean, t: Function }} options summary: it is shown
+ * @param {{ summary: boolean, t: Function, canRestart?: boolean,
+ *   canResume?: boolean }} options summary: it is shown
  */
-function footerOf(state, { summary, t }) {
+function footerOf(state, { summary, t, canRestart, canResume }) {
   const acceptable = state.corrections.filter(isAcceptable).length;
   const acceptAll = acceptable > 1 && {
     id: 'accept-all',
@@ -88,11 +89,15 @@ function footerOf(state, { summary, t }) {
       !state.stopped && { id: 'stop', label: t('ai-panel-correction-stop') };
     return [stop, acceptAll].filter(Boolean);
   }
-  if (acceptAll) return [acceptAll];
-  if (state.error && !state.corrections.length) return [];
+  const again = [
+    canRestart && { id: 'restart', label: t('ai-panel-correction-restart') },
+    canResume && { id: 'resume', label: t('ai-panel-correction-resume') },
+  ].filter(Boolean);
+  if (acceptAll) return [...again, acceptAll];
+  if (state.error && !state.corrections.length) return again;
   const done = { id: 'done', label: t('ai-panel-done'), primary: true };
-  if (summary) return [{ id: 'review', label: t('ai-panel-review') }, done];
-  return [done];
+  if (!summary) return [...again, done];
+  return [...again, { id: 'review', label: t('ai-panel-review') }, done];
 }
 
 module.exports = {

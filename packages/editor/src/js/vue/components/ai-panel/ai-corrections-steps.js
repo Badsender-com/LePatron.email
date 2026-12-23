@@ -98,9 +98,10 @@ const AiCorrectionsSteps = Vue.component('AiCorrectionsSteps', {
     readSummary() {
       return readSummaryOf(this.state, this.tCount);
     },
-    // The main buttons, in the panel's foot (boards a4, a5).
+    // The buttons of the panel's foot (boards a4, a5).
     footerButtons() {
-      return footerOf(this.state, { summary: this.summary, t: this.t });
+      const { summary, t, canRestart, canResume } = this;
+      return footerOf(this.state, { summary, t, canRestart, canResume });
     },
     // The text of the progress, its bar says it too: the block under way.
     progressLabel() {
@@ -233,7 +234,7 @@ const AiCorrectionsSteps = Vue.component('AiCorrectionsSteps', {
       if (!this.state.error) {
         this.$emit('announce', endMessageOf(this.state, this.t));
       }
-      if (moveFocus) this.focusRef('summary', 'resume', 'restart');
+      if (moveFocus) this.focusRef('summary');
     },
     // A button of the panel's foot. « Arrêter l'analyse » goes at the end:
     // the progress takes the focus, which the end moves on from there.
@@ -241,7 +242,9 @@ const AiCorrectionsSteps = Vue.component('AiCorrectionsSteps', {
       if (id === 'stop') {
         this.session.stop();
         this.focusRef('status');
-      } else if (id === 'accept-all') this.acceptAll();
+      } else if (id === 'restart') this.restart();
+      else if (id === 'resume') this.resume();
+      else if (id === 'accept-all') this.acceptAll();
       else if (id === 'review') {
         this.reviewing = true;
         this.focusRef('summary');
