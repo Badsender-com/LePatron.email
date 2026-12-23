@@ -93,9 +93,11 @@ afterEach(() => {
 describe('the list of the AI panel', () => {
   it('invites to select, and names the whole email’s actions (board a1)', () => {
     const root = mount({ kind: 'email' });
-    expect(root.querySelector('.ai-panel__invite').textContent).toContain(
-      'ai-panel-select-invite'
-    );
+    expect(names(root)).toHaveLength(2);
+    expect(path(root)).toEqual(['ai-panel-whole-email']);
+    expect(
+      root.querySelector('.target-path__placeholder').textContent
+    ).toContain('ai-panel-select-invite');
     expect(names(root)).toEqual([
       'ai-panel-action-subject',
       'ai-panel-correct-email',
@@ -109,7 +111,7 @@ describe('the list of the AI panel', () => {
       blockActions: CORRECT,
       names: { field: 'title', block: 'Cover · bloc 2', textFields: 4 },
     });
-    expect(root.querySelector('.ai-panel__invite')).toBeNull();
+    expect(root.querySelector('.target-path__placeholder')).toBeNull();
     expect(names(root)[0]).toBe('ai-panel-correct-field');
     expect(
       root.querySelector('.ai-panel__action--first .ai-panel__action-desc')

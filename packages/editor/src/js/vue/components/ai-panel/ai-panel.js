@@ -82,8 +82,7 @@ const AiPanel = Vue.component('AiPanel', {
     footer: [],
   }),
   computed: {
-    // The path to the selection: the whole email, its block, its field. One
-    // level when nothing is selected, and then no path is drawn.
+    // The path to the selection: the whole email, its block, its field.
     levels() {
       const { kind } = this.target;
       const names = this.targetNames || {};

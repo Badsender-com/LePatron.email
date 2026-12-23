@@ -483,8 +483,7 @@ module.exports = {
   'comments-withdraw-approval': "Retirer l'approbation",
   'comments-retry': 'Réessayer',
   'comments-empty-block': 'Aucun commentaire sur ce bloc.',
-  'comments-empty-text':
-    "Écrivez sur l'email ou sélectionnez un bloc dans le canevas.",
+  'comments-select-invite': 'Sélectionnez un bloc',
   'comments-resolved-count-one': '1 commentaire résolu',
   'comments-resolved-count': '__count__ commentaires résolus',
   'comments-approved-the-email': "a approuvé l'email",
@@ -1256,8 +1255,7 @@ module.exports = {
   'ai-panel-action-preheader': 'Générer le préheader',
   'ai-panel-copy-only':
     "Pas de champ dans cet email : la proposition sera à copier pour votre outil d'envoi.",
-  'ai-panel-select-invite':
-    "Sélectionnez un champ ou un bloc dans l'email pour le corriger.",
+  'ai-panel-select-invite': 'Sélectionnez un bloc ou un champ',
   'ai-panel-no-subject':
     "Cet email n'a pas encore d'objet. Le préheader le complète : mieux vaut commencer par l'objet.",
   'ai-panel-subject-first': "Générer d'abord l'objet",

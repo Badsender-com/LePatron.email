@@ -44,3 +44,7 @@ The current user's capabilities reach the editor after it starts, so an "Actions
 ## Amendment (2026-12-22): the list shows the path to the selection
 
 The list stacked every level's actions under its own heading (field, block, whole email), and the user had to read the headings to know what an action would touch. Under a selection the panel now draws the path to it (whole email, block, field), one level picked, the finest first, and lists that level's actions only. The same path picks what a comment is on. A full outline of the email was set aside: long on a long email, for a need the canvas already covers.
+
+## Amendment (2026-12-23): the path is always shown
+
+The path starts at the whole email, selection or not, as in the comments panel. While nothing is selected, a short line in the place of the sub-levels replaces the invitation box.

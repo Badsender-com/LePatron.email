@@ -1252,10 +1252,13 @@ Component: `right-panel/target-path.js`, native radios, so the group takes one
 tab stop and the arrows move between levels. Icons: `lucide-mail` (email),
 `lucide-box` (block), `lucide-type` (field).
 
-- **AI panel**: shown under a selection, above the actions; only the actions of
+- **Always shown**, from « Tout l'email », in both panels. While nothing is
+  selected, one short line stands where the sub-levels will show (dashed, one
+  step in): « Sélectionnez un bloc ou un champ » (AI), « Sélectionnez un bloc »
+  (comments). No other sentence invites to select.
+- **AI panel**: above the actions; only the actions of
   the picked level are listed. The finest level is picked first, and again on
-  every new selection. With nothing selected there is no path, the invitation
-  to select stands in its place.
+  every new selection. With nothing selected the path has the whole email alone.
 - **Comments panel**: two levels, a comment is never on a field. The path sits
   under the header: the whole email, counting every comment to resolve,
   then the blocks with one, or selected, in the email's order, each with its count. It scrolls

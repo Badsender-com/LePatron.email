@@ -36,6 +36,7 @@ module.exports = `
     hide-label
     :value="target"
     :levels="levels"
+    :placeholder="selectedId ? '' : t('comments-select-invite')"
     @input="vm.commentsStore.setTarget($event)"
   ></target-path>
   </template>

@@ -411,6 +411,16 @@
 
   // ===== The path to what an action or a comment is on =====
   .target-path {
+    // The sub-levels to come, one step under the whole email.
+    &__placeholder {
+      clear: both;
+      margin: 4px 0 0 16px;
+      padding: 5px 8px;
+      border: 1px dashed var(--gray-300);
+      border-radius: @qc-radius;
+      .qc-help();
+    }
+
     margin: 0;
     padding: 4px;
     min-width: 0;

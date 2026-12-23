@@ -17,6 +17,9 @@ const TargetPath = Vue.component('TargetPath', {
     // [{ value, label, icon, depth, hint? }], the whole email first.
     levels: { type: Array, required: true },
     hideLabel: { type: Boolean, default: false },
+    // Where the sub-levels will show, while nothing is selected: one short
+    // line, so that they can be discovered.
+    placeholder: { type: String, default: '' },
   },
   created() {
     uid += 1;
@@ -40,6 +43,7 @@ const TargetPath = Vue.component('TargetPath', {
           <span v-if="level.hint" class="target-path__hint">{{ level.hint }}</span>
         </span>
       </label>
+      <p v-if="placeholder" class="target-path__placeholder">{{ placeholder }}</p>
     </fieldset>
   `,
 });

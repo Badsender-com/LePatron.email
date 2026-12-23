@@ -465,8 +465,7 @@ module.exports = {
   'comments-withdraw-approval': 'Withdraw the approval',
   'comments-retry': 'Retry',
   'comments-empty-block': 'No comment on this block.',
-  'comments-empty-text':
-    'Write about the email, or select a block in the canvas.',
+  'comments-select-invite': 'Select a block',
   'comments-resolved-count-one': '1 resolved comment',
   'comments-resolved-count': '__count__ resolved comments',
   'comments-approved-the-email': 'approved the email',
@@ -1216,8 +1215,7 @@ module.exports = {
   'ai-panel-action-preheader': 'Generate the preheader',
   'ai-panel-copy-only':
     'No field in this email: the proposal will be for you to copy into your sending platform.',
-  'ai-panel-select-invite':
-    'Select a field or a block in the email to correct it.',
+  'ai-panel-select-invite': 'Select a block or a field',
   'ai-panel-no-subject':
     'This email has no subject yet. The preheader complements it: better start with the subject.',
   'ai-panel-subject-first': 'Generate the subject first',

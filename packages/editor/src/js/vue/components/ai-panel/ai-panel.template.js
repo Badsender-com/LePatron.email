@@ -26,18 +26,15 @@ module.exports = `
   <div class="ai-panel__body" :class="{ 'ai-panel__body--targeted': !session && target.kind !== 'email' }">
     <p class="qc-sr-only" aria-live="polite">{{ liveMessage }}</p>
 
-    <!-- The list (boards a1, a2): under a selection, the path to it, then
+    <!-- The list (boards a1, a2): the path to the selection, then
          the actions of the level picked, the finest one first. Each button is
          named by its action, its description said apart. -->
     <template v-if="!session">
-      <p v-if="target.kind === 'email'" class="ai-panel__invite">
-        <span class="lucide lucide-box" aria-hidden="true"></span>
-        {{ t('ai-panel-select-invite') }}
-      </p>
-      <target-path v-if="levels.length > 1" :label="t('ai-panel-target')" hide-label
-                   :value="level" :levels="levels" @input="pickedLevel = $event"></target-path>
+      <target-path :label="t('ai-panel-target')" hide-label
+                   :value="level" :levels="levels" @input="pickedLevel = $event"
+                   :placeholder="target.kind === 'email' ? t('ai-panel-select-invite') : ''"></target-path>
       <template v-for="section in sections">
-        <h3 :id="section.id" :key="section.id" class="ai-panel__section" :class="{ 'qc-sr-only': levels.length > 1 }">
+        <h3 :id="section.id" :key="section.id" class="ai-panel__section qc-sr-only">
           {{ t(section.title) }}<span v-for="name in section.meta" class="ai-panel__section-meta"> · {{ name }}</span>
         </h3>
         <ul v-if="section.actions.length" :key="section.id + '-list'" class="ai-panel__actions" :aria-labelledby="section.id">
