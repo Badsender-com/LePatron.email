@@ -279,3 +279,24 @@ describe('the steps of a proposal, in the foot', () => {
     ]);
   });
 });
+
+describe('the steps of a generation, in the foot', () => {
+  it('closes with « Terminé » once applied, with nothing to chain', async () => {
+    const { steps, last, events } = mount(AiProposalsSteps, {
+      state: {
+        action: 'generate_preheader',
+        proposals: [],
+        brief: '',
+        isLoading: false,
+        applied: { index: 0 },
+        error: null,
+      },
+      appliedText: () => 'Texte',
+      nextAction: () => null,
+    });
+    await flush();
+    expect(last().map((b) => b.id)).toEqual(['undo', 'done']);
+    steps.onFooter('done');
+    expect(events.back).toBe(1);
+  });
+});
