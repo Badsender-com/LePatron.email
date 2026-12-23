@@ -1201,6 +1201,8 @@ tinted like every other badge; the picked state is 12% in every panel.
 
 The main action is at the right, the others before it, whatever the state: the
 order of the page is the order on screen.
+In the quality control, the main action is « Relancer » as soon as a run has
+happened, whether its results are current or not.
 
 ### Status card and notice
 
