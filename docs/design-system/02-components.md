@@ -1214,6 +1214,9 @@ One construction, whatever the panel: a **flat tint, no frame, no shadow**, the 
 - A card that floats over scrolling content (stale comments) sits on white: the tint is layered over `--white`.
 - A warning about stale data is this card, never a banner across the panel.
 
+The dialog that stops an export is the same card, then one bordered card per
+finding (name 13px, detail 12px), under a title of the confirmation's size.
+
 ### Actions of a card
 
 Comment, quality finding, approval: the actions are a row under a **1px rule** (`--gray-200`; a success tint on a success card), 8px above, in this order: icon buttons (`qc-icon-button`, 16px icon, `title` and a screen-reader label), then the way to the block as a link at the right (`qc-link-button--go`, underlined, arrow).

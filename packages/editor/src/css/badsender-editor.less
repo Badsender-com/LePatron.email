@@ -1052,17 +1052,54 @@ body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI',
     Roboto, sans-serif;
 
-  .quality-modal__alert {
-    display: flex;
+  // The title of the editor's dialogs (badsender-confirm-dialog.less).
+  .modal-content h5 {
+    margin: 0 0 16px;
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--gray-900);
+  }
+}
+
+// The blocking dialog speaks as the quality control: its status card, then
+// each finding in a card, at the panels' text sizes.
+.quality-modal.blocking-modal {
+  @import (multiple) 'badsender-status-card.less';
+
+  .qc-status {
     align-items: flex-start;
-    gap: 10px;
-    padding: 12px 14px;
-    background: rgba(240, 78, 35, 0.1);
-    border-radius: 4px;
-    margin-bottom: 16px;
+    margin: 0 0 8px;
+  }
+
+  .blocking-modal__list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+  }
+
+  .blocking-modal__item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding: 12px;
+    border: 1px solid var(--gray-200);
+    border-radius: @qc-radius-card;
+    list-style: none;
+  }
+
+  .blocking-modal__name {
     font-size: 13px;
-    line-height: 1.5;
-    color: rgba(0, 0, 0, 0.75);
+    color: var(--gray-900);
+  }
+
+  .blocking-modal__message {
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--gray-700);
   }
 }
 
