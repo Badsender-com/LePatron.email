@@ -116,19 +116,33 @@ const CommentsPanel = Vue.component('CommentsPanel', {
     roots() {
       return this.comments.filter((c) => isRoot(c) && !isApproval(c));
     },
-    // The whole email, then the block selected and the block targeted when it
-    // is another one (from the quality control or a marker), each with its
-    // count of comments.
+    // The whole email, then, in the email's order, the blocks commented, the
+    // block selected and the block targeted (from the quality control or a
+    // marker), each with its count of comments. A deleted block comes last.
     levels() {
-      const block = (id) => ({
-        value: id,
-        // A block deleted since it was chosen has no label left.
-        label: this.labelOf(id) || this.t('comments-block-deleted'),
-        hint: String(this.roots.filter((c) => c.blockId === id).length),
-        icon: 'lucide-box',
-        depth: 1,
-      });
-      const ids = [this.selectedId, this.target].filter(Boolean);
+      const counts = new Map();
+      [this.selectedId, this.target, ...this.roots.map((c) => c.blockId)]
+        .filter(Boolean)
+        .forEach((id) => counts.set(id, 0));
+      this.roots
+        .filter((c) => c.blockId)
+        .forEach((c) => counts.set(c.blockId, counts.get(c.blockId) + 1));
+      const order = this.blocksVersion >= 0 ? this.vm.commentBlockOrder() : [];
+      const placeOf = (id) => {
+        const place = order.indexOf(id);
+        return place === -1 ? order.length : place;
+      };
+      const block = (id) => {
+        const label = this.labelOf(id);
+        const deleted = this.t('comments-block-deleted');
+        return {
+          value: id,
+          label: this.blockExists(id) ? label : `${label} (${deleted})`,
+          hint: String(counts.get(id)),
+          icon: 'lucide-box',
+          depth: 1,
+        };
+      };
       return [
         {
           value: null,
@@ -137,7 +151,9 @@ const CommentsPanel = Vue.component('CommentsPanel', {
           icon: 'lucide-mail',
           depth: 0,
         },
-        ...Array.from(new Set(ids), block),
+        ...Array.from(counts.keys())
+          .sort((a, b) => placeOf(a) - placeOf(b))
+          .map(block),
       ];
     },
     canApprove() {

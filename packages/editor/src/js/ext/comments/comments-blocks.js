@@ -69,22 +69,32 @@ function blockName(viewModel, blockId) {
 }
 
 /**
- * The ids of the blocks of every container of the email (`mainBlocks`,
- * `headerBlocks`…), as findBlockById searches them: changes whenever a block
+ * The containers of the email (`mainBlocks`, `headerBlocks`…), as
+ * findBlockById searches them, in the order of the content.
+ * @param {Object} viewModel
+ * @returns {Array<[string, string[]]>} [key, block ids]
+ */
+function containers(viewModel) {
+  try {
+    const content = viewModel.content();
+    return Object.keys(content)
+      .filter((key) => /Blocks$/.test(key))
+      .map((key) => [key, idsOf(content[key])]);
+  } catch (e) {
+    return [];
+  }
+}
+
+/**
+ * The ids of the blocks of every container: changes whenever a block
  * is added, moved or deleted in any of them.
  * @param {Object} viewModel
  * @returns {string}
  */
 function blocksVersion(viewModel) {
-  try {
-    const content = viewModel.content();
-    return Object.keys(content)
-      .filter((key) => /Blocks$/.test(key))
-      .map((key) => `${key}:${idsOf(content[key]).join(',')}`)
-      .join(';');
-  } catch (e) {
-    return '';
-  }
+  return containers(viewModel)
+    .map(([key, ids]) => `${key}:${ids.join(',')}`)
+    .join(';');
 }
 
 /**
@@ -101,6 +111,10 @@ function installCommentsBlocks(viewModel, ko) {
   viewModel.commentBlocksVersion = ko.pureComputed(() =>
     blocksVersion(viewModel)
   );
+
+  // Every block of the email, in its order.
+  viewModel.commentBlockOrder = () =>
+    containers(viewModel).reduce((all, [, ids]) => all.concat(ids), []);
 
   // Any block of the email, its header and footer included.
   viewModel.blockExists = (blockId) =>

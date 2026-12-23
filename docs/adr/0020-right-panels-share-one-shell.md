@@ -72,6 +72,6 @@ In an AI action, Escape steps back to the lists of actions, from the header, the
 
 ## Amendment (2026-12-23): one path reads and writes
 
-Replaces « The filter of the comments only reads » above. The chips that filtered the list and the « Sur » field of the foot said the same thing twice, with a paragraph each to tell them apart. One path at the top of the panel (whole email, then block, each with its count) is now both: the list shows the comments of the picked level, and a new comment is on it.
+Replaces « The filter of the comments only reads » above. The chips that filtered the list and the « Sur » field of the foot said the same thing twice, with a paragraph each to tell them apart. One path at the top of the panel (the whole email, counting every comment, then every block commented or selected, each with its count) is now both: the list shows the comments of the picked level, and a new comment is on it.
 
 It follows the selection in the canvas, so selecting a block narrows the list to it; « Tout l'email » shows everything. A comment posted keeps the level, so that it stays in sight. An approval concerns the whole email: posting one goes back to it. New comments shown from the pill widen the list to the whole email when one of them is elsewhere.

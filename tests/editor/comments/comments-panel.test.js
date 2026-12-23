@@ -300,9 +300,22 @@ describe('the comments panel', () => {
       label.textContent.trim().replace(/\s+/g, ' ')
     );
 
-  it('shows the whole email alone while nothing is selected', async () => {
-    const { root } = await open({ items: [comment({ blockId: 'b1' })] });
+  it('shows the whole email alone while no block is commented nor selected', async () => {
+    const { root } = await open({ items: [comment()] });
     expect(levels(root)).toEqual(['comments-whole-email 1']);
+  });
+
+  it('keeps a commented block in the path, selected or not, and reads it from there', async () => {
+    const { vm, root } = await open({
+      items: [comment({ blockId: 'b1' }), comment()],
+    });
+    expect(levels(root)).toHaveLength(2);
+    expect(levels(root)[0]).toBe('comments-whole-email 2');
+    expect(levels(root)[1]).toMatch(/ 1$/);
+    root.querySelectorAll('.comments-panel__target input')[1].click();
+    await Vue.nextTick();
+    expect(vm.commentsStore.target()).toBe('b1');
+    expect(root.querySelectorAll('.comment-item')).toHaveLength(1);
   });
 
   it('reads and writes on the block selected, and on the whole email once picked', async () => {
