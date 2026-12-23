@@ -1234,6 +1234,15 @@ The editor never uses the browser's `confirm()`: a dialog of the editor (`ext/co
 - A destructive action: red button (`#b71c1c`, 7:1) and the **focus on Cancel**. A reversible one (reload): accent button, focus on it.
 - Escape and the backdrop cancel; Tab stays between the two buttons; the focus returns where it was.
 
+### Choice pills (comment form)
+
+A choice of three values or fewer is not a menu: every value is a pill with its
+icon, in equal shares of the row, under an eyebrow that names the choice. Native
+radios, so the group takes one tab stop. A pill takes the picked state (accent
+12%), except « Important » and « Bloquant », which wear the tone of their badge
+(warning, error): the icon always, the tint, border and text when chosen.
+« Info » calls for no attention and takes no colour of its own.
+
 ### Left bar
 
 - A card list (template blocks, saved blocks, galleries) is 8px between cards and **8px under the search field**, in every tab.
