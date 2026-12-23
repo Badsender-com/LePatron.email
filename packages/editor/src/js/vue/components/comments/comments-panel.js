@@ -11,10 +11,12 @@ const {
   approvalOf,
   isApproval,
 } = require('../../../ext/comments/comments-thread');
+const {
+  isUnresolved,
+} = require('../../../ext/comments/comments-list');
 const template = require('./comments-panel.template');
 
 const MENTION = /@\[([^\]]+)\]\(([a-f0-9]+)\)/g;
-const isRoot = (c) => !c._parentComment;
 const cssEscape = (value) =>
   window.CSS && window.CSS.escape ? window.CSS.escape(value) : value;
 // Frozen: Vue leaves them as the store gave them, without its getters.
@@ -112,19 +114,17 @@ const CommentsPanel = Vue.component('CommentsPanel', {
     approved() {
       return approvalOf(this.allComments).approved;
     },
-    // Root comments, approvals left out: what the filter counts.
-    roots() {
-      return this.comments.filter((c) => isRoot(c) && !isApproval(c));
-    },
-    // The whole email, then, in the email's order, the blocks commented, the
-    // block selected and the block targeted (from the quality control or a
-    // marker), each with its count of comments. A deleted block comes last.
+    // The whole email, then, in the email's order, the blocks with a comment
+    // to resolve, the block selected and the block targeted (from the quality control or a
+    // marker), each with the count the title, the rail and the listing give: the
+    // comments to resolve. A deleted block comes last.
     levels() {
+      const open = this.allComments.filter(isUnresolved);
       const counts = new Map();
-      [this.selectedId, this.target, ...this.roots.map((c) => c.blockId)]
+      [this.selectedId, this.target, ...open.map((c) => c.blockId)]
         .filter(Boolean)
         .forEach((id) => counts.set(id, 0));
-      this.roots
+      open
         .filter((c) => c.blockId)
         .forEach((c) => counts.set(c.blockId, counts.get(c.blockId) + 1));
       const order = this.blocksVersion >= 0 ? this.vm.commentBlockOrder() : [];
@@ -147,7 +147,7 @@ const CommentsPanel = Vue.component('CommentsPanel', {
         {
           value: null,
           label: this.t('comments-whole-email'),
-          hint: String(this.roots.length),
+          hint: String(open.length),
           icon: 'lucide-mail',
           depth: 0,
         },

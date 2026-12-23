@@ -1257,8 +1257,8 @@ tab stop and the arrows move between levels. Icons: `lucide-mail` (email),
   every new selection. With nothing selected there is no path, the invitation
   to select stands in its place.
 - **Comments panel**: two levels, a comment is never on a field. The path sits
-  under the header: the whole email, counting every comment, then the blocks
-  commented or selected, in the email's order, each with its count. It scrolls
+  under the header: the whole email, counting every comment to resolve,
+  then the blocks with one, or selected, in the email's order, each with its count. It scrolls
   past 30vh. It filters the list and is the
   target of the next comment. No sentence explains it.
 

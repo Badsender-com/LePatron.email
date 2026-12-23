@@ -305,6 +305,13 @@ describe('the comments panel', () => {
     expect(levels(root)).toEqual(['comments-whole-email 1']);
   });
 
+  it('counts the comments to resolve alone, as the title does', async () => {
+    const { root } = await open({
+      items: [comment({ blockId: 'b1', resolved: true }), comment()],
+    });
+    expect(levels(root)).toEqual(['comments-whole-email 1']);
+  });
+
   it('keeps a commented block in the path, selected or not, and reads it from there', async () => {
     const { vm, root } = await open({
       items: [comment({ blockId: 'b1' }), comment()],
