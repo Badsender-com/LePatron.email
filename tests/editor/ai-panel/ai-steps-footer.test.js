@@ -168,7 +168,7 @@ describe('the steps of a correction, in the foot', () => {
       (d) => d.textContent
     );
     expect(unread).toContain('ai-panel-tally-not-analysed 3');
-    expect(unread).toContain('ai-panel-tally-failed-one 1');
+    expect(app.$el.textContent).toContain('ai-panel-blocks-failed');
   });
 
   it('names the blocks that failed, and counts the corrections set aside as read', async () => {

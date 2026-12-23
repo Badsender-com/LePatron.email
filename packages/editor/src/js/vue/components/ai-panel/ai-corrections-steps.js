@@ -104,6 +104,10 @@ const AiCorrectionsSteps = Vue.component('AiCorrectionsSteps', {
     tally() {
       return tallyOf(this.state);
     },
+    // The failed blocks are named by their own card: not counted twice.
+    leftAside() {
+      return this.tally.unread.filter(([key]) => key !== 'ai-panel-tally-failed');
+    },
     // « 8 blocs, 27 champs relus » on the whole email; the fields elsewhere.
     readSummary() {
       return readSummaryOf(this.state, this.tCount);

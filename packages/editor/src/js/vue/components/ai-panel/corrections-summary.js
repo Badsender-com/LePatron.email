@@ -90,7 +90,11 @@ function footerOf(state, { summary, t, canRestart, canResume }) {
     return [stop, acceptAll].filter(Boolean);
   }
   const again = [
-    canRestart && { id: 'restart', label: t('ai-panel-correction-restart') },
+    canRestart && {
+      id: 'restart',
+      label: t('ai-panel-correction-restart'),
+      icon: 'lucide-refresh-cw',
+    },
     canResume && { id: 'resume', label: t('ai-panel-correction-resume') },
   ].filter(Boolean);
   if (acceptAll) return [...again, acceptAll];

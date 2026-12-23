@@ -152,17 +152,15 @@ module.exports = `
         <div class="qc-status__body">
           <p class="qc-status__title">{{ t('ai-panel-left-aside') }}</p>
           <dl class="ai-panel__tally ai-panel__tally--plain">
-            <div v-for="[key, count] in tally.unread" :key="key">
+            <div v-for="[key, count] in leftAside" :key="key">
               <dt>{{ tCount(key, count) }}</dt>
               <dd>{{ count }}</dd>
             </div>
           </dl>
+          <!-- The failed blocks, by their names rather than a count. -->
+          <p v-if="state.failedBlocks.length" class="qc-status__text">{{ t('ai-panel-blocks-failed', { blocks: failedLabels }) }}</p>
         </div>
       </div>
-      <div v-if="state.failedBlocks.length" class="qc-status qc-status--blocking ai-panel__status-card">
-    <span class="lucide lucide-alert-circle qc-status__icon" aria-hidden="true"></span>
-    <div class="qc-status__body"><p class="qc-status__text">{{ t('ai-panel-blocks-failed', { blocks: failedLabels }) }}</p></div>
-  </div>
     </template>
     <p v-if="hasAccepted" class="ai-panel__note">{{ t('ai-panel-correction-undo-hint', { keys: undoKeys }) }}</p>
   </template>
