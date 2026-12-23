@@ -1243,6 +1243,10 @@ radios, so the group takes one tab stop. A pill takes the picked state (accent
 (warning, error): the icon always, the tint, border and text when chosen.
 « Info » calls for no attention and takes no colour of its own.
 
+### Lists of cards in a panel
+
+Cards are 8px apart in every list, a folded section's (resolved comments) as the open one's.
+
 ### Target path (AI panel, comments panel)
 
 What an action or a comment is on is drawn as the path to it in the email, never
