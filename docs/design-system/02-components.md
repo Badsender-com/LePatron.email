@@ -1197,6 +1197,11 @@ Comment Card values above where they differ (they predate ADR 0020).
 Rules: no hard-coded hex or radius where a token exists; a "blocking" badge is
 tinted like every other badge; the picked state is 12% in every panel.
 
+### Foot of a right panel
+
+The main action is at the right, the others before it, whatever the state: the
+order of the page is the order on screen.
+
 ### Status card and notice
 
 One construction, whatever the panel: a **flat tint, no frame, no shadow**, the icon (20px) beside the text, the tone in the tint and the icon, the text in `--gray-900`.
