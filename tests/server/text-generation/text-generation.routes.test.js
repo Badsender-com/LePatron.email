@@ -434,7 +434,7 @@ describe('text generation: POST /api/text-generation/subject', () => {
           proposals: [
             {
               text: 'Webinar : 3 astuces pour gagner du temps',
-              angle: 'Chiffre concret',
+              angle: 'Chiffre concret — le prix est dans le texte',
             },
             { text: 'Bonjour {{prenom}}', angle: 'Personnalisation' },
           ],
