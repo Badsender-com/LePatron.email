@@ -3,7 +3,7 @@
 const Vue = require('vue/dist/vue.common');
 const koMirror = require('../../mixins/ko-mirror');
 const { RightPanelShell } = require('../right-panel/right-panel-shell');
-const { CommentsFilter } = require('./comments-filter');
+const { TargetPath } = require('../right-panel/target-path');
 const { CommentsList } = require('./comments-list');
 const { CommentComposer } = require('./comment-composer');
 const { CommentInlineForm } = require('./comment-inline-form');
@@ -21,8 +21,8 @@ const cssEscape = (value) =>
 const frozen = (items) => Object.freeze((items || []).slice());
 
 /**
- * The comments panel, in Vue (ADR 0020): the shell, the filter, the list and
- * the form, out of the comments' store (ext/comments/comments-store.js).
+ * The comments panel, in Vue (ADR 0020): the shell, the path to what is read
+ * and written on, the list and the form, out of the comments' store (ext/comments/comments-store.js).
  * What is written goes through the view model (ext/badsender-comments.js),
  * which the canvas and the quality control share: the draft and its target
  * are the store's, the reply and the edit under way are this panel's. The
@@ -33,7 +33,7 @@ const frozen = (items) => Object.freeze((items || []).slice());
 const CommentsPanel = Vue.component('CommentsPanel', {
   components: {
     RightPanelShell,
-    CommentsFilter,
+    TargetPath,
     CommentsList,
     CommentComposer,
     CommentInlineForm,
@@ -49,7 +49,6 @@ const CommentsPanel = Vue.component('CommentsPanel', {
     loadFailed: false,
     pendingCount: 0,
     unresolved: 0,
-    filter: null,
     target: null,
     text: '',
     category: 'general',
@@ -75,7 +74,6 @@ const CommentsPanel = Vue.component('CommentsPanel', {
     this.mirror(store.loadFailed, (v) => (this.loadFailed = v));
     this.mirror(store.pendingCount, (v) => (this.pendingCount = v));
     this.mirror(store.unresolvedCount, (v) => (this.unresolved = v));
-    this.mirror(store.filter, (v) => (this.filter = v));
     this.mirror(store.target, (v) => (this.target = v));
     this.mirror(store.draftText, (v) => (this.text = v));
     this.mirror(store.draftCategory, (v) => (this.category = v));
@@ -118,21 +116,29 @@ const CommentsPanel = Vue.component('CommentsPanel', {
     roots() {
       return this.comments.filter((c) => isRoot(c) && !isApproval(c));
     },
-    // The chip of a block: the block read, else the block selected.
-    filterBlock() {
-      const id = this.blocksVersion >= 0 && (this.filter || this.selectedId);
-      if (!id) return null;
-      return {
-        id,
-        label: this.vm.commentBlockLabel(id),
-        // The chip says the type alone, as board c1 draws it.
-        type: this.vm.commentBlockType(id),
-        count: this.roots.filter((c) => c.blockId === id).length,
-      };
-    },
-    selected() {
-      if (!this.selectedId || this.blocksVersion < 0) return null;
-      return { id: this.selectedId, label: this.vm.commentBlockLabel(this.selectedId) };
+    // The whole email, then the block selected and the block targeted when it
+    // is another one (from the quality control or a marker), each with its
+    // count of comments.
+    levels() {
+      const block = (id) => ({
+        value: id,
+        // A block deleted since it was chosen has no label left.
+        label: this.labelOf(id) || this.t('comments-block-deleted'),
+        hint: String(this.roots.filter((c) => c.blockId === id).length),
+        icon: 'lucide-box',
+        depth: 1,
+      });
+      const ids = [this.selectedId, this.target].filter(Boolean);
+      return [
+        {
+          value: null,
+          label: this.t('comments-whole-email'),
+          hint: String(this.roots.length),
+          icon: 'lucide-mail',
+          depth: 0,
+        },
+        ...Array.from(new Set(ids), block),
+      ];
     },
     canApprove() {
       return this.userKey >= 0 && this.vm.canPostDecision();
@@ -190,6 +196,8 @@ const CommentsPanel = Vue.component('CommentsPanel', {
     approve() {
       this.send(() => this.vm.createComment('approved')).then((done) => {
         if (!done) return;
+        // It concerns the whole email: a block's list does not show it.
+        this.vm.commentsStore.setTarget(null);
         this.$nextTick(() => {
           const approval = this.$el.querySelector('.comment-approval');
           if (approval) approval.focus();

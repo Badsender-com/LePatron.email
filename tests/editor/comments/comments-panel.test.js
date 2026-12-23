@@ -201,7 +201,8 @@ describe('the comments panel', () => {
       }),
     ]);
     expect(vm.commentsStore.draftText()).toBe('Fix the price');
-    expect(vm.commentsStore.target()).toBe('b1');
+    // The list shows the whole email, where the approval is.
+    expect(vm.commentsStore.target()).toBeNull();
     // The panel open: said to screen readers, no message over its foot.
     expect(vm.commentsAnnouncement()).toBe('comments-approval-posted');
     expect(vm.notifier.success).not.toHaveBeenCalled();
@@ -293,20 +294,40 @@ describe('the comments panel', () => {
     });
   });
 
-  it('reads one block from its filter, and keeps the target apart (decision 7)', async () => {
+  // The levels of the path, as read: name and count.
+  const levels = (root) =>
+    [...root.querySelectorAll('.comments-panel__target label')].map((label) =>
+      label.textContent.trim().replace(/\s+/g, ' ')
+    );
+
+  it('shows the whole email alone while nothing is selected', async () => {
+    const { root } = await open({ items: [comment({ blockId: 'b1' })] });
+    expect(levels(root)).toEqual(['comments-whole-email 1']);
+  });
+
+  it('reads and writes on the block selected, and on the whole email once picked', async () => {
     const { vm, root } = await open({
       items: [comment({ blockId: 'b1' }), comment()],
     });
     vm.selectedBlock({ id: () => 'b1' });
     await Vue.nextTick();
-    const [, blockChip] = root.querySelectorAll('.comments-filter__chip');
-    blockChip.click();
-    await Vue.nextTick();
+    expect(levels(root)).toHaveLength(2);
+    expect(vm.commentsStore.target()).toBe('b1');
     expect(root.querySelectorAll('.comment-item')).toHaveLength(1);
-    vm.selectedBlock(null);
+    root.querySelector('.comments-panel__target input').click();
     await Vue.nextTick();
-    expect(vm.commentsStore.filter()).toBe('b1');
     expect(vm.commentsStore.target()).toBeNull();
+    expect(root.querySelectorAll('.comment-item')).toHaveLength(2);
+  });
+
+  it('keeps a target that is not the block selected, as the quality control sets it', async () => {
+    const { vm, root } = await open();
+    vm.commentsStore.setTarget('b1');
+    await Vue.nextTick();
+    expect(levels(root)).toHaveLength(2);
+    expect(
+      root.querySelector('.comments-panel__target input:checked').value
+    ).toBe('b1');
   });
 
   it('names a block by its type and its place in the email (board c1)', async () => {

@@ -2,7 +2,6 @@
 
 const Vue = require('vue/dist/vue.common');
 const { CommentChoice } = require('./comment-choice');
-const { TargetPath } = require('../right-panel/target-path');
 const { MentionTextarea } = require('./mention-textarea');
 
 let uid = 0;
@@ -22,8 +21,8 @@ const SEVERITIES = [
 
 /**
  * The comment form, in the panel's foot (ADR 0020, boards v3-comments-c1 to
- * c5): the text, with mentions; « Sur », the explicit target (decision 7),
- * the whole email or the block selected, which it follows until changed;
+ * c5): the text, with mentions; its target is the path at the top of the
+ * panel (decision 7);
  * « Type » and « Priorité », as pills; « Ajouter », and « Approuver l'email » for whom
  * may approve, disabled with its reason while a blocking comment is open.
  *
@@ -31,17 +30,10 @@ const SEVERITIES = [
  * event the panel carries out.
  */
 const CommentComposer = Vue.component('CommentComposer', {
-  components: { CommentChoice, MentionTextarea, TargetPath },
+  components: { CommentChoice, MentionTextarea },
   props: {
     text: { type: String, default: '' },
     users: { type: Array, default: () => [] },
-    // The block id of the new comment, or null for the whole email.
-    target: { type: String, default: null },
-    // The block selected in the canvas: { id, label }, or null.
-    selected: { type: Object, default: null },
-    // The label of a block by its id: the target may be a block no longer
-    // selected (from the quality control).
-    labelOf: { type: Function, required: true },
     category: { type: String, default: 'general' },
     severity: { type: String, default: 'info' },
     canApprove: { type: Boolean, default: false },
@@ -52,36 +44,6 @@ const CommentComposer = Vue.component('CommentComposer', {
     t: { type: Function, required: true },
   },
   computed: {
-    targets() {
-      const options = [
-        {
-          value: null,
-          label: this.t('comments-whole-email'),
-          icon: 'lucide-mail',
-          depth: 0,
-        },
-      ];
-      // A block deleted since it was chosen has no label left.
-      const blockLabel = (id) =>
-        this.labelOf(id) || this.t('comments-block-deleted');
-      const blockOption = (id, hintKey) => ({
-        value: id,
-        label: blockLabel(id),
-        hint: this.t(hintKey),
-        icon: 'lucide-box',
-        depth: 1,
-      });
-      if (this.selected) {
-        options.push({
-          ...blockOption(this.selected.id, 'comments-target-selected'),
-          label: this.selected.label || blockLabel(this.selected.id),
-        });
-      }
-      if (this.target && (!this.selected || this.selected.id !== this.target)) {
-        options.push(blockOption(this.target, 'comments-target-chosen'));
-      }
-      return options;
-    },
     categories() {
       return CATEGORIES.map(([value, icon]) => ({
         value,
@@ -123,14 +85,6 @@ const CommentComposer = Vue.component('CommentComposer', {
         @input="$emit('input', $event)"
         @mention="$emit('mention', $event)"
       ></mention-textarea>
-      <target-path
-        class="comment-composer__target"
-        :label="t('comments-target')"
-        :value="target"
-        :levels="targets"
-        @input="$emit('target', $event)"
-      ></target-path>
-      <p class="comment-composer__note">{{ t('comments-target-note') }}</p>
       <comment-choice class="comment-composer__type" :label="t('comments-type')" :value="category" :options="categories" @input="$emit('category', $event)"></comment-choice>
       <comment-choice class="comment-composer__priority" :label="t('comments-priority')" :value="severity" :options="severities" @input="$emit('severity', $event)"></comment-choice>
       <!-- Who may approve: below a rule across the foot (boards c3, c5). -->

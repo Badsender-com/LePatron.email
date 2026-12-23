@@ -62,7 +62,6 @@ function commentsLoader(opts) {
     viewModel.comments = store.comments;
     viewModel.commentsStatus = store.status;
     viewModel.commentCounts = store.counts;
-    viewModel.selectedBlockForComments = store.filter;
     viewModel.newCommentText = store.draftText;
     viewModel.newCommentCategory = store.draftCategory;
     viewModel.newCommentSeverity = store.draftSeverity;

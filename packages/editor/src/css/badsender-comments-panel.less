@@ -30,59 +30,6 @@
     > .lucide { color: @qc-success; }
   }
 
-  // ===== Filter: two chips that only read =====
-  .comments-filter {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-
-    &__chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      height: 28px;
-      padding: 0 10px;
-      border: 1px solid var(--gray-300);
-      border-radius: @qc-radius-pill;
-      background: var(--white);
-      color: var(--gray-800);
-      font-size: @qc-font-sm;
-      font-weight: 500;
-      cursor: pointer;
-
-      // Pressed: its frame and its weight as well as its colour say it, and
-      // aria-pressed to a screen reader.
-      &[aria-pressed='true'] {
-        font-weight: 600;
-        border-color: var(--accent);
-        background: @qc-selected-bg;
-        color: var(--primary);
-      }
-
-      &:focus-visible {
-        outline: 2px solid var(--primary);
-        outline-offset: 2px;
-      }
-
-      // Read, with nothing else to read: a label, not a control.
-      &--static {
-        border-color: var(--accent);
-        background: @qc-selected-bg;
-        color: var(--primary);
-        font-weight: 600;
-        cursor: default;
-      }
-    }
-
-    &__note {
-      flex-basis: 100%;
-      margin: 0;
-      color: var(--gray-600);
-      font-size: 12px;
-      line-height: 1.4;
-    }
-  }
-
   // ===== The list =====
   .comments-list {
     display: flex;

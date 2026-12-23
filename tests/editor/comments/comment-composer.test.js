@@ -44,7 +44,6 @@ function mount(component, props, eventNames) {
 const COMPOSER_EVENTS = [
   'input',
   'mention',
-  'target',
   'category',
   'severity',
   'submit',
@@ -52,11 +51,7 @@ const COMPOSER_EVENTS = [
 ];
 
 const composer = (props = {}) =>
-  mount(
-    CommentComposer,
-    { t, labelOf: (id) => `Block ${id}`, users: USERS, ...props },
-    COMPOSER_EVENTS
-  );
+  mount(CommentComposer, { t, users: USERS, ...props }, COMPOSER_EVENTS);
 
 const key = (el, name) =>
   el.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
@@ -66,46 +61,6 @@ afterEach(() => {
 });
 
 describe('the comment form', () => {
-  // The path to what the comment is on: the whole email, then the block.
-  const levels = (root) =>
-    [...root.querySelectorAll('.comment-composer__target label')].map((label) =>
-      label.textContent.trim().replace(/\s+/g, ' ')
-    );
-  const picked = (root) =>
-    root.querySelector('.comment-composer__target input:checked').value;
-
-  it('names its target, the whole email by default', () => {
-    const { root } = composer();
-    expect(levels(root)).toEqual(['comments-whole-email']);
-    expect(picked(root)).toBe('');
-  });
-
-  it('draws the path to the block selected, and says how the target follows', () => {
-    const { root, events } = composer({
-      target: 'b1',
-      selected: { id: 'b1', label: 'Cover' },
-    });
-    expect(levels(root)).toEqual([
-      'comments-whole-email',
-      'Cover comments-target-selected',
-    ]);
-    expect(picked(root)).toBe('b1');
-    expect(root.textContent).toContain('comments-target-note');
-    root.querySelector('.comment-composer__target input').click();
-    expect(events).toEqual([['target', null]]);
-  });
-
-  it('keeps a target that is not the block selected, as the quality control sets it', () => {
-    const { root } = composer({ target: 'b9', selected: null });
-    expect(levels(root)).toHaveLength(2);
-    expect(picked(root)).toBe('b9');
-  });
-
-  it('still names a target block that was deleted', () => {
-    const { root } = composer({ target: 'gone', labelOf: () => undefined });
-    expect(levels(root)[1]).toContain('comments-block-deleted');
-  });
-
   const radios = (root, choice) => [
     ...root.querySelectorAll(`.comment-composer__${choice} input`),
   ];
@@ -217,11 +172,10 @@ describe('mentions', () => {
       data: () => ({ text: '', users: USERS }),
       methods: {
         t,
-        labelOf: (id) => id,
         mention: (m) => mentions.push(m),
       },
       template:
-        '<comment-composer :text="text" :users="users" :t="t" :label-of="labelOf" @input="text = $event" @mention="mention"></comment-composer>',
+        '<comment-composer :text="text" :users="users" :t="t" @input="text = $event" @mention="mention"></comment-composer>',
     }).$mount(el);
     const textarea = app.$el.querySelector('textarea');
     await type(textarea, 'Hello @to');

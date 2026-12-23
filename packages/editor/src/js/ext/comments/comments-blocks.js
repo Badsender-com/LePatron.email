@@ -95,8 +95,6 @@ function blocksVersion(viewModel) {
  */
 function installCommentsBlocks(viewModel, ko) {
   viewModel.commentBlockLabel = (blockId) => blockName(viewModel, blockId);
-  // The filter chip names the block by its type alone (board c1).
-  viewModel.commentBlockType = (blockId) => blockTypeName(viewModel, blockId);
 
   // Changes whenever the blocks of the email change: the panel, in Vue,
   // reads their names, and whether they exist, again.

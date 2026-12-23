@@ -1243,7 +1243,7 @@ radios, so the group takes one tab stop. A pill takes the picked state (accent
 (warning, error): the icon always, the tint, border and text when chosen.
 « Info » calls for no attention and takes no colour of its own.
 
-### Target path (AI panel, comment form)
+### Target path (AI panel, comments panel)
 
 What an action or a comment is on is drawn as the path to it in the email, never
 named in a sentence or hidden in a menu: the whole email, then the block, then
@@ -1256,11 +1256,9 @@ tab stop and the arrows move between levels. Icons: `lucide-mail` (email),
   the picked level are listed. The finest level is picked first, and again on
   every new selection. With nothing selected there is no path, the invitation
   to select stands in its place.
-- **Comment form**: two levels, a comment is never on a field. The level of a
-  block says why it is offered (« Sélectionné », « Choisi »), in help text at the
-  end of the row; the block's name gives way to it only when both do not fit.
-- It only offers the selection and the whole email: another block is picked in
-  the canvas.
+- **Comments panel**: two levels, a comment is never on a field. The path sits
+  under the header, each level with its count; it filters the list and is the
+  target of the next comment. No sentence explains it.
 
 ### Left bar
 

@@ -432,8 +432,6 @@ module.exports = {
   'comments-date-month-11': 'déc.',
   'comments-go-to-block': 'Aller au bloc',
   'comments-block-not-found': 'Bloc introuvable',
-  'comments-filter-block': 'Bloc actuel',
-  'comments-filter-all': 'Tous',
   'comments-no-block-selected': 'Aucun bloc',
   'comments-context-block': 'Commentaire sur',
   'comments-context-clear': 'Passer en commentaire global',
@@ -476,7 +474,6 @@ module.exports = {
   'comments-severity-blocking': 'Bloquant',
   'comments-block-deleted': 'Bloc supprimé',
   'comments-mention-placeholder': 'Tapez @ pour mentionner',
-  'comments-filter-label': 'Filtrer les commentaires',
   'comments-anonymous': 'Anonyme',
   'comments-whole-email': "Tout l'email",
   'comments-approval-lifted':
@@ -494,13 +491,7 @@ module.exports = {
   'comments-details': 'Détails du commentaire résolu de __name__',
   'comments-load-failed': 'Impossible de charger les commentaires',
   'comments-stale': 'Les commentaires ne se mettent plus à jour.',
-  'comments-filter-note':
-    "Filtre de lecture : vous lisez les commentaires du bloc __block__. Votre prochain commentaire porte sur ce qu'indique le champ « Sur », plus bas.",
   'comments-target': 'Sur',
-  'comments-target-selected': 'Sélectionné',
-  'comments-target-chosen': 'Choisi',
-  'comments-target-note':
-    "La cible suit la sélection du canevas tant que vous ne la changez pas ici. Pour un autre bloc, sélectionnez-le dans l'email.",
   'comments-type': 'Type',
   'comments-priority': 'Priorité',
   'comments-approve-email': "Approuver l'email",

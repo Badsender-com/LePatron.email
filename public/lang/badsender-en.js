@@ -415,8 +415,6 @@ module.exports = {
   'comments-date-month-11': 'Dec',
   'comments-go-to-block': 'Go to block',
   'comments-block-not-found': 'Block not found',
-  'comments-filter-block': 'Current block',
-  'comments-filter-all': 'All',
   'comments-no-block-selected': 'No block',
   'comments-context-block': 'Comment on',
   'comments-context-clear': 'Switch to global comment',
@@ -459,7 +457,6 @@ module.exports = {
   'comments-severity-blocking': 'Blocking',
   'comments-block-deleted': 'Block deleted',
   'comments-mention-placeholder': 'Type @ to mention',
-  'comments-filter-label': 'Filter the comments',
   'comments-anonymous': 'Anonymous',
   'comments-whole-email': 'Whole email',
   'comments-approval-lifted':
@@ -476,13 +473,7 @@ module.exports = {
   'comments-details': "Details of __name__'s resolved comment",
   'comments-load-failed': "Couldn't load the comments",
   'comments-stale': 'The comments no longer update.',
-  'comments-filter-note':
-    'Reading filter: you read the comments of the block __block__. Your next comment is on what the « On » field shows, below.',
   'comments-target': 'On',
-  'comments-target-selected': 'Selected',
-  'comments-target-chosen': 'Chosen',
-  'comments-target-note':
-    'The target follows the canvas selection until you change it here. For another block, select it in the email.',
   'comments-type': 'Type',
   'comments-priority': 'Priority',
   'comments-approve-email': 'Approve the email',
