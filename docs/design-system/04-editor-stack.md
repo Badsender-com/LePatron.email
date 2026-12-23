@@ -81,6 +81,21 @@ Two implementations (see DEBT-007):
 
 `badsender-gallery.js`: Image selection with Mailing/Template tabs, lazy-loading.
 
+### Image upload rules
+
+One set, wherever the image enters (empty block, image in place, either gallery), in `bindings/upload-rules.js`:
+
+| File                                                 | What happens                                              |
+| ---------------------------------------------------- | --------------------------------------------------------- |
+| JPG, PNG, GIF, WebP up to 1 MB                       | uploaded                                                  |
+| over 1 MB, up to 10 MB                               | uploaded, warning toast with the file name and its weight |
+| over 10 MB                                           | refused, error toast with the file name                   |
+| anything else, SVG included (Gmail does not show it) | refused, error toast with the file name                   |
+
+The weight is the one of the file sent, after the image editor. A GIF is never drawn on a canvas, so it keeps its animation. A new entry point takes these rules from the `fileupload` binding, never its own.
+
+A warning or a refusal is a toast: the file's name as its title, one sentence under it. Under the upload zone, inside its frame, the « open the editor on every upload » preference keeps 10px above and below.
+
 ## Editor ↔ Vue App Communication
 
 | Method      | Usage                    |
