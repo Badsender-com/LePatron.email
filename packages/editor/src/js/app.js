@@ -24,6 +24,7 @@ const customizedBlockPlugin = require('./vue/customizedBlockPlugin');
 const personalizedBlocksPlugin = require('./vue/personalizedBlocksPlugin.js');
 const trackingParamsPlugin = require('./vue/trackingParamsPlugin');
 const emailMetadataPlugin = require('./vue/emailMetadataPlugin');
+const compositionPanelPlugin = require('./vue/compositionPanelPlugin');
 const qualityDrawerPlugin = require('./vue/qualityDrawerPlugin');
 // registers the `vueGalleryPanel` Knockout binding of the gallery panes
 require('./vue/galleryPlugin');
@@ -339,6 +340,7 @@ var start = function (
     personalizedBlocksPlugin,
     trackingParamsPlugin,
     emailMetadataPlugin,
+    compositionPanelPlugin,
     qualityDrawerPlugin,
     aiPanelPlugin,
     commentsPanelPlugin,

@@ -23,8 +23,9 @@ const toolbox = fs.readFileSync(
 // The tabs, from the template: the part before Mosaico's own.
 const nav = toolbox.slice(0, toolbox.indexOf('<div id="tooltabs"'));
 
-function bind({ readOnly = false } = {}) {
+function bind({ readOnly = false, composes = false } = {}) {
   const vm = {
+    composesInPanel: ko.observable(composes),
     showGallery: ko.observable(false),
     selectedTool: ko.observable(0),
     selectedImageTab: ko.observable(0),
@@ -54,12 +55,34 @@ describe('the bound tabs of the left bar', () => {
   it('keeps the focus on a pressed sub-tab', () => {
     const { root, vm } = bind();
     vm.showLeftBarTab('settings');
-    const styles = shownSubTabs(root).querySelectorAll('button')[1];
+    const styles = shownSubTabs(root).querySelector(
+      '[aria-controls="toolstyles"]'
+    );
     styles.focus();
     styles.click();
     expect(vm.selectedTool()).toBe(2);
     expect(document.activeElement).toBe(styles);
     expect(styles.getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('offers « Structure » for a composed block only, skipped by the arrows', () => {
+    const { root, vm } = bind({ composes: true });
+    vm.showLeftBarTab('settings');
+    const [content, structure, styles] = shownSubTabs(root).querySelectorAll(
+      'button'
+    );
+    const right = () =>
+      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true });
+    expect(structure.style.display).not.toBe('none');
+    content.dispatchEvent(right());
+    expect(vm.selectedTool()).toBe(3);
+
+    vm.composesInPanel(false);
+    vm.selectedTool(1);
+    expect(structure.style.display).toBe('none');
+    content.dispatchEvent(right());
+    expect(vm.selectedTool()).toBe(2);
+    expect(document.activeElement).toBe(styles);
   });
 
   it('moves along a list with the arrows, one tab stop per list', () => {
@@ -122,6 +145,7 @@ describe('the sub-tabs and their panels', () => {
       'toolimagesgallery',
       'toolimagesgallerytemplate',
       'toolcontents',
+      'toolstructure',
       'toolstyles',
     ]);
     controlled.forEach((id) =>
@@ -220,11 +244,16 @@ describe('the hidden lists the tabs drive', () => {
   const root = document.createElement('div');
   root.innerHTML = toolbox;
 
-  it('keep the order of selectedTool: blocks, content, styles', () => {
+  it('keep the order of selectedTool: blocks, content, styles, structure', () => {
     const hrefs = [...root.querySelectorAll('.tooltabs__list a')].map((a) =>
       a.getAttribute('href')
     );
-    expect(hrefs).toEqual(['#toolblocks', '#toolcontents', '#toolstyles']);
+    expect(hrefs).toEqual([
+      '#toolblocks',
+      '#toolcontents',
+      '#toolstyles',
+      '#toolstructure',
+    ]);
   });
 
   it('keep the order of selectedImageTab: the email’s, then the template’s', () => {

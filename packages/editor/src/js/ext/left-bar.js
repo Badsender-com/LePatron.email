@@ -22,6 +22,7 @@ const { templateBlockName } = require('./block-type-name.js');
 const BLOCKS = 0;
 const CONTENT = 1;
 const STYLE = 2;
+const STRUCTURE = 3;
 
 function leftBar(viewModel) {
   viewModel.leftBarTab = ko.pureComputed(function () {
@@ -30,6 +31,11 @@ function leftBar(viewModel) {
   });
 
   // « Réglages » reopens on the sub-tab it was left on.
+  // A composed block has a third one, « Structure » (ext/composition-panel):
+  // gone with the block, it reopens on the content.
+  const composes = ko.pureComputed(function () {
+    return Boolean(viewModel.composesInPanel && viewModel.composesInPanel());
+  });
   let settingsTool = CONTENT;
   viewModel.selectedTool.subscribe(function (tool) {
     if (tool !== BLOCKS) settingsTool = tool;
@@ -43,7 +49,9 @@ function leftBar(viewModel) {
     viewModel.showGallery(false);
     if (tab === 'blocks') viewModel.selectedTool(BLOCKS);
     else if (viewModel.selectedTool() === BLOCKS)
-      viewModel.selectedTool(settingsTool);
+      viewModel.selectedTool(
+        settingsTool === STRUCTURE && !composes() ? CONTENT : settingsTool
+      );
   };
 
   // The tabs and their sub-tabs, built once: Knockout keeps their buttons,
@@ -51,8 +59,9 @@ function leftBar(viewModel) {
   // panel, which it labels: the blocks' panels name its id; Mosaico's
   // (content, styles, the two galleries) are tab panels of jQuery UI's hidden
   // lists, labelled by links that say the same words.
-  function subTab(label, observable, value, controls) {
+  function subTab(label, observable, value, controls, shown) {
     return {
+      shown: shown || true,
       id: 'left-bar-subtab-' + controls,
       label: label,
       controls: controls,
@@ -66,10 +75,13 @@ function leftBar(viewModel) {
   }
 
   function tab(id, label, controls, subTabs) {
-    // « Réglages » shows the content or the styles.
+    // « Réglages » shows the content, the structure or the styles.
     if (id === 'settings') {
       controls = ko.pureComputed(function () {
-        return viewModel.selectedTool() === STYLE ? 'toolstyles' : 'toolcontents';
+        if (viewModel.selectedTool() === STYLE) return 'toolstyles';
+        return viewModel.selectedTool() === STRUCTURE
+          ? 'toolstructure'
+          : 'toolcontents';
       });
     }
     return {
@@ -109,6 +121,13 @@ function leftBar(viewModel) {
     ]),
     tab('settings', 'left-bar-settings', 'toolcontents', [
       subTab('left-bar-content', viewModel.selectedTool, CONTENT, 'toolcontents'),
+      subTab(
+        'left-bar-structure',
+        viewModel.selectedTool,
+        STRUCTURE,
+        'toolstructure',
+        composes
+      ),
       subTab('left-bar-styles', viewModel.selectedTool, STYLE, 'toolstyles'),
     ]),
   ];
@@ -121,7 +140,9 @@ function leftBar(viewModel) {
     if (move === undefined) return true;
     const tabs = Array.prototype.slice.call(
       event.currentTarget.parentNode.querySelectorAll('[role="tab"]')
-    );
+    ).filter(function (tab) {
+      return tab.style.display !== 'none';
+    });
     const at = tabs.indexOf(event.currentTarget);
     let next;
     if (move === 'first') next = 0;

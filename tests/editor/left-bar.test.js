@@ -37,8 +37,9 @@ function editor(blockDefs = []) {
 
 const openTab = (vm) => vm.leftBarTabs.find((tab) => tab.active());
 const subTabs = (vm) => openTab(vm).subTabs;
+const shownTabs = (vm) => subTabs(vm).filter((tab) => ko.unwrap(tab.shown));
 const labels = (vm) =>
-  subTabs(vm).map((tab) => (tab.active() ? `*${tab.label}` : tab.label));
+  shownTabs(vm).map((tab) => (tab.active() ? `*${tab.label}` : tab.label));
 
 describe('the tabs of the left bar', () => {
   it('opens on « Blocs », its template blocks first', () => {
@@ -65,7 +66,7 @@ describe('the tabs of the left bar', () => {
     vm.showLeftBarTab('settings');
     expect(vm.selectedTool()).toBe(1);
     expect(labels(vm)).toEqual(['*left-bar-content', 'left-bar-styles']);
-    subTabs(vm)[1].select();
+    shownTabs(vm)[1].select();
     expect(vm.selectedTool()).toBe(2);
     // Back to « Réglages » later: on the sub-tab left open.
     vm.showLeftBarTab('blocks');

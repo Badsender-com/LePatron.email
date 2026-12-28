@@ -69,7 +69,14 @@
          (the export resolves `<type>-show`), so it can never leak into the
          exported HTML. -->
     <!-- ko if: $root.isEmptyHtmlBlock && $root.isEmptyHtmlBlock($rawData) -->
+    <!-- A composition open in the panel may hold only blank elements, which the
+         stored markup leaves out: shown here, greyed, as in a filled one. -->
+    <!-- ko if: $root.isCompositionOpen && $root.isCompositionOpen($data) && $root.openCompositionMarkup() -->
+    <div class="lp-builder-block" data-bind="lpSyntheticBlock: builderHtml"></div>
+    <!-- /ko -->
+    <!-- ko ifnot: $root.isCompositionOpen && $root.isCompositionOpen($data) && $root.openCompositionMarkup() -->
     <div class="lp-html-block-empty" data-bind="text: $root.t($root.emptyBlockLabelKey($rawData))"></div>
+    <!-- /ko -->
     <!-- /ko -->
     <!-- ko if: !$root.userCan('mailing.edit-content') -->
     <div class="canvas-readonly-overlay"></div>

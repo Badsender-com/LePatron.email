@@ -18,20 +18,28 @@ const {
   ROW_LAYOUT_LABEL_KEYS,
 } = require('../../../packages/editor/src/js/vue/components/block-builder-modal/row-layout-bar.js');
 const MODAL_TEMPLATE = require('../../../packages/editor/src/js/vue/components/block-builder-modal/modal-template.js');
+const COMPOSITION_TEMPLATE = require('../../../packages/editor/src/js/vue/components/composition-panel/composition-template.js');
 const fr = require('../../../public/lang/badsender-fr.js');
 const en = require('../../../public/lang/badsender-en.js');
 
 // The keys the modal's template asks `vm.t` for, read off the template itself so
 // a key added there is checked without being listed here.
 const templateKeys = Array.from(
-  MODAL_TEMPLATE.matchAll(/vm\.t\('([^']+)'\)/g),
+  (MODAL_TEMPLATE + COMPOSITION_TEMPLATE).matchAll(/vm\.t\('([^']+)'[,)]/g),
   (match) => match[1]
 );
 
 // Strings written into the preview iframe, rather than through the template.
 // The starters are in LABEL_KEYS, which the modal resolves for both places.
 // The row panel's labels carry variables, so it builds them in script.
-const scriptKeys = ['block-builder-drop-here']
+const scriptKeys = [
+  'block-builder-drop-here',
+  'composition-row',
+  'composition-row-one',
+  'composition-block-padding-top',
+  'composition-block-padding-bottom',
+  'left-bar-structure',
+]
   .concat(ROW_LABEL_KEYS)
   .concat(ROW_LAYOUT_LABEL_KEYS)
   .concat(ELEMENT_LIST_LABEL_KEYS);
