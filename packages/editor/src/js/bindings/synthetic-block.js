@@ -6,6 +6,9 @@ const {
   neutralizeHtmlForPreview,
 } = require('../ext/synthetic-blocks/neutralize-html.js');
 const {
+  withoutImageTokens,
+} = require('../ext/composition-panel/slot-template.js');
+const {
   registerMarkup,
 } = require('../ext/synthetic-blocks/export-substitution.js');
 
@@ -34,11 +37,32 @@ const {
 // same, through `auxclick` rather than `click`: cancelled the same way.
 const LINK_EVENTS = ['click', 'auxclick'];
 
+// The markup of an open composition as last rendered. While one types in it the
+// block changes at each key and this does not: the canvas is left alone, with
+// the text editor under the cursor (ext/composition-panel/slot-template.js).
+const RENDERED = 'lpRenderedComposition';
+
+function renderOpenComposition(element, markup, bindingContext) {
+  if (ko.utils.domData.get(element, RENDERED) === markup) return;
+  ko.utils.domData.set(element, RENDERED, markup);
+  ko.utils.setHtml(
+    element,
+    withoutImageTokens(
+      neutralizeHtmlForPreview(markup, undefined, { composition: true })
+    )
+  );
+  const { editInCanvas } = bindingContext.$root;
+  if (editInCanvas) ko.ignoreDependencies(editInCanvas, null, [element, bindingContext]);
+}
+
 function keepLinksInPlace(event) {
   const link =
     event.target && event.target.closest && event.target.closest('a');
   if (link) event.preventDefault();
 }
+
+const openMarkup = (root, block) =>
+  root.isCompositionOpen(block) ? root.openCompositionMarkup() : null;
 
 ko.bindingHandlers[SYNTHETIC_BLOCK_BINDING] = {
   init: function (element, valueAccessor, allBindings, viewModel, context) {
@@ -66,6 +90,12 @@ ko.bindingHandlers[SYNTHETIC_BLOCK_BINDING] = {
       // composing (ext/composition-panel/view-model.js).
       const root = bindingContext.$root;
       const composition = Boolean(root && root.compositionMarkup);
+      const open = composition && openMarkup(root, bindingContext.$data);
+      if (open) {
+        renderOpenComposition(element, open, bindingContext);
+        return;
+      }
+      ko.utils.domData.set(element, RENDERED, undefined);
       rendered = neutralizeHtmlForPreview(
         composition ? root.compositionMarkup(bindingContext.$data, html) : html,
         undefined,

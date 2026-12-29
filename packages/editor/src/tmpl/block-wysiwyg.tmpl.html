@@ -61,6 +61,13 @@
        still reached the inline editors. Only an attribute is toggled, the DOM the
        block bindings own stays as is. Locked until the current user is known. -->
   <div class="block-content-wrapper" data-bind="attr: { inert: $root.userCan('mailing.edit-content') ? null : '' }">
+    <!-- A composition open in the panel: one node for as long as it is, filled
+         or still empty, so that its first letter does not replace the text it
+         is typed in (bindings/synthetic-block.js). -->
+    <!-- ko if: $root.showsOpenComposition && $root.showsOpenComposition($data) -->
+    <div class="lp-builder-block" data-bind="lpSyntheticBlock: builderHtml"></div>
+    <!-- /ko -->
+    <!-- ko ifnot: $root.showsOpenComposition && $root.showsOpenComposition($data) -->
     <!-- ko block: $data --><!-- /ko -->
     <!-- Placeholder for an empty synthetic block: its content is hidden by a
          `ko if` until it holds markup, leaving nothing to click on. The wording
@@ -69,12 +76,6 @@
          (the export resolves `<type>-show`), so it can never leak into the
          exported HTML. -->
     <!-- ko if: $root.isEmptyHtmlBlock && $root.isEmptyHtmlBlock($rawData) -->
-    <!-- A composition open in the panel may hold only blank elements, which the
-         stored markup leaves out: shown here, greyed, as in a filled one. -->
-    <!-- ko if: $root.isCompositionOpen && $root.isCompositionOpen($data) && $root.openCompositionMarkup() -->
-    <div class="lp-builder-block" data-bind="lpSyntheticBlock: builderHtml"></div>
-    <!-- /ko -->
-    <!-- ko ifnot: $root.isCompositionOpen && $root.isCompositionOpen($data) && $root.openCompositionMarkup() -->
     <div class="lp-html-block-empty" data-bind="text: $root.t($root.emptyBlockLabelKey($rawData))"></div>
     <!-- /ko -->
     <!-- /ko -->

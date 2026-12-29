@@ -8,7 +8,12 @@
 // field would bypass that — a point for whoever wires the panel.
 
 const { defineTemplate } = require('../template.js');
-const { defaultsOf, translatableOf, requiredOf } = require('../manifest.js');
+const {
+  defaultsOf,
+  translatableOf,
+  requiredOf,
+  canvasSlotOf,
+} = require('../manifest.js');
 
 // Two compiled variants rather than one conditional: the engine renders slots,
 // it does not branch. An image with no link must not ship an empty `<a>`, so
@@ -75,11 +80,15 @@ function fitWidth(values, available) {
 // The slot without which it is not sent — see ../manifest.js.
 const required = requiredOf(manifest);
 
+// The slot edited in the email itself — see ../manifest.js.
+const canvasSlot = canvasSlotOf(manifest);
+
 module.exports = {
   type: 'image',
   render,
   defaults,
   translatable,
   required,
+  canvasSlot,
   fitWidth,
 };

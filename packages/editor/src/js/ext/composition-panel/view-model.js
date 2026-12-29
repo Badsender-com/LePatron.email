@@ -25,6 +25,10 @@ function compositionViewModel(vm) {
   // Set by the panel when it mounts: selects what a click in the canvas aimed at.
   vm.selectInComposition = null;
 
+  // Set by the panel too: gives the texts and images of the open block, once
+  // rendered, the tools that edit them in the canvas.
+  vm.editInCanvas = null;
+
   // The block open in the panel, and what the canvas shows of it: its elements
   // still blank, its empty columns while the structure shows. Two observables,
   // so that typing renders this block again and none of the others. A null
@@ -57,6 +61,11 @@ function compositionViewModel(vm) {
   // Whether the canvas shows more of a block than its stored markup.
   vm.isCompositionOpen = function (block) {
     return vm.openComposition() === ko.unwrap(block);
+  };
+
+  // Whether it is drawn from the composition: its elements still blank show.
+  vm.showsOpenComposition = function (block) {
+    return Boolean(vm.isCompositionOpen(block) && vm.openCompositionMarkup());
   };
 
   // Read by the `lpSyntheticBlock` binding, in the canvas only.

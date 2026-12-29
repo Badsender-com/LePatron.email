@@ -65,8 +65,8 @@ describe('what the canvas shows', () => {
   it('shows a blank element while the block is open, and never stores it', async () => {
     const { vm, panel, block } = openPanel(composition([[button('b', '')]]));
     await settled(panel);
-    expect(shown(vm, block).textContent).toContain(
-      'block-builder-starter-button'
+    expect(shown(vm, block).querySelector('[data-lp-type="button"]')).not.toBe(
+      null
     );
     expect(block.builderHtml()).toBe('');
   });

@@ -71,7 +71,10 @@ const RichTextFieldComponent = Vue.component('RichTextField', {
     // out. An echo of what the editor just emitted is not pushed back.
     value(next) {
       if (!this.editor || next === this.lastContent) return;
+      // Said to nobody: the editor may write it its own way, which is no change.
+      this.pushing = true;
       this.editor.setContent(toEditable(next));
+      this.pushing = false;
       this.lastContent = this.editor.getContent();
       // Another element's text now: an undo must not bring the previous one's
       // back into this one.
@@ -117,6 +120,7 @@ const RichTextFieldComponent = Vue.component('RichTextField', {
             this.lastContent = editor.getContent();
           });
           editor.on('change keyup input NodeChange', () => {
+            if (this.pushing) return;
             const content = editor.getContent();
             if (content === this.lastContent) return;
             this.lastContent = content;

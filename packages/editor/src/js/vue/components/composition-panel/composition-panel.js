@@ -3,7 +3,6 @@
 const {
   ElementSettingsComponent,
   LABEL_KEYS,
-  STARTERS,
 } = require('../block-builder-modal/element-settings.js');
 const {
   FIELD_GROUPS,
@@ -32,6 +31,10 @@ const { StructureTreeMixin } = require('./structure-tree.js');
 const { TreeDragMixin } = require('./tree-drag.js');
 const { BlockSettingsMixin } = require('./block-settings.js');
 const { CanvasMarkMixin } = require('./canvas-mark.js');
+const { CanvasEditingMixin } = require('./canvas-editing.js');
+const {
+  withSlotTokens,
+} = require('../../../ext/composition-panel/slot-template.js');
 const template = require('./composition-template.js');
 
 // The panel of a composed block, in the left bar: its content, its structure
@@ -66,6 +69,7 @@ const CompositionPanel = {
     RowActionsMixin,
     BlockSettingsMixin,
     CanvasMarkMixin,
+    CanvasEditingMixin,
     TreeDragMixin,
     StructureTreeMixin,
     PanelSelectionMixin,
@@ -96,28 +100,18 @@ const CompositionPanel = {
       );
     },
 
-    starters() {
-      return Object.keys(STARTERS).reduce(
-        (starters, type) => {
-          const { key, labelKey } = STARTERS[type];
-          starters[type] = { key, text: this.vm.t(labelKey) };
-          return starters;
-        },
-        { image: { key: 'src' } }
-      );
-    },
-
-    // What the canvas shows of the block, or null for its stored markup: while
-    // that is not what composing would write, the email shows what it holds.
+    // What the canvas shows of the block, its texts and images left to the
+    // tools that edit them there (canvas-editing.js). Or null for its stored
+    // markup: while that is not what composing would write, the email shows
+    // what it holds.
     canvasMarkup() {
       if (!this.hasBlock || this.rebuildsMarkup || this.replacesExistingMarkup) {
         return null;
       }
-      return generate(this.state, {
+      return generate(withSlotTokens(this.state), {
         elementIds: true,
         // Every row, or one holding only blank elements would not show.
         chrome: true,
-        starters: this.starters,
       });
     },
 
@@ -156,6 +150,10 @@ const CompositionPanel = {
       if (block !== this.block) return;
       if (target && target.elementId && this.locateElement(target.elementId)) {
         this.selectElement(target.elementId);
+        this.selectImageItem();
+        if (this.tool !== TOOLS.STRUCTURE) {
+          this.focusInCanvas(target.elementId, target.point);
+        }
       } else if (target && target.rowId && this.rowById(target.rowId)) {
         this.selectColumn(target.rowId, target.column);
         this.unfoldRow(target.rowId);
@@ -198,15 +196,6 @@ const CompositionPanel = {
       );
       // A key absent from the element's defaults would not be reactive.
       this.$set(element, key, value);
-    },
-
-    // The editor's own gallery dialog, as in the modal.
-    pickImage(element, key) {
-      const { vm } = this;
-      if (typeof vm.currentBgimage !== 'function') return;
-      if (typeof vm.showDialogGallery !== 'function') return;
-      vm.currentBgimage((value) => this.applySetting(element, { key, value }));
-      vm.showDialogGallery(true);
     },
   },
   template,

@@ -16,14 +16,45 @@
     outline-offset: -1px;
   }
 
-  // What a blank element shows here, and never in what is sent.
-  [data-lp-starter] > table { opacity: 0.6; }
+  // ===== A text or an image edited in place =====
+  // What a blank one shows here, and never in what is sent.
+  .lp-canvas-slot {
+    min-width: 1em;
+    cursor: text;
+    outline: none;
+  }
 
-  [data-lp-starter='image'] {
+  .lp-canvas-slot--blank::before {
+    float: left;
+    height: 0;
+    opacity: 0.6;
+    content: attr(data-placeholder);
+    pointer-events: none;
+  }
+
+  // The label's own width, where nothing else gives the button one.
+  .lp-canvas-slot--plain {
+    white-space: pre-wrap;
+
+    &.lp-canvas-slot--blank::before {
+      float: none;
+      height: auto;
+    }
+  }
+
+  // What the generator writes on what is sent (rich-text.js), paragraphs just
+  // typed included.
+  .lp-canvas-slot p {
+    margin: 0 !important;
+
+    + p { margin-top: 1em !important; }
+  }
+
+  .lp-canvas-slot span[style*='font-size'] { line-height: 1.5; }
+
+  .lp-canvas-image__empty {
     height: 120px;
     background: #eee @composition-image-icon no-repeat center;
-
-    img { visibility: hidden; }
   }
 }
 
@@ -36,6 +67,10 @@
   .editable.block > .tools { display: none !important; }
 
   .editable.block:not(.selected) { pointer-events: none; }
+
+  // Here a click selects: writing is for the other tabs.
+  .lp-canvas-slot,
+  .lp-canvas-image { pointer-events: none; }
 
   // Every column shows here, the empty ones first: that is where one adds.
   .editable.block.selected .lp-bb-col {

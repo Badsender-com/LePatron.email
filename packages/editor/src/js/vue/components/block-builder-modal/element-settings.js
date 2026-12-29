@@ -65,6 +65,8 @@ const ElementSettingsComponent = Vue.component('ElementSettings', {
     labels: { type: Object, default: () => ({}) },
     // One group of fields (FIELD_GROUPS), or all of them.
     group: { type: String, default: null },
+    // Not in the editor's panel: there an image is changed in the email.
+    picksImage: { type: Boolean, default: true },
   },
   data: () => ({ alignments: ALIGNMENTS }),
   computed: {
@@ -149,6 +151,7 @@ const ElementSettingsComponent = Vue.component('ElementSettings', {
           :style="{ backgroundImage: 'url(' + element[field.key] + ')' }"></div>
         <div v-else class="bb-settings__thumb bb-settings__thumb--empty"><span class="lucide lucide-image" aria-hidden="true"></span></div>
         <button
+          v-if="picksImage"
           type="button"
           class="bb-settings__pick"
           @click.prevent="pickImage(field.key)">{{ pickLabel(field) }}</button>

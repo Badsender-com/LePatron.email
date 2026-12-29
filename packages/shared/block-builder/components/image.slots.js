@@ -6,7 +6,7 @@ module.exports = {
   slots: {
     // Required: an image with no source is not sent (../manifest.js
     // requiredOf).
-    src: { context: 'URL', default: '', required: true },
+    src: { context: 'URL', default: '', required: true, canvas: 'image' },
     // Prose a reader (or a screen reader) sees, unlike `align`: translated
     // with the rest of the block. See ../manifest.js translatableOf.
     alt: { context: 'ATTR', default: '', translatable: true },

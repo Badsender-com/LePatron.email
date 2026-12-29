@@ -5,7 +5,12 @@
 module.exports = {
   slots: {
     // Required: a text with no words is not sent (../manifest.js requiredOf).
-    content: { context: 'RICH_TEXT', default: '', required: true },
+    content: {
+      context: 'RICH_TEXT',
+      default: '',
+      required: true,
+      canvas: 'rich-text',
+    },
     align: { context: 'ATTR', default: 'left' },
     fontFamily: {
       context: 'CSS_VALUE',

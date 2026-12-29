@@ -9,7 +9,7 @@
 // used to be written twice — a string fallback in the manifest, a typed default
 // in the element module — and the two had already drifted apart.
 
-const { TEXT, RICH_TEXT, ATTR } = require('./slot-contexts.js');
+const { TEXT, RICH_TEXT, ATTR, URL } = require('./slot-contexts.js');
 
 /**
  * What the generator substitutes when a value is refused at render time.
@@ -83,4 +83,42 @@ function requiredOf(manifest) {
   return names[0] || null;
 }
 
-module.exports = { fallbackOf, defaultsOf, translatableOf, requiredOf };
+// The tools of the canvas a slot may ask for (ADR 0041), each with the one
+// context it writes.
+const CANVAS_TOOLS = Object.freeze({
+  'rich-text': RICH_TEXT,
+  'plain-text': TEXT,
+  image: URL,
+});
+
+/**
+ * The slot edited in the email itself, and the tool that edits it, or null:
+ * the others are settings of the panel. Declared `canvas` in the manifest; at
+ * most one per element, as its text or its picture is what one clicks.
+ *
+ * @param {{slots: Object}} manifest
+ * @returns {{key: string, tool: string}|null}
+ */
+function canvasSlotOf(manifest) {
+  const names = Object.keys(manifest.slots).filter(
+    (name) => manifest.slots[name].canvas !== undefined
+  );
+  if (names.length === 0) return null;
+  const [key] = names;
+  const { canvas: tool, context } = manifest.slots[key];
+  if (names.length > 1 || CANVAS_TOOLS[tool] !== context) {
+    throw new Error(
+      `block-builder: slot(s) ${names.join(', ')} cannot be edited in the ` +
+        `canvas: one slot per element, and "${tool}" must match its context.`
+    );
+  }
+  return { key, tool };
+}
+
+module.exports = {
+  fallbackOf,
+  defaultsOf,
+  translatableOf,
+  requiredOf,
+  canvasSlotOf,
+};

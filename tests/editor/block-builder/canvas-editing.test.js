@@ -1,0 +1,299 @@
+/**
+ * @jest-environment jsdom
+ */
+
+'use strict';
+
+// The texts and images of a composed block, edited in the email itself: the
+// canvas renders the open block once, and what is typed in it goes to the
+// composition without rendering it again.
+
+jest.mock(
+  'knockoutjs-reactor',
+  () => {
+    require('ko-reactor/dist/ko-reactor.min.js');
+    return {};
+  },
+  { virtual: true }
+);
+
+const ko = require('knockout');
+const createDOMPurify = require('dompurify');
+
+window.DOMPurify = createDOMPurify(window);
+
+require('../../../packages/editor/src/js/bindings/synthetic-block.js');
+require('../../../packages/editor/src/js/bindings/blocks.js');
+const {
+  openPanel,
+  closePanels,
+  composition,
+  text,
+  button,
+} = require('./composition-helpers.js');
+const {
+  generate,
+} = require('../../../packages/shared/block-builder/generate.js');
+const {
+  parseState,
+} = require('../../../packages/shared/block-builder/state.js');
+const {
+  elementsOfState,
+} = require('../../../packages/shared/block-builder/composition.js');
+const {
+  toStored,
+  composedTextOptions,
+} = require('../../../packages/editor/src/js/ext/composition-panel/canvas-rich-text.js');
+const {
+  sourceOf,
+} = require('../../../packages/editor/src/js/ext/composition-panel/canvas-image.js');
+const tinymceConfig = require('../../../packages/editor/src/js/ext/utils/tinymce-config.js');
+
+const IMAGES = 'https://app.test/api/images/';
+const image = (id, src) => ({ id, type: 'image', src });
+const settled = async (panel) => {
+  await panel.$nextTick();
+  await panel.$nextTick();
+};
+const element = (block, id) =>
+  elementsOfState(parseState(block.builderState())).find(
+    (each) => each.id === id
+  );
+
+let imageContext;
+
+// The canvas's own rendering of the block, bound as in block-wysiwyg.tmpl.html.
+async function openInCanvas(state) {
+  const opened = openPanel(state);
+  const { vm, panel, block } = opened;
+  vm.metadata = { imagesUrl: { images: IMAGES } };
+  await settled(panel);
+  const host = document.createElement('div');
+  host.innerHTML =
+    '<div data-bind="withProperties: { templateMode: \'wysiwyg\' }">' +
+    '<div data-bind="with: block"><div class="canvas" data-bind="lpSyntheticBlock: builderHtml"></div></div></div>';
+  document.body.appendChild(host);
+  vm.block = block;
+  ko.applyBindings(vm, host);
+  return { ...opened, canvas: host.querySelector('.canvas') };
+}
+
+function type(node, words) {
+  node.textContent = words;
+  node.dispatchEvent(new window.Event('input', { bubbles: true }));
+}
+
+beforeEach(() => {
+  imageContext = null;
+  ko.bindingHandlers.wysiwygImg = {
+    init(node, valueAccessor) {
+      imageContext = valueAccessor();
+      return { controlsDescendantBindings: true };
+    },
+  };
+  ko.bindingHandlers.wysiwyg = { fullOptions: tinymceConfig };
+});
+
+afterEach(() => {
+  closePanels();
+  delete window.tinymce;
+});
+
+describe('a button’s label, typed on the button', () => {
+  it('is stored without rendering the block again, in one step', async () => {
+    const { vm, panel, block, canvas } = await openInCanvas(
+      composition([[button('b', 'Voir')]])
+    );
+    const label = canvas.querySelector('[contenteditable]');
+    expect(label.textContent).toBe('Voir');
+    type(label, 'Voir la');
+    await settled(panel);
+    type(label, 'Voir la collection');
+    await settled(panel);
+    expect(element(block, 'b').label).toBe('Voir la collection');
+    expect(canvas.querySelector('[contenteditable]')).toBe(label);
+    expect(vm.undoCount()).toBe(1);
+  });
+
+  it('keeps no formatting and no line', async () => {
+    const { panel, block, canvas } = await openInCanvas(
+      composition([[button('b', 'Voir')]])
+    );
+    const label = canvas.querySelector('[contenteditable]');
+    label.innerHTML = '<b>Voir</b> plus\nici';
+    label.dispatchEvent(new window.Event('input'));
+    await settled(panel);
+    expect(element(block, 'b').label).toBe('Voir plus ici');
+    const enter = new window.KeyboardEvent('keydown', {
+      key: 'Enter',
+      cancelable: true,
+    });
+    label.dispatchEvent(enter);
+    expect(enter.defaultPrevented).toBe(true);
+  });
+
+  it('shows what an undo or the panel changed', async () => {
+    const { vm, panel, canvas } = await openInCanvas(
+      composition([[button('b', 'Voir')]])
+    );
+    const label = canvas.querySelector('[contenteditable]');
+    type(label, 'Lire');
+    await settled(panel);
+    vm.undo.execute();
+    await settled(panel);
+    await settled(panel);
+    expect(label.textContent).toBe('Voir');
+  });
+
+  it('says what to type while it is blank, and never stores it', async () => {
+    const { block, canvas } = await openInCanvas(
+      composition([[button('b', '')]])
+    );
+    const label = canvas.querySelector('.lp-canvas-slot--blank');
+    expect(label.getAttribute('data-placeholder')).toBe(
+      'block-builder-starter-button'
+    );
+    expect(block.builderHtml()).toBe('');
+  });
+
+  it('leaves no trace of the canvas in what is stored', async () => {
+    const { panel, block, canvas } = await openInCanvas(
+      composition([[button('b', 'Voir'), text('a', 'Un')]])
+    );
+    type(canvas.querySelector('[contenteditable]'), 'Lire');
+    await settled(panel);
+    expect(block.builderHtml()).toBe(
+      generate(parseState(block.builderState()))
+    );
+    expect(block.builderHtml()).not.toMatch(/data-|contenteditable|lp-/);
+  });
+});
+
+describe('a text', () => {
+  const fakeTinyMce = () => {
+    const created = [];
+    window.tinymce = {
+      get: () => null,
+      init(options) {
+        const listeners = {};
+        const editor = {
+          options,
+          on: (names, fn) =>
+            names.split(' ').forEach((name) => {
+              listeners[name] = fn;
+            }),
+          fire: (name) => listeners[name]({}),
+          getContent: () => options.target.innerHTML,
+          setContent: jest.fn((html) => {
+            options.target.innerHTML = html;
+          }),
+          remove: jest.fn(),
+          nodeChanged() {},
+        };
+        options.setup(editor);
+        editor.fire('init');
+        created.push(editor);
+      },
+    };
+    return created;
+  };
+
+  // The panel has a field for the text too, with an editor of its own.
+  const inTheCanvas = (editors) =>
+    editors.find(({ options }) =>
+      options.target.classList.contains('lp-canvas-slot')
+    );
+
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('is written as it is typed, never put back under the cursor', async () => {
+    const editors = fakeTinyMce();
+    const { panel, block } = await openInCanvas(
+      composition([[text('a', 'Un')]])
+    );
+    jest.advanceTimersByTime(200);
+    const editor = inTheCanvas(editors);
+    editor.setContent.mockClear();
+    // A space just typed: put back without it, the caret would jump.
+    editor.options.target.innerHTML = '<p>Les </p>';
+    editor.fire('input');
+    await settled(panel);
+    expect(element(block, 'a').content).toBe('Les ');
+    expect(editor.setContent).not.toHaveBeenCalled();
+  });
+
+  it('lets go of its editor when the block is rendered again', async () => {
+    const editors = fakeTinyMce();
+    const { panel } = await openInCanvas(composition([[text('a', 'Un')]]));
+    jest.advanceTimersByTime(200);
+    panel.applySetting(panel.elementById('a'), {
+      key: 'align',
+      value: 'right',
+    });
+    await settled(panel);
+    expect(inTheCanvas(editors).remove).toHaveBeenCalled();
+  });
+
+  it('stores what the generator keeps, a lone paragraph as no paragraph', () => {
+    expect(toStored('<p>Un</p>')).toBe('Un');
+    expect(toStored('<p>Un</p><p>Deux</p>')).toContain('<p style="margin:0;">');
+    expect(toStored('<p><br></p>')).toBe('');
+    expect(toStored('<p onclick="x()">Un<script>x</script></p>')).toBe('Un');
+    ['Les ', '<p>Un</p><p>Deux </p>', 'Un<br>Deux'].forEach((typed) => {
+      expect(toStored(toStored(typed))).toBe(toStored(typed));
+    });
+  });
+
+  it('has the toolbar of the other texts, less the code and the AI', () => {
+    const options = composedTextOptions({
+      ...tinymceConfig,
+      toolbar1: `aiactions | ${tinymceConfig.toolbar1}`,
+    });
+    expect(options.toolbar1).toBe(tinymceConfig.toolbar1.replace(' code', ''));
+    expect(JSON.stringify(options.style_formats)).not.toContain('Code');
+    expect(options.plugins[0].split(' ')).not.toContain('code');
+    expect(tinymceConfig.toolbar1).toContain('code');
+  });
+});
+
+describe('an image', () => {
+  it('takes a file of the gallery as an absolute address, in one step', async () => {
+    const { vm, panel, block } = await openInCanvas(
+      composition([[image('i', '')]])
+    );
+    imageContext._src({ name: 'photo.png', url: 'photo.png' });
+    await settled(panel);
+    expect(element(block, 'i').src).toBe(`${IMAGES}photo.png`);
+    expect(block.builderHtml()).toContain(`src="${IMAGES}photo.png"`);
+    expect(imageContext._src()).toBe(`${IMAGES}photo.png`);
+    expect(vm.undoCount()).toBe(1);
+    vm.undo.execute();
+    await settled(panel);
+    await settled(panel);
+    expect(imageContext._src()).toBe('');
+    expect(block.builderHtml()).toBe('');
+  });
+
+  it('refuses what the generator would not send', () => {
+    expect(sourceOf('data:image/png;base64,AA', IMAGES)).toBeNull();
+    expect(sourceOf({}, IMAGES)).toBeNull();
+    expect(sourceOf('', IMAGES)).toBe('');
+    expect(sourceOf('https://x.test/a.png', IMAGES)).toBe(
+      'https://x.test/a.png'
+    );
+  });
+
+  it('asks the browser for no token', async () => {
+    const { canvas } = await openInCanvas(composition([[image('i', '')]]));
+    expect(canvas.innerHTML).not.toContain('lp-slot');
+  });
+
+  it('is changed in the email, not from the panel', async () => {
+    const { panel } = await openInCanvas(
+      composition([[image('i', 'https://x.test/a.png')]])
+    );
+    expect(panel.$el.querySelector('.bb-settings__thumb')).not.toBeNull();
+    expect(panel.$el.querySelector('.bb-settings__pick')).toBeNull();
+  });
+});

@@ -40,13 +40,19 @@ function markedMarkup(block, html) {
  * it again, but the nodes it replaced keep their parents.
  *
  * @param {Event} [evt]
- * @returns {{elementId: string}|{rowId: string, column: number}|null}
+ * @returns {{elementId: string, point: {x: number, y: number}}|
+ *   {rowId: string, column: number}|null}
  */
 function targetOf(evt) {
   const node = evt && evt.target;
   if (!node || typeof node.closest !== 'function') return null;
   const element = node.closest(`[${ELEMENT_ATTRIBUTE}]`);
-  if (element) return { elementId: element.getAttribute(ELEMENT_ATTRIBUTE) };
+  if (element) {
+    return {
+      elementId: element.getAttribute(ELEMENT_ATTRIBUTE),
+      point: { x: evt.clientX, y: evt.clientY },
+    };
+  }
 
   const selector = `[${COLUMN_ROW_ATTRIBUTE}]`;
   // The column's box is only as tall as what it holds: its cell counts too.

@@ -33,8 +33,8 @@ module.exports = `<div class="lp-comp" @focusout="endGesture">
           :element="element"
           :labels="settingsLabels"
           :group="contentGroup"
-          @change="applySetting(element, $event)"
-          @pick-image="pickImage(element, $event)" />
+          :picks-image="false"
+          @change="applySetting(element, $event)" />
       </section>
     </div>
 ${STRUCTURE_TAB}
