@@ -63,6 +63,18 @@ const CanvasEditingMixin = {
     },
 
     /**
+     * What of an element « Contenu » leaves to the email. Nothing in a block
+     * opened on an older generator's markup, shown as stored: there the panel
+     * is the only place to write, until the block is opened again.
+     *
+     * @returns {string|null} a key of the element
+     */
+    typedInCanvas(element) {
+      const slot = this.typesInPanel ? null : slotOf(element);
+      return slot && slot.tool !== 'image' ? slot.key : null;
+    },
+
+    /**
      * Called by the canvas each time it has rendered the open block.
      *
      * @param {HTMLElement} root what it rendered into

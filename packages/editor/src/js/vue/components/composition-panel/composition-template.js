@@ -17,8 +17,8 @@ module.exports = `<div class="lp-comp" @focusout="endGesture">
 
     <div v-if="tool === tools.CONTENT">
       <p v-if="contentElements.length === 0" class="lp-comp__empty">
-        {{ vm.t('composition-no-content') }}
-        <button type="button" class="lp-comp__link" @click="vm.selectedTool(tools.STRUCTURE)">{{ vm.t('composition-open-structure') }}</button>
+        {{ noContentMessage }}
+        <button v-if="contentIsEmpty" type="button" class="lp-comp__link" @click="vm.selectedTool(tools.STRUCTURE)">{{ vm.t('composition-open-structure') }}</button>
       </p>
       <section
         v-for="element in contentElements"
@@ -33,6 +33,7 @@ module.exports = `<div class="lp-comp" @focusout="endGesture">
           :element="element"
           :labels="settingsLabels"
           :group="contentGroup"
+          :without="typedInCanvas(element)"
           :picks-image="false"
           @change="applySetting(element, $event)" />
       </section>

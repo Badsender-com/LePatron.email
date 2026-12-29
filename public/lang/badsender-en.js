@@ -577,6 +577,7 @@ module.exports = {
   'composition-rebuilds-markup':
     'This block was composed with an earlier version: it will be rebuilt on the first change, and may look slightly different.',
   'composition-no-content': 'This block has no text, image or button yet.',
+  'composition-only-texts': 'This block has no link or image to set.',
   'composition-open-structure': 'Add an element',
   'composition-duplicate': 'Duplicate',
   'composition-rows': 'Rows of the block',

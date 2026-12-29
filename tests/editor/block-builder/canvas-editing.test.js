@@ -297,3 +297,51 @@ describe('an image', () => {
     expect(panel.$el.querySelector('.bb-settings__pick')).toBeNull();
   });
 });
+
+describe('« Contenu », beside a block edited in the email', () => {
+  const FIELD = '.bb-settings__field--';
+  const shows = (panel, key) => panel.$el.querySelector(FIELD + key) !== null;
+
+  it('leaves the texts to the email, and keeps the links and the images', async () => {
+    const { panel } = openPanel(
+      composition([
+        [
+          text('a', 'Un'),
+          button('b', 'Voir'),
+          image('i', 'https://x.test/a.png'),
+        ],
+      ])
+    );
+    await settled(panel);
+    expect(shows(panel, 'content')).toBe(false);
+    expect(shows(panel, 'label')).toBe(false);
+    ['href', 'src', 'alt'].forEach((key) => {
+      expect(shows(panel, key)).toBe(true);
+    });
+  });
+
+  it('offers no element to add when a block holds only texts', async () => {
+    const { panel } = openPanel(composition([[text('a', 'Un')]]));
+    await settled(panel);
+    const empty = panel.$el.querySelector('.lp-comp__empty');
+    expect(empty.textContent).toContain('composition-only-texts');
+    expect(empty.querySelector('button')).toBeNull();
+  });
+
+  it('keeps the texts of an older block while one types in them', async () => {
+    const state = composition([[button('b', 'Voir')]]);
+    const { vm, panel, block } = openPanel(state, { html: '<p>older</p>' });
+    await settled(panel);
+    const field = panel.$el.querySelector(`${FIELD}label input`);
+    field.value = 'Lire';
+    field.dispatchEvent(new window.Event('input'));
+    await settled(panel);
+    expect(element(block, 'b').label).toBe('Lire');
+    expect(panel.$el.querySelector(`${FIELD}label input`)).toBe(field);
+
+    panel.openBlock(null);
+    panel.openBlock(vm.content());
+    await settled(panel);
+    expect(shows(panel, 'label')).toBe(false);
+  });
+});

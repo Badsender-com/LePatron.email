@@ -597,6 +597,7 @@ module.exports = {
     'Ce bloc a été composé avec une version précédente : il sera reconstruit à la première modification, son rendu peut légèrement changer.',
   'composition-no-content':
     "Ce bloc n'a pas encore de texte, d'image ni de bouton.",
+  'composition-only-texts': "Ce bloc n'a ni lien ni image à régler.",
   'composition-open-structure': 'Ajouter un élément',
   'composition-duplicate': 'Dupliquer',
   'composition-rows': 'Lignes du bloc',

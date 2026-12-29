@@ -56,6 +56,9 @@ const PALETTE_ICONS = {
 // others — an image chosen, an alignment pressed — are a step each.
 const PRESSED_FIELDS = new Set(['align', 'src']);
 
+const contentFieldsOf = (element) =>
+  fieldsOf(element.type, FIELD_GROUPS.CONTENT);
+
 const CompositionPanel = {
   name: 'CompositionPanel',
   components: { ElementSettings: ElementSettingsComponent, ColorField },
@@ -93,10 +96,24 @@ const CompositionPanel = {
     },
 
     // The elements « Contenu » shows, in the order of the block: a divider or
-    // a spacer says nothing.
+    // a spacer says nothing, and a text is written in the email.
     contentElements() {
-      return elementsOfState(this.state).filter(
-        (element) => fieldsOf(element.type, FIELD_GROUPS.CONTENT).length > 0
+      return elementsOfState(this.state).filter((element) =>
+        contentFieldsOf(element).some(
+          (field) => field.key !== this.typedInCanvas(element)
+        )
+      );
+    },
+
+    contentIsEmpty() {
+      return !elementsOfState(this.state).some(
+        (element) => contentFieldsOf(element).length > 0
+      );
+    },
+
+    noContentMessage() {
+      return this.vm.t(
+        this.contentIsEmpty ? 'composition-no-content' : 'composition-only-texts'
       );
     },
 

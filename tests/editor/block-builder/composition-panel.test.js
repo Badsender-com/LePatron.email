@@ -218,7 +218,7 @@ describe('the tabs', () => {
         (node) => node.className.split('--')[1]
       );
     await settled(panel);
-    expect(fields()).toEqual(['label', 'href']);
+    expect(fields()).toEqual(['href']);
     vm.selectedTool(2);
     panel.selectElement('b');
     await settled(panel);

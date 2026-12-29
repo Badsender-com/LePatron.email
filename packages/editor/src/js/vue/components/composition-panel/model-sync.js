@@ -44,6 +44,9 @@ const ModelSyncMixin = {
     // Said before the first change, as the modal does.
     replacesExistingMarkup: false,
     rebuildsMarkup: false,
+    // Such a block was open: its texts keep their fields until it closes, or
+    // the one being typed in would go at its first letter.
+    typesInPanel: false,
     // 'rows' or 'size' when the last change could not be stored.
     refusal: null,
   }),
@@ -103,6 +106,7 @@ const ModelSyncMixin = {
         this.vm.openComposition(null);
         this.vm.openCompositionMarkup(null);
       }
+      this.typesInPanel = false;
       this.block = null;
     },
 
@@ -125,6 +129,7 @@ const ModelSyncMixin = {
       this.replacesExistingMarkup = !restored && html !== '';
       this.rebuildsMarkup =
         Boolean(restored) && html !== generate(this.state);
+      if (this.rebuildsMarkup) this.typesInPanel = true;
     },
 
     // The markup and the state change one after the other: read once, after.

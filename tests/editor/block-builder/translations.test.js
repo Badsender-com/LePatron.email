@@ -34,6 +34,8 @@ const templateKeys = Array.from(
 // The row panel's labels carry variables, so it builds them in script.
 const scriptKeys = [
   'block-builder-drop-here',
+  'composition-no-content',
+  'composition-only-texts',
   'composition-row',
   'composition-row-one',
   'composition-fold',

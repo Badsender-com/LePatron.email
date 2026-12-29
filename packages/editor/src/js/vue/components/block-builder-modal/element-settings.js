@@ -65,6 +65,8 @@ const ElementSettingsComponent = Vue.component('ElementSettings', {
     labels: { type: Object, default: () => ({}) },
     // One group of fields (FIELD_GROUPS), or all of them.
     group: { type: String, default: null },
+    // The key of a field left out: set somewhere else.
+    without: { type: String, default: null },
     // Not in the editor's panel: there an image is changed in the email.
     picksImage: { type: Boolean, default: true },
   },
@@ -72,7 +74,9 @@ const ElementSettingsComponent = Vue.component('ElementSettings', {
   computed: {
     fields() {
       if (!this.element) return [];
-      return fieldsOf(this.element.type, this.group);
+      return fieldsOf(this.element.type, this.group).filter(
+        (field) => field.key !== this.without
+      );
     },
   },
   methods: {
