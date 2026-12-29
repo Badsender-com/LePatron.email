@@ -37,22 +37,22 @@ const {
 // same, through `auxclick` rather than `click`: cancelled the same way.
 const LINK_EVENTS = ['click', 'auxclick'];
 
-// The markup of an open composition as last rendered. While one types in it the
-// block changes at each key and this does not: the canvas is left alone, with
+// The markup of a composition edited in the canvas, and by what, as last
+// rendered. While one types in it the block changes at each key and this does not: the canvas is left alone, with
 // the text editor under the cursor (ext/composition-panel/slot-template.js).
 const RENDERED = 'lpRenderedComposition';
 
-function renderOpenComposition(element, markup, bindingContext) {
-  if (ko.utils.domData.get(element, RENDERED) === markup) return;
-  ko.utils.domData.set(element, RENDERED, markup);
+function renderComposition(element, { markup, edit }, bindingContext) {
+  const last = ko.utils.domData.get(element, RENDERED);
+  if (last && last.markup === markup && last.edit === edit) return;
+  ko.utils.domData.set(element, RENDERED, { markup, edit });
   ko.utils.setHtml(
     element,
     withoutImageTokens(
       neutralizeHtmlForPreview(markup, undefined, { composition: true })
     )
   );
-  const { editInCanvas } = bindingContext.$root;
-  if (editInCanvas) ko.ignoreDependencies(editInCanvas, null, [element, bindingContext]);
+  if (edit) ko.ignoreDependencies(edit, null, [element, bindingContext]);
 }
 
 function keepLinksInPlace(event) {
@@ -61,8 +61,15 @@ function keepLinksInPlace(event) {
   if (link) event.preventDefault();
 }
 
-const openMarkup = (root, block) =>
-  root.isCompositionOpen(block) ? root.openCompositionMarkup() : null;
+/** What of a composed block is edited here, open in the panel or not. */
+function editedComposition(root, block) {
+  const open = root.isCompositionOpen(block);
+  const markup = open
+    ? root.openCompositionMarkup()
+    : root.closedCompositionMarkup(block);
+  if (!markup) return null;
+  return { markup, edit: open ? root.editInCanvas : root.editClosedImages };
+}
 
 ko.bindingHandlers[SYNTHETIC_BLOCK_BINDING] = {
   init: function (element, valueAccessor, allBindings, viewModel, context) {
@@ -90,9 +97,10 @@ ko.bindingHandlers[SYNTHETIC_BLOCK_BINDING] = {
       // composing (ext/composition-panel/view-model.js).
       const root = bindingContext.$root;
       const composition = Boolean(root && root.compositionMarkup);
-      const open = composition && openMarkup(root, bindingContext.$data);
-      if (open) {
-        renderOpenComposition(element, open, bindingContext);
+      const edited =
+        composition && editedComposition(root, bindingContext.$data);
+      if (edited) {
+        renderComposition(element, edited, bindingContext);
         return;
       }
       ko.utils.domData.set(element, RENDERED, undefined);

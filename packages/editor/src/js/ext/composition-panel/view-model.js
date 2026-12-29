@@ -6,6 +6,7 @@ const {
   isEmptySyntheticBlock,
 } = require('../synthetic-blocks/block-state.js');
 const { markedMarkup, targetOf } = require('./canvas-markup.js');
+const { addClosedImages } = require('./closed-images.js');
 
 // Composing a block in the email: what the editor's templates and the panel
 // (vue/compositionPanelPlugin.js) share.
@@ -63,9 +64,16 @@ function compositionViewModel(vm) {
     return vm.openComposition() === ko.unwrap(block);
   };
 
-  // Whether it is drawn from the composition: its elements still blank show.
+  addClosedImages(vm);
+
+  // Whether it is drawn from the composition: its elements still blank show,
+  // its images alone when it is not open.
   vm.showsOpenComposition = function (block) {
-    return Boolean(vm.isCompositionOpen(block) && vm.openCompositionMarkup());
+    return Boolean(
+      vm.isCompositionOpen(block)
+        ? vm.openCompositionMarkup()
+        : vm.closedCompositionMarkup(block)
+    );
   };
 
   // Read by the `lpSyntheticBlock` binding, in the canvas only.

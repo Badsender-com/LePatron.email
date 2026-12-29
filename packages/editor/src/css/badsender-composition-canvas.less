@@ -55,11 +55,12 @@
   }
 
   .lp-canvas-slot span[style*='font-size'] { line-height: 1.5; }
+}
 
-  .lp-canvas-image__empty {
-    height: 120px;
-    background: #eee @composition-image-icon no-repeat center;
-  }
+// In a block that is not selected too: it takes a drop all the same.
+#main-wysiwyg-area .lp-canvas-image__empty {
+  height: 120px;
+  background: #eee @composition-image-icon no-repeat center;
 }
 
 // ===== « Structure »: only the block =====

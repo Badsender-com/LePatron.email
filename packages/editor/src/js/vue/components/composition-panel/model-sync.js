@@ -5,8 +5,9 @@ const {
   BLOCK_BUILDER_BLOCK,
 } = require('../../../ext/synthetic-blocks/block-types.js');
 const {
-  validateBlockBuilderLength,
-} = require('../../../ext/synthetic-blocks/validate.js');
+  refusalOf,
+  writeToBlock,
+} = require('../../../ext/composition-panel/store-composition.js');
 const {
   generate,
   emptyState,
@@ -15,9 +16,6 @@ const {
   parseState,
   serialiseState,
 } = require('../../../../../../shared/block-builder/state.js');
-const {
-  isWritableComposition,
-} = require('../../../../../../shared/block-builder/composition.js');
 
 // The composition and the block it is stored in, kept in step both ways.
 //
@@ -182,15 +180,8 @@ const ModelSyncMixin = {
       const html = generate(this.state);
       const name = this.nextGesture;
       this.nextGesture = null;
-      if (!isWritableComposition(this.state)) {
-        this.refusal = 'rows';
-        return;
-      }
-      if (!validateBlockBuilderLength(html, serialised).valid) {
-        this.refusal = 'size';
-        return;
-      }
-      this.refusal = null;
+      this.refusal = refusalOf(this.state, html, serialised);
+      if (this.refusal) return;
       this.replacesExistingMarkup = false;
       this.rebuildsMarkup = false;
       this.stored = serialised;
@@ -202,8 +193,7 @@ const ModelSyncMixin = {
       this.gesture = name;
       this.writing = true;
       try {
-        this.htmlOf()(html);
-        this.stateOf()(serialised);
+        writeToBlock(this.block, html, serialised);
       } finally {
         this.writing = false;
       }

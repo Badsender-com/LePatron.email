@@ -34,22 +34,31 @@ function withToken(element) {
   return shown;
 }
 
-/**
- * @param {Object} state a composition
- * @returns {Object} the same, a token in each slot edited in place
- */
-function withSlotTokens(state) {
+function withElements(state, change) {
   return {
     ...state,
     rows: (state.rows || []).map((row) => ({
       ...row,
       columns: (row.columns || []).map((column) => ({
         ...column,
-        elements: (column.elements || []).map(withToken),
+        elements: (column.elements || []).map(change),
       })),
     })),
   };
 }
+
+/**
+ * @param {Object} state a composition
+ * @returns {Object} the same, a token in each slot edited in place
+ */
+const withSlotTokens = (state) => withElements(state, withToken);
+
+/** The same for its images alone: what a block edits while it is not open. */
+const withImageTokens = (state) =>
+  withElements(state, (element) => {
+    const slot = slotOf(element);
+    return slot && slot.tool === 'image' ? withToken(element) : element;
+  });
 
 /** The token is no picture: without this, the browser would ask for it. */
 function withoutImageTokens(html) {
@@ -72,4 +81,10 @@ function takeSlotNode(root, slot) {
   return node || null;
 }
 
-module.exports = { slotOf, withSlotTokens, withoutImageTokens, takeSlotNode };
+module.exports = {
+  slotOf,
+  withSlotTokens,
+  withImageTokens,
+  withoutImageTokens,
+  takeSlotNode,
+};
