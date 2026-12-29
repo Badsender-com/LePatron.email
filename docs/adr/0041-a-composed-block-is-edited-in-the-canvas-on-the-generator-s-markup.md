@@ -2,6 +2,7 @@
 
 - Status: proposed (draft, from the [canvas composition spike](../plans/block-builder-canvas-composition-spike.md))
 - Date: 2026-12-18, revised 2026-12-29 (three tabs instead of a focus mode)
+- Epic: #1909
 
 A composed block is edited in a modal today, which hides the blocks around it and none of whose tools are the canvas's: no image upload, gallery or image editor, a text field of its own. The canvas's tools all work on Knockout observables (`wysiwyg` on a text, `wysiwygImg` on an image's source, `$root.selectItem` for the panel), not on the template converter. So a composed block is edited **in the canvas**: the canvas renders it with the shared generator, marks each editable slot, and hands each one the canvas's own tool. What is stored and exported does not change. It is composed from the left panel, in three tabs — content, structure, styles — with no mode to enter and nothing to apply.
 

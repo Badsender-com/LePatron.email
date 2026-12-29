@@ -3,6 +3,7 @@
 - Status: proposed (draft, from the [canvas composition spike](../plans/block-builder-canvas-composition-spike.md))
 - Date: 2026-12-18
 - Amends: [ADR 0027](./0027-a-saved-composed-block-is-a-stamp-that-remembers-its-origin.md), on what `block.compose` judges
+- Epic: #1909
 
 ADR 0027 gave composing its own capability and said that a composed block's texts are content, the business of `mailing.edit-content`, but let the gate judge the whole block, texts included, until inline editing could tell the two apart. A composed block is often made to be reused: a generic block, saved in the library with placeholder words and images, that each email fills in. Whoever fills it in must change its texts, links and images without composing it again. So a composed block's **content** — what its elements say, where they link, which image they show — is edited with `mailing.edit-content`, in the canvas, as in a template block; its **composition** — rows, columns, which elements, in which order, and every setting that lays them out or styles them — stays behind `block.compose`. The right to compose judges the composition without the content.
 
