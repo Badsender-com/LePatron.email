@@ -52,7 +52,7 @@ function checkDefault(where, slot) {
 
 /**
  * `translatable` only where it decides something: on an ATTR slot, which may
- * hold prose or a keyword. TEXT and RICH_TEXT are always translated; on a URL,
+ * hold prose or a keyword. TEXT, RICH_TEXT and INLINE_TEXT are always translated; on a URL,
  * a colour or a size the flag would send a value the markup depends on to the
  * provider, and bring back a broken one.
  */
@@ -64,7 +64,7 @@ function checkTranslatable(where, slot) {
   if (slot.context !== 'ATTR') {
     throw new Error(
       `${where} is ${slot.context}: only an ATTR slot may declare ` +
-        'translatable (TEXT and RICH_TEXT always are, the others never).'
+        'translatable (TEXT, RICH_TEXT and INLINE_TEXT always are, the others never).'
     );
   }
 }

@@ -20,7 +20,7 @@
 // markup: an empty `href` links to the page itself. See ../manifest.js.
 //
 // `canvas` names the tool that edits a slot in the email itself: 'rich-text',
-// 'plain-text' or 'image' (../manifest.js canvasSlotOf).
+// 'inline-text' or 'image' (../manifest.js canvasSlotOf).
 //
 // A component whose markup branches also declares `variants` here — see
 // image.slots.js. The button has one shape, so it has none.
@@ -30,10 +30,11 @@ module.exports = {
     // Required: a button with no label is not sent (../manifest.js
     // requiredOf).
     label: {
-      context: 'TEXT',
+      // Bold, a colour, on one line and without a link: it is in one.
+      context: 'INLINE_TEXT',
       default: '',
       required: true,
-      canvas: 'plain-text',
+      canvas: 'inline-text',
     },
     href: { context: 'URL', default: '', fallback: '#' },
     backgroundColor: { context: 'COLOR', default: '#000000' },

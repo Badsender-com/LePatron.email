@@ -34,7 +34,7 @@ function elementLabel(element, name, blank) {
     if (plain) return `${name} — ${plain.slice(0, 28)}`;
   }
   if (element.type === 'button' && element.label) {
-    return `${name} — ${element.label.slice(0, 28)}`;
+    return `${name} — ${plainTextOf(element.label).slice(0, 28)}`;
   }
   return name;
 }

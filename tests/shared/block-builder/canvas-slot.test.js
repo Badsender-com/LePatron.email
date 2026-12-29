@@ -16,17 +16,20 @@ describe('the slot of an element edited in the canvas', () => {
     expect(slots).toEqual({
       text: { key: 'content', tool: 'rich-text' },
       image: { key: 'src', tool: 'image' },
-      button: { key: 'label', tool: 'plain-text' },
+      button: { key: 'label', tool: 'inline-text' },
       divider: null,
       spacer: null,
     });
   });
 
   it('refuses two of them, and a tool that writes another context', () => {
-    const slot = { context: 'TEXT', canvas: 'plain-text' };
+    const slot = { context: 'INLINE_TEXT', canvas: 'inline-text' };
     expect(() => canvasSlotOf({ slots: { a: slot, b: slot } })).toThrow();
     expect(() =>
       canvasSlotOf({ slots: { a: { context: 'URL', canvas: 'rich-text' } } })
+    ).toThrow();
+    expect(() =>
+      canvasSlotOf({ slots: { a: { ...slot, context: 'TEXT' } } })
     ).toThrow();
   });
 });

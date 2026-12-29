@@ -3,8 +3,8 @@
 // Allow-list sanitiser for the text element.
 //
 // Text is edited with TinyMCE, so it arrives as markup: bold, italic, links,
-// paragraphs, coloured words. Escaping it would show the tags; passing it through would ship
-// whatever a paste carried.
+// paragraphs, coloured words. Escaping it would show the tags; passing it
+// through would ship whatever a paste carried.
 //
 // This REBUILDS rather than cleans. A cleaner looks for what is dangerous and
 // removes it, which fails the day an attacker knows a trick the list does not.
@@ -29,29 +29,11 @@ const {
   isSafeUrl,
 } = require('./escape-primitives.js');
 const { tagEnds, readTag } = require('./rich-text-scanner.js');
-const {
-  keepStyles,
-  SPAN_STYLES,
-  LINK_STYLES,
-} = require('./rich-text-styles.js');
+const { keepStyles } = require('./rich-text-styles.js');
+const { ALLOWED, ALLOWED_INLINE } = require('./rich-text-rules.js');
 
-// What an email text may contain: what the editor's text toolbar writes
-// (ADR 0041). `styles` is a closed list of properties (rich-text-styles.js);
-// no class, no other attribute.
-const ALLOWED = {
-  strong: { attributes: [] },
-  b: { attributes: [] },
-  em: { attributes: [] },
-  i: { attributes: [] },
-  u: { attributes: [] },
-  sup: { attributes: [] },
-  sub: { attributes: [] },
-  br: { attributes: [], void: true },
-  a: { attributes: ['href'], styles: LINK_STYLES },
-  // Only there for its styles: without one, it is dropped.
-  span: { attributes: [], styles: SPAN_STYLES, bare: false },
-  p: { attributes: [], block: true },
-};
+// Where a line ended in what is held to one: a space, or two words would meet.
+const LINE_ENDS = new Set(['br', 'p', 'div', 'li']);
 
 // A paragraph's margins are written on it: no style sheet of the template
 // reaches a composed block, and each client, Outlook first, has its own. The
@@ -163,7 +145,8 @@ function keepAttributes(raw, allowed, styles) {
  * style — is closed by nothing.
  */
 class OpenTags {
-  constructor() {
+  constructor(allowed) {
+    this.allowed = allowed;
     this.tags = [];
     // At most one at a time: known without looking for it, or a run of tags
     // would be read again from each of them.
@@ -176,7 +159,7 @@ class OpenTags {
 
   push(tag, written) {
     this.tags.push({ tag, written });
-    if (ALLOWED[tag].block) this.hasBlock = true;
+    if (this.allowed[tag].block) this.hasBlock = true;
   }
 
   /** Closes down to the last `tag`, itself included, or all of them. */
@@ -184,7 +167,7 @@ class OpenTags {
     let out = '';
     while (this.tags.length) {
       const closed = this.tags.pop();
-      if (ALLOWED[closed.tag].block) this.hasBlock = false;
+      if (this.allowed[closed.tag].block) this.hasBlock = false;
       if (closed.written) out += `</${closed.tag}>`;
       if (closed.tag === tag) break;
     }
@@ -201,12 +184,14 @@ class OpenTags {
  * @returns {string}
  */
 function emitTag({ tag, isClose, attributes }, open, first) {
-  if (!Object.prototype.hasOwnProperty.call(ALLOWED, tag)) {
+  const { allowed } = open;
+  if (!Object.prototype.hasOwnProperty.call(allowed, tag)) {
     // Anything else: dropped, content kept.
-    return '';
+    const endsLine = LINE_ENDS.has(tag) && (tag === 'br' || isClose);
+    return allowed === ALLOWED_INLINE && endsLine ? ' ' : '';
   }
 
-  const rule = ALLOWED[tag];
+  const rule = allowed[tag];
   if (rule.void) return `<${tag} />`;
 
   // A paragraph ends what is open in it, and never holds another: that is how
@@ -230,9 +215,10 @@ function emitTag({ tag, isClose, attributes }, open, first) {
 
 /**
  * @param {*} html
+ * @param {Object} [allowed] ALLOWED, or ALLOWED_INLINE for one line of words
  * @returns {string} markup containing only allowed tags
  */
-function sanitizeRichText(html) {
+function sanitizeRichText(html, allowed = ALLOWED) {
   if (typeof html !== 'string' || html === '') return '';
 
   const ends = tagEnds(html);
@@ -241,7 +227,7 @@ function sanitizeRichText(html) {
   // Set while inside a tag whose content must be dropped, so its text is
   // swallowed until the matching close.
   let dropping = null;
-  const open = new OpenTags();
+  const open = new OpenTags(allowed);
   // Whether anything but white space is written yet.
   let started = false;
   const write = (markup) => {
@@ -281,4 +267,12 @@ function sanitizeRichText(html) {
   return out;
 }
 
-module.exports = { sanitizeRichText, ALLOWED };
+/** The label of a button: see ALLOWED_INLINE. */
+const sanitizeInlineText = (html) => sanitizeRichText(html, ALLOWED_INLINE);
+
+module.exports = {
+  sanitizeRichText,
+  sanitizeInlineText,
+  ALLOWED,
+  ALLOWED_INLINE,
+};

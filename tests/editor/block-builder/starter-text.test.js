@@ -152,7 +152,7 @@ describe('the settings field shows it as a placeholder', () => {
     modal.addElement('button');
     await Vue.nextTick();
 
-    const input = document.querySelector('.bb-settings input[type="text"]');
+    const input = document.querySelector('.bb-settings textarea');
     expect(input.getAttribute('placeholder')).toBe(BUTTON_STARTER);
     expect(input.value).toBe('');
   });

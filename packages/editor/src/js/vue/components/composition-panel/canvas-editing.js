@@ -10,10 +10,8 @@ const {
 } = require('../../../ext/composition-panel/slot-template.js');
 const {
   canvasRichText,
+  canvasInlineText,
 } = require('../../../ext/composition-panel/canvas-rich-text.js');
-const {
-  canvasPlainText,
-} = require('../../../ext/composition-panel/canvas-plain-text.js');
 const { canvasImage } = require('../../../ext/composition-panel/canvas-image.js');
 const { STARTERS } = require('../block-builder-modal/element-settings.js');
 
@@ -27,7 +25,7 @@ const { STARTERS } = require('../block-builder-modal/element-settings.js');
 
 const TOOLS = {
   'rich-text': canvasRichText,
-  'plain-text': canvasPlainText,
+  'inline-text': canvasInlineText,
   image: canvasImage,
 };
 

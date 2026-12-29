@@ -66,7 +66,7 @@ module.exports = {
 };
 ```
 
-- `context` is what makes a value safe where it lands: `TEXT`, `RICH_TEXT`,
+- `context` is what makes a value safe where it lands: `TEXT`, `RICH_TEXT`, `INLINE_TEXT`,
   `ATTR`, `URL`, `COLOR`, `PX`, `CSS_VALUE`, and `MARKUP` in a layout only (see
   `../slot-contexts.js`).
 - `default` is the value a new element starts with — an integer for `PX`, a
@@ -76,7 +76,7 @@ module.exports = {
 - `fallback` overrides that second use, when the default would be wrong in the
   markup (an empty `href` links to the page itself).
 - `translatable: true` marks an `ATTR` slot whose value is prose (an image
-  `alt`), so the AI translation rewrites it. `TEXT` and `RICH_TEXT` slots are
+  `alt`), so the AI translation rewrites it. `TEXT`, `RICH_TEXT` and `INLINE_TEXT` slots are
   always translated; `URL`, `COLOR`, `PX` and `CSS_VALUE` never are, and the
   compiler refuses the flag on them.
 
@@ -106,7 +106,7 @@ ignored — and is refused instead, with the reason.
   bound: `const props = defineProps(…)`). No `computed`, no import, no
   `withDefaults`: defaults belong to the manifest.
 - Props rendered as they are: `{{ label }}`, `:href="href"`,
-  `` :style="`color:${color};`" ``, `v-html="content"` for `RICH_TEXT`. No
+  `` :style="`color:${color};`" ``, `v-html="content"` for `RICH_TEXT` and `INLINE_TEXT`. No
   method call or transformation on a prop (`label.toUpperCase()`): the value is
   only known at render time.
 - `v-if` only on a prop a variant fixes, never on something the user types.
@@ -123,7 +123,7 @@ render time, and `undefined`, `null` or `NaN` in the output.
 - `defineProps` and the manifest name the same props, both ways; the template
   reads nothing else.
 - Every slot is rendered by at least one variant.
-- Each slot's context must fit where it lands: `TEXT`/`RICH_TEXT` in text
+- Each slot's context must fit where it lands: `TEXT`/`RICH_TEXT`/`INLINE_TEXT` in text
   content; `URL` as the whole value of `href`, `src` (and other fetched
   attributes); `COLOR`/`PX`/`CSS_VALUE` in `style` or other attribute values;
   `ATTR` in attribute values other than `style`; `MARKUP` in text content only,

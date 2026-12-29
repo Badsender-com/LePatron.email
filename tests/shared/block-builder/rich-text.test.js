@@ -7,6 +7,7 @@
 
 const {
   sanitizeRichText,
+  sanitizeInlineText,
 } = require('../../../packages/shared/block-builder/rich-text.js');
 const {
   BUILDER_STATE_MAX_LENGTH,
@@ -105,6 +106,30 @@ describe('what the full toolbar writes', () => {
         '<span class="x"><span style="color:red">a</span></span>b</span>'
       )
     ).toBe('<span style="color:red">a</span>b');
+  });
+});
+
+describe('one line of words, a button label', () => {
+  it('keeps the formatting that does not change its line', () => {
+    const label =
+      '<strong>A</strong> <em>b</em> <u>c</u> 1<sup>er</sup> ' +
+      '<span style="color:#cc0000">d</span>';
+    expect(sanitizeInlineText(label)).toBe(label);
+  });
+
+  it('keeps the words of a link, a paragraph and a line break', () => {
+    expect(
+      sanitizeInlineText('<p>A</p><p>b<br>c <a href="https://x.test">d</a></p>')
+    ).toBe('A b c d ');
+    expect(sanitizeInlineText('<span style="font-size:40px">A</span>')).toBe(
+      'A'
+    );
+  });
+
+  it('drops what can execute', () => {
+    expect(
+      sanitizeInlineText('<img src=x onerror=1><script>x()</script>A')
+    ).toBe('A');
   });
 });
 

@@ -12,9 +12,12 @@
 const {
   VALID_ELEMENTS,
   VALID_STYLES,
+  VALID_INLINE_ELEMENTS,
+  VALID_INLINE_STYLES,
 } = require('../../../packages/editor/src/js/vue/components/block-builder-modal/rich-text-field.js');
 const {
   ALLOWED,
+  ALLOWED_INLINE,
   sanitizeRichText,
 } = require('../../../packages/shared/block-builder/rich-text.js');
 
@@ -37,39 +40,41 @@ function rulesOf(validElements) {
 
 const tagsOf = (validElements) => Object.keys(rulesOf(validElements));
 
-describe('the editor and the sanitiser agree', () => {
-  it('every tag TinyMCE may produce survives the sanitiser', () => {
-    tagsOf(VALID_ELEMENTS).forEach((tag) => {
-      expect(Object.prototype.hasOwnProperty.call(ALLOWED, tag)).toBe(true);
+describe.each([
+  ['a text', VALID_ELEMENTS, VALID_STYLES, ALLOWED],
+  ['a label', VALID_INLINE_ELEMENTS, VALID_INLINE_STYLES, ALLOWED_INLINE],
+])(
+  'the editor and the sanitiser agree on %s',
+  (_, elements, styles, allowed) => {
+    it('on every tag', () => {
+      expect(tagsOf(elements).sort()).toEqual(Object.keys(allowed).sort());
     });
-  });
 
-  it('every tag the sanitiser keeps can be produced', () => {
-    const editable = new Set(tagsOf(VALID_ELEMENTS));
-
-    Object.keys(ALLOWED).forEach((tag) => {
-      expect(editable.has(tag)).toBe(true);
+    // Same rule for attributes: one TinyMCE lets through and the sanitiser drops
+    // — a link's `target` — reads as a setting that does not stick.
+    it('on the attributes of each', () => {
+      Object.keys(allowed).forEach((tag) => {
+        expect(rulesOf(elements)[tag].slice().sort()).toEqual(
+          allowed[tag].attributes
+            .concat(allowed[tag].styles ? 'style' : [])
+            .sort()
+        );
+      });
     });
-  });
 
-  // Same rule for attributes: one TinyMCE lets through and the sanitiser drops
-  // — a link's `target` — reads as a setting that does not stick.
-  it.each(Object.keys(ALLOWED))('allows the same attributes on %s', (tag) => {
-    expect(rulesOf(VALID_ELEMENTS)[tag].slice().sort()).toEqual(
-      ALLOWED[tag].attributes.concat(ALLOWED[tag].styles ? 'style' : []).sort()
-    );
-  });
+    it('on the styles, on the same tags', () => {
+      const kept = Object.keys(allowed).filter((tag) => allowed[tag].styles);
+      expect(Object.keys(styles).sort()).toEqual(kept.sort());
+      kept.forEach((tag) =>
+        expect(styles[tag].split(',').sort()).toEqual(
+          Object.keys(allowed[tag].styles).sort()
+        )
+      );
+    });
+  }
+);
 
-  it('allows the same styles, on the same tags', () => {
-    const kept = Object.keys(ALLOWED).filter((tag) => ALLOWED[tag].styles);
-    expect(Object.keys(VALID_STYLES).sort()).toEqual(kept.sort());
-    kept.forEach((tag) =>
-      expect(VALID_STYLES[tag].split(',').sort()).toEqual(
-        Object.keys(ALLOWED[tag].styles).sort()
-      )
-    );
-  });
-
+describe('the text editor', () => {
   // The attribute that can execute, and the only one that names a URL.
   it('allows href on links, on both sides', () => {
     expect(rulesOf(VALID_ELEMENTS).a).toContain('href');

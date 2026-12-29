@@ -50,7 +50,8 @@ const FIELDS = {
     {
       key: 'label',
       labelKey: 'block-builder-field-label',
-      type: 'text',
+      type: 'richtext',
+      inline: true,
       placeholderKey: 'block-builder-starter-button',
     },
     { key: 'href', labelKey: 'block-builder-field-link', type: 'text' },

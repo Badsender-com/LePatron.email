@@ -33,13 +33,17 @@
   }
 
   // The label's own width, where nothing else gives the button one.
-  .lp-canvas-slot--plain {
+  .lp-canvas-slot--inline {
+    display: inline-block;
     white-space: pre-wrap;
 
     &.lp-canvas-slot--blank::before {
       float: none;
       height: auto;
     }
+
+    // The editor's own, at the end: it would be a second line.
+    br { display: none; }
   }
 
   // What the generator writes on what is sent (rich-text.js), paragraphs just

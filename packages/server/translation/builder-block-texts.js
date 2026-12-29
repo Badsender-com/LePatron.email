@@ -72,7 +72,7 @@ function findBuilderBlocks(data) {
  * The translatable texts of every composed block.
  *
  * Which fields count is decided by the element's own manifest, not by its
- * field names: TEXT and RICH_TEXT slots, and the ATTR slots declared
+ * field names: TEXT, RICH_TEXT and INLINE_TEXT slots, and the ATTR slots declared
  * translatable (an image `alt`) — see translatableOf in
  * packages/shared/block-builder/manifest.js. A URL, a colour or a size is
  * never sent, whatever it is called. The value filter is still the generic

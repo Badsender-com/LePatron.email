@@ -33,7 +33,7 @@ const URL_ATTRIBUTES = new Set([
 // already refused it anywhere but a layout's manifest, so reaching here means
 // the generator fills it with its own output.
 const ALLOWED = {
-  text: ['TEXT', 'RICH_TEXT', 'MARKUP'],
+  text: ['TEXT', 'RICH_TEXT', 'INLINE_TEXT', 'MARKUP'],
   url: ['URL'],
   style: ['COLOR', 'PX', 'CSS_VALUE'],
   attribute: ['ATTR', 'COLOR', 'PX', 'CSS_VALUE'],

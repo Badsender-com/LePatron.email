@@ -18,6 +18,10 @@
 // Tap target: the default vertical padding plus the line height clears 44px, the
 // minimum the design rules ask for.
 //
+// The label is INLINE_TEXT: a few words may be bold or coloured, through the
+// same allow-list as a text, less what would break the button (rich-text.js).
+// Hence `v-html`, as in text.vue.
+//
 // What every component here may and may not do — and why — is in README.md,
 // next to this file.
 //
@@ -71,8 +75,8 @@ defineProps({
                 target="_blank"
                 class="inline-block"
                 :style="`padding:${verticalPadding}px ${horizontalPadding}px; font-family:${fontFamily}; font-size:${fontSize}px; line-height:${lineHeight}px; color:${color}; text-decoration:none; border-radius:${borderRadius}px; mso-line-height-rule:exactly;`"
-                >{{ label }}</a
-              >
+                v-html="label"
+              ></a>
             </td>
           </tr>
         </table>

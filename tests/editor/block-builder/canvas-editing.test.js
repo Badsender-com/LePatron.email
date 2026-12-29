@@ -78,10 +78,39 @@ async function openInCanvas(state) {
   return { ...opened, canvas: host.querySelector('.canvas') };
 }
 
-function type(node, words) {
-  node.textContent = words;
-  node.dispatchEvent(new window.Event('input', { bubbles: true }));
-}
+const fakeTinyMce = () => {
+  const created = [];
+  window.tinymce = {
+    get: () => null,
+    init(options) {
+      const listeners = {};
+      const editor = {
+        options,
+        on: (names, fn) =>
+          names.split(' ').forEach((name) => {
+            listeners[name] = fn;
+          }),
+        fire: (name, event = {}) => listeners[name](event),
+        getContent: () => options.target.innerHTML,
+        setContent: jest.fn((html) => {
+          options.target.innerHTML = html;
+        }),
+        remove: jest.fn(),
+        nodeChanged() {},
+      };
+      options.setup(editor);
+      editor.fire('init');
+      created.push(editor);
+    },
+  };
+  return created;
+};
+
+// The panel has a field for the text too, with an editor of its own.
+const inTheCanvas = (editors) =>
+  editors.find(({ options }) =>
+    options.target.classList.contains('lp-canvas-slot')
+  );
 
 beforeEach(() => {
   imageContext = null;
@@ -100,45 +129,67 @@ afterEach(() => {
 });
 
 describe('a button’s label, typed on the button', () => {
+  let editors;
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    editors = fakeTinyMce();
+  });
+  afterEach(() => jest.useRealTimers());
+
+  async function openLabel(state) {
+    const opened = await openInCanvas(state);
+    jest.advanceTimersByTime(200);
+    const editor = inTheCanvas(editors);
+    const write = async (html) => {
+      editor.options.target.innerHTML = html;
+      editor.fire('input');
+      await settled(opened.panel);
+    };
+    return { ...opened, editor, label: editor.options.target, write };
+  }
+
   it('is stored without rendering the block again, in one step', async () => {
-    const { vm, panel, block, canvas } = await openInCanvas(
+    const { vm, block, canvas, label, write } = await openLabel(
       composition([[button('b', 'Voir')]])
     );
-    const label = canvas.querySelector('[contenteditable]');
     expect(label.textContent).toBe('Voir');
-    type(label, 'Voir la');
-    await settled(panel);
-    type(label, 'Voir la collection');
-    await settled(panel);
+    await write('Voir la');
+    await write('Voir la collection');
     expect(element(block, 'b').label).toBe('Voir la collection');
-    expect(canvas.querySelector('[contenteditable]')).toBe(label);
+    expect(canvas.contains(label)).toBe(true);
     expect(vm.undoCount()).toBe(1);
   });
 
-  it('keeps no formatting and no line', async () => {
-    const { panel, block, canvas } = await openInCanvas(
+  it('keeps its formatting, on one line and without a link', async () => {
+    const { block, editor, write } = await openLabel(
       composition([[button('b', 'Voir')]])
     );
-    const label = canvas.querySelector('[contenteditable]');
-    label.innerHTML = '<b>Voir</b> plus\nici';
-    label.dispatchEvent(new window.Event('input'));
-    await settled(panel);
-    expect(element(block, 'b').label).toBe('Voir plus ici');
-    const enter = new window.KeyboardEvent('keydown', {
-      key: 'Enter',
-      cancelable: true,
-    });
-    label.dispatchEvent(enter);
-    expect(enter.defaultPrevented).toBe(true);
+    await write(
+      '<strong>Voir</strong><br><a href="https://x.test">ici</a> ' +
+        '<span style="color:#cc0000;font-size:40px">vite</span>'
+    );
+    expect(element(block, 'b').label).toBe(
+      '<strong>Voir</strong> ici <span style="color:#cc0000">vite</span>'
+    );
+    expect(block.builderHtml()).toContain('<strong>Voir</strong> ici');
+    const enter = { keyCode: 13, preventDefault: jest.fn() };
+    editor.fire('keydown', enter);
+    expect(enter.preventDefault).toHaveBeenCalled();
+  });
+
+  // The slot is the link: a text editor writes nothing of its own in one.
+  it('is edited in a node of its own', async () => {
+    const { label } = await openLabel(composition([[button('b', 'Voir')]]));
+    expect(label.tagName).toBe('SPAN');
+    expect(label.parentNode.tagName).toBe('A');
   });
 
   it('shows what an undo or the panel changed', async () => {
-    const { vm, panel, canvas } = await openInCanvas(
+    const { vm, panel, label, write } = await openLabel(
       composition([[button('b', 'Voir')]])
     );
-    const label = canvas.querySelector('[contenteditable]');
-    type(label, 'Lire');
-    await settled(panel);
+    await write('Lire');
     vm.undo.execute();
     await settled(panel);
     await settled(panel);
@@ -146,9 +197,7 @@ describe('a button’s label, typed on the button', () => {
   });
 
   it('says what to type while it is blank, and never stores it', async () => {
-    const { block, canvas } = await openInCanvas(
-      composition([[button('b', '')]])
-    );
+    const { block, canvas } = await openLabel(composition([[button('b', '')]]));
     const label = canvas.querySelector('.lp-canvas-slot--blank');
     expect(label.getAttribute('data-placeholder')).toBe(
       'block-builder-starter-button'
@@ -157,53 +206,25 @@ describe('a button’s label, typed on the button', () => {
   });
 
   it('leaves no trace of the canvas in what is stored', async () => {
-    const { panel, block, canvas } = await openInCanvas(
+    const { block, write } = await openLabel(
       composition([[button('b', 'Voir'), text('a', 'Un')]])
     );
-    type(canvas.querySelector('[contenteditable]'), 'Lire');
-    await settled(panel);
+    await write('Lire');
     expect(block.builderHtml()).toBe(
       generate(parseState(block.builderState()))
     );
     expect(block.builderHtml()).not.toMatch(/data-|contenteditable|lp-/);
   });
+
+  it('has the toolbar of the texts, less the links and the sizes', () => {
+    const { toolbar1, plugins } = composedTextOptions(tinymceConfig, true);
+    expect(toolbar1).toContain('bold italic');
+    expect(toolbar1).toContain('forecolor');
+    expect(`${toolbar1} ${plugins[0]}`).not.toMatch(/link|fontsize|code/);
+  });
 });
 
 describe('a text', () => {
-  const fakeTinyMce = () => {
-    const created = [];
-    window.tinymce = {
-      get: () => null,
-      init(options) {
-        const listeners = {};
-        const editor = {
-          options,
-          on: (names, fn) =>
-            names.split(' ').forEach((name) => {
-              listeners[name] = fn;
-            }),
-          fire: (name) => listeners[name]({}),
-          getContent: () => options.target.innerHTML,
-          setContent: jest.fn((html) => {
-            options.target.innerHTML = html;
-          }),
-          remove: jest.fn(),
-          nodeChanged() {},
-        };
-        options.setup(editor);
-        editor.fire('init');
-        created.push(editor);
-      },
-    };
-    return created;
-  };
-
-  // The panel has a field for the text too, with an editor of its own.
-  const inTheCanvas = (editors) =>
-    editors.find(({ options }) =>
-      options.target.classList.contains('lp-canvas-slot')
-    );
-
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
 
@@ -332,12 +353,12 @@ describe('« Contenu », beside a block edited in the email', () => {
     const state = composition([[button('b', 'Voir')]]);
     const { vm, panel, block } = openPanel(state, { html: '<p>older</p>' });
     await settled(panel);
-    const field = panel.$el.querySelector(`${FIELD}label input`);
+    const field = panel.$el.querySelector(`${FIELD}label textarea`);
     field.value = 'Lire';
     field.dispatchEvent(new window.Event('input'));
     await settled(panel);
     expect(element(block, 'b').label).toBe('Lire');
-    expect(panel.$el.querySelector(`${FIELD}label input`)).toBe(field);
+    expect(panel.$el.querySelector(`${FIELD}label textarea`)).toBe(field);
 
     panel.openBlock(null);
     panel.openBlock(vm.content());

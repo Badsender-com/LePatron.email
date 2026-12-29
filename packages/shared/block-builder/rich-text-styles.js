@@ -30,6 +30,15 @@ const SPAN_STYLES = {
   'text-decoration': DECORATION,
 };
 
+// A few words of a button. No size: its lines are held to one height, which
+// Outlook applies to the letter, and would cut a larger word.
+const INLINE_STYLES = {
+  color: COLOR,
+  'background-color': COLOR,
+  'letter-spacing': LETTER_SPACING,
+  'text-decoration': DECORATION,
+};
+
 // A link's dialog sets its colour and whether it is underlined.
 const LINK_STYLES = {
   color: COLOR,
@@ -66,4 +75,4 @@ function keepStyles(raw, rules) {
   return written.join(';');
 }
 
-module.exports = { keepStyles, SPAN_STYLES, LINK_STYLES };
+module.exports = { keepStyles, SPAN_STYLES, INLINE_STYLES, LINK_STYLES };

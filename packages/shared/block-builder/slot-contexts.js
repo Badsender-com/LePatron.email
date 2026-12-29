@@ -19,7 +19,7 @@ const {
   escapeAttribute,
   isSafeUrl,
 } = require('./escape-primitives.js');
-const { sanitizeRichText } = require('./rich-text.js');
+const { sanitizeRichText, sanitizeInlineText } = require('./rich-text.js');
 
 const TEXT = 'TEXT';
 const ATTR = 'ATTR';
@@ -27,9 +27,11 @@ const URL = 'URL';
 const COLOR = 'COLOR';
 const PX = 'PX';
 const CSS_VALUE = 'CSS_VALUE';
-// The only context that lets USER markup through, and the only one backed by an
-// allow-list rather than an escape. See rich-text.js.
+// The two contexts that let USER markup through, backed by an allow-list rather
+// than an escape: a text, and one line of words inside a link, the label of a
+// button. See rich-text.js.
 const RICH_TEXT = 'RICH_TEXT';
+const INLINE_TEXT = 'INLINE_TEXT';
 
 // Markup the GENERATOR produced, inserted as it was built.
 //
@@ -74,7 +76,7 @@ const COLOR_VALUE = /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\)|[a-z]+)$/i;
  *
  * @param {*} value
  * @param {string} context one of TEXT, ATTR, URL, COLOR, PX, CSS_VALUE,
- *   RICH_TEXT, MARKUP
+ *   RICH_TEXT, INLINE_TEXT, MARKUP
  * @param {*} [fallback] used when the value is refused; ignored for MARKUP
  * @returns {string}
  */
@@ -90,6 +92,9 @@ function escapeForContext(value, context, fallback) {
 
     case RICH_TEXT:
       return sanitizeRichText(raw);
+
+    case INLINE_TEXT:
+      return sanitizeInlineText(raw);
 
     // Passed through, as built. Tested on `value` and not on `raw`: everything
     // reaching this function has already been coerced to a string, so a number
@@ -127,7 +132,17 @@ function escapeForContext(value, context, fallback) {
 
 // Every context, for whoever needs the list rather than one of them: the
 // template engine, which refuses any other, and the tests.
-const CONTEXTS = [TEXT, ATTR, URL, COLOR, PX, CSS_VALUE, RICH_TEXT, MARKUP];
+const CONTEXTS = [
+  TEXT,
+  ATTR,
+  URL,
+  COLOR,
+  PX,
+  CSS_VALUE,
+  RICH_TEXT,
+  INLINE_TEXT,
+  MARKUP,
+];
 
 module.exports = {
   CONTEXTS,
@@ -140,5 +155,6 @@ module.exports = {
   PX,
   CSS_VALUE,
   RICH_TEXT,
+  INLINE_TEXT,
   MARKUP,
 };

@@ -142,6 +142,7 @@ const ElementSettingsComponent = Vue.component('ElementSettings', {
         :value="element[field.key]"
         :labelledby="labelId(field)"
         :placeholder="placeholder(field)"
+        :inline="Boolean(field.inline)"
         @input="update(field.key, $event)" />
 
       <div

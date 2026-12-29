@@ -74,13 +74,15 @@ describe('starters', () => {
 
   // The words come from a dictionary, but they land in markup: the slot's
   // escaping applies to them exactly as to anything the user types.
-  it('escapes the starter through the slot', () => {
+  it('cleans the starter through the slot', () => {
     const html = generate(stateWith(button('')), {
-      starters: { button: { key: 'label', text: '<img src=x onerror=1>' } },
+      starters: {
+        button: { key: 'label', text: '<img src=x onerror=1>A & B' },
+      },
     });
 
     expect(html).not.toContain('<img');
-    expect(html).toContain('&lt;img');
+    expect(html).toContain('A &amp; B');
   });
 
   it('marks a row without substituting when a starter has no text', () => {

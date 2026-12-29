@@ -1,6 +1,7 @@
 const Vue = require('vue/dist/vue.common');
 const {
   sanitizeRichText,
+  sanitizeInlineText,
 } = require('../../../../../../shared/block-builder/rich-text.js');
 const {
   isBlankRichText,
@@ -29,6 +30,12 @@ const VALID_STYLES = {
   span: 'color,background-color,font-size,letter-spacing,text-decoration',
 };
 
+// The same for one line of words, a button's label (ALLOWED_INLINE).
+const VALID_INLINE_ELEMENTS = 'strong/b,em/i,u,sup,sub,span[style]';
+const VALID_INLINE_STYLES = {
+  span: 'color,background-color,letter-spacing,text-decoration',
+};
+
 // TinyMCE 4.5 has no placeholder setting (it came with 5.2), so the field draws
 // its own: a class while the value is blank, and the words through CSS
 // (`attr(data-placeholder)`). Read off the value rather than the editor's DOM,
@@ -40,11 +47,18 @@ const VALID_STYLES = {
 // the generator applies on the way out. The value comes from a stored state,
 // which may have been written by anything — and TinyMCE parses what it is given
 // in the editor's own page, before `valid_elements` gets a say.
-const toEditable = (value) =>
-  sanitizeRichText(typeof value === 'string' ? value : '');
+const toEditable = (value, inline) =>
+  (inline ? sanitizeInlineText : sanitizeRichText)(
+    typeof value === 'string' ? value : ''
+  );
 
 const getTinyMce = () =>
   typeof window !== 'undefined' ? window.tinymce : null;
+
+/** For a text of one line. */
+function ignoreEnter(event) {
+  if (event.keyCode === 13) event.preventDefault();
+}
 
 let sequence = 0;
 
@@ -55,6 +69,8 @@ const RichTextFieldComponent = Vue.component('RichTextField', {
     // <label for> to point at.
     labelledby: { type: String, default: null },
     placeholder: { type: String, default: null },
+    // One line of words, without a link: a button's label.
+    inline: { type: Boolean, default: false },
   },
   data: () => ({
     editorId: `bb-rich-${++sequence}`,
@@ -73,7 +89,7 @@ const RichTextFieldComponent = Vue.component('RichTextField', {
       if (!this.editor || next === this.lastContent) return;
       // Said to nobody: the editor may write it its own way, which is no change.
       this.pushing = true;
-      this.editor.setContent(toEditable(next));
+      this.editor.setContent(toEditable(next, this.inline));
       this.pushing = false;
       this.lastContent = this.editor.getContent();
       // Another element's text now: an undo must not bring the previous one's
@@ -100,10 +116,12 @@ const RichTextFieldComponent = Vue.component('RichTextField', {
         inline: true,
         menubar: false,
         statusbar: false,
-        toolbar: 'bold italic underline | link unlink | removeformat',
+        toolbar: this.inline
+          ? 'bold italic underline | removeformat'
+          : 'bold italic underline | link unlink | removeformat',
         plugins: ['link paste'],
-        valid_elements: VALID_ELEMENTS,
-        valid_styles: VALID_STYLES,
+        valid_elements: this.inline ? VALID_INLINE_ELEMENTS : VALID_ELEMENTS,
+        valid_styles: this.inline ? VALID_INLINE_STYLES : VALID_STYLES,
         // The link dialog's target and title fields would write attributes
         // that VALID_ELEMENTS, and the sanitiser after it, both drop.
         target_list: false,
@@ -111,14 +129,15 @@ const RichTextFieldComponent = Vue.component('RichTextField', {
         forced_root_block: false,
         // Pasting from Word is the normal case, and its markup is exactly what
         // the sanitiser would throw away.
-        paste_as_text: false,
+        paste_as_text: this.inline,
         paste_remove_styles: true,
         setup: (editor) => {
           this.editor = editor;
           editor.on('init', () => {
-            editor.setContent(toEditable(this.value));
+            editor.setContent(toEditable(this.value, this.inline));
             this.lastContent = editor.getContent();
           });
+          if (this.inline) editor.on('keydown', ignoreEnter);
           editor.on('change keyup input NodeChange', () => {
             if (this.pushing) return;
             const content = editor.getContent();
@@ -144,13 +163,13 @@ const RichTextFieldComponent = Vue.component('RichTextField', {
       this.$emit('input', event.target.value);
     },
   },
-  template: `<div class="bb-rich" :class="{ 'bb-rich--blank': showsPlaceholder }">
+  template: `<div class="bb-rich" :class="{ 'bb-rich--blank': showsPlaceholder, 'bb-rich--inline': inline }">
   <div
     v-if="editor !== null || hasTinyMce"
     ref="field"
     :id="editorId"
     role="textbox"
-    aria-multiline="true"
+    :aria-multiline="String(!inline)"
     :aria-labelledby="labelledby"
     :aria-placeholder="placeholder"
     :data-placeholder="placeholder"
@@ -159,7 +178,7 @@ const RichTextFieldComponent = Vue.component('RichTextField', {
     v-else
     ref="field"
     class="bb-rich__field bb-rich__field--plain"
-    rows="4"
+    :rows="inline ? 1 : 4"
     :aria-labelledby="labelledby"
     :placeholder="placeholder"
     :value="value"
@@ -175,4 +194,11 @@ const RichTextFieldComponent = Vue.component('RichTextField', {
   },
 });
 
-module.exports = { RichTextFieldComponent, VALID_ELEMENTS, VALID_STYLES };
+module.exports = {
+  RichTextFieldComponent,
+  VALID_ELEMENTS,
+  VALID_STYLES,
+  VALID_INLINE_ELEMENTS,
+  VALID_INLINE_STYLES,
+  ignoreEnter,
+};
