@@ -51,13 +51,110 @@ describe('what is allowed', () => {
   });
 });
 
+describe('what the full toolbar writes', () => {
+  it.each([
+    ['a superscript', '<sup>a</sup>'],
+    ['a subscript', '<sub>a</sub>'],
+    ['a colour', '<span style="color:#ff0000">a</span>'],
+    ['an rgb colour', '<span style="color:rgb(255, 0, 0)">a</span>'],
+    ['a background', '<span style="background-color:#ff0">a</span>'],
+    ['a letter spacing', '<span style="letter-spacing:0.1em">a</span>'],
+    ['an underline', '<span style="text-decoration:underline">a</span>'],
+    ['a strike', '<span style="text-decoration:line-through">a</span>'],
+    [
+      'a coloured link with no underline',
+      '<a href="https://e.com" style="color:#00acdc;text-decoration:none">a</a>',
+    ],
+  ])('keeps %s', (_label, html) => {
+    expect(sanitizeRichText(html)).toBe(html);
+  });
+
+  it('keeps a size, whose line grows with it', () => {
+    const kept = '<span style="font-size:40px;line-height:1.5">a</span>';
+    expect(sanitizeRichText('<span style="font-size: 40px;">a</span>')).toBe(
+      kept
+    );
+    expect(sanitizeRichText(kept)).toBe(kept);
+  });
+
+  it('writes the margins of paragraphs: between two, not around them', () => {
+    const kept = '<p style="margin:0;">a</p><p style="margin:1em 0 0 0;">b</p>';
+    expect(sanitizeRichText('<p>a</p><p style="margin:99px">b</p>')).toBe(kept);
+    expect(sanitizeRichText(kept)).toBe(kept);
+    expect(sanitizeRichText('a<p>b</p>')).toBe(
+      'a<p style="margin:1em 0 0 0;">b</p>'
+    );
+    expect(sanitizeRichText(' \n<p>a</p>')).toBe(
+      ' \n<p style="margin:0;">a</p>'
+    );
+  });
+
+  it('never nests paragraphs, and closes what one left open', () => {
+    expect(sanitizeRichText('<p><strong>a<p>b</p>')).toBe(
+      '<p style="margin:0;"><strong>a</strong></p>' +
+        '<p style="margin:1em 0 0 0;">b</p>'
+    );
+    expect(sanitizeRichText('<p><strong>a</p>b')).toBe(
+      '<p style="margin:0;"><strong>a</strong></p>b'
+    );
+  });
+
+  it('closes a span only if it wrote one', () => {
+    expect(
+      sanitizeRichText(
+        '<span class="x"><span style="color:red">a</span></span>b</span>'
+      )
+    ).toBe('<span style="color:red">a</span>b');
+  });
+});
+
+describe('the styles that are dropped', () => {
+  it.each([
+    ['another property', 'position:fixed'],
+    ['a shorthand that takes an image', 'background:url(https://e.com/x)'],
+    ['a URL in a kept property', 'background-color:url(https://e.com/x)'],
+    ['an expression', 'color:expression(alert(1))'],
+    ['a variable', 'color:var(--x)'],
+    ['a CSS escape', 'color:\\72 ed'],
+    ['a reference', 'color:&#114;ed'],
+    ['a comment', 'color:red/**/'],
+    ['an important', 'color:red !important'],
+    ['a huge size', 'font-size:99999px'],
+    ['a size in another unit', 'font-size:50vw'],
+    ['a property spelled with an escape', 'co\\6cor:red'],
+  ])('%s', (_label, style) => {
+    expect(sanitizeRichText(`<span style="${style}">a</span>`)).toBe('a');
+  });
+
+  it('keeps the valid ones around an invalid one', () => {
+    expect(
+      sanitizeRichText('<span style="position:fixed;COLOR: Red;x">a</span>')
+    ).toBe('<span style="color:red">a</span>');
+  });
+
+  it('cannot leave its attribute', () => {
+    const out = sanitizeRichText(
+      '<span style=\'color:red" onclick="alert(1)\'>a</span>'
+    );
+    expect(out).toBe('a');
+  });
+
+  it('keeps on a link what its dialog sets, and no more', () => {
+    expect(
+      sanitizeRichText(
+        '<a href="https://e.com" style="color:red;font-size:40px">a</a>'
+      )
+    ).toBe('<a href="https://e.com" style="color:red">a</a>');
+  });
+});
+
 describe('what is dropped', () => {
   // The tag goes, the words stay: someone pasting from Word must not lose their
   // sentence to a <span>.
   test.each([
-    ['a span', '<span style="color:red">a</span>', 'a'],
+    ['a span with no style', '<span class="x">a</span>', 'a'],
     ['a div', '<div>a</div>', 'a'],
-    ['a paragraph', '<p>a</p>', 'a'],
+    ['a heading', '<h1>a</h1>', 'a'],
     ['an image', 'a<img src="x">b', 'ab'],
     ['a table', '<table><tr><td>a</td></tr></table>', 'a'],
   ])('drops %s and keeps its text', (_label, html, expected) => {
@@ -177,6 +274,16 @@ describe('adversarial input stays linear', () => {
     ['an unclosed quote in every tag', '<a "'.repeat(SIZE / 4)],
     ['one very long attribute name', `<a ${'a'.repeat(SIZE)}>x</a>`],
     ['mixed quotes', '<b x="\''.repeat(SIZE / 7)],
+    [
+      'paragraphs in a run of open tags',
+      '<b>'.repeat(SIZE / 6) + '<p>'.repeat(SIZE / 6),
+    ],
+    ['dropped tags after white space', ' <x>'.repeat(SIZE / 4)],
+    [
+      'one very long style',
+      `<span style="${'color:red;'.repeat(SIZE / 10)}">x</span>`,
+    ],
+    ['one very long value', `<span style="color:${' '.repeat(SIZE)}">x</span>`],
   ])('%s', (_label, html) => {
     const started = Date.now();
     sanitizeRichText(html);

@@ -6,8 +6,8 @@
 // cell rather than margins on the paragraph, and the font stack repeated inline
 // because most clients drop what is not on the element itself.
 //
-// `content` is RICH_TEXT: bold, italic, underline, links and line breaks pass
-// through, everything else is dropped. That is an allow-list rebuild, not an
+// `content` is RICH_TEXT: what the editor's text toolbar writes passes through,
+// everything else is dropped. That is an allow-list rebuild, not an
 // escape — see rich-text.js. It is also why the interpolation is `v-html` and
 // not `{{ }}`: the sentinel must land as markup, so that what replaces it at
 // render time can be markup too. Nothing unsafe follows from that — the value

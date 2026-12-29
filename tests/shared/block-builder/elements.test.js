@@ -87,11 +87,23 @@ describe('text', () => {
   it('drops everything else, keeping the words', () => {
     const html = text.render({
       ...text.defaults,
-      content: '<span style="color:red">a</span><script>alert(1)</script>b',
+      content: '<div style="color:red">a</div><script>alert(1)</script>b',
     });
     expect(html).toContain('>ab<');
-    expect(html).not.toContain('<span');
+    expect(html).not.toContain('<div');
     expect(html).not.toContain('<script');
+  });
+
+  it('lets a line grow in Outlook only when it holds larger words', () => {
+    const rule = (content) =>
+      /mso-line-height-rule:([a-z-]+)/.exec(
+        text.render({ ...text.defaults, content })
+      )[1];
+    expect(rule('a <span style="color:red">b</span>')).toBe('exactly');
+    expect(rule('font-size: 40px')).toBe('exactly');
+    expect(rule('a <span style="color:red;font-size:40px">b</span>')).toBe(
+      'at-least'
+    );
   });
 
   it('keeps ESP personalisation readable', () => {

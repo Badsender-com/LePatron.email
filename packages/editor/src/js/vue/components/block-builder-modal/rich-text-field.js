@@ -14,14 +14,20 @@ const {
 // in the editor, and lose it on apply — the worst kind of surprise, because it
 // looks like data loss rather than like a rule.
 //
-// `forced_root_block: false` for the same reason: TinyMCE otherwise wraps
-// everything in `<p>`, which the sanitiser drops. Line breaks stay `<br>`.
+// `forced_root_block: false`: what is typed here breaks its lines with `<br>`.
+// Paragraphs, and the rest of what the full toolbar writes in the email, are
+// kept as they come.
 
-// Mirrors ALLOWED in rich-text.js, attributes included: `href` and nothing
-// else, so no `target` — the sanitiser drops it, and a link set to open in a new
-// window would silently stop doing so on apply. Kept as a literal, in TinyMCE's
-// own syntax, and paired with the sanitiser's list by a test.
-const VALID_ELEMENTS = 'strong/b,em/i,u,a[href],br';
+// Mirrors ALLOWED in rich-text.js, attributes included: no `target` — the
+// sanitiser drops it, and a link set to open in a new window would silently
+// stop doing so on apply. Kept as a literal, in TinyMCE's own syntax, and paired
+// with the sanitiser's list by a test, like the styles below it.
+const VALID_ELEMENTS =
+  'strong/b,em/i,u,sup,sub,a[href|style],span[style],p,br';
+const VALID_STYLES = {
+  a: 'color,text-decoration',
+  span: 'color,background-color,font-size,letter-spacing,text-decoration',
+};
 
 // TinyMCE 4.5 has no placeholder setting (it came with 5.2), so the field draws
 // its own: a class while the value is blank, and the words through CSS
@@ -94,6 +100,7 @@ const RichTextFieldComponent = Vue.component('RichTextField', {
         toolbar: 'bold italic underline | link unlink | removeformat',
         plugins: ['link paste'],
         valid_elements: VALID_ELEMENTS,
+        valid_styles: VALID_STYLES,
         // The link dialog's target and title fields would write attributes
         // that VALID_ELEMENTS, and the sanitiser after it, both drop.
         target_list: false,
@@ -164,4 +171,4 @@ const RichTextFieldComponent = Vue.component('RichTextField', {
   },
 });
 
-module.exports = { RichTextFieldComponent, VALID_ELEMENTS };
+module.exports = { RichTextFieldComponent, VALID_ELEMENTS, VALID_STYLES };

@@ -7,9 +7,29 @@
 const { defineTemplate } = require('../template.js');
 const { defaultsOf, translatableOf, requiredOf } = require('../manifest.js');
 
-const render = defineTemplate(
+const renderTemplate = defineTemplate(
   require('../components/text.compiled.js').default
 );
+
+const EXACT_LINES = 'mso-line-height-rule:exactly';
+const GROWING_LINES = 'mso-line-height-rule:at-least';
+const SIZED_WORDS = /<span style="[^"]*font-size:/;
+
+/**
+ * Outlook on Windows holds a line to the exact height it is told, and cuts off
+ * words set larger than the rest. With some in the text, the height becomes the
+ * least a line takes; without, the markup is what it always was.
+ *
+ * @param {Object} [values]
+ * @returns {string}
+ */
+function render(values) {
+  const html = renderTemplate(values);
+  return SIZED_WORDS.test(html)
+    ? html.replace(EXACT_LINES, GROWING_LINES)
+    : html;
+}
+render.slots = renderTemplate.slots;
 
 const manifest = require('../components/text.slots.js');
 

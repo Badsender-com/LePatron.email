@@ -3,7 +3,7 @@
 // Allow-list sanitiser for the text element.
 //
 // Text is edited with TinyMCE, so it arrives as markup: bold, italic, links,
-// line breaks. Escaping it would show the tags; passing it through would ship
+// paragraphs, coloured words. Escaping it would show the tags; passing it through would ship
 // whatever a paste carried.
 //
 // This REBUILDS rather than cleans. A cleaner looks for what is dangerous and
@@ -14,9 +14,9 @@
 //
 // Deliberately not DOMPurify: it needs a DOM, and this module lives in
 // packages/shared, which has to load without one — the gallery script and the
-// tests run it under plain Node. And the allow-list here is six tags wide: a
+// tests run it under plain Node. And the allow-list here is a dozen tags wide: a
 // parser that small is easier to reason about — and to test — than a
-// dependency configured down to the same six.
+// dependency configured down to the same dozen.
 //
 // LINEAR, on purpose. The input is whatever a paste or a stored state carries,
 // and the generator runs on every keystroke of the preview. The tag and
@@ -28,31 +28,41 @@ const {
   escapeAttribute,
   isSafeUrl,
 } = require('./escape-primitives.js');
+const { tagEnds, readTag } = require('./rich-text-scanner.js');
+const {
+  keepStyles,
+  SPAN_STYLES,
+  LINK_STYLES,
+} = require('./rich-text-styles.js');
 
-// What an email text may contain. No spans, no styles, no classes: presentation
-// belongs to the element's own slots, not to pasted markup.
+// What an email text may contain: what the editor's text toolbar writes
+// (ADR 0041). `styles` is a closed list of properties (rich-text-styles.js);
+// no class, no other attribute.
 const ALLOWED = {
   strong: { attributes: [] },
   b: { attributes: [] },
   em: { attributes: [] },
   i: { attributes: [] },
   u: { attributes: [] },
+  sup: { attributes: [] },
+  sub: { attributes: [] },
   br: { attributes: [], void: true },
-  a: { attributes: ['href'] },
+  a: { attributes: ['href'], styles: LINK_STYLES },
+  // Only there for its styles: without one, it is dropped.
+  span: { attributes: [], styles: SPAN_STYLES, bare: false },
+  p: { attributes: [], block: true },
 };
+
+// A paragraph's margins are written on it: no style sheet of the template
+// reaches a composed block, and each client, Outlook first, has its own. The
+// space goes between two paragraphs, never around the text, whose padding is a
+// setting of the element.
+const FIRST_PARAGRAPH = ' style="margin:0;"';
+const NEXT_PARAGRAPH = ' style="margin:1em 0 0 0;"';
 
 // Tags whose CONTENT must go too — dropping the tag and keeping the text would
 // leak a script body or a style sheet into the output as visible text.
 const DROP_CONTENT = new Set(['script', 'style', 'iframe', 'object', 'embed']);
-
-const GREATER_THAN = 62; // >
-const DOUBLE_QUOTE = 34; // "
-const SINGLE_QUOTE = 39; // '
-
-// A tag name: a letter, then letters and digits.
-const isNameStart = (code) =>
-  (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
-const isNameChar = (code) => isNameStart(code) || (code >= 48 && code <= 57);
 
 // An attribute, read at a known position (`y`): a name, `=`, a value. Only ever
 // tried where a name STARTS — see keepAttributes.
@@ -107,8 +117,8 @@ function decodeUrlReferences(value) {
  * @returns {string} the value to emit, escaped, or '' to drop the attribute
  */
 function safeAttributeValue(name, value) {
-  // `href` is the only attribute on the list, and it is the one that can
-  // execute. A refused URL drops the attribute rather than the link, so the
+  // `href` is the only attribute on the list besides the styles, and it is the
+  // one that can execute. A refused URL drops the attribute rather than the link, so the
   // words stay readable.
   if (name !== 'href') return escapeAttribute(value);
   const url = decodeUrlReferences(value).trim();
@@ -118,10 +128,11 @@ function safeAttributeValue(name, value) {
 /**
  * @param {string} raw the attribute section of a tag
  * @param {Array<string>} allowed attribute names this tag may keep
+ * @param {Object<string, RegExp>} [styles] the styles it may keep
  * @returns {string} the attributes to emit, already escaped
  */
-function keepAttributes(raw, allowed) {
-  if (allowed.length === 0) return '';
+function keepAttributes(raw, allowed, styles) {
+  if (allowed.length === 0 && !styles) return '';
 
   const kept = [];
   // Tried only where a run of name characters starts. Started inside a run,
@@ -135,8 +146,9 @@ function keepAttributes(raw, allowed) {
     if (match) {
       const key = match[1].toLowerCase();
       const value = match[3] ?? match[4] ?? match[5] ?? '';
-      const safe =
-        allowed.indexOf(key) !== -1 ? safeAttributeValue(key, value) : '';
+      let safe = '';
+      if (allowed.indexOf(key) !== -1) safe = safeAttributeValue(key, value);
+      else if (styles && key === 'style') safe = keepStyles(value, styles);
       if (safe !== '') kept.push(`${key}="${safe}"`);
       ATTRIBUTE_NAME.lastIndex = ATTRIBUTE.lastIndex;
     }
@@ -147,82 +159,48 @@ function keepAttributes(raw, allowed) {
 }
 
 /**
- * Where the tag whose attributes start at each position would end.
- *
- * `ends[q]` is the index of the `>` closing a tag whose attribute section
- * starts at `q` — quoted values skipped whole, so a `>` inside one does not
- * count — or -1 when no `>` ever closes it. Computed once, right to left, so
- * finding the end of any tag is a lookup rather than a scan to the end of the
- * input from every `<`.
- *
- * @param {string} html
- * @returns {Int32Array}
+ * The tags met and not yet closed. One that was not written — a span without a
+ * style — is closed by nothing.
  */
-function tagEnds(html) {
-  const ends = new Int32Array(html.length + 1);
-  ends[html.length] = -1;
-  // The next quote of each kind at or after the position being computed.
-  let nextDouble = -1;
-  let nextSingle = -1;
+class OpenTags {
+  constructor() {
+    this.tags = [];
+    // At most one at a time: known without looking for it, or a run of tags
+    // would be read again from each of them.
+    this.hasBlock = false;
+  }
 
-  for (let q = html.length - 1; q >= 0; q -= 1) {
-    const code = html.charCodeAt(q);
-    if (code === GREATER_THAN) {
-      ends[q] = q;
-    } else if (code === DOUBLE_QUOTE) {
-      ends[q] = nextDouble === -1 ? -1 : ends[nextDouble + 1];
-      nextDouble = q;
-    } else if (code === SINGLE_QUOTE) {
-      ends[q] = nextSingle === -1 ? -1 : ends[nextSingle + 1];
-      nextSingle = q;
-    } else {
-      ends[q] = ends[q + 1];
+  get last() {
+    return this.tags.length ? this.tags[this.tags.length - 1].tag : null;
+  }
+
+  push(tag, written) {
+    this.tags.push({ tag, written });
+    if (ALLOWED[tag].block) this.hasBlock = true;
+  }
+
+  /** Closes down to the last `tag`, itself included, or all of them. */
+  closeDownTo(tag) {
+    let out = '';
+    while (this.tags.length) {
+      const closed = this.tags.pop();
+      if (ALLOWED[closed.tag].block) this.hasBlock = false;
+      if (closed.written) out += `</${closed.tag}>`;
+      if (closed.tag === tag) break;
     }
+    return out;
   }
-
-  return ends;
-}
-
-/**
- * The tag opening at `start`, or null when what is there is not one.
- *
- * Reads `<`, an optional `/`, a name made of a letter then letters and digits,
- * an attribute section and its closing `>`.
- *
- * @param {string} html
- * @param {number} start the index of a `<`
- * @param {Int32Array} ends see tagEnds
- * @returns {{ end: number, tag: string, isClose: boolean, attributes: string }|null}
- */
-function readTag(html, start, ends) {
-  const isClose = html.charCodeAt(start + 1) === 47; // /
-  const nameStart = start + (isClose ? 2 : 1);
-  if (!isNameStart(html.charCodeAt(nameStart))) return null;
-
-  let nameEnd = nameStart + 1;
-  while (nameEnd < html.length && isNameChar(html.charCodeAt(nameEnd))) {
-    nameEnd += 1;
-  }
-
-  const close = ends[nameEnd];
-  if (close === -1) return null;
-
-  return {
-    end: close + 1,
-    tag: html.slice(nameStart, nameEnd).toLowerCase(),
-    isClose,
-    attributes: html.slice(nameEnd, close),
-  };
 }
 
 /**
  * What one recognised tag contributes to the output, given the tags still open.
  *
  * @param {{ tag: string, isClose: boolean, attributes: string }} token
- * @param {Array<string>} open the allowed tags emitted and not yet closed
+ * @param {OpenTags} open
+ * @param {boolean} first whether nothing is written before it
  * @returns {string}
  */
-function emitTag({ tag, isClose, attributes }, open) {
+function emitTag({ tag, isClose, attributes }, open, first) {
   if (!Object.prototype.hasOwnProperty.call(ALLOWED, tag)) {
     // Anything else: dropped, content kept.
     return '';
@@ -231,18 +209,23 @@ function emitTag({ tag, isClose, attributes }, open) {
   const rule = ALLOWED[tag];
   if (rule.void) return `<${tag} />`;
 
-  if (isClose) {
-    // Only close what was opened, so a stray `</strong>` cannot close a tag
-    // this function emitted around it.
-    if (open.length && open[open.length - 1] === tag) {
-      open.pop();
-      return `</${tag}>`;
-    }
-    return '';
+  // A paragraph ends what is open in it, and never holds another: that is how
+  // a browser reads it.
+  if (rule.block) {
+    const closed = open.hasBlock ? open.closeDownTo(tag) : '';
+    if (isClose) return closed;
+    open.push(tag, true);
+    return `${closed}<${tag}${first ? FIRST_PARAGRAPH : NEXT_PARAGRAPH}>`;
   }
 
-  open.push(tag);
-  return `<${tag}${keepAttributes(attributes, rule.attributes)}>`;
+  // Only close what was opened, so a stray `</strong>` cannot close a tag this
+  // function emitted around it.
+  if (isClose) return open.last === tag ? open.closeDownTo(tag) : '';
+
+  const kept = keepAttributes(attributes, rule.attributes, rule.styles);
+  const written = rule.bare !== false || kept !== '';
+  open.push(tag, written);
+  return written ? `<${tag}${kept}>` : '';
 }
 
 /**
@@ -258,7 +241,13 @@ function sanitizeRichText(html) {
   // Set while inside a tag whose content must be dropped, so its text is
   // swallowed until the matching close.
   let dropping = null;
-  const open = [];
+  const open = new OpenTags();
+  // Whether anything but white space is written yet.
+  let started = false;
+  const write = (markup) => {
+    out += markup;
+    started = started || markup.trim() !== '';
+  };
 
   let start = html.indexOf('<');
   while (start !== -1) {
@@ -269,7 +258,7 @@ function sanitizeRichText(html) {
       continue;
     }
 
-    if (!dropping) out += escapeMarkupText(html.slice(lastIndex, start));
+    if (!dropping) write(escapeMarkupText(html.slice(lastIndex, start)));
     lastIndex = token.end;
 
     if (dropping) {
@@ -277,17 +266,17 @@ function sanitizeRichText(html) {
     } else if (DROP_CONTENT.has(token.tag)) {
       if (!token.isClose) dropping = token.tag;
     } else {
-      out += emitTag(token, open);
+      write(emitTag(token, open, !started));
     }
 
     start = html.indexOf('<', token.end);
   }
 
-  if (!dropping) out += escapeMarkupText(html.slice(lastIndex));
+  if (!dropping) write(escapeMarkupText(html.slice(lastIndex)));
 
   // Close what the input left open, so a block cannot bleed formatting into the
   // rest of the email.
-  while (open.length) out += `</${open.pop()}>`;
+  out += open.closeDownTo(null);
 
   return out;
 }

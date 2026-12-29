@@ -48,7 +48,9 @@ const STATE_VERSION = 2;
 // content in the email, regenerated at insertion (ADR 0027, refresh.js).
 //   1.1.0 — the block holds to its width, centred, rather than 100%; a
 //   blank element (see isBlankElement) renders nothing.
-const GENERATOR_VERSION = '1.1.0';
+//   1.2.0 — a text keeps what the full toolbar writes: paragraphs, superscript,
+//   subscript, and a closed list of styles (rich-text.js).
+const GENERATOR_VERSION = '1.2.0';
 
 const DEFAULT_BLOCK = {
   backgroundColor: 'transparent',

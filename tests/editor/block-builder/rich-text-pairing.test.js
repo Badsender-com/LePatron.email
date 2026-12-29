@@ -6,11 +6,12 @@
 // rather than as a rule.
 //
 // The two lists are written separately on purpose: making the editor bundle
-// import the generator for six tag names would pull the whole thing in. This
+// import the generator for a dozen tag names would pull the whole thing in. This
 // file is what keeps them honest instead.
 
 const {
   VALID_ELEMENTS,
+  VALID_STYLES,
 } = require('../../../packages/editor/src/js/vue/components/block-builder-modal/rich-text-field.js');
 const {
   ALLOWED,
@@ -55,11 +56,21 @@ describe('the editor and the sanitiser agree', () => {
   // — a link's `target` — reads as a setting that does not stick.
   it.each(Object.keys(ALLOWED))('allows the same attributes on %s', (tag) => {
     expect(rulesOf(VALID_ELEMENTS)[tag].slice().sort()).toEqual(
-      ALLOWED[tag].attributes.slice().sort()
+      ALLOWED[tag].attributes.concat(ALLOWED[tag].styles ? 'style' : []).sort()
     );
   });
 
-  // The attribute that can execute, and the only one on either list.
+  it('allows the same styles, on the same tags', () => {
+    const kept = Object.keys(ALLOWED).filter((tag) => ALLOWED[tag].styles);
+    expect(Object.keys(VALID_STYLES).sort()).toEqual(kept.sort());
+    kept.forEach((tag) =>
+      expect(VALID_STYLES[tag].split(',').sort()).toEqual(
+        Object.keys(ALLOWED[tag].styles).sort()
+      )
+    );
+  });
+
+  // The attribute that can execute, and the only one that names a URL.
   it('allows href on links, on both sides', () => {
     expect(rulesOf(VALID_ELEMENTS).a).toContain('href');
     expect(ALLOWED.a.attributes).toContain('href');
