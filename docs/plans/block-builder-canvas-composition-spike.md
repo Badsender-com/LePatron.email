@@ -204,11 +204,10 @@ une garde double-clic et droits (~20 lignes), la galerie (~15), l'annulation
   Contenu, Structure et Styles. Un voile léger couvre le reste de l'email dans
   Structure seulement, et un clic dessus en sort. Tout s'applique tout de
   suite, avec annuler/rétablir. Détail dans l'ADR 0041.
-- **Bloc de bibliothèque modifié** (décision produit, 18/12) : on garde le tampon de
-  l'ADR 0027, les emails ne bougent pas. Message à qui modifie l'entrée :
-  « Ce bloc est utilisé dans N emails, ils ne seront pas modifiés ». Mise à
-  jour depuis la bibliothèque ou synchronisation : hors périmètre, à repenser
-  plus tard si on la veut.
+- **Enregistrement dans la bibliothèque** (décision produit, 29/12, remplace le
+  message « utilisé dans N emails » retenu le 18/12) : une photo du bloc à un
+  instant T, comme pour les autres blocs, sans lien entre l'email et l'entrée.
+  Rien ne propose de mettre à jour l'entrée d'origine.
 
 - **Barre de texte** : la barre complète, texte composé élargi (décision produit, 18/12).
 - **Liens et images** : du contenu (décision produit, 18/12).
