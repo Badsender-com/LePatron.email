@@ -32,7 +32,7 @@ module.exports = `    <div v-else-if="tool === tools.STYLE">
         <p class="lp-comp__title">{{ rowTitle }}</p>
         <div class="lp-comp__line">
           <label :for="'lp-comp-stack-' + _uid">{{ vm.t('block-builder-stack-spacing') }}</label>
-          <span><input :id="'lp-comp-stack-' + _uid" type="number" min="0" :max="maxStackSpacing" :value="selectedRowStackSpacing" @change="onStackSpacingChange($event)" /> px</span>
+          <span class="bb-settings__number"><input :id="'lp-comp-stack-' + _uid" type="number" min="0" :max="maxStackSpacing" :value="selectedRowStackSpacing" @change="onStackSpacingChange($event)" /><span class="bb-settings__unit" aria-hidden="true">px</span></span>
         </div>
       </section>
 
@@ -40,14 +40,15 @@ module.exports = `    <div v-else-if="tool === tools.STYLE">
         <p class="lp-comp__title">{{ vm.t('composition-block') }}</p>
         <div class="lp-comp__line">
           <label :for="'lp-comp-bg-' + _uid">{{ vm.t('block-builder-field-background') }}</label>
-          <span>
-            <button v-if="hasBlockBackground" type="button" class="lp-comp__link" @click="clearBlockBackground">{{ vm.t('composition-no-background') }}</button>
+          <span class="bb-settings__color">
             <color-field :id="'lp-comp-bg-' + _uid" opaque :value="hasBlockBackground ? blockSettings.backgroundColor : null" :label="vm.t('block-builder-field-background')" @input="setBlock('backgroundColor', $event)" />
+            <label class="bb-settings__hex" :for="'lp-comp-bg-' + _uid" aria-hidden="true">{{ hasBlockBackground ? blockSettings.backgroundColor : vm.t('composition-none') }}</label>
+            <button v-if="hasBlockBackground" type="button" class="lp-comp__clear" :title="vm.t('composition-no-background')" :aria-label="vm.t('composition-no-background')" @click="clearBlockBackground"><span class="lucide lucide-x" aria-hidden="true"></span></button>
           </span>
         </div>
         <div v-for="spacing in spacings" :key="spacing.key" class="lp-comp__line">
           <label :for="'lp-comp-' + spacing.key + _uid">{{ vm.t(spacing.labelKey) }}</label>
-          <span><input :id="'lp-comp-' + spacing.key + _uid" type="number" min="0" :max="maxBlockSpacing" :value="blockSettings[spacing.key]" @change="onBlockSpacing($event, spacing.key)" /> px</span>
+          <span class="bb-settings__number"><input :id="'lp-comp-' + spacing.key + _uid" type="number" min="0" :max="maxBlockSpacing" :value="blockSettings[spacing.key]" @change="onBlockSpacing($event, spacing.key)" /><span class="bb-settings__unit" aria-hidden="true">px</span></span>
         </div>
       </section>
     </div>`;

@@ -79,6 +79,19 @@
     background-repeat: no-repeat;
     border: 1px solid rgba(0, 0, 0, 0.12);
     border-radius: 2px;
+
+    // Only in the panel of the left bar, beside the button.
+    &--empty { display: none; }
+  }
+
+  // The code of a colour, beside its swatch in the panel of the left bar.
+  &__hex { display: none; }
+
+  &__number {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.75rem;
   }
 
   &__pick {

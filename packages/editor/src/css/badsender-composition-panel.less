@@ -1,16 +1,62 @@
 ////////
 // THE PANEL OF A COMPOSED BLOCK, in the left bar
-// (js/vue/components/composition-panel), and what it shows in the canvas. The
-// fields and the shape of a row are the modal's (badsender-block-builder-*).
+// (js/vue/components/composition-panel): its band, its sections, the path of
+// « Styles ». Its fields are badsender-composition-fields.less, « Structure »
+// is badsender-composition-structure.less, what it shows in the email
+// badsender-composition-canvas.less.
+//
+// Sizes from the design system: 13px text, 11px section titles, controls 34px
+// high with 5px corners, cards with 7px ones.
 ////////
 
-// The picture drawn where an image has no source yet, as in the modal's preview.
-@composition-image-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 24 24'%3E%3Cpath fill='%23757575' d='M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5l3.5-4.5z'/%3E%3C/svg%3E");
+@comp-pad: 16px;
+@comp-radius: @qc-radius;
+@comp-radius-card: @qc-radius-card;
+@comp-tint: rgba(0, 172, 220, 0.12);
+@comp-tint-soft: rgba(0, 172, 220, 0.06);
+
+// Every button of the panel that is not an icon.
+.comp-button() {
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--gray-300);
+  border-radius: @comp-radius;
+  background: var(--white);
+  color: var(--gray-900);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+
+  &:hover:not(:disabled) {
+    border-color: var(--gray-400);
+    background: var(--gray-100);
+    color: var(--gray-900);
+  }
+}
+
+// An icon alone, on what it acts on.
+.comp-icon-button() {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: @comp-radius;
+  background: none;
+  color: var(--gray-700);
+  font-size: 15px;
+
+  &:hover:not(:disabled) { background: rgba(0, 0, 0, 0.06); }
+}
 
 .lp-comp {
   color: var(--gray-900);
   font-size: 13px;
-
+  line-height: 1.5;
 
   button {
     font-family: inherit;
@@ -28,30 +74,29 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 12px 16px;
+    box-sizing: border-box;
+    height: 44px;
+    padding: 0 @comp-pad;
     border-bottom: 1px solid var(--gray-200);
     background: var(--gray-50);
     font-size: 14px;
     font-weight: 600;
 
-    .lucide { color: var(--gray-600); }
+    .lucide { color: var(--gray-600); font-size: 16px; }
   }
 
   .lp-comp__notice {
-    margin: 12px 16px 0;
-    padding: 8px 10px;
-    border-left: 3px solid #f9a825;
+    margin: 12px @comp-pad 0;
+    padding: 10px 12px;
+    border-radius: @comp-radius-card;
     background: #fff8e1;
     font-size: 12px;
-    line-height: 1.4;
+    line-height: 1.45;
 
-    &--error {
-      border-left-color: var(--error);
-      background: #ffebee;
-    }
+    &--error { background: #ffebee; }
   }
 
-  .lp-comp__empty { padding: 16px; color: var(--gray-700); }
+  .lp-comp__empty { margin: 0; padding: @comp-pad; color: var(--gray-700); }
 
   &__link {
     padding: 0;
@@ -60,76 +105,31 @@
     color: var(--primary);
     font-size: inherit;
     text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
   // ===== Sections =====
   &__section {
-    padding: 14px 16px;
+    padding: 14px @comp-pad;
     border-bottom: 1px solid var(--gray-200);
 
-    &--on { box-shadow: inset 3px 0 0 var(--accent); }
+    &--on {
+      background: @comp-tint-soft;
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
   }
 
   .lp-comp__title,
   .bb-modal__section {
-    margin: 0 0 10px;
+    margin: 0 0 8px;
     padding: 0;
     color: var(--gray-700);
     font-size: 11px;
     font-weight: 600;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.06em;
+    line-height: 1.5;
     text-transform: uppercase;
   }
-
-  &__line {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    min-height: 38px;
-
-    label {
-      float: none;
-      width: auto;
-      margin: 0;
-      color: var(--gray-700);
-      font-size: 13px;
-      text-align: left;
-    }
-
-    > span {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      color: var(--gray-700);
-    }
-
-    input[type='number'] {
-      box-sizing: border-box;
-      width: 72px;
-      height: 32px;
-      padding: 0 8px;
-      border: 1px solid var(--gray-300);
-      border-radius: 4px;
-      font-size: 13px;
-    }
-  }
-
-  .bb-modal__row-layout { margin-top: 14px; }
-  .bb-modal__row-layout-title { margin: 0 0 6px; }
-
-  // Its section's title, right above, says the same word: kept for screen
-  // readers.
-  .bb-settings__field--content > .bb-settings__label,
-  .bb-settings__field--src > .bb-settings__label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .bb-settings__field:last-child { margin-bottom: 0; }
 
   // ===== « Styles »: where the selection sits =====
   &__crumbs {
@@ -137,12 +137,12 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 4px;
-    padding: 10px 16px;
+    padding: 10px @comp-pad;
     border-bottom: 1px solid var(--gray-200);
     color: var(--gray-700);
     font-size: 12px;
 
-    .lucide { font-size: 12px; color: var(--gray-600); }
+    .lucide { font-size: 13px; color: var(--gray-600); }
   }
 
   &__crumb {
@@ -151,169 +151,10 @@
     background: none;
     color: inherit;
     font-size: inherit;
+    line-height: inherit;
 
     &[aria-current] { color: var(--gray-900); font-weight: 600; }
   }
 
   button.lp-comp__crumb:hover { text-decoration: underline; }
-
-  // ===== « Structure » =====
-  &__palette {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 6px;
-  }
-
-  &__tile {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    height: 56px;
-    padding: 0;
-    border: 1px solid var(--gray-300);
-    border-radius: 6px;
-    background: var(--white);
-    color: var(--gray-900);
-    font-size: 11px;
-
-    .lucide { color: var(--gray-700); font-size: 17px; }
-
-    &:hover { border-color: var(--gray-500); background: var(--gray-50); }
-  }
-
-  // Over the margins the bar gives every list.
-  ul.lp-comp__tree,
-  ul.lp-comp__elements {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-
-    > li { margin: 0; }
-  }
-
-  ul.lp-comp__tree > .lp-comp__row { margin-bottom: 8px; }
-
-  &__item {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 32px;
-    padding: 0 6px 0 8px;
-    border-radius: 4px;
-
-    &:hover { background: var(--gray-100); }
-
-    &--on,
-    &--on:hover {
-      background: rgba(0, 172, 220, 0.12);
-      box-shadow: inset 3px 0 0 var(--accent);
-    }
-
-    &--row { font-weight: 600; }
-  }
-
-  &__icon { flex-shrink: 0; color: var(--gray-600); font-size: 14px; }
-
-  &__name {
-    flex: 1;
-    min-width: 0;
-    padding: 6px 0;
-    overflow: hidden;
-    border: 0;
-    background: none;
-    color: inherit;
-    font-size: 13px;
-    font-weight: inherit;
-    text-align: left;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  &__column { margin-left: 14px; }
-
-  &__column-name {
-    padding: 4px 8px;
-    border: 0;
-    border-radius: 4px;
-    background: none;
-    color: var(--gray-700);
-    font-size: 12px;
-
-    &:hover { background: var(--gray-100); }
-
-    &--on { color: var(--primary); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); }
-  }
-
-  &__actions {
-    display: flex;
-    flex-shrink: 0;
-
-    button {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 26px;
-      height: 26px;
-      padding: 0;
-      border: 0;
-      border-radius: 4px;
-      background: none;
-      color: var(--gray-700);
-      font-size: 15px;
-
-      &:hover:not(:disabled) { background: rgba(0, 0, 0, 0.08); }
-
-      &.lp-comp__action--remove { color: var(--error); }
-    }
-  }
-}
-
-// ===== In the canvas: the elements of the block being composed =====
-#main-wysiwyg-area .editable.block.selected {
-  [data-lp-el] { cursor: pointer; }
-
-  [data-lp-el]:hover {
-    outline: 1px dashed var(--accent);
-    outline-offset: -1px;
-  }
-
-  // What a blank element shows here, and never in what is sent.
-  [data-lp-starter] > table { opacity: 0.6; }
-
-  [data-lp-starter='image'] {
-    height: 120px;
-    background: #eee @composition-image-icon no-repeat center;
-
-    img { visibility: hidden; }
-  }
-
-}
-
-// ===== « Structure »: only the block =====
-// A light veil over the rest of the email, so that moving an element is not
-// mistaken for moving the block, whose own toolbar goes too. The veil is the
-// shadow of the block's outline: nothing to lay over the canvas, nor to keep in
-// place as it scrolls. Clicks: compositionPanelPlugin.js.
-#main-wysiwyg-area.lp-structure-mode {
-  .editable.block > .tools { display: none !important; }
-
-  .editable.block:not(.selected) { pointer-events: none; }
-
-  // Every column shows here, the empty ones first: that is where one adds.
-  .editable.block.selected .lp-bb-col {
-    cursor: pointer;
-
-    &:empty {
-      min-height: 40px;
-      outline: 1px dashed var(--gray-600);
-      outline-offset: -1px;
-    }
-  }
-
-  .editable.block.selected > .mo-blockselectionhelper {
-    display: block;
-    box-shadow: 0 0 0 9999px rgba(9, 48, 64, 0.2);
-  }
 }

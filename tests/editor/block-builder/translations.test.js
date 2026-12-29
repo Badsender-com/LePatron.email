@@ -36,6 +36,8 @@ const scriptKeys = [
   'block-builder-drop-here',
   'composition-row',
   'composition-row-one',
+  'composition-fold',
+  'composition-unfold',
   'composition-block-padding-top',
   'composition-block-padding-bottom',
   'left-bar-structure',

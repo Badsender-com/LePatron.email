@@ -74,6 +74,7 @@ const CompositionPanel = {
     tools: TOOLS,
     contentGroup: FIELD_GROUPS.CONTENT,
     stylesGroup: FIELD_GROUPS.STYLES,
+    stackSpacingInStructure: false,
   }),
   computed: {
     settingsLabels() {
@@ -153,6 +154,7 @@ const CompositionPanel = {
         this.selectElement(target.elementId);
       } else if (target && target.rowId && this.rowById(target.rowId)) {
         this.selectColumn(target.rowId, target.column);
+        this.unfoldRow(target.rowId);
       } else this.selectElement(null);
       this.revealSelected();
     },

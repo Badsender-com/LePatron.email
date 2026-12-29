@@ -62,26 +62,37 @@ module.exports = `    <div v-else-if="tool === tools.STRUCTURE">
       <div class="lp-comp__section">
         <p class="lp-comp__title">{{ vm.t('composition-rows') }}</p>
         <ul class="lp-comp__tree">
-          <li v-for="(row, rowIndex) in state.rows" :key="row.id" class="lp-comp__row">
-            <div class="lp-comp__item lp-comp__item--row" :class="{ 'lp-comp__item--on': isRowSelected(row) }">
-              <button type="button" class="lp-comp__name" :aria-pressed="String(isRowSelected(row))" @click="selectRow(row.id)">{{ rowName(row, rowIndex) }}</button>
+          <li v-for="(row, rowIndex) in state.rows" :key="row.id" class="lp-comp__row" :class="{ 'lp-comp__row--on': isRowSelected(row) }">
+            <div class="lp-comp__row-head">
+              <button
+                type="button"
+                class="lp-comp__fold"
+                :aria-expanded="String(!isRowFolded(row))"
+                :title="foldLabel(row)"
+                :aria-label="foldLabel(row) + ' ' + (rowIndex + 1)"
+                @click="toggleRow(row)"><span class="lucide" :class="isRowFolded(row) ? 'lucide-chevron-right' : 'lucide-chevron-down'" aria-hidden="true"></span></button>
+              <button type="button" class="lp-comp__name" :aria-pressed="String(isRowSelected(row))" @click="selectRow(row.id)">{{ rowName(row, rowIndex) }}<span v-if="isRowFolded(row)" class="lp-comp__row-holds">{{ rowHolds(row) }}</span></button>
               <template v-if="isRowSelected(row)">${ROW_ACTIONS}</template>
             </div>
-            <div v-for="(column, columnIndex) in row.columns" :key="columnIndex" class="lp-comp__column">
-              <button
-                v-if="row.columns.length > 1"
-                type="button"
-                class="lp-comp__column-name"
-                :class="{ 'lp-comp__column-name--on': isColumnSelected(row, columnIndex) }"
-                :aria-pressed="String(isColumnSelected(row, columnIndex))"
-                @click="selectColumn(row.id, columnIndex)">{{ vm.t('block-builder-column-label', { n: columnIndex + 1 }) }}</button>
-              <ul class="lp-comp__elements">
-                <li v-for="element in column.elements" :key="element.id" class="lp-comp__item" :class="{ 'lp-comp__item--on': element.id === selectedElementId }">
-                  <span class="lucide lp-comp__icon" :class="paletteIcon(element.type)" aria-hidden="true"></span>
-                  <button type="button" class="lp-comp__name" :aria-pressed="String(element.id === selectedElementId)" @click="selectElement(element.id)">{{ labelFor(element) }}</button>
-                  <template v-if="element.id === selectedElementId">${ELEMENT_ACTIONS}</template>
-                </li>
-              </ul>
+            <div v-if="!isRowFolded(row)" class="lp-comp__row-body">
+              <template v-for="(column, columnIndex) in row.columns">
+                <button
+                  v-if="row.columns.length > 1"
+                  :key="'name-' + columnIndex"
+                  type="button"
+                  class="lp-comp__column-name"
+                  :class="{ 'lp-comp__column-name--on': isColumnSelected(row, columnIndex) }"
+                  :aria-pressed="String(isColumnSelected(row, columnIndex))"
+                  @click="selectColumn(row.id, columnIndex)">{{ vm.t('block-builder-column-label', { n: columnIndex + 1 }) }}</button>
+                <p v-if="column.elements.length === 0" :key="'empty-' + columnIndex" class="lp-comp__column-empty">{{ vm.t('composition-column-empty') }}</p>
+                <ul v-else :key="'elements-' + columnIndex" class="lp-comp__elements">
+                  <li v-for="element in column.elements" :key="element.id" class="lp-comp__item" :class="{ 'lp-comp__item--on': element.id === selectedElementId }">
+                    <span class="lucide lp-comp__icon" :class="paletteIcon(element.type)" aria-hidden="true"></span>
+                    <button type="button" class="lp-comp__name" :aria-pressed="String(element.id === selectedElementId)" @click="selectElement(element.id)">{{ labelFor(element) }}</button>
+                    <template v-if="element.id === selectedElementId">${ELEMENT_ACTIONS}</template>
+                  </li>
+                </ul>
+              </template>
             </div>
           </li>
         </ul>

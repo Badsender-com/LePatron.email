@@ -16,6 +16,10 @@ const { SelectionMixin } = require('../block-builder-modal/selection.js');
 const StructureTreeMixin = {
   mixins: [SelectionMixin],
 
+  // The rows folded in the tree, by id: how it is looked at, never stored with
+  // the block.
+  data: () => ({ foldedRows: {} }),
+
   computed: {
     // The row the shape below the tree is about: the selected one, or the one
     // the selected element sits in. Overrides selection.js, where a row is
@@ -27,9 +31,57 @@ const StructureTreeMixin = {
       const place = this.locateElement(selection.id);
       return place ? place.row.id : null;
     },
+
+    // The row the selected element sits in: null while a row is selected.
+    selectedElementRowId() {
+      return this.selectedElementId ? this.selectedRowId : null;
+    },
+  },
+
+  watch: {
+    // What is selected shows: clicked in the email, added, or moved there.
+    selectedElementRowId(id) {
+      if (id) this.unfoldRow(id);
+    },
   },
 
   methods: {
+    isRowFolded(row) {
+      return Boolean(this.foldedRows[row.id]);
+    },
+
+    // A row folded over the selected element takes the selection: it would be
+    // out of sight.
+    toggleRow(row) {
+      if (this.isRowFolded(row)) {
+        this.unfoldRow(row.id);
+        return;
+      }
+      if (this.selectedElementRowId === row.id) this.selectRow(row.id);
+      this.$set(this.foldedRows, row.id, true);
+    },
+
+    unfoldRow(id) {
+      this.$delete(this.foldedRows, id);
+    },
+
+    foldLabel(row) {
+      return this.vm.t(
+        this.isRowFolded(row) ? 'composition-unfold' : 'composition-fold'
+      );
+    },
+
+    // What a folded row holds, in the order it reads.
+    rowHolds(row) {
+      const names = row.columns.reduce(
+        (all, { elements }) => all.concat(elements.map(this.elementName)),
+        []
+      );
+      return names.length
+        ? names.join(', ')
+        : this.vm.t('composition-column-empty');
+    },
+
     isRowSelected(row) {
       const { selection } = this;
       return Boolean(
