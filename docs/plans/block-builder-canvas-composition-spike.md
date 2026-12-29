@@ -199,12 +199,11 @@ une garde double-clic et droits (~20 lignes), la galerie (~15), l'annulation
 
 ## Questions tranchées
 
-- **Séparer contenu et composition** (décision produit, 18/12) : deux modes. Par défaut,
-  on remplit le contenu dans le canevas comme un bloc template. « Composer le
-  bloc » ouvre un mode focus : le reste du canevas est voilé, le bloc garde un
-  cadre visible, les outils de composition n'apparaissent que là, on sort par
-  « Terminer » ou Échap. **À reprendre dans la maquette** (étape 3, avec
-  le design), avec les onglets à gauche.
+- **Séparer contenu et composition** (décision produit, 28/12, remplace le mode
+  focus retenu le 18/12) : trois sous-onglets dans le panneau de gauche,
+  Contenu, Structure et Styles. Un voile léger couvre le reste de l'email dans
+  Structure seulement, et un clic dessus en sort. Tout s'applique tout de
+  suite, avec annuler/rétablir. Détail dans l'ADR 0041.
 - **Bloc de bibliothèque modifié** (décision produit, 18/12) : on garde le tampon de
   l'ADR 0027, les emails ne bougent pas. Message à qui modifie l'entrée :
   « Ce bloc est utilisé dans N emails, ils ne seront pas modifiés ». Mise à

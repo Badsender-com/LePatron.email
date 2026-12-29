@@ -15,7 +15,7 @@ ADR 0027 gave composing its own capability and said that a composed block's text
 - **Content values are checked as they are rendered.** A link or an image source goes through the generator's URL check (`isSafeUrl`) and a rich text through its allow-list (`rich-text.js`), whoever wrote them: the content path grants nothing the generator would not already accept from the Block Builder.
 - **The markup is rebuilt as for any changed block.** Nothing changes in the pipeline: a pair not already stored gets its `builderHtml` regenerated from its state by the server's generator. A content change on a block written by an older generator therefore also brings that generator's fixes, as translation already does. The editor says so on the first edit of such a block, as the Block Builder does when it reopens one (`rebuildsMarkup`).
 - **The editor follows the same rule, from the same function.** The skeleton is computed in `packages/shared`, next to `judgedComposedPairsOf`, and the editor's stale-composition check (`stale-composition.js`) uses it too, so the editor and the server cannot disagree on what a composition change is.
-- **In the editor, content is edited in the canvas with `mailing.edit-content`** ([ADR 0041](./0041-a-composed-block-is-edited-in-the-canvas-on-the-generator-s-markup.md)): texts with the canvas's text editor, images with its image tool, links where a template block's are edited. The Block Builder, and every composition setting, stays behind `block.compose`. A writer fills in a composed block and does not see « Composer le bloc ».
+- **In the editor, content is edited in the canvas with `mailing.edit-content`** ([ADR 0041](./0041-a-composed-block-is-edited-in-the-canvas-on-the-generator-s-markup.md)): texts with the canvas's text editor, images with its image tool, links where a template block's are edited. The Block Builder, and every composition setting, stays behind `block.compose`. A writer fills in a composed block from « Contenu », and sees neither « Structure » nor « Styles ».
 - **The library is unchanged.** Saving a composed block to the library still asks for `block.compose` (ADR 0027): putting a composition in the library is composing for others, whatever changed in it.
 
 ## Considered Options
@@ -32,3 +32,7 @@ ADR 0027 gave composing its own capability and said that a composed block's text
 - **An image keeps the width the composition gave it.** Changing the source is content; the width is a setting. A new image is fitted to the column's width (`fitWidth`), as in the Block Builder.
 - **AI corrections could use the same path later.** The AI panel does not read composed blocks yet (ADR 0011); when it does, a correction is a content change and needs no new right.
 - **ADR 0027 and the `BLOCK_COMPOSE` comment in `roles.js`** say the gate judges texts too "until inline editing"; both are updated when this ships.
+
+## MCP exposure
+
+Not exposed: no MCP tool writes an email's content (ADR 0025). The day one does, a composed block's content follows this rule, with no right of its own.
