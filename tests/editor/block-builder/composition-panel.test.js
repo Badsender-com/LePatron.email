@@ -104,7 +104,11 @@ describe('what the panel writes', () => {
       composition([[text('a', 'Un'), text('b', 'Deux')]])
     );
     panel.selectElement('b');
-    panel.moveElementBeside('b', -1);
+    panel.moveElement('b', {
+      rowId: panel.state.rows[0].id,
+      columnIndex: 0,
+      index: 0,
+    });
     await settled(panel);
     expect(ids(block)).toEqual(['b', 'a']);
     vm.undo.execute();
@@ -142,7 +146,7 @@ describe('what the panel writes', () => {
     expect(vm.compositionMarkup(block, block.builderHtml())).toBe(
       '<p>older</p>'
     );
-    panel.duplicateElement('a');
+    panel.setBlock('paddingTop', 8);
     await settled(panel);
     expect(block.builderHtml()).toBe(generate(stored(block)));
     expect(panel.$el.textContent).not.toContain('composition-rebuilds-markup');
