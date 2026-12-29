@@ -587,6 +587,7 @@ module.exports = {
   'composition-no-background': 'No background',
   'composition-none': 'None',
   'composition-column-empty': 'Empty',
+  'composition-drag-row': 'Drag to move the row',
   'composition-fold': 'Fold row',
   'composition-unfold': 'Unfold row',
   'composition-block-padding-top': 'Top spacing',

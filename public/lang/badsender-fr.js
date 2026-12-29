@@ -607,6 +607,7 @@ module.exports = {
   'composition-no-background': 'Aucun fond',
   'composition-none': 'Aucun',
   'composition-column-empty': 'Vide',
+  'composition-drag-row': 'Glisser pour déplacer la ligne',
   'composition-fold': 'Replier la ligne',
   'composition-unfold': 'Déplier la ligne',
   'composition-block-padding-top': 'Marge haute',

@@ -61,9 +61,33 @@ module.exports = `    <div v-else-if="tool === tools.STRUCTURE">
 
       <div class="lp-comp__section">
         <p class="lp-comp__title">{{ vm.t('composition-rows') }}</p>
-        <ul class="lp-comp__tree">
-          <li v-for="(row, rowIndex) in state.rows" :key="row.id" class="lp-comp__row" :class="{ 'lp-comp__row--on': isRowSelected(row) }">
+        <ul
+          class="lp-comp__tree"
+          :class="{ 'lp-comp__tree--drop-end': rowDropIndex === state.rows.length }"
+          @dragenter="handleRowDragOver"
+          @dragover="handleRowDragOver"
+          @dragleave="handleRowDragLeave"
+          @drop="handleRowDrop">
+          <li
+            v-for="(row, rowIndex) in state.rows"
+            :key="row.id"
+            data-tree-row
+            class="lp-comp__row"
+            :class="{
+              'lp-comp__row--on': isRowSelected(row),
+              'lp-comp__row--dragged': row.id === draggingRowId,
+              'lp-comp__row--drop-before': rowIndex === rowDropIndex
+            }">
             <div class="lp-comp__row-head">
+              <span
+                v-if="state.rows.length > 1"
+                class="lp-comp__grip"
+                draggable="true"
+                :title="vm.t('composition-drag-row')"
+                aria-hidden="true"
+                @dragstart="startTreeDrag(row.id, $event)"
+                @drag.stop
+                @dragend="handleDragEnd"><span class="lucide lucide-grip-vertical"></span></span>
               <button
                 type="button"
                 class="lp-comp__fold"

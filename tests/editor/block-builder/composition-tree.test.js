@@ -128,3 +128,51 @@ describe('a row selected as a whole', () => {
     expect(marks(panel)).toContain('[data-lp-el="b"]');
   });
 });
+
+describe('dragging a row by its handle', () => {
+  // jsdom lays nothing out: each card is 40px high, one under the other.
+  const layOut = (panel) =>
+    rowsOf(panel).forEach((row, index) => {
+      row.getBoundingClientRect = () => ({ top: index * 40, height: 40 });
+    });
+  const fire = async (panel, node, type, clientY = 0) => {
+    const event = new Event(type, { bubbles: true, cancelable: true });
+    event.clientY = clientY;
+    node.dispatchEvent(event);
+    await panel.$nextTick();
+    return event;
+  };
+  const order = (panel) => panel.state.rows.map(({ id }) => id);
+  const pickUp = async (panel, index) => {
+    layOut(panel);
+    const grip = rowsOf(panel)[index].querySelector('.lp-comp__grip');
+    await fire(panel, grip, 'dragstart');
+    return grip;
+  };
+
+  it('moves it where it is dropped, in one step', async () => {
+    const { vm, panel } = await openTree();
+    const tree = panel.$el.querySelector('.lp-comp__tree');
+    await pickUp(panel, 1);
+    const over = await fire(panel, tree, 'dragover', 5);
+    expect(over.defaultPrevented).toBe(true);
+    expect(rowsOf(panel)[0].className).toContain('--drop-before');
+    await fire(panel, tree, 'drop', 5);
+    await panel.$nextTick();
+    expect(order(panel)).toEqual(['row-test-2', 'row-test-1']);
+    expect(panel.selectedRowId).toBe('row-test-2');
+    expect(panel.draggingRowId).toBeNull();
+    expect(vm.undoCount()).toBe(1);
+  });
+
+  it('changes nothing when let go elsewhere', async () => {
+    const { vm, panel } = await openTree();
+    panel.selectElement('a');
+    await panel.$nextTick();
+    const grip = await pickUp(panel, 1);
+    await fire(panel, grip, 'dragend');
+    expect(order(panel)).toEqual(['row-test-1', 'row-test-2']);
+    expect(panel.selectedElementId).toBe('a');
+    expect(vm.undoCount()).toBe(0);
+  });
+});

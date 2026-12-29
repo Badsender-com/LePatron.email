@@ -28,6 +28,7 @@ const {
 } = require('../../../../../../shared/block-builder/composition.js');
 const { ModelSyncMixin } = require('./model-sync.js');
 const { StructureTreeMixin } = require('./structure-tree.js');
+const { TreeDragMixin } = require('./tree-drag.js');
 const { BlockSettingsMixin } = require('./block-settings.js');
 const { CanvasMarkMixin } = require('./canvas-mark.js');
 const template = require('./composition-template.js');
@@ -64,6 +65,7 @@ const CompositionPanel = {
     RowActionsMixin,
     BlockSettingsMixin,
     CanvasMarkMixin,
+    TreeDragMixin,
     StructureTreeMixin,
   ],
   props: {
