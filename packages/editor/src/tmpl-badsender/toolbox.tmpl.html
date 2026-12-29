@@ -147,7 +147,7 @@
     <!-- /ko -->
   </div>
 
-  <div id="toolcontents" data-bind="scrollable: true">
+  <div id="toolcontents" data-bind="scrollable: true, css: { 'lp-composing': $root.composesInPanel() }">
     <!-- Where the panel of a composed block sits, in this tab and in the two
          others: one panel, moved to the tab that shows, in place of Mosaico's
          (vue/compositionPanelPlugin.js). Outside any `ko if`, which would take
@@ -198,7 +198,7 @@
     <!-- /ko -->
   </div>
 
-  <div id="toolstyles" data-bind="scrollable: true, withProperties: { templateMode: 'styler' }">
+  <div id="toolstyles" data-bind="scrollable: true, css: { 'lp-composing': $root.composesInPanel() }, withProperties: { templateMode: 'styler' }">
     <div data-composition-host="2"></div>
     <!-- ko if: typeof $root.content().theme === 'undefined' || typeof $root.content().theme().scheme === 'undefined' || $root.content().theme().scheme() === 'custom' -->
     <!-- ko if: $root.selectedBlock() !== null && !$root.composesInPanel() -->

@@ -158,3 +158,13 @@
 
   button.lp-comp__crumb:hover { text-decoration: underline; }
 }
+
+// The settings of the whole email — the template's options, its tracking, its
+// CSS — are out of the way while a block is composed: they show once it is no
+// longer selected. Hidden, never removed: Vue panels are mounted there.
+#toolcontents.lp-composing,
+#toolstyles.lp-composing {
+  > :not([data-composition-host]):not(.toolbox-readonly-overlay) {
+    display: none !important;
+  }
+}
