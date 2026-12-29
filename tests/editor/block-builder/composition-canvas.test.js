@@ -101,6 +101,13 @@ describe('a click on the block', () => {
     expect(panel.selectedElementId).toBe('b');
   });
 
+  it('opens the structure of a block that holds nothing yet', () => {
+    const { vm, block } = openPanel(null);
+    vm.selectedTool(0);
+    click(vm, block, document.body);
+    expect(vm.selectedTool()).toBe(3);
+  });
+
   it('chooses the column clicked beside its elements', async () => {
     const { vm, panel, block } = openPanel(
       composition([[text('a', 'Un')], []])
@@ -110,6 +117,15 @@ describe('a click on the block', () => {
     const columns = shown(vm, block).querySelectorAll('.lp-bb-col');
     click(vm, block, columns[1]);
     expect(panel.selection).toMatchObject({ kind: 'row', column: 1 });
+  });
+
+  it('leaves « Structure » with the block', () => {
+    const { vm } = openPanel(composition([[text('a', 'Un')]]));
+    vm.selectedTool(3);
+    expect(vm.showsStructure()).toBe(true);
+    vm.selectedBlock(null);
+    expect(vm.selectedTool()).toBe(1);
+    expect(vm.showsStructure()).toBe(false);
   });
 });
 

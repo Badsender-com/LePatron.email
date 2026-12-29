@@ -9,7 +9,7 @@
   </div>
   <!-- ko foreach: $root.leftBarTabs -->
   <div class="left-bar-subtabs" role="tablist" data-bind="visible: active(), attr: { 'aria-label': $root.t(label) }, foreach: subTabs">
-    <button type="button" role="tab" class="left-bar-subtabs__item" data-bind="click: select, event: { keydown: $root.leftBarTabKeydown }, css: { 'is-active': active() }, attr: { id: id, 'aria-selected': active() ? 'true' : 'false', tabindex: active() ? 0 : -1, 'aria-controls': controls }, text: $root.t(label)"></button>
+    <button type="button" role="tab" class="left-bar-subtabs__item" data-bind="visible: shown, click: select, event: { keydown: $root.leftBarTabKeydown }, css: { 'is-active': active() }, attr: { id: id, 'aria-selected': active() ? 'true' : 'false', tabindex: active() ? 0 : -1, 'aria-controls': controls }, text: $root.t(label)"></button>
   </div>
   <!-- /ko -->
 </div>
@@ -31,6 +31,7 @@
       <li class="tooltabs__item"><a data-local="true" href="#toolblocks" tabindex="-1" data-bind="text: $root.t('left-bar-blocks')">Blocks</a></li>
       <li class="tooltabs__item"><a data-local="true" href="#toolcontents" tabindex="-1" data-bind="text: $root.t('left-bar-content')">Content</a></li>
       <li class="tooltabs__item"><a data-local="true" href="#toolstyles" tabindex="-1" data-bind="text: $root.t('left-bar-styles')">Styles</a></li>
+      <li class="tooltabs__item"><a data-local="true" href="#toolstructure" tabindex="-1" data-bind="text: $root.t('left-bar-structure')">Structure</a></li>
     </ul>
   </div>
 
@@ -147,8 +148,8 @@
   </div>
 
   <div id="toolcontents" data-bind="scrollable: true, css: { 'lp-composing': $root.composesInPanel() }">
-    <!-- Where the panel of a composed block sits, in this tab and in the
-         other: one panel, moved to the tab that shows, in place of Mosaico's
+    <!-- Where the panel of a composed block sits, in this tab and in the two
+         others: one panel, moved to the tab that shows, in place of Mosaico's
          (vue/compositionPanelPlugin.js). Outside any `ko if`, which would take
          the panel down with it. -->
     <div data-composition-host="1"></div>
@@ -254,6 +255,11 @@
       <!-- /ko -->
     </div>
     <!-- /ko -->
+  </div>
+
+  <!-- The structure of a composed block: a tab only it has. -->
+  <div id="toolstructure" data-bind="scrollable: true">
+    <div data-composition-host="3"></div>
   </div>
 </div>
 

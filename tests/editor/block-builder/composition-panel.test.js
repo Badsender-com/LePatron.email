@@ -153,6 +153,63 @@ describe('what the panel writes', () => {
   });
 });
 
+describe('the structure', () => {
+  it('moves an element past the ends of its column, into the next one', () => {
+    const { panel } = openPanel(
+      composition(
+        [[text('a', 'Un')]],
+        [[text('b', 'Deux')], [text('c', 'Trois')]]
+      )
+    );
+    const places = () =>
+      panel.state.rows.map((row) =>
+        row.columns.map((column) => column.elements.map(({ id }) => id))
+      );
+    expect(panel.canMoveElement('a', -1)).toBe(false);
+    panel.moveElementBeside('a', 1);
+    expect(places()).toEqual([[[]], [['a', 'b'], ['c']]]);
+    panel.moveElementBeside('a', 1);
+    expect(places()).toEqual([[[]], [['b', 'a'], ['c']]]);
+    panel.moveElementBeside('a', 1);
+    expect(places()).toEqual([[[]], [['b'], ['a', 'c']]]);
+    panel.moveElementBeside('a', -1);
+    expect(places()).toEqual([[[]], [['b', 'a'], ['c']]]);
+    expect(panel.canMoveElement('c', 1)).toBe(false);
+  });
+
+  it('duplicates an element with an id of its own, and selects the copy', () => {
+    const { panel } = openPanel(composition([[text('a', 'Un')]]));
+    panel.duplicateElement('a');
+    const [source, copy] = elementsOfState(panel.state);
+    expect(copy.content).toBe('Un');
+    expect(copy.id).not.toBe(source.id);
+    expect(panel.selectedElementId).toBe(copy.id);
+  });
+
+  it('adds at the end of the block when nothing is selected', () => {
+    const { panel } = openPanel(
+      composition([[text('a', 'Un')]], [[text('b', 'Deux')]])
+    );
+    panel.addFromPalette('divider');
+    expect(
+      panel.state.rows[1].columns[0].elements.map(({ type }) => type)
+    ).toEqual(['text', 'divider']);
+  });
+
+  it('shows the shape of the row an element sits in', async () => {
+    const { vm, panel } = openPanel(
+      composition([[text('a', 'Un')], [text('b', 'Deux')]])
+    );
+    vm.selectedTool(3);
+    panel.selectElement('b');
+    await settled(panel);
+    expect(panel.$el.querySelectorAll('.bb-modal__preset')).toHaveLength(6);
+    panel.applyPreset(panel.presets[0]);
+    expect(panel.state.rows[0].columns).toHaveLength(1);
+    expect(panel.selectedElementId).toBe('b');
+  });
+});
+
 describe('the tabs', () => {
   it('shows what the elements say in « Contenu », how they look in « Styles »', async () => {
     const { vm, panel } = openPanel(composition([[button('b', 'Voir')]]));

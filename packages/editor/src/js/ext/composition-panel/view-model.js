@@ -1,7 +1,10 @@
 'use strict';
 
 const ko = require('knockout');
-const { isComposedBlock } = require('../synthetic-blocks/block-state.js');
+const {
+  isComposedBlock,
+  isEmptySyntheticBlock,
+} = require('../synthetic-blocks/block-state.js');
 const { markedMarkup, targetOf } = require('./canvas-markup.js');
 
 // Composing a block in the email: what the editor's templates and the panel
@@ -9,11 +12,11 @@ const { markedMarkup, targetOf } = require('./canvas-markup.js');
 //
 // The composed block's settings are ours, not Mosaico's: its own panel, built
 // from the template, holds one button. So « Contenu » and « Styles » show our
-// panel for such a block. For whoever may not compose, nothing changes: the
-// server refuses their edits.
+// panel for such a block, and « Structure » is a tab only it has. For whoever
+// may not compose, nothing changes: the server refuses their edits.
 
-// Order of the panels in toolbox.tmpl.html: Blocks, Content, Style.
-const TOOLS = Object.freeze({ BLOCKS: 0, CONTENT: 1, STYLE: 2 });
+// Order of the panels in toolbox.tmpl.html: Blocks, Content, Style, Structure.
+const TOOLS = Object.freeze({ BLOCKS: 0, CONTENT: 1, STYLE: 2, STRUCTURE: 3 });
 
 /**
  * @param {Object} vm the editor view-model
@@ -23,7 +26,7 @@ function compositionViewModel(vm) {
   vm.selectInComposition = null;
 
   // The block open in the panel, and what the canvas shows of it: its elements
-  // still blank. Two observables,
+  // still blank, its empty columns while the structure shows. Two observables,
   // so that typing renders this block again and none of the others. A null
   // markup shows the stored one.
   vm.openComposition = ko.observable(null);
@@ -34,6 +37,21 @@ function compositionViewModel(vm) {
     return Boolean(
       block && isComposedBlock(block) && vm.canComposeBlocks && vm.canComposeBlocks()
     );
+  });
+
+  vm.showsStructure = ko.pureComputed(function () {
+    return (
+      vm.composesInPanel() &&
+      vm.selectedTool() === TOOLS.STRUCTURE &&
+      !(vm.showGallery && vm.showGallery())
+    );
+  });
+
+  // « Structure » goes with the composed block: on any other, « Contenu ».
+  ko.computed(function () {
+    if (vm.selectedTool() === TOOLS.STRUCTURE && !vm.composesInPanel()) {
+      vm.selectedTool(TOOLS.CONTENT);
+    }
   });
 
   // Whether the canvas shows more of a block than its stored markup.
@@ -52,8 +70,8 @@ function compositionViewModel(vm) {
     return markedMarkup(unwrapped, html);
   };
 
-  // A click on a composed block: its content on arrival, the tab already open
-  // when the block already was.
+  // A click on a composed block: its content on arrival, or its structure when
+  // it has none yet; the tab already open when the block already was.
   let revealed = null;
   vm.selectedBlock.subscribe(function (block) {
     if (ko.unwrap(block) !== revealed) revealed = null;
@@ -62,7 +80,9 @@ function compositionViewModel(vm) {
     const unwrapped = ko.unwrap(block);
     if (revealed !== unwrapped || vm.selectedTool() === TOOLS.BLOCKS) {
       revealed = unwrapped;
-      vm.selectedTool(TOOLS.CONTENT);
+      vm.selectedTool(
+        isEmptySyntheticBlock(unwrapped) ? TOOLS.STRUCTURE : TOOLS.CONTENT
+      );
     }
     if (vm.selectInComposition) vm.selectInComposition(unwrapped, targetOf(evt));
   };

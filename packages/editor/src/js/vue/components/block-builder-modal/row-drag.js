@@ -19,15 +19,18 @@ const { dropIndexAt, leavesInPlace } = require('./drop-line.js');
 // and from drag-surface.js `draggingRowId`, `selectionBeforeDrag`,
 // `endLostDrag` and `handleDragEnd`.
 
+// A row, in the modal's list or in the tree of the left bar.
+const ROW_SELECTOR = '[role="option"], [data-tree-row]';
+
 /**
- * The options of the row list an event happened over, in order.
+ * The rows of the list an event happened over, in order.
  *
  * @param {Event} event bound on the list's wrapper
  * @returns {Element[]}
  */
 const rowOptionsOf = (event) =>
   Array.prototype.slice.call(
-    event.currentTarget.querySelectorAll('[role="option"]')
+    event.currentTarget.querySelectorAll(ROW_SELECTOR)
   );
 
 const RowDragMixin = {

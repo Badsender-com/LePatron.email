@@ -31,7 +31,7 @@ const PanelSelectionMixin = {
     },
 
     // A row chosen as a whole, not by one of its columns: the whole of it is
-    // marked in the email.
+    // marked, here and in the email. The palette adds to its first column.
     selectRow(id) {
       this.selectColumn(id, 0);
       if (id) this.selection = { ...this.selection, whole: true };

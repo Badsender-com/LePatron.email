@@ -76,7 +76,7 @@ module.exports = `        <div v-if="selectedRow" class="bb-modal__structure">
               </div>
             </div>
           </div>
-          <div v-if="selectedRowSpaces" class="bb-modal__spacing">
+          <div v-if="selectedRowSpaces && stackSpacingInStructure" class="bb-modal__spacing">
             <span :id="stackSpacingLabelId" class="bb-modal__spacing-label">{{ vm.t('block-builder-stack-spacing') }}</span>
             <input
               type="number"

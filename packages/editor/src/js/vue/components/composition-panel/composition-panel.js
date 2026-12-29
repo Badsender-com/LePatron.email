@@ -15,6 +15,10 @@ const { RowSettingsMixin } = require('../block-builder-modal/row-settings.js');
 const {
   RowSpacingMixin,
 } = require('../block-builder-modal/row-spacing-settings.js');
+const {
+  RowLayoutBarMixin,
+} = require('../block-builder-modal/row-layout-bar.js');
+const { RowActionsMixin } = require('../block-builder-modal/row-actions.js');
 const { TOOLS } = require('../../../ext/composition-panel/view-model.js');
 const {
   generate,
@@ -24,17 +28,26 @@ const {
 } = require('../../../../../../shared/block-builder/composition.js');
 const { ModelSyncMixin } = require('./model-sync.js');
 const { PanelSelectionMixin } = require('./panel-selection.js');
+const { StructureTreeMixin } = require('./structure-tree.js');
+const { TreeDragMixin } = require('./tree-drag.js');
 const { BlockSettingsMixin } = require('./block-settings.js');
 const { CanvasMarkMixin } = require('./canvas-mark.js');
 const template = require('./composition-template.js');
 
-// The panel of a composed block, in the left bar: its content and its
-// styles, one tab each, written to the email as they change. Its structure is
-// still composed in the modal.
+// The panel of a composed block, in the left bar: its content, its structure
+// and its styles, one tab each, written to the email as they change.
 //
 // The operations and the settings are the modal's own (block-builder-modal/):
 // what differs is that there is no preview — the canvas is one — and nothing to
 // apply. Mounted by vue/compositionPanelPlugin.js.
+
+const PALETTE_ICONS = {
+  text: 'lucide-type',
+  image: 'lucide-image',
+  button: 'lucide-square',
+  divider: 'lucide-minus',
+  spacer: 'lucide-align-vertical-distribute-center',
+};
 
 // The fields set by a run of events: typing, or a colour being dragged. The
 // others — an image chosen, an alignment pressed — are a step each.
@@ -49,8 +62,12 @@ const CompositionPanel = {
     ElementListMixin,
     RowSettingsMixin,
     RowSpacingMixin,
+    RowLayoutBarMixin,
+    RowActionsMixin,
     BlockSettingsMixin,
     CanvasMarkMixin,
+    TreeDragMixin,
+    StructureTreeMixin,
     PanelSelectionMixin,
   ],
   props: {
@@ -61,6 +78,7 @@ const CompositionPanel = {
     tools: TOOLS,
     contentGroup: FIELD_GROUPS.CONTENT,
     stylesGroup: FIELD_GROUPS.STYLES,
+    stackSpacingInStructure: false,
   }),
   computed: {
     settingsLabels() {
@@ -140,6 +158,7 @@ const CompositionPanel = {
         this.selectElement(target.elementId);
       } else if (target && target.rowId && this.rowById(target.rowId)) {
         this.selectColumn(target.rowId, target.column);
+        this.unfoldRow(target.rowId);
       } else this.selectElement(null);
       this.revealSelected();
     },
@@ -154,9 +173,22 @@ const CompositionPanel = {
       });
     },
 
+    // The row in the tree says its place and its structure: what it holds is
+    // listed right under it.
+    rowName(row, index) {
+      const { length } = row.columns;
+      return length === 1
+        ? this.vm.t('composition-row-one', { n: index + 1 })
+        : this.vm.t('composition-row', { n: index + 1, count: length });
+    },
+
     elementName(element) {
       const entry = this.palette.find((item) => item.type === element.type);
       return entry ? this.vm.t(entry.labelKey) : element.type;
+    },
+
+    paletteIcon(type) {
+      return PALETTE_ICONS[type];
     },
 
     applySetting(element, { key, value }) {

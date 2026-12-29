@@ -33,8 +33,8 @@ function markedMarkup(block, html) {
 }
 
 /**
- * What an event in the canvas landed on: an element, else a column (marked
- * in the block being composed), else nothing.
+ * What an event in the canvas landed on: an element, else a column (they are
+ * marked while the structure shows), else nothing.
  *
  * Read off the event's own node: selecting the block may already have rendered
  * it again, but the nodes it replaced keep their parents.

@@ -35,7 +35,12 @@ function typedNumber(input) {
 }
 
 const RowSpacingMixin = {
-  data: () => ({ maxStackSpacing: MAX_STACK_SPACING }),
+  data: () => ({
+    maxStackSpacing: MAX_STACK_SPACING,
+    // Whether the structure of the row shows it (structure-template.js): the
+    // panel of the left bar has it under « Styles » instead.
+    stackSpacingInStructure: true,
+  }),
 
   computed: {
     // Only a row of several columns has a space between them to set.

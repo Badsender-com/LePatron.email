@@ -1,0 +1,281 @@
+////////
+// « STRUCTURE », IN THE PANEL OF A COMPOSED BLOCK: what can be added, the rows
+// of the block, a card each that folds, and the shape of the one being worked
+// on, whose markup is the modal's (block-builder-modal/structure-template.js).
+// After badsender-composition-fields.less, for its variables.
+////////
+
+.lp-comp {
+  // ===== What can be added =====
+  &__palette {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  &__tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 56px;
+    padding: 0;
+    border: 1px solid var(--gray-300);
+    border-radius: @comp-radius-card;
+    background: var(--white);
+    color: var(--gray-900);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.2;
+
+    .lucide { color: var(--gray-700); font-size: 17px; }
+
+    &:hover { border-color: var(--gray-400); background: var(--gray-100); }
+  }
+
+  // ===== The rows =====
+  // Over the margins the bar gives every list.
+  ul.lp-comp__tree,
+  ul.lp-comp__elements {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    > li { margin: 0; }
+  }
+
+  ul.lp-comp__tree {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  &__row {
+    position: relative;
+    border: 1px solid var(--gray-300);
+    border-radius: @comp-radius-card;
+    background: var(--white);
+
+    &--on { border-color: var(--accent); background: @comp-tint-soft; }
+  }
+
+  // Where the row being dragged would land: in the gap between two cards.
+  .comp-drop-line() {
+    content: '';
+    position: absolute;
+    right: 0;
+    left: 0;
+    height: 3px;
+    border-radius: 2px;
+    background: @bs-secondary-color;
+  }
+
+  &__row--dragged { opacity: 0.5; }
+
+  &__row--drop-before::before { .comp-drop-line(); top: -7px; }
+
+  &__tree--drop-end &__row:last-child::after { .comp-drop-line(); bottom: -7px; }
+
+  // The other way to move a row: its buttons are for the keyboard too.
+  &__grip {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 28px;
+    border-radius: @comp-radius;
+    color: var(--gray-600);
+    font-size: 15px;
+    cursor: grab;
+
+    &:hover { background: rgba(0, 0, 0, 0.06); color: var(--gray-900); }
+    &:active { cursor: grabbing; }
+  }
+
+  &__row-head {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: 40px;
+    padding: 0 6px;
+
+    .lp-comp__name { font-weight: 500; }
+  }
+
+  &__row--on &__row-head &__name { font-weight: 600; }
+
+  &__fold { .comp-icon-button(); font-size: 16px; }
+
+  &__row-holds {
+    color: var(--gray-700);
+    font-weight: 400;
+
+    &::before { content: ' — '; }
+  }
+
+  &__row-body { padding: 0 6px 8px 28px; }
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    padding: 0 2px 0 8px;
+    border-radius: @comp-radius;
+
+    &:hover { background: var(--gray-100); }
+
+    &--on,
+    &--on:hover { background: @comp-tint; }
+
+    &--on .lp-comp__name { font-weight: 600; }
+  }
+
+  &__icon { flex-shrink: 0; color: var(--gray-600); font-size: 15px; }
+
+  &__name {
+    flex: 1;
+    align-self: stretch;
+    min-width: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: 13px;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  // Inside the item, which hides what goes over its edge.
+  button.lp-comp__name:focus-visible,
+  button.lp-comp__fold:focus-visible { outline-offset: -2px; }
+
+  &__column-name {
+    display: block;
+    margin: 4px 0 2px;
+    padding: 2px 8px;
+    border: 0;
+    border-radius: @comp-radius;
+    background: none;
+    color: var(--gray-700);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.5;
+
+    &:hover { background: var(--gray-100); }
+
+    &--on,
+    &--on:hover { background: @comp-tint; color: var(--primary); }
+  }
+
+  .lp-comp__column-empty {
+    margin: 0;
+    padding: 4px 8px;
+    color: var(--gray-600);
+    font-size: 12px;
+  }
+
+  &__actions {
+    display: flex;
+    flex-shrink: 0;
+
+    button {
+      .comp-icon-button();
+      width: 26px;
+
+      &.lp-comp__action--remove { color: var(--error); }
+    }
+  }
+
+  .bb-modal__add-row {
+    .comp-button();
+    display: inline-block;
+    width: auto;
+    margin: 0;
+  }
+
+  // ===== The shape of the row =====
+  .bb-modal__presets {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .bb-modal__preset {
+    gap: 3px;
+    box-sizing: border-box;
+    width: auto;
+    height: 34px;
+    padding: 5px;
+    border-color: var(--gray-300);
+    border-radius: @comp-radius;
+
+    &--on {
+      border-color: var(--accent);
+      background: @comp-tint-soft;
+      box-shadow: none;
+
+      .bb-modal__preset-cell { background: var(--accent); }
+    }
+  }
+
+  .bb-modal__preset-cell {
+    border-radius: 2px;
+    background: var(--gray-400);
+  }
+
+  .bb-modal__row-layout { margin-top: 14px; }
+
+  .bb-modal__row-layout-title {
+    margin: 0 0 6px;
+    color: var(--gray-700);
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .bb-modal__row-layout-bar {
+    box-sizing: border-box;
+    height: 28px;
+    border-color: var(--gray-300);
+    border-radius: @comp-radius;
+  }
+
+  // The fields right under say the same numbers.
+  .bb-modal__bar-sizes { display: none; }
+
+  .bb-modal__pieces {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .bb-modal__piece {
+    position: relative;
+    display: block;
+
+    input[type='number'] { width: 100%; padding-right: 28px; }
+
+    > span:last-child {
+      position: absolute;
+      right: 10px;
+      bottom: 0;
+      color: var(--gray-600);
+      font-size: 12px;
+      line-height: @comp-control-height;
+      pointer-events: none;
+    }
+  }
+
+  .bb-modal__piece-label {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--gray-700);
+    font-size: 12px;
+  }
+}

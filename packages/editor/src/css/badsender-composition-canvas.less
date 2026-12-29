@@ -1,6 +1,7 @@
 ////////
-// WHAT THE PANEL OF A COMPOSED BLOCK SHOWS IN THE CANVAS: the element aimed at
-// and the blank ones. The panel itself is badsender-composition-panel.less.
+// WHAT THE PANEL OF A COMPOSED BLOCK SHOWS IN THE CANVAS: the element aimed at,
+// the blank ones, and the veil of « Structure ». The panel itself is
+// badsender-composition-panel.less.
 ////////
 
 // The picture drawn where an image has no source yet, as in the modal's preview.
@@ -23,5 +24,32 @@
     background: #eee @composition-image-icon no-repeat center;
 
     img { visibility: hidden; }
+  }
+}
+
+// ===== « Structure »: only the block =====
+// A light veil over the rest of the email, so that moving an element is not
+// mistaken for moving the block, whose own toolbar goes too. The veil is the
+// shadow of the block's outline: nothing to lay over the canvas, nor to keep in
+// place as it scrolls. Clicks: compositionPanelPlugin.js.
+#main-wysiwyg-area.lp-structure-mode {
+  .editable.block > .tools { display: none !important; }
+
+  .editable.block:not(.selected) { pointer-events: none; }
+
+  // Every column shows here, the empty ones first: that is where one adds.
+  .editable.block.selected .lp-bb-col {
+    cursor: pointer;
+
+    &:empty {
+      min-height: 40px;
+      outline: 1px dashed var(--gray-600);
+      outline-offset: -1px;
+    }
+  }
+
+  .editable.block.selected > .mo-blockselectionhelper {
+    display: block;
+    box-shadow: 0 0 0 9999px rgba(9, 48, 64, 0.2);
   }
 }
