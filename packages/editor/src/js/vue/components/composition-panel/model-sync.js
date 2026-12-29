@@ -160,7 +160,7 @@ const ModelSyncMixin = {
         return;
       }
       const row = this.rowById(selection.id) || this.state.rows[rowIndex];
-      this.selectColumn(row ? row.id : null, selection.column);
+      this.restoreSelection(row ? { ...selection, id: row.id } : null);
     },
 
     /**

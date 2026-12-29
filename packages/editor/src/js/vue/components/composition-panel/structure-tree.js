@@ -89,10 +89,23 @@ const StructureTreeMixin = {
       );
     },
 
-    // Where the palette adds, said only where there is a choice.
+    // A row chosen as a whole, not by one of its columns: the whole of it is
+    // marked, here and in the email. The palette adds to its first column.
+    selectRow(id) {
+      this.selectColumn(id, 0);
+      if (id) this.selection = { ...this.selection, whole: true };
+    },
+
+    restoreSelection(saved) {
+      if (saved && saved.whole) this.selectRow(saved.id);
+      else SelectionMixin.methods.restoreSelection.call(this, saved);
+    },
+
+    // Where the palette adds, once a column is chosen.
     isColumnSelected(row, index) {
       return (
         this.isRowSelected(row) &&
+        !this.selection.whole &&
         row.columns.length > 1 &&
         this.selection.column === index
       );

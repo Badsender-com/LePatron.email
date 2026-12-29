@@ -105,3 +105,26 @@ describe('the stack spacing', () => {
     expect(panel.$el.querySelector('[id^="lp-comp-stack-"]')).not.toBeNull();
   });
 });
+
+describe('a row selected as a whole', () => {
+  const marks = (panel) => panel.markSheet.textContent;
+
+  it('is marked whole in the email, not by its first column', async () => {
+    const { panel } = await openTree();
+    rowsOf(panel)[1].querySelector('.lp-comp__name').click();
+    await panel.$nextTick();
+    expect(marks(panel)).toContain('table:has(');
+    expect(marks(panel)).toContain('[data-lp-row="row-test-2"]');
+    expect(marks(panel)).not.toContain('data-lp-col');
+  });
+
+  it('is not a column or an element of it', async () => {
+    const { panel } = await openTree();
+    panel.selectColumn('row-test-2', 0);
+    await panel.$nextTick();
+    expect(marks(panel)).toContain('[data-lp-col="0"]');
+    panel.selectElement('b');
+    await panel.$nextTick();
+    expect(marks(panel)).toContain('[data-lp-el="b"]');
+  });
+});
