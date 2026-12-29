@@ -39,6 +39,9 @@ const comments = require('./badsender-comments.js');
 var widgetBgImage = require('./badsender-widget-bgimage');
 var widgetCode = require('./badsender-widget-code');
 var widgetBlockBuilder = require('./badsender-widget-block-builder');
+const {
+  compositionViewModel,
+} = require('./composition-panel/view-model.js');
 
 function editorIcon(opts) {
   const { editorIcon } = opts.metadata;
@@ -97,6 +100,8 @@ function extendViewModel(opts, customExtensions) {
   customExtensions.push(widgetBgImage(opts));
   customExtensions.push(widgetCode(opts));
   customExtensions.push(widgetBlockBuilder(opts));
+  // composing a block in the email: after the widget, whose rights it reads
+  customExtensions.push(compositionViewModel);
   // fix duplicated blocks items
   customExtensions.push(selectItem);
 

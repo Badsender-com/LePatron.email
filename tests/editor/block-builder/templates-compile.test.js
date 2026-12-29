@@ -132,7 +132,11 @@ describe('the settings panel compiles and renders', () => {
     expect(app.$el.querySelector('.bb-settings__pick').textContent.trim()).toBe(
       'block-builder-choose-image'
     );
-    expect(app.$el.querySelector('.bb-settings__thumb')).toBeNull();
+    expect(
+      app.$el.querySelector(
+        '.bb-settings__thumb:not(.bb-settings__thumb--empty)'
+      )
+    ).toBeNull();
   });
 });
 

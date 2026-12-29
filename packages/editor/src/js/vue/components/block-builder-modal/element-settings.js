@@ -3,103 +3,17 @@ const { RichTextFieldComponent } = require('./rich-text-field');
 // The editor's own colour field, with the company's colours (ADR 0033). Taken
 // from the image editor where it lives, not moved: it is the same control.
 const ColorField = require('../image-editor/color-field');
+const { FIELDS, FIELD_GROUPS, fieldsOf } = require('./element-fields.js');
 
 // The settings panel of the selected element.
 //
 // One declarative field list per element type rather than one component per
 // type: the fields are all made of the same four controls, and a table is far
-// easier to extend — adding a sixth element means adding a list here, not a
-// component.
+// easier to extend — adding a sixth element means adding a list there
+// (element-fields.js), not a component.
 //
 // Values are free, as decided: roles resolved against the template theme come
 // later, and they will replace a `type` here without touching the panel itself.
-
-// Labels are i18n keys, resolved by the modal (see LABEL_KEYS below).
-const FIELDS = {
-  text: [
-    {
-      key: 'content',
-      labelKey: 'block-builder-field-text',
-      type: 'richtext',
-      placeholderKey: 'block-builder-starter-text',
-    },
-    { key: 'align', labelKey: 'block-builder-field-align', type: 'align' },
-    {
-      key: 'fontSize',
-      labelKey: 'block-builder-field-font-size',
-      type: 'number',
-      min: 8,
-      max: 72,
-    },
-    {
-      key: 'lineHeight',
-      labelKey: 'block-builder-field-line-height',
-      type: 'number',
-      min: 8,
-      max: 96,
-    },
-    { key: 'color', labelKey: 'block-builder-field-color', type: 'color' },
-  ],
-  image: [
-    { key: 'src', labelKey: 'block-builder-field-image', type: 'image' },
-    { key: 'alt', labelKey: 'block-builder-field-alt', type: 'text' },
-    {
-      key: 'href',
-      labelKey: 'block-builder-field-link-optional',
-      type: 'text',
-    },
-    {
-      key: 'width',
-      labelKey: 'block-builder-field-width',
-      type: 'number',
-      min: 20,
-      max: 600,
-    },
-    { key: 'align', labelKey: 'block-builder-field-align', type: 'align' },
-  ],
-  button: [
-    {
-      key: 'label',
-      labelKey: 'block-builder-field-label',
-      type: 'text',
-      placeholderKey: 'block-builder-starter-button',
-    },
-    { key: 'href', labelKey: 'block-builder-field-link', type: 'text' },
-    {
-      key: 'backgroundColor',
-      labelKey: 'block-builder-field-background',
-      type: 'color',
-    },
-    { key: 'color', labelKey: 'block-builder-field-text-color', type: 'color' },
-    {
-      key: 'borderRadius',
-      labelKey: 'block-builder-field-radius',
-      type: 'number',
-      min: 0,
-      max: 50,
-    },
-    { key: 'align', labelKey: 'block-builder-field-align', type: 'align' },
-  ],
-  divider: [
-    { key: 'color', labelKey: 'block-builder-field-color', type: 'color' },
-    {
-      key: 'thickness',
-      labelKey: 'block-builder-field-thickness',
-      type: 'number',
-      min: 1,
-      max: 12,
-    },
-  ],
-  spacer: [
-    {
-      key: 'height',
-      labelKey: 'block-builder-field-height',
-      type: 'number',
-      min: 4,
-      max: 160,
-    },
-  ],
-};
 
 const ALIGNMENTS = [
   { value: 'left', labelKey: 'block-builder-align-left' },
@@ -149,12 +63,14 @@ const ElementSettingsComponent = Vue.component('ElementSettings', {
     // (LABEL_KEYS). Passing the strings down keeps this component free of the
     // editor's i18n plumbing.
     labels: { type: Object, default: () => ({}) },
+    // One group of fields (FIELD_GROUPS), or all of them.
+    group: { type: String, default: null },
   },
   data: () => ({ alignments: ALIGNMENTS }),
   computed: {
     fields() {
       if (!this.element) return [];
-      return FIELDS[this.element.type] || [];
+      return fieldsOf(this.element.type, this.group);
     },
   },
   methods: {
@@ -209,7 +125,7 @@ const ElementSettingsComponent = Vue.component('ElementSettings', {
   template: `<div class="bb-settings">
   <p v-if="!element" class="bb-settings__empty">{{ label('block-builder-select-element') }}</p>
   <div v-else>
-    <div v-for="field in fields" :key="field.key" class="bb-settings__field">
+    <div v-for="field in fields" :key="field.key" class="bb-settings__field" :class="'bb-settings__field--' + field.key">
       <label
         :id="labelId(field)"
         :for="labelTarget(field)"
@@ -231,6 +147,7 @@ const ElementSettingsComponent = Vue.component('ElementSettings', {
           v-if="element[field.key]"
           class="bb-settings__thumb"
           :style="{ backgroundImage: 'url(' + element[field.key] + ')' }"></div>
+        <div v-else class="bb-settings__thumb bb-settings__thumb--empty"><span class="lucide lucide-image" aria-hidden="true"></span></div>
         <button
           type="button"
           class="bb-settings__pick"
@@ -246,23 +163,27 @@ const ElementSettingsComponent = Vue.component('ElementSettings', {
         :value="element[field.key]"
         @input="update(field.key, $event.target.value)" />
 
-      <color-field
-        v-else-if="field.type === 'color'"
-        opaque
-        :id="controlId(field)"
-        :value="element[field.key]"
-        :label="label(field.labelKey)"
-        @input="update(field.key, $event)" />
+      <div v-else-if="field.type === 'color'" class="bb-settings__color">
+        <color-field
+          opaque
+          :id="controlId(field)"
+          :value="element[field.key]"
+          :label="label(field.labelKey)"
+          @input="update(field.key, $event)" />
+        <label class="bb-settings__hex" :for="controlId(field)" aria-hidden="true">{{ element[field.key] }}</label>
+      </div>
 
-      <input
-        v-else-if="field.type === 'number'"
-        :id="controlId(field)"
-        type="number"
-        class="bb-settings__input"
-        :min="field.min"
-        :max="field.max"
-        :value="element[field.key]"
-        @input="onNumber(field, $event)" />
+      <div v-else-if="field.type === 'number'" class="bb-settings__number">
+        <input
+          :id="controlId(field)"
+          type="number"
+          class="bb-settings__input"
+          :min="field.min"
+          :max="field.max"
+          :value="element[field.key]"
+          @input="onNumber(field, $event)" />
+        <span class="bb-settings__unit" aria-hidden="true">px</span>
+      </div>
 
       <div
         v-else-if="field.type === 'align'"
@@ -283,4 +204,11 @@ const ElementSettingsComponent = Vue.component('ElementSettings', {
 </div>`,
 });
 
-module.exports = { ElementSettingsComponent, FIELDS, LABEL_KEYS, STARTERS };
+module.exports = {
+  ElementSettingsComponent,
+  FIELDS,
+  FIELD_GROUPS,
+  LABEL_KEYS,
+  STARTERS,
+  fieldsOf,
+};

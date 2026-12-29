@@ -1,0 +1,224 @@
+////////
+// THE FIELDS OF THE PANEL OF A COMPOSED BLOCK: one line each, the label on the
+// left, the control on the right, all the controls of one width. The markup is
+// the modal's (block-builder-modal/element-settings.js) and the panel's own
+// (styles-tab-template.js): one look for both. After
+// badsender-composition-panel.less, for its variables.
+////////
+
+@comp-control-width: 190px;
+@comp-control-height: 34px;
+
+.comp-box() {
+  box-sizing: border-box;
+  height: @comp-control-height;
+  margin: 0;
+  border: 1px solid var(--gray-300);
+  border-radius: @comp-radius;
+  background: var(--white);
+  box-shadow: none;
+  color: var(--gray-900);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: normal;
+}
+
+.comp-focus() {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px fade(@bs-accent-color, 25%);
+}
+
+.lp-comp {
+  .bb-settings__field,
+  &__line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 42px;
+    margin: 0;
+  }
+
+  .bb-settings__label,
+  &__line > label {
+    float: none;
+    width: auto;
+    margin: 0;
+    color: var(--gray-700);
+    font-size: 13px;
+    font-weight: 400;
+    text-align: left;
+  }
+
+  input[type='text'],
+  input[type='number'] {
+    .comp-box();
+    padding: 0 10px;
+    text-align: left;
+
+    &:hover { border-color: var(--gray-400); }
+    &:focus { .comp-focus(); }
+
+    &:disabled {
+      border-color: var(--gray-200);
+      background: var(--gray-100);
+      color: var(--gray-700);
+    }
+  }
+
+  .bb-settings__input,
+  .bb-settings__number,
+  .bb-settings__color,
+  .bb-settings__group {
+    flex: 0 0 @comp-control-width;
+    width: @comp-control-width;
+  }
+
+  // Its unit in the box, at the end.
+  .bb-settings__number {
+    position: relative;
+
+    input[type='number'] { width: 100%; padding-right: 30px; }
+  }
+
+  .bb-settings__unit {
+    position: absolute;
+    top: 0;
+    right: 10px;
+    color: var(--gray-600);
+    font-size: 12px;
+    line-height: @comp-control-height;
+    pointer-events: none;
+  }
+
+  // The colour and its code: the whole box opens the picker.
+  .bb-settings__color {
+    .comp-box();
+    display: flex;
+    align-items: center;
+    padding: 0 4px 0 8px;
+
+    &:hover { border-color: var(--gray-400); }
+    &:focus-within { .comp-focus(); }
+
+    .image-editor__swatch {
+      width: 18px;
+      height: 18px;
+      min-height: 0;
+      border-color: var(--gray-400);
+      border-radius: 4px;
+    }
+  }
+
+  .bb-settings__hex {
+    display: block;
+    float: none;
+    flex: 1;
+    width: auto;
+    margin: 0;
+    padding: 0 0 0 8px;
+    color: var(--gray-900);
+    font-size: 13px;
+    line-height: 32px;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  &__clear { .comp-icon-button(); width: 24px; height: 24px; font-size: 14px; }
+
+  // Exclusive choices: the segmented control of the bar.
+  .bb-settings__group {
+    display: flex;
+    gap: 2px;
+    box-sizing: border-box;
+    height: @comp-control-height;
+    padding: 3px;
+    border-radius: @comp-radius-card;
+    background: var(--gray-200);
+  }
+
+  .bb-settings__choice {
+    flex: 1;
+    min-width: 0;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: @comp-radius;
+    background: none;
+    color: var(--gray-700);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1;
+
+    &:hover { color: var(--gray-900); }
+
+    &--on {
+      background: var(--white);
+      box-shadow: var(--shadow-1);
+      color: var(--primary);
+      font-weight: 600;
+    }
+  }
+
+  // ===== A text: the whole width, its section's title for label =====
+  .bb-settings__field--content {
+    display: block;
+    min-height: 0;
+  }
+
+  .bb-settings__field--content > .bb-settings__label,
+  .bb-settings__field--src > .bb-settings__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .bb-rich__field {
+    .comp-box();
+    height: auto;
+    min-height: 72px;
+    padding: 8px 10px;
+    line-height: 1.5;
+
+    &:hover { border-color: var(--gray-400); }
+    &:focus { .comp-focus(); }
+  }
+
+  .bb-rich--blank .bb-rich__field::before {
+    top: 8px;
+    right: 10px;
+    left: 10px;
+    color: var(--gray-600);
+  }
+
+  // ===== An image: small, to tell which one it is =====
+  .bb-settings__field--src { padding-bottom: 6px; }
+
+  .bb-settings__image {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .bb-settings__thumb {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 72px;
+    height: 54px;
+    border: 1px solid var(--gray-300);
+    border-radius: @comp-radius;
+    background-color: var(--gray-100);
+    color: var(--gray-600);
+    font-size: 20px;
+  }
+
+  .bb-settings__pick { .comp-button(); }
+}

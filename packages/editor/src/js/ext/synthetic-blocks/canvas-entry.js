@@ -46,6 +46,12 @@ function addCanvasEntryToViewModel(vm) {
   // one, a block whose settings are a single button the user cannot see.
   vm.revealBlockSettings = function (block, evt) {
     if (!isSyntheticBlock(block) || startedOnToolbar(evt)) return;
+    // Composed in the email, by whoever may: its own tabs, and what the click
+    // aimed at (ext/composition-panel/view-model.js).
+    if (vm.composesInPanel && isComposedBlock(block) && vm.composesInPanel()) {
+      vm.revealComposition(block, evt);
+      return;
+    }
     vm.selectedTool(CONTENT_TOOL);
   };
 
@@ -71,9 +77,12 @@ function addCanvasEntryToViewModel(vm) {
 
   // A double click lands after the two clicks that already selected the block
   // and revealed its settings; it goes one step further and opens the builder.
+  // Not where the block is composed in the email: the click before it already
+  // opened that, and the toolbar still opens the builder.
   // Returns true so the browser's own double-click behaviour is left alone.
   vm.openBlockFromCanvas = function (block, evt) {
-    if (!startedOnToolbar(evt)) vm.composeBlock(block);
+    const inPanel = vm.composesInPanel && vm.composesInPanel();
+    if (!startedOnToolbar(evt) && !inPanel) vm.composeBlock(block);
     return true;
   };
 }
