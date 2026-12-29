@@ -245,6 +245,11 @@ _UI_: Blocs perso (the palette tab that lists them)
 The tool a composed block is assembled in: a palette, a composition area and a settings panel. Its title and the button that opens it from the block's panel both read « Composer un bloc », even on a block already composed; the block's toolbar says « Composer le bloc ».
 _UI_: Composer un bloc
 
+**Composition panel**:
+Where a composed block is composed in the email itself: the left bar's settings when such a block is selected, in three tabs, its content, its structure and its styles. It works on the same composition as the Block Builder, writes every change at once, and replaces the Block Builder's window in time (ADR 0041).
+_UI_: Contenu, Structure, Styles
+_Avoid_: Focus mode, composition mode
+
 **Saved block**:
 A block an author stored in the company's block library, for one template, to insert again in other emails. Any block can be saved, a template block whose settings were kept or a composed block: saving copies it, and the copy is no longer tied to the email. Saving is a state, not a kind: a saved composed block is still a composed block, and still reopens in the Block Builder.
 _UI_: Bloc personnalisé, Enregistrer dans la bibliothèque de blocs
@@ -255,10 +260,10 @@ The library entry a composed block was inserted from, kept on the block (`librar
 _Avoid_: Origin (alone), source, link
 
 **Composition**:
-What a composed block holds: the rows, their columns, the elements inside them, and the block's own styling. Always rows in memory. Stored as a serialised string whose version says its shape: `v: 1` for one row of one column with no row setting, written as a flat list of elements; `v: 2`, written as rows, for anything else.
+What a composed block holds: the rows, their columns, the elements inside them, and the block's own styling. Always rows in memory. Stored as a serialised string whose version says its shape: `v: 1` for one row of one column with no row setting, written as a flat list of elements; `v: 2`, written as rows, for anything else. Its content (what its elements' manifests declare as content: texts, a button's label and link, an image's source, alt and link) is not composition: it is edited without the right to compose (ADR 0040).
 
 **Row**:
-One horizontal band of a composition, holding one to four columns. A composition is a list of rows; a row is not addressable by Mosaico, only from inside the Block Builder.
+One horizontal band of a composition, holding one to four columns. A composition is a list of rows; a row is not addressable by Mosaico, only from inside the Block Builder or the composition panel.
 _UI_: Ligne
 
 **Column**:
