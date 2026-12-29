@@ -27,6 +27,7 @@ const {
   elementsOfState,
 } = require('../../../../../../shared/block-builder/composition.js');
 const { ModelSyncMixin } = require('./model-sync.js');
+const { PanelSelectionMixin } = require('./panel-selection.js');
 const { StructureTreeMixin } = require('./structure-tree.js');
 const { TreeDragMixin } = require('./tree-drag.js');
 const { BlockSettingsMixin } = require('./block-settings.js');
@@ -55,7 +56,7 @@ const PRESSED_FIELDS = new Set(['align', 'src']);
 const CompositionPanel = {
   name: 'CompositionPanel',
   components: { ElementSettings: ElementSettingsComponent, ColorField },
-  // structure-tree.js last: it overrides a rule of the selection.
+  // panel-selection.js last: it overrides rules of the selection.
   mixins: [
     ModelSyncMixin,
     ElementListMixin,
@@ -67,6 +68,7 @@ const CompositionPanel = {
     CanvasMarkMixin,
     TreeDragMixin,
     StructureTreeMixin,
+    PanelSelectionMixin,
   ],
   props: {
     vm: { type: Object, required: true },

@@ -128,3 +128,30 @@ describe('a click on the block', () => {
     expect(vm.showsStructure()).toBe(false);
   });
 });
+
+describe('what is selected, outlined in the email', () => {
+  const open = () =>
+    openPanel(
+      composition([[text('a', 'Un')]], [[text('b', 'Deux')], [text('c', '')]])
+    ).panel;
+  const marks = (panel) => panel.markSheet.textContent;
+
+  it('outlines a row chosen as a whole, not by its first column', async () => {
+    const panel = open();
+    panel.selectRow('row-test-2');
+    await settled(panel);
+    expect(marks(panel)).toContain('table:has(');
+    expect(marks(panel)).toContain('[data-lp-row="row-test-2"]');
+    expect(marks(panel)).not.toContain('data-lp-col');
+  });
+
+  it('outlines a column or an element alone', async () => {
+    const panel = open();
+    panel.selectColumn('row-test-2', 0);
+    await settled(panel);
+    expect(marks(panel)).toContain('[data-lp-col="0"]');
+    panel.selectElement('b');
+    await settled(panel);
+    expect(marks(panel)).toContain('[data-lp-el="b"]');
+  });
+});

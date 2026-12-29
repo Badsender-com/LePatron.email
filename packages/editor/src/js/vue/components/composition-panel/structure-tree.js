@@ -3,35 +3,22 @@
 const {
   newElementId,
 } = require('../../../../../../shared/block-builder/state.js');
-const { SelectionMixin } = require('../block-builder-modal/selection.js');
 
 // The tree of « Structure »: the rows of the block, their columns, their
 // elements, each with what can be done to it once selected.
 //
 // A Vue 2 mixin over the ones the modal is made of (selection.js,
-// element-list.js, row-settings.js, row-actions.js), which own the operations;
+// element-list.js, row-settings.js, row-actions.js), which own the operations,
+// and the panel's own selection (panel-selection.js);
 // this adds what a tree needs that two lists did not: moving an element out of
 // its column without a drag, and duplicating one.
 
 const StructureTreeMixin = {
-  mixins: [SelectionMixin],
-
   // The rows folded in the tree, by id: how it is looked at, never stored with
   // the block.
   data: () => ({ foldedRows: {} }),
 
   computed: {
-    // The row the shape below the tree is about: the selected one, or the one
-    // the selected element sits in. Overrides selection.js, where a row is
-    // selected or an element is: here both show at once.
-    selectedRowId() {
-      const { selection } = this;
-      if (!selection) return null;
-      if (selection.kind === 'row') return selection.id;
-      const place = this.locateElement(selection.id);
-      return place ? place.row.id : null;
-    },
-
     // The row the selected element sits in: null while a row is selected.
     selectedElementRowId() {
       return this.selectedElementId ? this.selectedRowId : null;
@@ -80,25 +67,6 @@ const StructureTreeMixin = {
       return names.length
         ? names.join(', ')
         : this.vm.t('composition-column-empty');
-    },
-
-    isRowSelected(row) {
-      const { selection } = this;
-      return Boolean(
-        selection && selection.kind === 'row' && selection.id === row.id
-      );
-    },
-
-    // A row chosen as a whole, not by one of its columns: the whole of it is
-    // marked, here and in the email. The palette adds to its first column.
-    selectRow(id) {
-      this.selectColumn(id, 0);
-      if (id) this.selection = { ...this.selection, whole: true };
-    },
-
-    restoreSelection(saved) {
-      if (saved && saved.whole) this.selectRow(saved.id);
-      else SelectionMixin.methods.restoreSelection.call(this, saved);
     },
 
     // Where the palette adds, once a column is chosen.

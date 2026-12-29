@@ -12,7 +12,7 @@ const {
 // every change, and each render would drop the class.
 //
 // A Vue 2 mixin. The component is expected to provide `selection`, `hasBlock`
-// and `state` (structure-tree.js, model-sync.js).
+// and `state` (panel-selection.js, model-sync.js).
 
 const BLOCK = '#main-wysiwyg-area .editable.block.selected';
 const quoted = (value) => `"${String(value).replace(/["\\]/g, '\\$&')}"`;

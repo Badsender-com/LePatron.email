@@ -8,7 +8,7 @@ const { PageGuardMixin } = require('../block-builder-modal/page-guard.js');
 // (drag-surface.js), whose part of it is here.
 //
 // A Vue 2 mixin. The component is expected to provide `state`, `selection`,
-// `selectRow` and `restoreSelection` (structure-tree.js), and `moveRow`
+// `selectRow` and `restoreSelection` (panel-selection.js), and `moveRow`
 // (row-actions.js).
 
 const TreeDragMixin = {

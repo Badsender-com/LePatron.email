@@ -30,12 +30,12 @@ function leftBar(viewModel) {
     return viewModel.selectedTool() === BLOCKS ? 'blocks' : 'settings';
   });
 
-  // « Réglages » reopens on the sub-tab it was left on.
-  // A composed block has a third one, « Structure » (ext/composition-panel):
-  // gone with the block, it reopens on the content.
+  // A composed block has a third sub-tab, « Structure » (ext/composition-panel).
   const composes = ko.pureComputed(function () {
     return Boolean(viewModel.composesInPanel && viewModel.composesInPanel());
   });
+  // « Réglages » reopens on the sub-tab it was left on, or on the content when
+  // that was « Structure » and the block is gone.
   let settingsTool = CONTENT;
   viewModel.selectedTool.subscribe(function (tool) {
     if (tool !== BLOCKS) settingsTool = tool;
