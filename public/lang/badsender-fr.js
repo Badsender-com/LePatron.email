@@ -589,13 +589,26 @@ module.exports = {
   'widget-code-css-hint':
     "Ajouté dans le <head> de l'email exporté. Partagé par tous les blocs de cette création. À l'export, les styles du template passent en ligne et l'emportent sur ce CSS, sauf !important.",
   // Block builder
+  // Composing a block in the email, in the left bar (composition-panel).
+  'composition-replaces-markup':
+    "La composition de ce bloc n'est plus lisible : ce que vous composez ici remplacera son contenu.",
+  'composition-rebuilds-markup':
+    'Ce bloc a été composé avec une version précédente : il sera reconstruit à la première modification, son rendu peut légèrement changer.',
+  'composition-no-content':
+    "Ce bloc n'a pas encore de texte, d'image ni de bouton.",
+  'composition-place': 'Emplacement',
+  'composition-block': 'Bloc',
+  'composition-no-background': 'Aucun fond',
+  'composition-none': 'Aucun',
+  'composition-block-padding-top': 'Marge haute',
+  'composition-block-padding-bottom': 'Marge basse',
   'block-builder-select-element': 'Sélectionnez un élément pour le régler.',
   'block-builder-choose-image': 'Choisir une image',
   'block-builder-change-image': "Changer l'image",
   'block-builder-replaces-markup':
     "Ce bloc contient déjà du code HTML qui n'a pas été composé ici. Si vous validez, il sera remplacé par votre composition.",
   'block-builder-block-name': 'Bloc composé',
-  'block-builder-block-empty': 'Bloc composé — double-cliquez pour composer',
+  'block-builder-block-empty': 'Bloc composé — cliquez pour composer',
   'saved-block-origin-composed-tooltip': "S'ouvre dans le Block Builder",
   'widget-block-builder-compose': 'Composer un bloc',
   'block-builder-tool-compose': 'Composer le bloc',

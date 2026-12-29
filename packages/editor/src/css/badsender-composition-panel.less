@@ -1,0 +1,169 @@
+////////
+// THE PANEL OF A COMPOSED BLOCK, in the left bar
+// (js/vue/components/composition-panel): its band, its sections, the path of
+// « Styles ». Its fields are badsender-composition-fields.less, what it
+// shows in the email badsender-composition-canvas.less.
+//
+// Sizes from the design system: 13px text, 11px section titles, controls 34px
+// high with 5px corners, cards with 7px ones.
+////////
+
+@comp-pad: 16px;
+@comp-radius: @qc-radius;
+@comp-radius-card: @qc-radius-card;
+@comp-tint: rgba(0, 172, 220, 0.12);
+@comp-tint-soft: rgba(0, 172, 220, 0.06);
+
+// Every button of the panel that is not an icon.
+.comp-button() {
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--gray-300);
+  border-radius: @comp-radius;
+  background: var(--white);
+  color: var(--gray-900);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+
+  &:hover:not(:disabled) {
+    border-color: var(--gray-400);
+    background: var(--gray-100);
+    color: var(--gray-900);
+  }
+}
+
+// An icon alone, on what it acts on.
+.comp-icon-button() {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: @comp-radius;
+  background: none;
+  color: var(--gray-700);
+  font-size: 15px;
+
+  &:hover:not(:disabled) { background: rgba(0, 0, 0, 0.06); }
+}
+
+.lp-comp {
+  color: var(--gray-900);
+  font-size: 13px;
+  line-height: 1.5;
+
+  button {
+    font-family: inherit;
+    cursor: pointer;
+
+    &:disabled { cursor: default; opacity: 0.35; }
+
+    &:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 1px;
+    }
+  }
+
+  &__band {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+    height: 44px;
+    padding: 0 @comp-pad;
+    border-bottom: 1px solid var(--gray-200);
+    background: var(--gray-50);
+    font-size: 14px;
+    font-weight: 600;
+
+    .lucide { color: var(--gray-600); font-size: 16px; }
+  }
+
+  .lp-comp__notice {
+    margin: 12px @comp-pad 0;
+    padding: 10px 12px;
+    border-radius: @comp-radius-card;
+    background: #fff8e1;
+    font-size: 12px;
+    line-height: 1.45;
+
+    &--error { background: #ffebee; }
+  }
+
+  .lp-comp__empty { margin: 0; padding: @comp-pad; color: var(--gray-700); }
+
+  &__link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--primary);
+    font-size: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  // ===== Sections =====
+  &__section {
+    padding: 14px @comp-pad;
+    border-bottom: 1px solid var(--gray-200);
+
+    &--on {
+      background: @comp-tint-soft;
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+  }
+
+  .lp-comp__title,
+  .bb-modal__section {
+    margin: 0 0 8px;
+    padding: 0;
+    color: var(--gray-700);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    line-height: 1.5;
+    text-transform: uppercase;
+  }
+
+  // ===== « Styles »: where the selection sits =====
+  &__crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    padding: 10px @comp-pad;
+    border-bottom: 1px solid var(--gray-200);
+    color: var(--gray-700);
+    font-size: 12px;
+
+    .lucide { font-size: 13px; color: var(--gray-600); }
+  }
+
+  &__crumb {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: inherit;
+    line-height: inherit;
+
+    &[aria-current] { color: var(--gray-900); font-weight: 600; }
+  }
+
+  button.lp-comp__crumb:hover { text-decoration: underline; }
+}
+
+// The settings of the whole email — the template's options, its tracking, its
+// CSS — are out of the way while a block is composed: they show once it is no
+// longer selected. Hidden, never removed: Vue panels are mounted there.
+#toolcontents.lp-composing,
+#toolstyles.lp-composing {
+  > :not([data-composition-host]):not(.toolbox-readonly-overlay) {
+    display: none !important;
+  }
+}

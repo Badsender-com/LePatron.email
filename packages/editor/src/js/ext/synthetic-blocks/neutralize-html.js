@@ -1,5 +1,13 @@
 'use strict';
 
+const {
+  ELEMENT_ATTRIBUTE,
+  TYPE_ATTRIBUTE,
+  STARTER_ATTRIBUTE,
+  COLUMN_ROW_ATTRIBUTE,
+  COLUMN_INDEX_ATTRIBUTE,
+} = require('../../../../../shared/block-builder/generate.js');
+
 // Neutralizes the markup of a synthetic block FOR THE CANVAS PREVIEW
 // ONLY. The stored value and every export path (download, test send, ESP) keep
 // the markup exactly as pasted.
@@ -47,13 +55,29 @@ const SANITIZE_CONFIG = {
   SANITIZE_NAMED_PROPS: true,
 };
 
+// The marks the generator puts on a composed block's elements and columns, so a
+// click in the canvas can name one (ext/composition-panel/canvas-markup.js).
+// Kept for a composed block only: named one by one, so `data-bind` still goes.
+const COMPOSITION_CONFIG = {
+  ...SANITIZE_CONFIG,
+  ADD_ATTR: SANITIZE_CONFIG.ADD_ATTR.concat([
+    ELEMENT_ATTRIBUTE,
+    TYPE_ATTRIBUTE,
+    STARTER_ATTRIBUTE,
+    COLUMN_ROW_ATTRIBUTE,
+    COLUMN_INDEX_ATTRIBUTE,
+  ]),
+};
+
 /**
  * @param {string} html markup as pasted by the user
  * @param {Object} [purifier] DOMPurify instance; defaults to the global one.
  *   Injectable so the behaviour can be tested under jsdom.
+ * @param {Object} [options]
+ * @param {boolean} [options.composition] keep the composition's marks
  * @returns {string} markup safe to inject in the canvas
  */
-function neutralizeHtmlForPreview(html, purifier) {
+function neutralizeHtmlForPreview(html, purifier, options) {
   if (!html || typeof html !== 'string') return '';
 
   const domPurify =
@@ -63,7 +87,10 @@ function neutralizeHtmlForPreview(html, purifier) {
   // nothing rather than becoming an XSS sink. Export is unaffected.
   if (!domPurify || typeof domPurify.sanitize !== 'function') return '';
 
-  return domPurify.sanitize(html, SANITIZE_CONFIG);
+  return domPurify.sanitize(
+    html,
+    options && options.composition ? COMPOSITION_CONFIG : SANITIZE_CONFIG
+  );
 }
 
 module.exports = { neutralizeHtmlForPreview, SANITIZE_CONFIG };

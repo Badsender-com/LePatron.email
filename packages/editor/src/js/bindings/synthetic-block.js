@@ -62,7 +62,15 @@ ko.bindingHandlers[SYNTHETIC_BLOCK_BINDING] = {
 
     let rendered;
     if (isCanvas) {
-      rendered = neutralizeHtmlForPreview(html);
+      // A composed block shows its elements marked, and what the panel is
+      // composing (ext/composition-panel/view-model.js).
+      const root = bindingContext.$root;
+      const composition = Boolean(root && root.compositionMarkup);
+      rendered = neutralizeHtmlForPreview(
+        composition ? root.compositionMarkup(bindingContext.$data, html) : html,
+        undefined,
+        { composition }
+      );
     } else {
       // During an export, render an inert marker and let the raw bytes be swapped
       // back at the end of the cascade, so the markup never goes through the DOM

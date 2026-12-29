@@ -1,0 +1,27 @@
+////////
+// WHAT THE PANEL OF A COMPOSED BLOCK SHOWS IN THE CANVAS: the element aimed at
+// and the blank ones. The panel itself is badsender-composition-panel.less.
+////////
+
+// The picture drawn where an image has no source yet, as in the modal's preview.
+@composition-image-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 24 24'%3E%3Cpath fill='%23757575' d='M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5l3.5-4.5z'/%3E%3C/svg%3E");
+
+// ===== In the canvas: the elements of the block being composed =====
+#main-wysiwyg-area .editable.block.selected {
+  [data-lp-el] { cursor: pointer; }
+
+  [data-lp-el]:hover {
+    outline: 1px dashed var(--accent);
+    outline-offset: -1px;
+  }
+
+  // What a blank element shows here, and never in what is sent.
+  [data-lp-starter] > table { opacity: 0.6; }
+
+  [data-lp-starter='image'] {
+    height: 120px;
+    background: #eee @composition-image-icon no-repeat center;
+
+    img { visibility: hidden; }
+  }
+}

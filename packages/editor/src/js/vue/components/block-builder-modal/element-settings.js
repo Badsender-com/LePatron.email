@@ -147,6 +147,7 @@ const ElementSettingsComponent = Vue.component('ElementSettings', {
           v-if="element[field.key]"
           class="bb-settings__thumb"
           :style="{ backgroundImage: 'url(' + element[field.key] + ')' }"></div>
+        <div v-else class="bb-settings__thumb bb-settings__thumb--empty"><span class="lucide lucide-image" aria-hidden="true"></span></div>
         <button
           type="button"
           class="bb-settings__pick"
@@ -162,23 +163,27 @@ const ElementSettingsComponent = Vue.component('ElementSettings', {
         :value="element[field.key]"
         @input="update(field.key, $event.target.value)" />
 
-      <color-field
-        v-else-if="field.type === 'color'"
-        opaque
-        :id="controlId(field)"
-        :value="element[field.key]"
-        :label="label(field.labelKey)"
-        @input="update(field.key, $event)" />
+      <div v-else-if="field.type === 'color'" class="bb-settings__color">
+        <color-field
+          opaque
+          :id="controlId(field)"
+          :value="element[field.key]"
+          :label="label(field.labelKey)"
+          @input="update(field.key, $event)" />
+        <label class="bb-settings__hex" :for="controlId(field)" aria-hidden="true">{{ element[field.key] }}</label>
+      </div>
 
-      <input
-        v-else-if="field.type === 'number'"
-        :id="controlId(field)"
-        type="number"
-        class="bb-settings__input"
-        :min="field.min"
-        :max="field.max"
-        :value="element[field.key]"
-        @input="onNumber(field, $event)" />
+      <div v-else-if="field.type === 'number'" class="bb-settings__number">
+        <input
+          :id="controlId(field)"
+          type="number"
+          class="bb-settings__input"
+          :min="field.min"
+          :max="field.max"
+          :value="element[field.key]"
+          @input="onNumber(field, $event)" />
+        <span class="bb-settings__unit" aria-hidden="true">px</span>
+      </div>
 
       <div
         v-else-if="field.type === 'align'"

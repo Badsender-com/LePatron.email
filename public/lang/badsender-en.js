@@ -570,13 +570,25 @@ module.exports = {
   'widget-code-css-hint':
     "Added to the <head> of the exported email. Shared by every block of this mailing. At export, the template's styles are inlined and win over this CSS unless !important.",
   // Block builder
+  // Composing a block in the email, in the left bar (composition-panel).
+  'composition-replaces-markup':
+    "This block's composition can no longer be read: what you compose here will replace its content.",
+  'composition-rebuilds-markup':
+    'This block was composed with an earlier version: it will be rebuilt on the first change, and may look slightly different.',
+  'composition-no-content': 'This block has no text, image or button yet.',
+  'composition-place': 'Location',
+  'composition-block': 'Block',
+  'composition-no-background': 'No background',
+  'composition-none': 'None',
+  'composition-block-padding-top': 'Top spacing',
+  'composition-block-padding-bottom': 'Bottom spacing',
   'block-builder-select-element': 'Select an element to edit it.',
   'block-builder-choose-image': 'Choose an image',
   'block-builder-change-image': 'Change the image',
   'block-builder-replaces-markup':
     'This block already holds HTML that was not composed here. Applying will replace it with your composition.',
   'block-builder-block-name': 'Composed block',
-  'block-builder-block-empty': 'Composed block — double-click to compose',
+  'block-builder-block-empty': 'Composed block — click to compose',
   'saved-block-origin-composed-tooltip': 'Opens in the Block Builder',
   'widget-block-builder-compose': 'Compose a block',
   'block-builder-tool-compose': 'Compose block',
