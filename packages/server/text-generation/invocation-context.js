@@ -82,9 +82,15 @@ const MAILING_PROJECTION = {
 /**
  * What every invocation of this feature starts from: access to the mailing, its
  * group, its email type unless the scope ignores it, and the expertises of the
- * scope that group may read.
+ * scope that group may read, in the email's language when the caller knows it.
  */
-async function prepare({ user, mailingId, scope, byEmailType = true }) {
+async function prepare({
+  user,
+  mailingId,
+  scope,
+  byEmailType = true,
+  language,
+}) {
   const mailing = await mailingService.findOneForUser(
     mailingId,
     user,
@@ -104,6 +110,8 @@ async function prepare({ user, mailingId, scope, byEmailType = true }) {
       scope,
       categories: filter.categories,
       emailType: emailType || undefined,
+      // An expertise may apply to emails in some languages only.
+      language,
       groupId,
     })
   );
