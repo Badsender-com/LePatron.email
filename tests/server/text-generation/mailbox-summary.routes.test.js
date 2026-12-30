@@ -127,7 +127,8 @@ const WRITING_EXPERTISE = {
   versionMajor: 1,
   versionMinor: 0,
   // As the expertise repository projects an active version.
-  activatedAt: new Date('2026-12-20T21:11:00.000Z'),
+  // Published again since: it verifies nothing of the mailboxes.
+  activatedAt: new Date('2026-12-28T09:00:00.000Z'),
 };
 
 const SIMULATIONS = [

@@ -4,6 +4,8 @@
 // each summary in the shape of its mailbox, the key facts each summary keeps,
 // one short advice per fact at risk, at most three limits.
 
+const { z } = require('zod');
+
 const {
   mailboxSummaryOutput,
 } = require('../../../../packages/server/ai-skill/schemas/mailbox-summary');
@@ -85,11 +87,6 @@ describe('mailbox summary output: each summary in the shape of its mailbox', () 
       understoodAction: null,
     });
     expect(parses(one)).toBe(false);
-    const four = withSimulation('gmail', {
-      points: ['Une collection.', 'Des matières.', 'Un bouton.', 'Un code.'],
-      understoodAction: null,
-    });
-    expect(parses(four)).toBe(false);
     const two = withSimulation('gmail', {
       points: ['Une collection.', 'Un bouton.'],
       understoodAction: null,
@@ -117,13 +114,40 @@ describe('mailbox summary output: each summary in the shape of its mailbox', () 
     ).toBe(false);
   });
 
-  it('keeps the action understood to a short label', () => {
+  it('leaves out the bullets past what Gmail shows, and keeps the answer', () => {
+    const four = withSimulation('gmail', {
+      points: ['Une collection.', 'Des matières.', 'Un bouton.', 'Un code.'],
+      understoodAction: null,
+    });
+    expect(mailboxSummaryOutput.parse(four).simulations[2].points).toEqual([
+      'Une collection.',
+      'Des matières.',
+      'Un bouton.',
+    ]);
+  });
+
+  it('cuts the action understood to a short label, at a word', () => {
     const long = withSimulation('gmail', {
       ...SIMULATIONS[2],
       understoodAction:
         'Lire les articles sur les benchmarks et la décision de la CNIL, ou répondre à l’email',
     });
-    expect(parses(long)).toBe(false);
+    const action = mailboxSummaryOutput.parse(long).simulations[2]
+      .understoodAction;
+    expect(action).toBe(
+      'Lire les articles sur les benchmarks et la décision de la…'
+    );
+    expect(action.length).toBeLessThanOrEqual(60);
+  });
+
+  it('tells the model the shape of each summary, which the JSON Schema cannot hold', () => {
+    const { properties } = z.toJSONSchema(mailboxSummaryOutput);
+    const { lead, points } = properties.simulations.items.properties;
+    expect(lead.description).toContain('left out for gmail');
+    expect(points.description).toContain('gmail: 2 or 3');
+    expect(properties.simulations.description).toContain('outlook');
+    // The bounds are still told, though what goes past is cut.
+    expect(properties.limits.maxItems).toBe(3);
   });
 });
 
@@ -150,14 +174,19 @@ describe('mailbox summary output: key facts, advice and limits', () => {
     ).toBe(false);
   });
 
-  it('keeps the advice short', () => {
+  it('cuts an advice too long rather than losing the answer', () => {
     const [fact] = OUTPUT.factsAtRisk;
-    expect(
-      parses({ ...OUTPUT, factsAtRisk: [{ ...fact, advice: 'x'.repeat(161) }] })
-    ).toBe(false);
+    const { factsAtRisk } = mailboxSummaryOutput.parse({
+      ...OUTPUT,
+      factsAtRisk: [{ ...fact, advice: 'x'.repeat(161) }],
+    });
+    expect(factsAtRisk[0].advice).toBe(`${'x'.repeat(159)}…`);
   });
 
-  it('keeps at most three limits', () => {
-    expect(parses({ ...OUTPUT, limits: ['a', 'b', 'c', 'd'] })).toBe(false);
+  it('keeps the first three limits', () => {
+    expect(
+      mailboxSummaryOutput.parse({ ...OUTPUT, limits: ['a', 'b', 'c', 'd'] })
+        .limits
+    ).toEqual(['a', 'b', 'c']);
   });
 });

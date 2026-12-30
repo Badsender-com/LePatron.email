@@ -33,6 +33,11 @@ const {
 // a subject: the ceiling of one request, not a wait.
 const SIMULATION_TIMEOUT_MS = 90 * 1000;
 
+// What each of the two expertises of the simulation is for (ADR 0042): how the
+// mailboxes read, and how to write for them.
+const READING_EXPERTISE_ID = 'qc.lecture-ia-messageries';
+const WRITING_EXPERTISE_ID = 'redaction.ecrire-pour-resumes-ia';
+
 const requestSchema = z
   .object({
     mailingId: z.string().min(1),
@@ -57,10 +62,11 @@ const keptInOrder = (keyFacts) =>
 // The sections of an expertise, as it writes them: `## [id] Title`.
 const SECTION = /^##\s*\[([^\]\n]+)\]\s*(.+)$/gm;
 
-/** The title of each rule the expertises read hold, by its id. */
+/** The title of each rule the writing expertise holds, by its id. */
 function rulesOf(expertise) {
   const rules = new Map();
-  expertise.forEach(({ body }) => {
+  expertise.forEach(({ expertiseId, body }) => {
+    if (expertiseId !== WRITING_EXPERTISE_ID) return;
     for (const [, id, title] of String(body || '').matchAll(SECTION)) {
       if (!rules.has(id.trim())) rules.set(id.trim(), title.trim());
     }
@@ -70,7 +76,7 @@ function rulesOf(expertise) {
 
 /**
  * Each fact at risk with the rules that fix it, by their title. A rule the
- * expertises do not hold is dropped: the model may name one that does not
+ * writing expertise does not hold is dropped: the model may name one that does not
  * exist, the panel never shows it. The fact is kept.
  */
 function withRules(factsAtRisk, rules) {
@@ -83,17 +89,21 @@ function withRules(factsAtRisk, rules) {
 }
 
 /**
- * The date of what the simulation knows of the mailboxes: the latest
- * publication of the expertises it read, never a date the model writes.
+ * The date of what the simulation knows of the mailboxes: the publication of
+ * the expertise on how they read, never a date the model writes. Publishing the
+ * writing expertise again verifies nothing of the mailboxes.
  */
 function verifiedOnOf(expertise) {
-  const dates = expertise
-    // The repository projects the active version: its activation is its
-    // publication.
-    .map((e) => e.activatedAt && new Date(e.activatedAt))
-    .filter((date) => date && !Number.isNaN(date.getTime()));
-  if (!dates.length) return undefined;
-  return new Date(Math.max(...dates)).toISOString().slice(0, 10);
+  const reading = expertise.find(
+    ({ expertiseId }) => expertiseId === READING_EXPERTISE_ID
+  );
+  // The repository projects the active version: its activation is its
+  // publication.
+  if (!reading || !reading.activatedAt) return undefined;
+  const date = new Date(reading.activatedAt);
+  return Number.isNaN(date.getTime())
+    ? undefined
+    : date.toISOString().slice(0, 10);
 }
 
 /**
