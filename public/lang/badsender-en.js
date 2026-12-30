@@ -1228,6 +1228,58 @@ module.exports = {
   'ai-panel-target': 'Target',
   'ai-panel-target-subject': 'Subject',
   'ai-panel-target-preheader': 'Preheader',
+  // The mailbox summary simulation (ADR 0042).
+  'ai-panel-action-mailbox-summary': 'Simulate the email client summaries',
+  'ai-panel-mailbox-summary-desc':
+    'What Apple Mail, Gmail and Outlook would keep of the email',
+  'mailbox-summary-run': 'Run the simulation',
+  'mailbox-summary-running': 'Simulating… It may take a minute.',
+  'mailbox-summary-empty-email':
+    'This email has no text yet: add some content before running the simulation.',
+  'mailbox-summary-done': 'Simulation ready.',
+  'mailbox-summary-warning':
+    'A simulation, based on what email clients publish about their summaries: the real summary varies from one recipient to another and changes without notice.',
+  'mailbox-summary-no-action': 'No action understood',
+  'mailbox-summary-understood-action': 'Action understood:',
+  'mailbox-summary-unread': 'What email clients do not read (__count__)',
+  'mailbox-summary-facts-at-risk': 'Advice to help email clients understand the email',
+  'mailbox-summary-at-risk-count': '__count__ facts may be lost',
+  'mailbox-summary-at-risk-count-one': '1 fact may be lost',
+  'mailbox-summary-see-advice': 'See the advice',
+  'mailbox-summary-summary': 'Summary',
+  'mailbox-summary-copilot': 'Summary by Copilot',
+  'mailbox-summary-key-facts': 'What each summary keeps',
+  'mailbox-summary-key-fact': 'Fact of the email',
+  'mailbox-summary-kept': 'Kept',
+  'mailbox-summary-lost': 'Lost',
+  'mailbox-summary-short-apple-mail-list': 'Apple, list',
+  'mailbox-summary-short-apple-mail-open': 'Apple, opened',
+  'mailbox-summary-no-fact-at-risk':
+    'No fact of the offer seems at risk in these summaries.',
+  'mailbox-summary-risk-not-read': 'Not read',
+  'mailbox-summary-risk-left-out': 'Likely left out',
+  'mailbox-summary-risk-ambiguous': 'Ambiguous',
+  'mailbox-summary-mailbox-apple-mail': 'Apple Mail',
+  'mailbox-summary-fixed-by': 'Rule:',
+  'mailbox-summary-conditions': 'When does it show?',
+  'mailbox-summary-conditions-apple-mail-list':
+    'On iPhone, iPad and Mac with Apple Intelligence on, in a language it supports: the summary replaces the message preview in the list.',
+  'mailbox-summary-conditions-apple-mail-open':
+    'With Apple Intelligence on, when the recipient taps “Summarize” at the top of the opened message.',
+  'mailbox-summary-conditions-gmail':
+    'With Gemini in Gmail (Google Workspace or a Google AI plan), mostly on mobile and for long messages; the recipient can also ask for it.',
+  'mailbox-summary-conditions-outlook':
+    'With Copilot in Outlook, when the recipient asks for a summary of the message.',
+  'mailbox-summary-verified-on': 'Behaviours verified on',
+  'mailbox-summary-limits': 'Limits of this simulation (__count__)',
+  'mailbox-summary-changed':
+    'The email changed since this simulation: run it again to see what email clients would keep of it now.',
+  'mailbox-summary-cut':
+    'This email is very long: the simulation covers its beginning only.',
+  'mailbox-summary-apple-mail-list': 'Apple Mail, in the list',
+  'mailbox-summary-apple-mail-open': 'Apple Mail, when opened',
+  'mailbox-summary-gmail': 'Gmail',
+  'mailbox-summary-outlook': 'Outlook',
   'ai-panel-selected-field': 'Selected field',
   'ai-panel-correcting': 'Checking…',
   'ai-panel-no-correction': 'No mistake found.',

@@ -6,6 +6,7 @@ const { placeFieldIcons } = require('../../../ext/ai-panel/field-icons');
 const { EMAIL, FIELD_TARGETS } = require('../../../ext/ai-panel/targets');
 const { AiProposalsSteps } = require('./ai-proposals-steps');
 const { AiCorrectionsSteps } = require('./ai-corrections-steps');
+const { AiAnalysisSteps } = require('./ai-analysis-steps');
 const { ROLE_LABELS } = require('./ai-corrections-state');
 const template = require('./ai-panel.template');
 const koMirror = require('../../mixins/ko-mirror');
@@ -16,6 +17,7 @@ const { TargetPath } = require('../right-panel/target-path');
 const STEPS_BY_FAMILY = {
   proposals: 'AiProposalsSteps',
   corrections: 'AiCorrectionsSteps',
+  analysis: 'AiAnalysisSteps',
 };
 
 // Where the fields that carry an AI icon live: the email settings and the
@@ -50,6 +52,7 @@ const AiPanel = Vue.component('AiPanel', {
   components: {
     AiProposalsSteps,
     AiCorrectionsSteps,
+    AiAnalysisSteps,
     RightPanelShell,
     TargetPath,
   },
@@ -246,7 +249,9 @@ const AiPanel = Vue.component('AiPanel', {
     // What an action does there; only copied, when it cannot write. A
     // block's correction counts the text fields it reads (board a2).
     descriptionOf(item, target) {
-      if (!item.canApply) return this.t('ai-panel-copy-only');
+      // Only a proposal the email has no field for is copy-only: an analysis
+      // writes nothing and describes no canApply.
+      if (item.canApply === false) return this.t('ai-panel-copy-only');
       const { labels } = definitionOf(item.id);
       const { kind } = target;
       const counted =

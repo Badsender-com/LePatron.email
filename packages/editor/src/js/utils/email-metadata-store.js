@@ -35,6 +35,9 @@ function createEmailMetadataStore() {
   let current = null;
   // The section, told when a field is written from outside it (an AI action).
   let writeListeners = [];
+  // Whoever follows the fields, however they are written (the AI panel).
+  let changeListeners = [];
+  const tellChange = () => changeListeners.forEach((listener) => listener());
 
   /** Whether a metadata section is mounted at all. */
   function isActive() {
@@ -54,6 +57,7 @@ function createEmailMetadataStore() {
   function setCurrent(formState) {
     if (!isActive()) return;
     current = { ...formState };
+    tellChange();
   }
 
   /**
@@ -65,6 +69,7 @@ function createEmailMetadataStore() {
     if (!isActive()) return false;
     current = { ...current, [name]: value };
     writeListeners.forEach((listener) => listener(name, value));
+    tellChange();
     return true;
   }
 
@@ -73,6 +78,14 @@ function createEmailMetadataStore() {
     writeListeners.push(listener);
     return () => {
       writeListeners = writeListeners.filter((l) => l !== listener);
+    };
+  }
+
+  /** Called on each edit of the fields, typed or written from outside. */
+  function onChange(listener) {
+    changeListeners.push(listener);
+    return () => {
+      changeListeners = changeListeners.filter((l) => l !== listener);
     };
   }
 
@@ -129,6 +142,7 @@ function createEmailMetadataStore() {
     initial = null;
     current = null;
     writeListeners = [];
+    changeListeners = [];
   }
 
   return {
@@ -137,6 +151,7 @@ function createEmailMetadataStore() {
     setCurrent,
     writeField,
     onWrite,
+    onChange,
     isDirty,
     payload,
     snapshot,

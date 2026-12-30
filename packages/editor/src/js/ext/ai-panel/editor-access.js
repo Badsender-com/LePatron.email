@@ -2,8 +2,14 @@
 
 const _ = require('lodash');
 const ko = require('knockout');
-const { getSubject, canWriteSubject, setSubject } = require('../email-subject');
+const {
+  getSubject,
+  canWriteSubject,
+  setSubject,
+  watchSubject,
+} = require('../email-subject');
 const { extractEmailCopy } = require('../text-generation/email-copy');
+const { readEmail } = require('../mailbox-summary/email-reading');
 const {
   readPreheader,
   canWritePreheader,
@@ -91,6 +97,21 @@ function hiddenInCanvas(blockId) {
   };
 }
 
+const canvasOf = () =>
+  document.getElementById('main-wysiwyg-area') || document;
+
+// The template's sample value of a block's field, to leave it out unchanged.
+const sampleForOf = (viewModel) => {
+  const defs = ko.toJS(viewModel.blockDefs) || [];
+  return (blockType, field) => {
+    const def = defs.find((d) => d.type === blockType);
+    return def && typeof def[field] === 'string' ? def[field] : undefined;
+  };
+};
+
+// How long the email stays still before it is read again: not at each key.
+const EMAIL_CHANGE_DELAY_MS = 300;
+
 /**
  * What the AI actions read from and write into the email being edited: the
  * `editor` of an action session, and the context of the action registry.
@@ -115,19 +136,23 @@ function createEditorAccess(viewModel) {
     },
     // The text on screen, the sample values of the template left out.
     emailCopy() {
-      const defs = ko.toJS(viewModel.blockDefs) || [];
-      const sampleFor = (blockType, field) => {
-        const def = defs.find((d) => d.type === blockType);
-        return def && typeof def[field] === 'string' ? def[field] : undefined;
-      };
-      const canvas = document.getElementById('main-wysiwyg-area') || document;
-      return extractEmailCopy(canvas, { sampleFor });
+      return extractEmailCopy(canvasOf(), { sampleFor: sampleForOf(viewModel) });
+    },
+    // The email as a mailbox reads it (ADR 0042): its subject, its preheader
+    // when it shows, and every block on screen, header and footer included.
+    emailReading() {
+      return readEmail(canvasOf(), {
+        subject: getSubject(viewModel),
+        preheader: canWritePreheader(viewModel)
+          ? readPreheader(viewModel).value
+          : undefined,
+        sampleFor: sampleForOf(viewModel),
+      });
     },
     // Whether the email shows text at all, the template's own included: an
     // email with no copy of its own may still hold the template's.
     hasTemplateCopy() {
-      const canvas = document.getElementById('main-wysiwyg-area') || document;
-      return extractEmailCopy(canvas).length > 0;
+      return extractEmailCopy(canvasOf()).length > 0;
     },
     getSubject: () => getSubject(viewModel) || '',
     knownSubject,
@@ -177,6 +202,29 @@ function createEditorAccess(viewModel) {
         .filter(ko.isSubscribable)
         .map((count) => count.subscribe(() => callback()));
       return () => subscriptions.forEach((s) => s.dispose());
+    },
+    /**
+     * Called once the email changed, however it did: an edit, a block moved or
+     * removed, an undo, the subject. The rendering is watched, not the model:
+     * it is what `emailReading` reads, and it is updated after the model.
+     * @returns {Function} stops watching
+     */
+    onEmailChange(callback) {
+      const later = _.debounce(callback, EMAIL_CHANGE_DELAY_MS);
+      const observer = new MutationObserver(later);
+      observer.observe(canvasOf(), {
+        subtree: true,
+        childList: true,
+        characterData: true,
+        // An alternative text, and what hides an element.
+        attributeFilter: ['alt', 'class', 'hidden', 'style'],
+      });
+      const stopSubject = watchSubject(viewModel, later);
+      return () => {
+        observer.disconnect();
+        stopSubject();
+        later.cancel();
+      };
     },
     // The context the action registry decides from.
     context() {

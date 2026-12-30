@@ -1,0 +1,260 @@
+// The steps of an "analysis" action in the AI panel (ADR 0042): the mailbox
+// summary simulation, one card per restitution drawn the way its mailbox
+// shows it, the key facts each summary keeps, one advice per fact at risk.
+#toolai .ai-analysis {
+  // A code or a link has no space to break at.
+  overflow-wrap: break-word;
+
+  &__cards {
+    display: flex;
+    flex-direction: column;
+    gap: @qc-gap-cards;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    outline: none;
+  }
+
+  &__card {
+    overflow: hidden;
+    border: 1px solid var(--gray-200);
+    border-radius: @qc-radius-card;
+    background: var(--white);
+  }
+
+  // The mailbox, by a neutral pictogram and its name: never its logo.
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-bottom: 1px solid var(--gray-200);
+    background: var(--gray-50);
+
+    > .lucide { flex: none; color: var(--primary); }
+  }
+
+  &__name {
+    margin: 0;
+    font-size: inherit;
+    font-weight: 600;
+    color: var(--gray-900);
+  }
+
+  &__body { padding: 10px 12px 8px; }
+
+  &__lead,
+  &__subject {
+    margin: 0;
+    color: var(--gray-900);
+  }
+
+  &__subject { font-weight: 600; }
+
+  // Apple's list line: the subject, then the summary in place of the preheader.
+  &__inbox-line {
+    display: flex;
+    gap: 8px;
+  }
+
+  &__dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    margin-top: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  &__inbox-text { flex: 1; min-width: 0; }
+
+  &__ai {
+    margin-right: 4px;
+    vertical-align: -2px;
+    color: var(--primary);
+  }
+
+  &__shape-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--primary);
+  }
+
+  // Apple on opening: a bubble at the top of the email.
+  &__bubble {
+    padding: 8px 10px;
+    border-radius: @qc-radius;
+    background: var(--gray-100);
+  }
+
+  // Gmail's summary card.
+  &__summary-card {
+    padding: 8px 10px;
+    border: 1px solid var(--gray-300);
+    border-radius: @qc-radius;
+  }
+
+  // Outlook's Copilot pane.
+  &__copilot {
+    padding: 8px 10px;
+    border: 1px solid var(--gray-200);
+    border-radius: @qc-radius;
+    background: var(--gray-50);
+  }
+
+  &__points {
+    margin: 4px 0 0;
+    padding-left: 18px;
+    list-style: disc;
+    color: var(--gray-900);
+
+    li { display: list-item; }
+
+    li + li { margin-top: 2px; }
+  }
+
+  &__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 0 12px 10px;
+  }
+
+  // The badge of the right panels: tinted, never solid.
+  &__badge {
+    padding: 2px 6px;
+    border-radius: @qc-radius;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 16px;
+
+    &--success { background: @qc-tint-success; color: @qc-success; }
+    &--warning { background: @qc-tint-warning; color: @qc-warning-text; }
+    &--error { background: @qc-tint-error; color: @qc-error-text; }
+  }
+
+  &__conditions {
+    .qc-help();
+
+    summary { cursor: pointer; }
+    p { margin: 4px 0 0; }
+  }
+
+  &__section {
+    margin-top: 4px;
+    outline: none;
+  }
+
+  &__section-title {
+    .qc-section-title();
+
+    margin-bottom: 8px;
+  }
+
+  details.ai-analysis__section > summary {
+    cursor: pointer;
+
+    // Beside the marker of the fold.
+    > .ai-analysis__section-title { display: inline; margin: 0; }
+  }
+
+  // Which summary keeps each key fact.
+  &__table {
+    // The editor's tables carry a rule and a margin of their own.
+    width: 100%;
+    margin: 0;
+    border: 0;
+    border-collapse: collapse;
+    font-size: 12px;
+
+    th,
+    td {
+      padding: 6px 2px;
+      background: none;
+      border-bottom: 1px solid var(--gray-200);
+      text-align: center;
+    }
+
+    thead th {
+      font-weight: 500;
+      color: var(--gray-700);
+
+      &:first-child { padding-left: 0; text-align: left; }
+    }
+
+    tbody tr:last-child > * { border-bottom: 0; }
+
+    th[scope='row'] {
+      // Its long words give way, never the names of the mailboxes.
+      overflow-wrap: anywhere;
+      padding-left: 0;
+      font-weight: 400;
+      text-align: left;
+      color: var(--gray-900);
+    }
+  }
+
+  &__kept { color: @qc-success; }
+  &__lost { color: @qc-error-text; }
+
+  // One advice per fact at risk.
+  &__advices {
+    display: flex;
+    flex-direction: column;
+    gap: @qc-gap-cards;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__advice {
+    // The editor's lists space their items: the list's gap does here.
+    margin: 0;
+    padding: @qc-pad-card;
+    border: 1px solid var(--gray-200);
+    border-radius: @qc-radius-card;
+  }
+
+  &__advice-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 4px;
+  }
+
+  &__fact { .qc-help(); }
+
+  &__advice-text {
+    margin: 0 0 4px;
+    font-weight: 500;
+    color: var(--gray-900);
+  }
+
+  &__advice-foot {
+    margin: 0;
+    .qc-help();
+  }
+
+  &__label { font-weight: 600; }
+
+  &__list {
+    margin: 8px 0 0;
+    padding-left: 18px;
+    color: var(--gray-900);
+  }
+}
+
+// The panel resets its lists (`#toolai .ai-panel ul`): the summaries keep
+// their bullets, as the mailboxes show them.
+#toolai .ai-panel .ai-analysis__points,
+#toolai .ai-panel .ai-analysis__list {
+  padding-left: 18px;
+  list-style: disc;
+}

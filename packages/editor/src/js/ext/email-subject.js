@@ -41,4 +41,13 @@ function setSubject(viewModel, value) {
   return viewModel.emailMetadataStore.writeField('subject', value);
 }
 
-module.exports = { getSubject, canWriteSubject, setSubject };
+/**
+ * Called when the email metadata change, the subject among them.
+ * @returns {Function} stops following
+ */
+function watchSubject(viewModel, onChange) {
+  const store = viewModel.emailMetadataStore;
+  return store && store.onChange ? store.onChange(onChange) : () => {};
+}
+
+module.exports = { getSubject, canWriteSubject, setSubject, watchSubject };

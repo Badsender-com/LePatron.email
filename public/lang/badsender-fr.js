@@ -1268,6 +1268,60 @@ module.exports = {
   'ai-panel-target': 'Visé',
   'ai-panel-target-subject': 'Objet',
   'ai-panel-target-preheader': 'Préheader',
+  // The mailbox summary simulation (ADR 0042).
+  'ai-panel-action-mailbox-summary': 'Simuler le résumé des messageries',
+  'ai-panel-mailbox-summary-desc':
+    'Ce qu’Apple Mail, Gmail et Outlook retiendraient de l’email',
+  'mailbox-summary-run': 'Lancer la simulation',
+  'mailbox-summary-running':
+    'Simulation en cours… Elle peut prendre une minute.',
+  'mailbox-summary-empty-email':
+    'L’email ne contient pas encore de texte : ajoutez du contenu avant de lancer la simulation.',
+  'mailbox-summary-done': 'Simulation prête.',
+  'mailbox-summary-warning':
+    'Une simulation, d’après ce que les messageries publient de leurs résumés : le résumé réel varie d’un destinataire à l’autre et change sans préavis.',
+  'mailbox-summary-no-action': 'Aucune action comprise',
+  'mailbox-summary-understood-action': 'Action comprise :',
+  'mailbox-summary-unread': 'Ce que les messageries ne lisent pas (__count__)',
+  'mailbox-summary-facts-at-risk':
+    'Conseils pour que les messageries comprennent l’email',
+  'mailbox-summary-at-risk-count': '__count__ faits risquent d’être perdus',
+  'mailbox-summary-at-risk-count-one': '1 fait risque d’être perdu',
+  'mailbox-summary-see-advice': 'Voir les conseils',
+  'mailbox-summary-summary': 'Résumé',
+  'mailbox-summary-copilot': 'Résumé par Copilot',
+  'mailbox-summary-key-facts': 'Ce que chaque résumé garde',
+  'mailbox-summary-key-fact': 'Fait de l’email',
+  'mailbox-summary-kept': 'Gardé',
+  'mailbox-summary-lost': 'Perdu',
+  'mailbox-summary-short-apple-mail-list': 'Apple, liste',
+  'mailbox-summary-short-apple-mail-open': 'Apple, ouvert',
+  'mailbox-summary-no-fact-at-risk':
+    'Aucun fait de l’offre ne semble en danger dans ces résumés.',
+  'mailbox-summary-risk-not-read': 'Non lu',
+  'mailbox-summary-risk-left-out': 'Probablement omis',
+  'mailbox-summary-risk-ambiguous': 'Ambigu',
+  'mailbox-summary-mailbox-apple-mail': 'Apple Mail',
+  'mailbox-summary-fixed-by': 'Règle :',
+  'mailbox-summary-conditions': 'Quand s’affiche-t-il ?',
+  'mailbox-summary-conditions-apple-mail-list':
+    'Sur iPhone, iPad et Mac avec Apple Intelligence activé, dans une langue qu’elle prend en charge : le résumé remplace l’aperçu du message dans la liste.',
+  'mailbox-summary-conditions-apple-mail-open':
+    'Avec Apple Intelligence activé, quand le destinataire touche « Résumer » en haut du message ouvert.',
+  'mailbox-summary-conditions-gmail':
+    'Avec Gemini dans Gmail (Google Workspace ou abonnement Google AI), surtout sur mobile et pour les messages longs ; le destinataire peut aussi le demander.',
+  'mailbox-summary-conditions-outlook':
+    'Avec Copilot dans Outlook, quand le destinataire demande un résumé du message.',
+  'mailbox-summary-verified-on': 'Comportements vérifiés le',
+  'mailbox-summary-limits': 'Limites de cette simulation (__count__)',
+  'mailbox-summary-changed':
+    'L’email a changé depuis cette simulation : relancez-la pour voir ce que les messageries en retiendraient maintenant.',
+  'mailbox-summary-cut':
+    'L’email est très long : la simulation ne porte que sur son début.',
+  'mailbox-summary-apple-mail-list': 'Apple Mail, dans la liste',
+  'mailbox-summary-apple-mail-open': 'Apple Mail, à l’ouverture',
+  'mailbox-summary-gmail': 'Gmail',
+  'mailbox-summary-outlook': 'Outlook',
   'ai-panel-selected-field': 'Champ sélectionné',
   'ai-panel-correcting': 'Analyse en cours…',
   'ai-panel-no-correction': 'Aucune faute trouvée.',
