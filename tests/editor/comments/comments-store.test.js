@@ -232,14 +232,7 @@ describe('the comments store (ADR 0020, P5)', () => {
       expect(store.target()).toBe('b2');
     });
 
-    it('is not the filter: filtering on a block leaves the target alone', () => {
-      const { store } = mount();
-      store.setTarget(null);
-      store.filter('b1');
-      expect(store.target()).toBe(null);
-    });
-
-    it('is set, not the filter, by a draft from the quality control', () => {
+    it('is set by a draft from the quality control', () => {
       const { store } = mount();
       store.draftFromQuality({
         text: 'Lien vide',
@@ -247,7 +240,6 @@ describe('the comments store (ADR 0020, P5)', () => {
         severity: 'blocking',
       });
       expect(store.target()).toBe('b3');
-      expect(store.filter()).toBe(null);
       expect(store.hasDraft()).toBe(true);
     });
   });

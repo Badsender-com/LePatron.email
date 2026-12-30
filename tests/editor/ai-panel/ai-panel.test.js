@@ -109,21 +109,18 @@ describe('ai panel: the panel', () => {
       isOpen(true);
       selection(PREHEADER_BLOCK);
       await flush();
-      const lists = [...root.querySelectorAll('ul.ai-panel__actions')];
-      expect(lists).toHaveLength(2);
-      lists.forEach((list) => {
-        const title = document.getElementById(
-          list.getAttribute('aria-labelledby')
-        );
-        expect(title.tagName).toBe('H3');
-      });
-      expect(
-        lists.map((list) =>
-          document
-            .getElementById(list.getAttribute('aria-labelledby'))
-            .textContent.trim()
-        )
-      ).toEqual(['ai-panel-selected-field', 'ai-panel-whole-email']);
+      const headings = () =>
+        [...root.querySelectorAll('ul.ai-panel__actions')].map((list) => {
+          const title = document.getElementById(
+            list.getAttribute('aria-labelledby')
+          );
+          expect(title.tagName).toBe('H3');
+          return title.textContent.trim();
+        });
+      expect(headings()).toEqual(['ai-panel-selected-field']);
+      root.querySelector('.target-path input[value="email"]').click();
+      await flush();
+      expect(headings()).toEqual(['ai-panel-whole-email']);
     });
 
     it('says an action can only be copied, in the selected element’s list too', async () => {

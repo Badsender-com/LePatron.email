@@ -39,15 +39,13 @@ afterEach(() => {
 });
 
 describe('createCommentFromQc', () => {
-  // ADR 0020: the finding's block is the target of the comment; the filter
-  // of the list is left alone.
+  // ADR 0020: the finding's block is the target of the comment.
   it('opens the comments with the block as the target, the draft ready', () => {
     const vm = editorWithComments();
     vm.createCommentFromQc(draft());
 
     expect(vm.showComments()).toBe(true);
     expect(vm.commentsStore.target()).toBe('b1');
-    expect(vm.selectedBlockForComments()).toBeNull();
     expect(vm.newCommentText()).toBe(draft().text);
     expect(vm.newCommentSeverity()).toBe('blocking');
   });

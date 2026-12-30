@@ -40,3 +40,11 @@ The subject and the preheader held, but a third action would have copied them: a
 ## Amendment (ADR 0020): the editor knows the AI is allowed from the server
 
 The current user's capabilities reach the editor after it starts, so an "Actions IA" button decided from `mailing.edit-content` appeared late and shifted its neighbours. The server now tells the editor, once, whether this user may use text generation on this email (`canUseTextGeneration`), from the same rule as the text generation routes. The "Actions IA" button, the panel and the registry of AI actions follow only this flag, and never wait for the current user; every way into the AI actions still derives from the registry.
+
+## Amendment (2026-12-22): the list shows the path to the selection
+
+The list stacked every level's actions under its own heading (field, block, whole email), and the user had to read the headings to know what an action would touch. Under a selection the panel now draws the path to it (whole email, block, field), one level picked, the finest first, and lists that level's actions only. The same path picks what a comment is on. A full outline of the email was set aside: long on a long email, for a need the canvas already covers.
+
+## Amendment (2026-12-23): the path is always shown
+
+The path starts at the whole email, selection or not, as in the comments panel. While nothing is selected, a short line in the place of the sub-levels replaces the invitation box.

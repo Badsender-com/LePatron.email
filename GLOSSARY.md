@@ -605,9 +605,9 @@ _UI_: Commentaire
 _Avoid_: Note, annotation
 
 **Comment target**:
-What a new comment is about: the whole email or one block. It follows the selection in the canvas until the user changes it, and is distinct from the filter of the list, which only reads.
-_UI_: « Sur : Tout l'email », « Sur : <bloc> »
-_Avoid_: Selected block, filter
+What a new comment is about: the whole email or one block. It follows the selection in the canvas until the user changes it. The list of comments shows those of the target.
+_UI_: « Tout l'email », « <bloc> », on the path at the top of the panel
+_Avoid_: Selected block
 
 **Blocking comment**:
 A root comment of priority "blocking", not resolved. While one is open, the email cannot be approved. Not to be confused with a blocking rule of the quality control (see Rule state), which stops the export.

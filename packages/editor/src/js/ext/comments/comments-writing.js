@@ -51,8 +51,6 @@ function installCommentsWriting(viewModel, { store, actions }) {
       .then(
         function () {
           store.clearDraft();
-          // The next comment follows the selection again.
-          store.followSelection();
           viewModel.trackedMentions.removeAll();
           return true;
         },

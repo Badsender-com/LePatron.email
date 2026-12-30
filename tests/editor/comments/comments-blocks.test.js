@@ -23,9 +23,6 @@ const {
   CommentsPanel,
 } = require('../../../packages/editor/src/js/vue/components/comments/comments-panel.js');
 const {
-  CommentsFilter,
-} = require('../../../packages/editor/src/js/vue/components/comments/comments-filter.js');
-const {
   capabilitiesOfRole,
 } = require('../../../packages/shared/access/roles.js');
 const fr = require('../../../public/lang/badsender-fr.js');
@@ -84,7 +81,7 @@ describe('the name of a block', () => {
     expect(blockName(viewModel, 'unknown')).toBe('unknown');
   });
 
-  it('gives the type alone for the filter chip', () => {
+  it('gives the type of a block alone', () => {
     const { viewModel } = email();
     expect(blockTypeName(viewModel, 'ko_contentBlock_3')).toBe('Content');
   });
@@ -121,7 +118,6 @@ describe('the blocks of the comments on the view model', () => {
   it('names a block for the panel and the rail by the one rule', () => {
     const { vm, plugin } = editor();
     expect(vm.commentBlockLabel('ko_contentBlock_3')).toBe('Content · bloc 3');
-    expect(vm.commentBlockType('ko_contentBlock_3')).toBe('Content');
     plugin.dispose();
   });
 
@@ -168,7 +164,7 @@ describe('the comments panel names blocks of the same type apart', () => {
     _author: { id: 'u1' },
   });
 
-  it('on the comment cards and the « Sur » field', async () => {
+  it('on the comment cards and the path', async () => {
     jest.spyOn($, 'ajax').mockImplementation((options) => {
       if (/\/comments$/.test(options.url)) {
         options.success({
@@ -199,8 +195,6 @@ describe('the comments panel names blocks of the same type apart', () => {
     }).$mount(el);
     vm.showComments(true);
     await flush();
-    vm.selectedBlock({ id: () => 'ko_contentBlock_3' });
-    await Vue.nextTick();
 
     const targets = Array.from(
       app.$el.querySelectorAll('.comment-item__target')
@@ -208,32 +202,11 @@ describe('the comments panel names blocks of the same type apart', () => {
     expect(targets.join('|')).toContain('Content · bloc 2');
     expect(targets.join('|')).toContain('Content · bloc 3');
     expect(app.$el.textContent).not.toContain('#');
-    app.$destroy();
-  });
-});
-
-describe('the filter chip of a block', () => {
-  it('shows its type alone, with its count (board c1)', () => {
-    const el = document.createElement('div');
-    document.body.appendChild(el);
-    const app = new Vue({
-      render: (h) =>
-        h(CommentsFilter, {
-          props: {
-            filter: null,
-            allCount: 3,
-            block: {
-              id: 'b1',
-              label: 'Cover · bloc 2',
-              type: 'Cover',
-              count: 1,
-            },
-            t,
-          },
-        }),
-    }).$mount(el);
-    const [, chip] = app.$el.querySelectorAll('.comments-filter__chip');
-    expect(chip.textContent.trim()).toBe('Cover · 1');
+    vm.selectedBlock({ id: () => 'ko_contentBlock_3' });
+    await Vue.nextTick();
+    expect(
+      app.$el.querySelector('.comments-panel__target').textContent
+    ).toContain('Content · bloc 3');
     app.$destroy();
   });
 });

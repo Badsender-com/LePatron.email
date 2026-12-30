@@ -108,14 +108,14 @@ describe('the comments store, a refresh (ADR 0020, P5)', () => {
   });
 
   describe('a comment sent', () => {
-    it('sends the target back to the selection', () => {
+    it('keeps the target, so that the list still shows the comment', () => {
       const { store, selection } = mount();
       selection({ id: () => 'b1' });
       store.setTarget(null);
       store.draftText('Sur tout l’email');
 
       store.posted({ _id: 'n1', text: 'Sur tout l’email' });
-      expect(store.target()).toBe('b1');
+      expect(store.target()).toBe(null);
       expect(store.draftText()).toBe('');
     });
 

@@ -224,8 +224,6 @@ describe('the comment markers rail in the editor (ADR 0020, P4)', () => {
     });
     await vm.loadComments();
     vm.commentsRail.update();
-    // The target, not the filter (decision 7b).
-    vm.selectedBlockForComments('b1');
     expect(vm.commentsRail.markers()[0].active).toBe(false);
     vm.commentsStore.setTarget('b1');
     expect(vm.commentsRail.markers()).toEqual([

@@ -1234,6 +1234,41 @@ The editor never uses the browser's `confirm()`: a dialog of the editor (`ext/co
 - A destructive action: red button (`#b71c1c`, 7:1) and the **focus on Cancel**. A reversible one (reload): accent button, focus on it.
 - Escape and the backdrop cancel; Tab stays between the two buttons; the focus returns where it was.
 
+### Choice pills (comment form)
+
+A choice of three values or fewer is not a menu: every value is a pill with its
+icon, in equal shares of the row, under an eyebrow that names the choice. Native
+radios, so the group takes one tab stop. A pill takes the picked state (accent
+12%), except « Important » and « Bloquant », which wear the tone of their badge
+(warning, error): the icon always, the tint, border and text when chosen.
+« Info » calls for no attention and takes no colour of its own.
+
+### Lists of cards in a panel
+
+Cards are 8px apart in every list, a folded section's (resolved comments) as the open one's.
+
+### Target path (AI panel, comments panel)
+
+What an action or a comment is on is drawn as the path to it in the email, never
+named in a sentence or hidden in a menu: the whole email, then the block, then
+the field, each one step further in (16px). One level is picked (accent 12%).
+Component: `right-panel/target-path.js`, native radios, so the group takes one
+tab stop and the arrows move between levels. Icons: `lucide-mail` (email),
+`lucide-box` (block), `lucide-type` (field).
+
+- **Always shown**, from « Tout l'email », in both panels. While nothing is
+  selected, one short line stands where the sub-levels will show (dashed, one
+  step in): « Sélectionnez un bloc ou un champ » (AI), « Sélectionnez un bloc »
+  (comments). No other sentence invites to select.
+- **AI panel**: above the actions; only the actions of
+  the picked level are listed. The finest level is picked first, and again on
+  every new selection. With nothing selected the path has the whole email alone.
+- **Comments panel**: two levels, a comment is never on a field. The path sits
+  under the header: the whole email, counting every comment to resolve,
+  then the blocks with one, or selected, in the email's order, each with its count. It scrolls
+  past 30vh. It filters the list and is the
+  target of the next comment. No sentence explains it.
+
 ### Left bar
 
 - A card list (template blocks, saved blocks, galleries) is 8px between cards and **8px under the search field**, in every tab.

@@ -432,11 +432,8 @@ module.exports = {
   'comments-date-month-11': 'déc.',
   'comments-go-to-block': 'Aller au bloc',
   'comments-block-not-found': 'Bloc introuvable',
-  'comments-filter-block': 'Bloc actuel',
-  'comments-filter-all': 'Tous',
   'comments-no-block-selected': 'Aucun bloc',
   'comments-context-block': 'Commentaire sur',
-  'comments-context-global': 'Commentaire global',
   'comments-context-clear': 'Passer en commentaire global',
   'comments-show-all': 'Tout afficher',
   'comments-placeholder': 'Écrire un commentaire...',
@@ -477,7 +474,6 @@ module.exports = {
   'comments-severity-blocking': 'Bloquant',
   'comments-block-deleted': 'Bloc supprimé',
   'comments-mention-placeholder': 'Tapez @ pour mentionner',
-  'comments-filter-label': 'Filtrer les commentaires',
   'comments-anonymous': 'Anonyme',
   'comments-whole-email': "Tout l'email",
   'comments-approval-lifted':
@@ -487,21 +483,14 @@ module.exports = {
   'comments-withdraw-approval': "Retirer l'approbation",
   'comments-retry': 'Réessayer',
   'comments-empty-block': 'Aucun commentaire sur ce bloc.',
-  'comments-empty-text':
-    "Écrivez sur l'email ou sélectionnez un bloc dans le canevas.",
+  'comments-select-invite': 'Sélectionnez un bloc',
   'comments-resolved-count-one': '1 commentaire résolu',
   'comments-resolved-count': '__count__ commentaires résolus',
   'comments-approved-the-email': "a approuvé l'email",
   'comments-details': 'Détails du commentaire résolu de __name__',
   'comments-load-failed': 'Impossible de charger les commentaires',
   'comments-stale': 'Les commentaires ne se mettent plus à jour.',
-  'comments-filter-note':
-    "Filtre de lecture : vous lisez les commentaires du bloc __block__. Votre prochain commentaire porte sur ce qu'indique le champ « Sur », plus bas.",
   'comments-target': 'Sur',
-  'comments-target-selected': 'Bloc sélectionné dans le canevas',
-  'comments-target-chosen': 'Bloc choisi',
-  'comments-target-note':
-    "La cible suit la sélection du canevas tant que vous ne la changez pas ici. Pour un autre bloc, sélectionnez-le dans l'email.",
   'comments-type': 'Type',
   'comments-priority': 'Priorité',
   'comments-approve-email': "Approuver l'email",
@@ -1266,8 +1255,7 @@ module.exports = {
   'ai-panel-action-preheader': 'Générer le préheader',
   'ai-panel-copy-only':
     "Pas de champ dans cet email : la proposition sera à copier pour votre outil d'envoi.",
-  'ai-panel-select-invite':
-    "Sélectionnez un champ ou un bloc dans l'email pour le corriger.",
+  'ai-panel-select-invite': 'Sélectionnez un bloc ou un champ',
   'ai-panel-no-subject':
     "Cet email n'a pas encore d'objet. Le préheader le complète : mieux vaut commencer par l'objet.",
   'ai-panel-subject-first': "Générer d'abord l'objet",
@@ -1275,6 +1263,9 @@ module.exports = {
   'ai-panel-next-preheader': 'Continuer avec le préheader',
   'ai-panel-loading': 'Génération en cours…',
   'ai-panel-action-correct': 'Corriger',
+  'ai-panel-target': 'Visé',
+  'ai-panel-target-subject': 'Objet',
+  'ai-panel-target-preheader': 'Préheader',
   'ai-panel-selected-field': 'Champ sélectionné',
   'ai-panel-correcting': 'Analyse en cours…',
   'ai-panel-no-correction': 'Aucune faute trouvée.',

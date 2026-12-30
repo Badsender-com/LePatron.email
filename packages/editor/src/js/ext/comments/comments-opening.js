@@ -28,7 +28,6 @@ function installCommentsOpening(viewModel, { store }) {
 
   // From the markers rail: the block's comments, read and written on.
   viewModel.openCommentsForBlock = function (blockId) {
-    store.filter(blockId);
     store.setTarget(blockId);
     viewModel.showComments(true);
     goToBlock(viewModel, blockId);
@@ -38,7 +37,6 @@ function installCommentsOpening(viewModel, { store }) {
   // From the block toolbar: the same, the block already selected.
   viewModel.commentBlock = function (blockData) {
     const blockId = ko.toJS(blockData).id || null;
-    store.filter(blockId);
     store.setTarget(blockId);
     viewModel.showComments(true);
     focusForm();
@@ -55,7 +53,7 @@ function installCommentsOpening(viewModel, { store }) {
       draft.blockId && findBlockById(viewModel, draft.blockId)
         ? draft.blockId
         : null;
-    // The finding's block is the target, the filter is left alone; a
+    // The finding's block is the target; a
     // comment being written is kept, the finding follows it.
     store.draftFromQuality({
       blockId: blockId,
@@ -77,7 +75,7 @@ function installCommentsOpening(viewModel, { store }) {
     const shown = store.showNew();
     if (!shown.length) return;
     const ids = new Set(shown.map((c) => c._parentComment || c._id));
-    const first = threadOf(store.comments(), store.filter()).items.find((c) =>
+    const first = threadOf(store.comments(), store.target()).items.find((c) =>
       ids.has(c._id)
     );
     setTimeout(function () {

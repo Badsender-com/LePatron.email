@@ -415,11 +415,8 @@ module.exports = {
   'comments-date-month-11': 'Dec',
   'comments-go-to-block': 'Go to block',
   'comments-block-not-found': 'Block not found',
-  'comments-filter-block': 'Current block',
-  'comments-filter-all': 'All',
   'comments-no-block-selected': 'No block',
   'comments-context-block': 'Comment on',
-  'comments-context-global': 'Global comment',
   'comments-context-clear': 'Switch to global comment',
   'comments-show-all': 'Show all',
   'comments-placeholder': 'Write a comment...',
@@ -460,7 +457,6 @@ module.exports = {
   'comments-severity-blocking': 'Blocking',
   'comments-block-deleted': 'Block deleted',
   'comments-mention-placeholder': 'Type @ to mention',
-  'comments-filter-label': 'Filter the comments',
   'comments-anonymous': 'Anonymous',
   'comments-whole-email': 'Whole email',
   'comments-approval-lifted':
@@ -469,21 +465,14 @@ module.exports = {
   'comments-withdraw-approval': 'Withdraw the approval',
   'comments-retry': 'Retry',
   'comments-empty-block': 'No comment on this block.',
-  'comments-empty-text':
-    'Write about the email, or select a block in the canvas.',
+  'comments-select-invite': 'Select a block',
   'comments-resolved-count-one': '1 resolved comment',
   'comments-resolved-count': '__count__ resolved comments',
   'comments-approved-the-email': 'approved the email',
   'comments-details': "Details of __name__'s resolved comment",
   'comments-load-failed': "Couldn't load the comments",
   'comments-stale': 'The comments no longer update.',
-  'comments-filter-note':
-    'Reading filter: you read the comments of the block __block__. Your next comment is on what the « On » field shows, below.',
   'comments-target': 'On',
-  'comments-target-selected': 'Block selected in the canvas',
-  'comments-target-chosen': 'Block chosen',
-  'comments-target-note':
-    'The target follows the canvas selection until you change it here. For another block, select it in the email.',
   'comments-type': 'Type',
   'comments-priority': 'Priority',
   'comments-approve-email': 'Approve the email',
@@ -1226,8 +1215,7 @@ module.exports = {
   'ai-panel-action-preheader': 'Generate the preheader',
   'ai-panel-copy-only':
     'No field in this email: the proposal will be for you to copy into your sending platform.',
-  'ai-panel-select-invite':
-    'Select a field or a block in the email to correct it.',
+  'ai-panel-select-invite': 'Select a block or a field',
   'ai-panel-no-subject':
     'This email has no subject yet. The preheader complements it: better start with the subject.',
   'ai-panel-subject-first': 'Generate the subject first',
@@ -1235,6 +1223,9 @@ module.exports = {
   'ai-panel-next-preheader': 'Go on with the preheader',
   'ai-panel-loading': 'Generating…',
   'ai-panel-action-correct': 'Correct',
+  'ai-panel-target': 'Target',
+  'ai-panel-target-subject': 'Subject',
+  'ai-panel-target-preheader': 'Preheader',
   'ai-panel-selected-field': 'Selected field',
   'ai-panel-correcting': 'Checking…',
   'ai-panel-no-correction': 'No mistake found.',

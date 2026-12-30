@@ -115,7 +115,7 @@ const CommentsList = Vue.component('CommentsList', {
       <template v-else>
         <template v-if="empty">
           <right-panel-state v-if="filter" kind="compact" icon="lucide-box" :text="t('comments-empty-block')"></right-panel-state>
-          <right-panel-state v-else kind="empty" icon="lucide-message-square" :title="t('comments-empty')" :text="t('comments-empty-text')"></right-panel-state>
+          <right-panel-state v-else kind="empty" icon="lucide-message-square" :title="t('comments-empty')"></right-panel-state>
         </template>
 
         <template v-for="item in thread.items">

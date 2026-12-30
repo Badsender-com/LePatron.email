@@ -32,8 +32,8 @@ const {
  *   load succeeds. After a failed first load, the refresh retries in the
  *   background: the panel stays on its error, only « Réessayer » shows that
  *   it loads.
- * - The filter of the list only reads. The comment being written, and its
- *   target, are the draft's (comments-draft.js).
+ * - The list shown is the one of the draft's target (comments-draft.js): the
+ *   whole email, or one block.
  */
 
 const REFRESH_MS = 30 * 1000;
@@ -74,7 +74,6 @@ function createCommentsStore(
   const loadFailed = ko.observable(false);
   const serverCounts = ko.observable({});
   const serverUnresolved = ko.observable(0);
-  const filter = ko.observable(null);
   const draft = createCommentDraft(ko, { selection });
   // The comment the user is replying to, and the one they are editing.
   const replyingTo = ko.observable(null);
@@ -252,7 +251,6 @@ function createCommentsStore(
     loadFailed,
     counts,
     unresolvedCount,
-    filter,
     replyingTo,
     editingComment,
     start,
@@ -261,14 +259,17 @@ function createCommentsStore(
     load: () => load(),
     refresh,
     // The held comments join the list, and what was held back of a comment
-    // replied to or edited applies; the filter shows them all.
+    // replied to or edited applies; on a block that misses one of them, the
+    // list widens to the whole email.
     showNew() {
       if (!pending().length) return [];
       release(Array.from(heldBack.keys()));
       const shownNow = pending();
       comments(comments().concat(shownNow));
       pending([]);
-      filter(null);
+      const elsewhere = (c) =>
+        !c._parentComment && c.blockId !== draft.target();
+      if (draft.target() && shownNow.some(elsewhere)) draft.setTarget(null);
       const isShown = (c) => c && comments().some((s) => s._id === c._id);
       if (replyingTo() && !isShown(replyingTo())) replyingTo(null);
       if (editingComment() && !isShown(editingComment())) editingComment(null);
@@ -276,12 +277,11 @@ function createCommentsStore(
     },
     // A comment the user posted or changed, as the server answered it.
     upsert,
-    // A comment the user posted: the draft empties, the reply closes, and the
-    // next comment follows the selection again.
+    // A comment the user posted: the draft empties and the reply closes. The
+    // target stays, so that the list still shows what was just posted.
     posted(comment) {
       const next = upsert(comment);
       draft.clearDraft();
-      if (!next._parentComment) draft.followSelection();
       replyingTo(null);
       return next;
     },
