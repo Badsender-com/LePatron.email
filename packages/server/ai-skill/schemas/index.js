@@ -178,6 +178,18 @@ const correctionOutput = z
   })
   .strict();
 
+// The mailbox summary simulation (ADR 0042): the email reading in, the
+// simulations and the diagnosis out.
+const {
+  mailboxSummaryInputOf,
+  mailboxSummaryOutput,
+} = require('./mailbox-summary.js');
+
+const mailboxSummaryInput = mailboxSummaryInputOf({
+  expertiseArraySchema,
+  userLanguageSchema,
+});
+
 const schemas = Object.freeze({
   genericTextInput,
   genericTextOutput,
@@ -187,6 +199,8 @@ const schemas = Object.freeze({
   preheaderGenOutput,
   correctionInput,
   correctionOutput,
+  mailboxSummaryInput,
+  mailboxSummaryOutput,
 });
 
 /**
