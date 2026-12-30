@@ -1268,6 +1268,7 @@ tab stop and the arrows move between levels. Icons: `lucide-mail` (email),
   then the blocks with one, or selected, in the email's order, each with its count. It scrolls
   past 30vh. It filters the list and is the
   target of the next comment. No sentence explains it.
+
 ### Steps of an AI action
 
 - The value the proposals would replace is a card (title, value).
