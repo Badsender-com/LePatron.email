@@ -18,6 +18,7 @@ const {
   generateSubjects,
   generatePreheaders,
   correctText,
+  simulateMailboxSummary,
 } = require('./utils/apis');
 
 // The text generation routes the AI actions call, by route name.
@@ -25,6 +26,7 @@ const ROUTES = {
   subject: generateSubjects,
   preheader: generatePreheaders,
   corrections: correctText,
+  'mailbox-summary': simulateMailboxSummary,
 };
 
 const api = {
