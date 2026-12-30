@@ -1229,7 +1229,7 @@ module.exports = {
   'ai-panel-target-subject': 'Subject',
   'ai-panel-target-preheader': 'Preheader',
   // The mailbox summary simulation (ADR 0042).
-  'ai-panel-action-mailbox-summary': 'Simulate the mailbox summaries',
+  'ai-panel-action-mailbox-summary': 'Simulate the email client summaries',
   'ai-panel-mailbox-summary-desc':
     'What Apple Mail, Gmail and Outlook would keep of the email',
   'mailbox-summary-run': 'Run the simulation',
@@ -1238,11 +1238,11 @@ module.exports = {
     'This email has no text yet: add some content before running the simulation.',
   'mailbox-summary-done': 'Simulation ready.',
   'mailbox-summary-warning':
-    'A simulation, based on what the mailboxes publish about their summaries: the real summary varies from one recipient to another and changes without notice.',
+    'A simulation, based on what email clients publish about their summaries: the real summary varies from one recipient to another and changes without notice.',
   'mailbox-summary-no-action': 'No action understood',
   'mailbox-summary-understood-action': 'Action understood:',
-  'mailbox-summary-unread': 'What the mailboxes do not read (__count__)',
-  'mailbox-summary-facts-at-risk': 'So that the mailboxes understand the email',
+  'mailbox-summary-unread': 'What email clients do not read (__count__)',
+  'mailbox-summary-facts-at-risk': 'Advice to help email clients understand the email',
   'mailbox-summary-at-risk-count': '__count__ facts may be lost',
   'mailbox-summary-at-risk-count-one': '1 fact may be lost',
   'mailbox-summary-see-advice': 'See the advice',
@@ -1261,7 +1261,7 @@ module.exports = {
   'mailbox-summary-risk-ambiguous': 'Ambiguous',
   'mailbox-summary-mailbox-apple-mail': 'Apple Mail',
   'mailbox-summary-fixed-by': 'Rule:',
-  'mailbox-summary-conditions': 'When?',
+  'mailbox-summary-conditions': 'When does it show?',
   'mailbox-summary-conditions-apple-mail-list':
     'On iPhone, iPad and Mac with Apple Intelligence on, in a language it supports: the summary replaces the message preview in the list.',
   'mailbox-summary-conditions-apple-mail-open':
@@ -1273,7 +1273,9 @@ module.exports = {
   'mailbox-summary-verified-on': 'Behaviours verified on',
   'mailbox-summary-limits': 'Limits of this simulation (__count__)',
   'mailbox-summary-changed':
-    'The email changed since this simulation: run it again to see what the mailboxes would keep of it now.',
+    'The email changed since this simulation: run it again to see what email clients would keep of it now.',
+  'mailbox-summary-cut':
+    'This email is very long: the simulation covers its beginning only.',
   'mailbox-summary-apple-mail-list': 'Apple Mail, in the list',
   'mailbox-summary-apple-mail-open': 'Apple Mail, when opened',
   'mailbox-summary-gmail': 'Gmail',

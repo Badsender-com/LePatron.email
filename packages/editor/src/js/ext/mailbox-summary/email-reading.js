@@ -36,6 +36,11 @@ const { BLOCK_ID } = require('../block-element-ids');
 // The elements that end a run of text a template writes itself.
 const BLOCK_LEVEL = /^(P|DIV|LI|H[1-6]|TD|TR|TABLE|TBODY|UL|OL|CENTER|BR)$/;
 
+// What the editor draws over an image (tmpl/img-wysiwyg.tmpl.html): its size,
+// its tools, the invitation to drop a file. None of it is in the email.
+const EDITOR_UI =
+  '.mo-imgselectionhelper, .mo-uploadzone, .img-size, .midtools, .fileuploadtext, .workzone';
+
 function areaOf(blockType) {
   if (!isHeaderOrFooterBlock(blockType)) return 'body';
   return /header/i.test(blockType) && !/footer/i.test(blockType)
@@ -92,7 +97,7 @@ function readBlock(block, blockType, { sampleFor, document }) {
       run += node.textContent;
       return;
     }
-    if (node.nodeType !== 1 || hidden(node)) return;
+    if (node.nodeType !== 1 || node.matches(EDITOR_UI) || hidden(node)) return;
     if (node.id && node.id.startsWith(prefix) && node.hasAttribute('contenteditable')) {
       flush();
       field(node);

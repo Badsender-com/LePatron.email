@@ -237,7 +237,23 @@ function createAiPanel({
     return (forTarget) => offer(forTarget, context);
   }
 
+  // An analysis describes the email it read: while one shows, it follows the
+  // email. Another action, or a closed panel, watches nothing: opening the
+  // panel or the action again reads the email then (`refresh`).
+  let stopWatching = null;
+  function watchEmail() {
+    if (stopWatching) stopWatching();
+    stopWatching = null;
+    const current = session();
+    if (!isOpen() || !current || !current.recheck || !editor.onEmailChange) {
+      return;
+    }
+    stopWatching = editor.onEmailChange(() => current.recheck());
+  }
+
   const subscriptions = [
+    session.subscribe(watchEmail),
+    isOpen.subscribe(watchEmail),
     // Closed: the action under way stops asking, and keeps what it found.
     isOpen.subscribe((open) => {
       const current = session();
@@ -284,6 +300,7 @@ function createAiPanel({
       kept.forEach(({ session: left }) => left.cancel && left.cancel());
       kept.clear();
       stopHistory();
+      if (stopWatching) stopWatching();
       session(null);
     },
   };

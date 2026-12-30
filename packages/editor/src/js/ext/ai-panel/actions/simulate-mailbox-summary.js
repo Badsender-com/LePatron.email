@@ -80,6 +80,10 @@ module.exports = {
     limits: 'mailbox-summary-limits',
     // The email changed since the simulation.
     changed: 'mailbox-summary-changed',
+    // The email is longer than what a request holds: its beginning was read.
+    cut: 'mailbox-summary-cut',
+    // The regional format of the verification date, as the gallery's dates.
+    dateLocale: 'gallery-date-locale',
     restitutions: {
       'apple-mail-list': 'mailbox-summary-apple-mail-list',
       'apple-mail-open': 'mailbox-summary-apple-mail-open',

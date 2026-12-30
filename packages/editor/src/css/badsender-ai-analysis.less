@@ -2,6 +2,9 @@
 // summary simulation, one card per restitution drawn the way its mailbox
 // shows it, the key facts each summary keeps, one advice per fact at risk.
 #toolai .ai-analysis {
+  // A code or a link has no space to break at.
+  overflow-wrap: break-word;
+
   &__cards {
     display: flex;
     flex-direction: column;
@@ -33,6 +36,7 @@
 
   &__name {
     margin: 0;
+    font-size: inherit;
     font-weight: 600;
     color: var(--gray-900);
   }
@@ -83,7 +87,7 @@
   // Apple on opening: a bubble at the top of the email.
   &__bubble {
     padding: 8px 10px;
-    border-radius: @qc-radius-group;
+    border-radius: @qc-radius;
     background: var(--gray-100);
   }
 
@@ -91,14 +95,14 @@
   &__summary-card {
     padding: 8px 10px;
     border: 1px solid var(--gray-300);
-    border-radius: @qc-radius-float;
+    border-radius: @qc-radius;
   }
 
   // Outlook's Copilot pane.
   &__copilot {
     padding: 8px 10px;
     border: 1px solid var(--gray-200);
-    border-radius: @qc-radius-group;
+    border-radius: @qc-radius;
     background: var(--gray-50);
   }
 
@@ -153,9 +157,11 @@
     margin-bottom: 8px;
   }
 
-  details.ai-analysis__section > .ai-analysis__section-title {
-    margin: 0;
+  details.ai-analysis__section > summary {
     cursor: pointer;
+
+    // Beside the marker of the fold.
+    > .ai-analysis__section-title { display: inline; margin: 0; }
   }
 
   // Which summary keeps each key fact.
@@ -185,6 +191,8 @@
     tbody tr:last-child > * { border-bottom: 0; }
 
     th[scope='row'] {
+      // Its long words give way, never the names of the mailboxes.
+      overflow-wrap: anywhere;
       padding-left: 0;
       font-weight: 400;
       text-align: left;

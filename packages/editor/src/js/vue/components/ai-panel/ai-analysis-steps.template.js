@@ -14,8 +14,8 @@ module.exports = `
     <div class="qc-status__body">
       <p class="qc-status__text">
         {{ t(labels.warning) }}
-        <template v-if="result && result.verifiedOn">
-          {{ t(labels.verifiedOn) }} <time :datetime="result.verifiedOn">{{ result.verifiedOn }}</time>
+        <template v-if="verifiedOn">
+          {{ t(labels.verifiedOn) }} <time :datetime="result.verifiedOn">{{ verifiedOn }}</time>
         </template>
       </p>
     </div>
@@ -26,17 +26,22 @@ module.exports = `
     <div class="qc-status__body"><p class="qc-status__text">{{ t(labels.changed) }}</p></div>
   </div>
 
-  <div v-if="state.error" class="qc-status qc-status--blocking ai-panel__status-card" role="alert">
+  <div v-if="state.isCut && result && !state.isLoading" class="qc-status qc-status--info ai-panel__status-card" data-cut>
+    <span class="lucide lucide-info qc-status__icon" aria-hidden="true"></span>
+    <div class="qc-status__body"><p class="qc-status__text">{{ t(labels.cut) }}</p></div>
+  </div>
+
+  <div v-if="state.error" ref="error" tabindex="-1" class="qc-status qc-status--blocking ai-panel__status-card" role="alert">
     <span class="lucide lucide-alert-circle qc-status__icon" aria-hidden="true"></span>
     <div class="qc-status__body"><p class="qc-status__text">{{ t(state.error) }}</p></div>
   </div>
 
-  <p v-if="state.isLoading" class="ai-panel__status">
+  <p v-if="state.isLoading" ref="progress" tabindex="-1" class="ai-panel__status">
     <span class="qc-spinner" aria-hidden="true"></span>{{ t(labels.running) }}
   </p>
 
   <template v-else-if="result">
-    <div v-if="atRiskCount" class="qc-status qc-status--todo ai-panel__status-card">
+    <div v-if="atRiskCount" key="at-risk" ref="result" tabindex="-1" class="qc-status ai-panel__status-card" :class="state.stale ? 'qc-status--stale' : 'qc-status--todo'">
       <span class="lucide lucide-triangle-alert qc-status__icon" aria-hidden="true"></span>
       <div class="qc-status__body">
         <p class="qc-status__title">{{ t(atRiskCount === 1 ? labels.atRiskCountOne : labels.atRiskCount, { count: atRiskCount }) }}</p>
@@ -45,17 +50,17 @@ module.exports = `
         </p>
       </div>
     </div>
-    <div v-else class="qc-status qc-status--ready ai-panel__status-card" data-no-fact-at-risk>
+    <div v-else key="none-at-risk" ref="result" tabindex="-1" class="qc-status ai-panel__status-card" :class="state.stale ? 'qc-status--stale' : 'qc-status--ready'" data-no-fact-at-risk>
       <span class="lucide lucide-check-circle qc-status__icon" aria-hidden="true"></span>
       <div class="qc-status__body"><p class="qc-status__text">{{ t(labels.noFactAtRisk) }}</p></div>
     </div>
 
-    <ul class="ai-analysis__cards" ref="result" tabindex="-1">
+    <ul class="ai-analysis__cards">
       <li v-for="simulation in result.simulations" :key="simulation.restitution"
           class="ai-analysis__card" :data-restitution="simulation.restitution">
         <div class="ai-analysis__head">
           <span class="lucide" :class="iconOf(simulation.restitution)" aria-hidden="true"></span>
-          <p class="ai-analysis__name">{{ t(labels.restitutions[simulation.restitution]) }}</p>
+          <h3 class="ai-analysis__name">{{ t(labels.restitutions[simulation.restitution]) }}</h3>
         </div>
 
         <div class="ai-analysis__body">
@@ -150,7 +155,7 @@ module.exports = `
     </section>
 
     <details v-if="result.unread && result.unread.length" class="ai-analysis__section" data-section="unread">
-      <summary class="ai-analysis__section-title">{{ t(labels.unread, { count: result.unread.length }) }}</summary>
+      <summary><h3 class="ai-analysis__section-title">{{ t(labels.unread, { count: result.unread.length }) }}</h3></summary>
       <ul class="ai-analysis__list">
         <li v-for="(item, index) in result.unread" :key="index">
           <span class="ai-analysis__label">{{ item.content }}</span> {{ item.information }}
@@ -159,7 +164,7 @@ module.exports = `
     </details>
 
     <details v-if="result.limits && result.limits.length" class="ai-analysis__section" data-section="limits">
-      <summary class="ai-analysis__section-title">{{ t(labels.limits, { count: result.limits.length }) }}</summary>
+      <summary><h3 class="ai-analysis__section-title">{{ t(labels.limits, { count: result.limits.length }) }}</h3></summary>
       <ul class="ai-analysis__list">
         <li v-for="(limit, index) in result.limits" :key="index">{{ limit }}</li>
       </ul>

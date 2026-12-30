@@ -208,6 +208,33 @@ describe('ai panel: the steps of the mailbox summary simulation', () => {
     expect(session.state.result).toBeNull();
   });
 
+  it('keeps the last result to read when running again fails', async () => {
+    api.generate.mockResolvedValueOnce(RESULT);
+    await session.request();
+    editor.changeReading({ ...READING, subject: 'Un autre objet' });
+    api.generate.mockRejectedValueOnce(new Error('network'));
+    await session.request();
+    expect(session.state.error).toBeTruthy();
+    expect(session.state.result).toEqual(RESULT);
+    expect(session.state.stale).toBe(true);
+  });
+
+  it('sends the beginning of an email too long for a request, and says so', async () => {
+    api.generate.mockResolvedValue(RESULT);
+    editor.changeReading({
+      ...READING,
+      blocks: [
+        { role: 'text', area: 'body', read: true, text: 'a'.repeat(5001) },
+      ],
+    });
+    await session.request();
+    const [, { reading }] = api.generate.mock.calls[0];
+    expect(reading.blocks[0].text).toHaveLength(5000);
+    expect(session.state.isCut).toBe(true);
+    // The email itself did not change.
+    expect(session.state.stale).toBe(false);
+  });
+
   it('never writes into the email', async () => {
     api.generate.mockResolvedValue(RESULT);
     await session.request();
@@ -276,6 +303,15 @@ describe('ai panel: a simulation of an email that changed since', () => {
   ])('is stale once %s changed', (_label, changed) => {
     editor.changeReading(changed);
     expect(session.isStale()).toBe(true);
+  });
+
+  it('is stale when the email changed during the request', async () => {
+    api.generate.mockImplementation(async () => {
+      editor.changeReading({ ...READING, subject: 'Un autre objet' });
+      return RESULT;
+    });
+    await session.request();
+    expect(session.state.stale).toBe(true);
   });
 
   it('is current again once run on the changed email', async () => {

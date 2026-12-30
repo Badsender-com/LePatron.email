@@ -2,7 +2,12 @@
 
 const _ = require('lodash');
 const ko = require('knockout');
-const { getSubject, canWriteSubject, setSubject } = require('../email-subject');
+const {
+  getSubject,
+  canWriteSubject,
+  setSubject,
+  watchSubject,
+} = require('../email-subject');
 const { extractEmailCopy } = require('../text-generation/email-copy');
 const { readEmail } = require('../mailbox-summary/email-reading');
 const {
@@ -92,12 +97,6 @@ function hiddenInCanvas(blockId) {
   };
 }
 
-/**
- * What the AI actions read from and write into the email being edited: the
- * `editor` of an action session, and the context of the action registry.
- * Everything is read when asked, not once: the subject is typed in a form, the
- * template decides whether there is a preheader.
- */
 const canvasOf = () =>
   document.getElementById('main-wysiwyg-area') || document;
 
@@ -110,6 +109,15 @@ const sampleForOf = (viewModel) => {
   };
 };
 
+// How long the email stays still before it is read again: not at each key.
+const EMAIL_CHANGE_DELAY_MS = 300;
+
+/**
+ * What the AI actions read from and write into the email being edited: the
+ * `editor` of an action session, and the context of the action registry.
+ * Everything is read when asked, not once: the subject is typed in a form, the
+ * template decides whether there is a preheader.
+ */
 function createEditorAccess(viewModel) {
   // A subject the user generated and copied, for an email whose subject lives
   // in the sending platform: the preheader builds on it all the same.
@@ -194,6 +202,29 @@ function createEditorAccess(viewModel) {
         .filter(ko.isSubscribable)
         .map((count) => count.subscribe(() => callback()));
       return () => subscriptions.forEach((s) => s.dispose());
+    },
+    /**
+     * Called once the email changed, however it did: an edit, a block moved or
+     * removed, an undo, the subject. The rendering is watched, not the model:
+     * it is what `emailReading` reads, and it is updated after the model.
+     * @returns {Function} stops watching
+     */
+    onEmailChange(callback) {
+      const later = _.debounce(callback, EMAIL_CHANGE_DELAY_MS);
+      const observer = new MutationObserver(later);
+      observer.observe(canvasOf(), {
+        subtree: true,
+        childList: true,
+        characterData: true,
+        // An alternative text, and what hides an element.
+        attributeFilter: ['alt', 'class', 'hidden', 'style'],
+      });
+      const stopSubject = watchSubject(viewModel, later);
+      return () => {
+        observer.disconnect();
+        stopSubject();
+        later.cancel();
+      };
     },
     // The context the action registry decides from.
     context() {

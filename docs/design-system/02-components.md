@@ -1295,7 +1295,11 @@ pick, nothing to apply.
 
 - What frames the result comes first, as status cards: the standing warning
   (info), an email edited since (to fix), then what the result says overall (to
-  fix with a link to the advice, or ready).
+  fix with a link to the advice, or ready). Once the email changed, that last
+  card turns neutral (`.qc-status--stale`): it no longer describes the email.
+- The progress takes the focus when a run starts; the overall card, or the
+  error, takes it at the end, unless the user went on working elsewhere. A run
+  that fails leaves the last result.
 - Then the results, one card each, and the advice, one card each with its badge.
 - What is secondary is folded (`details`), its count in its title.
 - Foot: before a run, the run alone; after, « Relancer », then « Terminé ».

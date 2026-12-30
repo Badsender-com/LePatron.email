@@ -48,6 +48,20 @@ const AiAnalysisSteps = Vue.component('AiAnalysisSteps', {
         ? this.result.factsAtRisk.length
         : 0;
     },
+    // « 20 décembre 2026 », the day the server gives as YYYY-MM-DD.
+    verifiedOn() {
+      const day = this.result && this.result.verifiedOn;
+      if (!day) return '';
+      try {
+        return new Date(`${day}T00:00:00Z`).toLocaleDateString(
+          this.t(this.labels.dateLocale),
+          { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }
+        );
+      } catch (_err) {
+        // A malformed locale tag, or day: better the raw day than no panel.
+        return day;
+      }
+    },
     // The panel's foot, as every AI action's: run, then « Relancer » and, at
     // the right, « Terminé ». None while it runs: one request at a time.
     footerButtons() {
@@ -104,21 +118,36 @@ const AiAnalysisSteps = Vue.component('AiAnalysisSteps', {
       if (id === 'done') this.$emit('back');
       else this.run();
     },
+    focusRef(ref) {
+      this.$nextTick(() => {
+        const element = this.$refs[ref];
+        if (element) element.focus({ preventScroll: true });
+      });
+    },
+    // The focus is on the progress, or nowhere since what it was on went away:
+    // the end may take it. Anywhere else, the user went on working.
+    focusOnProgress() {
+      const active = document.activeElement;
+      if (!active || active === document.body) return true;
+      const { progress } = this.$refs;
+      return Boolean(progress && progress.contains(active));
+    },
     async run() {
       this.$emit('announce', this.t(this.labels.running));
-      await this.session.request();
+      const request = this.session.request();
+      // The button the user pressed goes away: the progress takes the focus.
+      if (this.state.isLoading) this.focusRef('progress');
+      await request;
+      const moveFocus = this.focusOnProgress();
       // The error is an alert of its own: the running message is taken back.
       if (this.state.error) {
         this.$emit('announce', '');
+        if (moveFocus) this.focusRef('error');
         return;
       }
       this.$emit('announce', this.t(this.labels.done));
-      // The result replaces the button the user pressed: the focus goes to it.
-      this.$nextTick(() => {
-        if (this.$refs.result) {
-          this.$refs.result.focus({ preventScroll: true });
-        }
-      });
+      // What the result says overall comes first.
+      if (moveFocus) this.focusRef('result');
     },
   },
   template,

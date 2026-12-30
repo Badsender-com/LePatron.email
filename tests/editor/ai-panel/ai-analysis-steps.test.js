@@ -244,6 +244,50 @@ describe('ai panel: the steps of an analysis, run and read', () => {
     expect(footButton('done').primary).toBe(true);
   });
 
+  it('moves the focus to the progress, then to what the result says overall', async () => {
+    mount();
+    let answer;
+    api.generate.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      })
+    );
+    steps.onFooter('run');
+    await settle();
+    expect(document.activeElement.textContent).toContain(
+      definitionOf(ACTION).labels.running
+    );
+    answer(RESULT);
+    await settle();
+    expect(document.activeElement.classList).toContain('qc-status--ready');
+  });
+
+  it('moves the focus to the error when the run fails', async () => {
+    mount();
+    api.generate.mockRejectedValue(new Error('network'));
+    steps.onFooter('run');
+    await settle();
+    expect(document.activeElement.getAttribute('role')).toBe('alert');
+  });
+
+  it('leaves the focus to the user who went on writing meanwhile', async () => {
+    mount();
+    const field = document.createElement('input');
+    document.body.appendChild(field);
+    let answer;
+    api.generate.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      })
+    );
+    steps.onFooter('run');
+    await settle();
+    field.focus();
+    answer(RESULT);
+    await settle();
+    expect(document.activeElement).toBe(field);
+  });
+
   it('goes back to the list of actions once done, without another run', async () => {
     mount();
     await run();
@@ -388,7 +432,10 @@ describe('ai panel: the steps of an analysis, conditions and limits', () => {
   it('dates the warning with the verification the server gives', async () => {
     mount();
     await run();
-    expect(text()).toContain('2026-12-20');
+    const time = steps.$el.querySelector('time');
+    expect(time.getAttribute('datetime')).toBe('2026-12-20');
+    expect(time.textContent).toContain('2026');
+    expect(time.textContent).not.toContain('2026-12-20');
   });
 
   it('lists the limits of this email, folded', async () => {
@@ -417,6 +464,9 @@ describe('ai panel: the steps of an analysis, once the email changed', () => {
     steps.refresh();
     await Vue.nextTick();
     expect(text()).toContain(definitionOf(ACTION).labels.changed);
+    // « No fact at risk » is no longer said of this email.
+    expect(steps.$el.querySelector('.qc-status--ready')).toBeNull();
+    expect(steps.$el.querySelector('.qc-status--stale')).not.toBeNull();
     await run();
     expect(text()).not.toContain(definitionOf(ACTION).labels.changed);
   });

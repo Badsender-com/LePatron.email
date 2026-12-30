@@ -261,3 +261,25 @@ describe('editor: the email reading, what is not read and where', () => {
       .forEach((block) => expect(block).not.toHaveProperty('position'));
   });
 });
+
+describe('email reading: what the editor draws over an image', () => {
+  beforeAll(loadReadEmail);
+
+  // The editor's own template of an image, its bindings left out.
+  const imageTemplate = require('fs')
+    .readFileSync(
+      require('path').join(
+        __dirname,
+        '../../../packages/editor/src/tmpl/img-wysiwyg.tmpl.html'
+      ),
+      'utf8'
+    )
+    .replace('<!-- ko template: _template --><!-- /ko -->', '<img alt="">');
+
+  it('is never read as a text of the email', () => {
+    const root = render(`<div id="ko_imageBlock_1">${imageTemplate}</div>`);
+    expect(root.textContent).toContain('PRELOADING');
+    const { blocks } = readEmail(root);
+    expect(blocks.map(({ role }) => role)).toEqual(['image']);
+  });
+});

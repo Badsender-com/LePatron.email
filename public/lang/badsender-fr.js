@@ -1284,7 +1284,7 @@ module.exports = {
   'mailbox-summary-understood-action': 'Action comprise :',
   'mailbox-summary-unread': 'Ce que les messageries ne lisent pas (__count__)',
   'mailbox-summary-facts-at-risk':
-    'Pour que les messageries comprennent l’email',
+    'Conseils pour que les messageries comprennent l’email',
   'mailbox-summary-at-risk-count': '__count__ faits risquent d’être perdus',
   'mailbox-summary-at-risk-count-one': '1 fait risque d’être perdu',
   'mailbox-summary-see-advice': 'Voir les conseils',
@@ -1299,11 +1299,11 @@ module.exports = {
   'mailbox-summary-no-fact-at-risk':
     'Aucun fait de l’offre ne semble en danger dans ces résumés.',
   'mailbox-summary-risk-not-read': 'Non lu',
-  'mailbox-summary-risk-left-out': 'Omis probable',
+  'mailbox-summary-risk-left-out': 'Probablement omis',
   'mailbox-summary-risk-ambiguous': 'Ambigu',
   'mailbox-summary-mailbox-apple-mail': 'Apple Mail',
   'mailbox-summary-fixed-by': 'Règle :',
-  'mailbox-summary-conditions': 'Quand ?',
+  'mailbox-summary-conditions': 'Quand s’affiche-t-il ?',
   'mailbox-summary-conditions-apple-mail-list':
     'Sur iPhone, iPad et Mac avec Apple Intelligence activé, dans une langue qu’elle prend en charge : le résumé remplace l’aperçu du message dans la liste.',
   'mailbox-summary-conditions-apple-mail-open':
@@ -1316,6 +1316,8 @@ module.exports = {
   'mailbox-summary-limits': 'Limites de cette simulation (__count__)',
   'mailbox-summary-changed':
     'L’email a changé depuis cette simulation : relancez-la pour voir ce que les messageries en retiendraient maintenant.',
+  'mailbox-summary-cut':
+    'L’email est très long : la simulation ne porte que sur son début.',
   'mailbox-summary-apple-mail-list': 'Apple Mail, dans la liste',
   'mailbox-summary-apple-mail-open': 'Apple Mail, à l’ouverture',
   'mailbox-summary-gmail': 'Gmail',
