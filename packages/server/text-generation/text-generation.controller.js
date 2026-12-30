@@ -95,19 +95,21 @@ async function correctText(req, res) {
  *   `{ subject?, preheader?, blocks: [{ role, area, read, text?, alt?, linked?, main?, position? }] }`
  * @apiParam (Body) {String} [emailLanguage] ISO 639-1, when the editor knows it
  *
- * @apiSuccess {Object[]} simulations `{ restitution, text, understoodAction }`,
+ * @apiSuccess {Object[]} simulations `{ restitution, lead?, points?, understoodAction }`,
  *   one per restitution: Apple Mail in the list, Apple Mail at the opening,
- *   Gmail, Outlook
+ *   Gmail (`points` alone), Outlook (`lead` and `points`)
+ * @apiSuccess {Object[]} keyFacts `{ fact, keptIn }`: the restitutions whose
+ *   summary keeps each key fact of the email
  * @apiSuccess {Object[]} unread `{ content, information }`: what the
  *   mailboxes do not read (an image, its alternative text), and what of the
  *   offer it carries
- * @apiSuccess {Object[]} factsAtRisk `{ fact, risk, reason, mailboxes, rules }`:
+ * @apiSuccess {Object[]} factsAtRisk `{ fact, risk, advice, mailboxes, rules }`:
  *   a fact of the offer a summary may lose (`not-read`, `left-out`) or
  *   distort (`ambiguous`), and the rules that fix it, `{ id, title }`
  * @apiSuccess {String[]} limits what weighs on this simulation of this email
  * @apiSuccess {String} [emailLanguage] the email's language, given or detected
- * @apiSuccess {String} [verifiedOn] YYYY-MM-DD, the latest publication of the
- *   expertises read
+ * @apiSuccess {String} [verifiedOn] YYYY-MM-DD, the publication of the
+ *   expertise on how the mailboxes read
  *
  * @apiError (400) INVALID_TEXT_GENERATION_REQUEST the body breaks the rules above
  * @apiError (403) TEXT_GENERATION_DISABLED text generation is off for the group

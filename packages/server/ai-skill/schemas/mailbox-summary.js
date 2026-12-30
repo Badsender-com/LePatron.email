@@ -2,6 +2,11 @@
 
 const { z } = require('zod');
 
+const {
+  EMAIL_READING_LIMITS,
+  lengthOf,
+} = require('../../../shared/text-generation/email-reading-limits.js');
+
 /**
  * The mailbox summary simulation (ADR 0042): the email reading the editor
  * measured goes in, the simulations and the diagnosis come out.
@@ -24,20 +29,15 @@ const RISKS = Object.freeze(['not-read', 'left-out', 'ambiguous']);
 const BLOCK_ROLES = Object.freeze(['title', 'text', 'button', 'image']);
 const AREAS = Object.freeze(['header', 'body', 'footer']);
 
-const MAX_BLOCKS = 400;
-const MAX_TEXT_LENGTH = 5000;
-const MAX_ALT_LENGTH = 1000;
-const MAX_EMAIL_LINE_LENGTH = 500;
-// About as much text as text generation accepts, footer included.
-const MAX_READ_TEXT = 60000;
+const emailLine = z.string().max(EMAIL_READING_LIMITS.maxLineLength);
 
 const blockSchema = z
   .object({
     role: z.enum(BLOCK_ROLES),
     area: z.enum(AREAS),
     read: z.boolean(),
-    text: z.string().max(MAX_TEXT_LENGTH).optional(),
-    alt: z.string().max(MAX_ALT_LENGTH).optional(),
+    text: z.string().max(EMAIL_READING_LIMITS.maxTextLength).optional(),
+    alt: z.string().max(EMAIL_READING_LIMITS.maxAltLength).optional(),
     linked: z.boolean().optional(),
     main: z.literal(true).optional(),
     position: z
@@ -54,9 +54,9 @@ const hasText = (block) => Boolean(block.text && block.text.trim());
 
 const emailReadingSchema = z
   .object({
-    subject: z.string().max(MAX_EMAIL_LINE_LENGTH).optional(),
-    preheader: z.string().max(MAX_EMAIL_LINE_LENGTH).optional(),
-    blocks: z.array(blockSchema).min(1).max(MAX_BLOCKS),
+    subject: emailLine.optional(),
+    preheader: emailLine.optional(),
+    blocks: z.array(blockSchema).min(1).max(EMAIL_READING_LIMITS.maxBlocks),
   })
   .strict()
   .superRefine(({ blocks }, ctx) => {
@@ -74,11 +74,11 @@ const emailReadingSchema = z
     if (blocks.filter((block) => block.main).length > 1) {
       issue('two main buttons');
     }
-    const read = blocks.reduce(
-      (sum, block) => sum + (block.text || '').length,
-      0
-    );
-    if (read > MAX_READ_TEXT) issue('more text than a request holds');
+    // The alternative texts are sent to the model too.
+    const total = blocks.reduce((sum, block) => sum + lengthOf(block), 0);
+    if (total > EMAIL_READING_LIMITS.maxTotalLength) {
+      issue('more text than a request holds');
+    }
   });
 
 const languageSchema = z
@@ -110,12 +110,37 @@ const MAX_FACTS = 30;
 const MAX_KEY_FACTS = 10;
 const MAX_LIMITS = 3;
 
-const line = z.string().min(1).max(MAX_LINE_LENGTH);
+/** A text cut at the last word that fits, an ellipsis after it. */
+function cutText(value, max) {
+  if (typeof value !== 'string' || value.length <= max) return value;
+  const start = value.slice(0, max - 1);
+  const lastSpace = start.lastIndexOf(' ');
+  const end = lastSpace > max / 2 ? lastSpace : start.length;
+  return `${start.slice(0, end).trimEnd()}…`;
+}
+
+/**
+ * The bounds of the output: the model is told them, and what goes past is cut
+ * rather than refused. An answer is long and billed: one label a few
+ * characters too long must not lose it. Its structure stays strict.
+ */
+const textUpTo = (max) =>
+  z.preprocess((value) => cutText(value, max), z.string().min(1).max(max));
+const listUpTo = (max, item) =>
+  z.preprocess(
+    (value) => (Array.isArray(value) ? value.slice(0, max) : value),
+    z.array(item).max(max)
+  );
+
+const line = textUpTo(MAX_LINE_LENGTH);
 
 /**
  * The shape each mailbox gives its summary (ADR 0042, amended by #1893):
  * a lead (one or more sentences) and bullets, each required, allowed or
  * refused. Gmail shows two or three short bullets, never a paragraph.
+ *
+ * The JSON Schema the model is given cannot hold a rule across fields: the
+ * descriptions of the fields say it (`simulationSchema`).
  */
 const SHAPES = Object.freeze({
   'apple-mail-list': { lead: true, points: [0, 0] },
@@ -124,13 +149,31 @@ const SHAPES = Object.freeze({
   outlook: { lead: true, points: [1, 6] },
 });
 
-const simulationSchema = z
+/** The bullets past what the mailbox shows, left out. */
+function withoutExtraPoints(simulation) {
+  const shape = simulation && SHAPES[simulation.restitution];
+  if (!shape || !shape.points[1] || !Array.isArray(simulation.points)) {
+    return simulation;
+  }
+  return { ...simulation, points: simulation.points.slice(0, shape.points[1]) };
+}
+
+const simulationShape = z
   .object({
     restitution: z.enum(RESTITUTIONS),
-    lead: z.string().min(1).max(MAX_LEAD_LENGTH).optional(),
-    points: z.array(z.string().min(1).max(MAX_POINT_LENGTH)).optional(),
+    lead: textUpTo(MAX_LEAD_LENGTH)
+      .optional()
+      .describe(
+        'The sentences of the summary. Required for apple-mail-list, apple-mail-open and outlook; left out for gmail.'
+      ),
+    points: z
+      .array(textUpTo(MAX_POINT_LENGTH))
+      .optional()
+      .describe(
+        'The bullets of the summary. gmail: 2 or 3; outlook: 1 to 6; left out for apple-mail-list and apple-mail-open.'
+      ),
     // A short label; none when the summary lets the reader understand no action.
-    understoodAction: z.string().min(1).max(MAX_ACTION_LENGTH).nullable(),
+    understoodAction: textUpTo(MAX_ACTION_LENGTH).nullable(),
   })
   .strict()
   .superRefine((simulation, ctx) => {
@@ -153,6 +196,8 @@ const simulationSchema = z
     }
   });
 
+const simulationSchema = z.preprocess(withoutExtraPoints, simulationShape);
+
 const mailboxSummaryOutput = z
   .object({
     emailLanguage: languageSchema.optional(),
@@ -164,37 +209,37 @@ const mailboxSummaryOutput = z
           new Set(simulations.map((s) => s.restitution)).size ===
           RESTITUTIONS.length,
         'one simulation per restitution'
-      ),
+      )
+      .describe(`One per restitution, each once: ${RESTITUTIONS.join(', ')}.`),
     // The facts that engage the brand, and the summaries that keep each.
-    keyFacts: z
-      .array(
-        z
-          .object({
-            fact: z.string().min(1).max(MAX_FACT_LENGTH),
-            keptIn: z.array(z.enum(RESTITUTIONS)).max(RESTITUTIONS.length),
-          })
-          .strict()
-      )
-      .max(MAX_KEY_FACTS),
-    factsAtRisk: z
-      .array(
-        z
-          .object({
-            fact: z.string().min(1).max(MAX_FACT_LENGTH),
-            risk: z.enum(RISKS),
-            // What to change, in the imperative: never why, the rule says it.
-            advice: z.string().min(1).max(MAX_ADVICE_LENGTH),
-            mailboxes: z.array(z.enum(MAILBOXES)).min(1),
-            // The sections of the writing expertise that fix it.
-            ruleIds: z.array(z.string().min(1).max(100)).max(5),
-          })
-          .strict()
-      )
-      .max(MAX_FACTS),
-    unread: z
-      .array(z.object({ content: line, information: line }).strict())
-      .max(MAX_FACTS),
-    limits: z.array(line).max(MAX_LIMITS),
+    keyFacts: listUpTo(
+      MAX_KEY_FACTS,
+      z
+        .object({
+          fact: textUpTo(MAX_FACT_LENGTH),
+          keptIn: z.array(z.enum(RESTITUTIONS)).max(RESTITUTIONS.length),
+        })
+        .strict()
+    ),
+    factsAtRisk: listUpTo(
+      MAX_FACTS,
+      z
+        .object({
+          fact: textUpTo(MAX_FACT_LENGTH),
+          risk: z.enum(RISKS),
+          // What to change, in the imperative: never why, the rule says it.
+          advice: textUpTo(MAX_ADVICE_LENGTH),
+          mailboxes: z.array(z.enum(MAILBOXES)).min(1).max(MAILBOXES.length),
+          // The sections of the writing expertise that fix it.
+          ruleIds: listUpTo(5, z.string().min(1).max(100)),
+        })
+        .strict()
+    ),
+    unread: listUpTo(
+      MAX_FACTS,
+      z.object({ content: line, information: line }).strict()
+    ),
+    limits: listUpTo(MAX_LIMITS, line),
   })
   .strict();
 
