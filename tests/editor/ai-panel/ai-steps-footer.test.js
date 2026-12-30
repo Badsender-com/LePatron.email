@@ -168,7 +168,7 @@ describe('the steps of a correction, in the foot', () => {
       (d) => d.textContent
     );
     expect(unread).toContain('ai-panel-tally-not-analysed 3');
-    expect(unread).toContain('ai-panel-tally-failed-one 1');
+    expect(app.$el.textContent).toContain('ai-panel-blocks-failed');
   });
 
   it('names the blocks that failed, and counts the corrections set aside as read', async () => {
@@ -219,7 +219,7 @@ describe('the steps of a correction, in the foot', () => {
     );
   });
 
-  it('offers nothing in the foot after an error with no correction', async () => {
+  it('offers only to try again after an error with no correction', async () => {
     const session = correctionsSession({
       done: false,
       error: 'ai-panel-error',
@@ -228,8 +228,8 @@ describe('the steps of a correction, in the foot', () => {
     session.restart = jest.fn(() => Promise.resolve());
     const { last, app } = mount(AiCorrectionsSteps, session);
     await flush();
-    expect(last()).toEqual([]);
-    expect(app.$el.querySelector('button')).not.toBeNull();
+    expect(last().map((button) => button.id)).toEqual(['restart']);
+    expect(app.$el.querySelector('[role="alert"]')).not.toBeNull();
   });
 
   it('shows the corrections again from the summary', async () => {
@@ -277,5 +277,26 @@ describe('the steps of a proposal, in the foot', () => {
       ['more', false],
       ['apply', true],
     ]);
+  });
+});
+
+describe('the steps of a generation, in the foot', () => {
+  it('closes with « Terminé » once applied, with nothing to chain', async () => {
+    const { steps, last, events } = mount(AiProposalsSteps, {
+      state: {
+        action: 'generate_preheader',
+        proposals: [],
+        brief: '',
+        isLoading: false,
+        applied: { index: 0 },
+        error: null,
+      },
+      appliedText: () => 'Texte',
+      nextAction: () => null,
+    });
+    await flush();
+    expect(last().map((b) => b.id)).toEqual(['undo', 'done']);
+    steps.onFooter('done');
+    expect(events.back).toBe(1);
   });
 });

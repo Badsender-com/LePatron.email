@@ -24,6 +24,15 @@ const {
 } = require('./corrections-summary');
 const pauseCountdown = require('./ai-pause-countdown');
 
+const STATUS_ICONS = {
+  accepted: 'lucide-check',
+  ignored: 'lucide-ban',
+  undone: 'lucide-undo-2',
+  reverted: 'lucide-undo-2',
+  stale: 'lucide-triangle-alert',
+  dropped: 'lucide-circle-slash',
+};
+
 const IS_MAC =
   typeof navigator !== 'undefined' &&
   /Mac|iPhone|iPad/.test(navigator.platform || '');
@@ -52,6 +61,7 @@ const AiCorrectionsSteps = Vue.component('AiCorrectionsSteps', {
   },
   data: () => ({
     STATUS_LABELS,
+    STATUS_ICONS,
     ROLE_LABELS,
     undoKeys: IS_MAC ? '⌘Z' : 'Ctrl+Z',
     // The end of the analysis this component started was already said.
@@ -77,6 +87,10 @@ const AiCorrectionsSteps = Vue.component('AiCorrectionsSteps', {
           c.status === 'reverted'
       );
     },
+    // A rewrite still to answer: « Tout accepter » leaves it.
+    hasRewrites() {
+      return this.state.corrections.some(isOpenRewrite);
+    },
     // The corrections by block on the whole email; one group otherwise.
     groups() {
       const { corrections } = this.state;
@@ -90,13 +104,18 @@ const AiCorrectionsSteps = Vue.component('AiCorrectionsSteps', {
     tally() {
       return tallyOf(this.state);
     },
+    // The failed blocks are named by their own card: not counted twice.
+    leftAside() {
+      return this.tally.unread.filter(([key]) => key !== 'ai-panel-tally-failed');
+    },
     // « 8 blocs, 27 champs relus » on the whole email; the fields elsewhere.
     readSummary() {
       return readSummaryOf(this.state, this.tCount);
     },
-    // The main buttons, in the panel's foot (boards a4, a5).
+    // The buttons of the panel's foot (boards a4, a5).
     footerButtons() {
-      return footerOf(this.state, { summary: this.summary, t: this.t });
+      const { summary, t, canRestart, canResume } = this;
+      return footerOf(this.state, { summary, t, canRestart, canResume });
     },
     // The text of the progress, its bar says it too: the block under way.
     progressLabel() {
@@ -229,7 +248,7 @@ const AiCorrectionsSteps = Vue.component('AiCorrectionsSteps', {
       if (!this.state.error) {
         this.$emit('announce', endMessageOf(this.state, this.t));
       }
-      if (moveFocus) this.focusRef('summary', 'resume', 'restart');
+      if (moveFocus) this.focusRef('summary');
     },
     // A button of the panel's foot. « Arrêter l'analyse » goes at the end:
     // the progress takes the focus, which the end moves on from there.
@@ -237,7 +256,9 @@ const AiCorrectionsSteps = Vue.component('AiCorrectionsSteps', {
       if (id === 'stop') {
         this.session.stop();
         this.focusRef('status');
-      } else if (id === 'accept-all') this.acceptAll();
+      } else if (id === 'restart') this.restart();
+      else if (id === 'resume') this.resume();
+      else if (id === 'accept-all') this.acceptAll();
       else if (id === 'review') {
         this.reviewing = true;
         this.focusRef('summary');
@@ -271,14 +292,6 @@ const AiCorrectionsSteps = Vue.component('AiCorrectionsSteps', {
       );
       this.focusRef('summary', 'status');
     },
-    acceptBlock(group) {
-      const { blockId, corrections } = group;
-      this.sayAccepted(
-        this.acceptAmong(corrections, () => this.session.acceptBlock(blockId)),
-        corrections
-      );
-      this.focusNext(corrections[corrections.length - 1]);
-    },
     // « Annuler » (board a4): the session writes the inverse correction as a
     // new step of the editor's undo. The focus stays on the card: on
     // « Accepter », back on it, or on « Annuler » when the text changed.
@@ -294,6 +307,13 @@ const AiCorrectionsSteps = Vue.component('AiCorrectionsSteps', {
       );
       if (reverted) this.$emit('changed');
       this.focusRef(reverted ? `accept-${correction.id}` : `undo-${correction.id}`);
+    },
+    // « ai-panel-tally-accepted » takes the icon of an accepted card.
+    tallyIcon(key) {
+      return STATUS_ICONS[key.replace('ai-panel-tally-', '')];
+    },
+    canGoTo(group) {
+      return Boolean(group.label && this.session.canGoToBlock(group.blockId));
     },
     goToBlock(blockId) {
       this.session.goToBlock(blockId);

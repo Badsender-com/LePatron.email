@@ -63,7 +63,7 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-    padding: 10px 12px;
+    padding: 12px;
     border: 1px solid var(--gray-200);
     border-radius: @qc-radius-card;
 
@@ -71,15 +71,6 @@
     &--ignored,
     &--stale {
       background: var(--gray-50);
-    }
-
-    // Answered: the change and its status on one line.
-    &--answered {
-      flex-direction: row;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      padding: 6px 12px;
     }
   }
 
@@ -120,23 +111,29 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px;
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--gray-800);
-
-    > .lucide { color: @qc-success; }
+    gap: 4px 8px;
   }
 
-  // « ✓ Acceptée · Annuler » (board a4): the link at the end of the line.
-  &__undo {
-    margin-left: auto;
-    text-decoration: underline;
+  // The badge of a comment card (.comment-badge).
+  &__status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 6px;
+    border-radius: @qc-radius;
+    background: var(--gray-100);
+    color: var(--gray-800);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 16px;
+
+    &--accepted { background: @qc-tint-success; color: @qc-success; }
+    &--stale { background: @qc-tint-warning; color: @qc-warning-text; }
   }
 
   &__undo-refused {
     flex-basis: 100%;
-    font-weight: 400;
+    font-size: 12px;
     color: @qc-error-text;
   }
 
@@ -200,19 +197,50 @@
     outline: none;
   }
 
+  // The count of each answer, a card as the corrections' (design system,
+  // « Steps of an AI action »).
+  &__tally-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    border: 1px solid var(--gray-200);
+    border-radius: @qc-radius-card;
+  }
+
   &__tally {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
     margin: 0;
 
     > div {
       display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 8px 0;
-      border-bottom: 1px solid var(--gray-200);
+      align-items: center;
+      gap: 8px;
     }
 
-    dt { color: var(--gray-900); }
-    dd { margin: 0; font-weight: 600; }
+    .lucide { flex: none; color: var(--gray-600); }
+    .lucide-check { color: @qc-success; }
+
+    // The editor's own dt and dd styles are set aside.
+    dt,
+    dd {
+      margin: 0;
+      font-size: 12px;
+      font-style: normal;
+      line-height: 1.45;
+    }
+
+    dt { flex: 1; min-width: 0; font-weight: 400; color: var(--gray-900); }
+    dd { font-weight: 600; color: var(--gray-900); }
+
+    // Inside an info card.
+    &--plain {
+      gap: 2px;
+
+      dt { color: var(--gray-700); }
+    }
   }
 }
 

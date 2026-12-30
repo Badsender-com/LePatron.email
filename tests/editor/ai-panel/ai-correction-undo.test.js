@@ -52,7 +52,7 @@ const card = (correction) =>
     .closest('.ai-panel__correction');
 const undoButton = (correction) =>
   Array.from(card(correction).querySelectorAll('button')).find(
-    (b) => b.textContent.trim() === en['ai-panel-correction-undo']
+    (b) => b.getAttribute('aria-label') === en['ai-panel-correction-undo']
   );
 
 beforeEach(async () => {
