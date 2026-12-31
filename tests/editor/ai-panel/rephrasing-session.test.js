@@ -154,8 +154,7 @@ describe('rephrasing: a text field', () => {
   });
 });
 
-// Turned on by #1930 (questions before a rephrasing)
-describe.skip('rephrasing: the questions', () => {
+describe('rephrasing: the questions', () => {
   const asked = async () => {
     api.generate.mockResolvedValueOnce({ questions: QUESTIONS, versions: [] });
     api.generate.mockResolvedValueOnce(FIELD_ANSWER);

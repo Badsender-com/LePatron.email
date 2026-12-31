@@ -1439,6 +1439,11 @@ module.exports = {
   'ai-rephrase-asked': 'Demande :',
   'ai-rephrase-change-request': 'Modifier la demande',
   'ai-rephrase-back-to-versions': 'Revoir',
+  'ai-rephrase-questions-title': 'Une précision avant de reformuler',
+  'ai-rephrase-questions-text':
+    "Votre demande ne peut pas être suivie avec ce que dit l'email. Répondez à ce que vous savez, ou continuez sans répondre.",
+  'ai-rephrase-answer': 'Envoyer',
+  'ai-rephrase-skip-questions': 'Continuer sans répondre',
   'ai-rephrase-versions': 'Choisissez une version',
   'ai-rephrase-versions-count': '__count__ versions',
   'ai-rephrase-versions-count-one': '1 version',

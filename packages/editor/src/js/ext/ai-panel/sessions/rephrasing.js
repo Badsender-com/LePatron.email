@@ -11,7 +11,8 @@ const { createWriter } = require('./rephrasing-writer');
 
 /**
  * The steps of the rephrasing (ADR 0043): an orientation or an instruction,
- * versions to read, then the text replaced. Nothing is written into the email
+ * questions when no text can be written without them, versions to read, then
+ * the text replaced. Nothing is written into the email
  * before the user applies.
  */
 
@@ -44,6 +45,8 @@ function createRephrasingSession({ definition, target, api, editor }) {
     shown: null,
     isLoading: false,
     error: null,
+    // What the skill must know before it can write: [{ question, hint }].
+    questions: [],
     versions: [],
     // The texts the versions were written from, by path: { role, text, losesStyle }.
     sources: {},
@@ -67,6 +70,7 @@ function createRephrasingSession({ definition, target, api, editor }) {
 
   function show(versions, { fields, aside, ...asked }) {
     state.versions = versions;
+    state.questions = [];
     state.shown = asked;
     state.sources = Object.fromEntries(
       fields.map(({ path, ...source }) => [path, source])
@@ -80,7 +84,7 @@ function createRephrasingSession({ definition, target, api, editor }) {
     writer.forget();
   }
 
-  async function ask({ orientation, instruction }) {
+  async function ask({ orientation, instruction, answers }) {
     const { fields, aside, error } = readTexts(editor, target);
     state.error = error;
     state.stale = false;
@@ -94,15 +98,22 @@ function createRephrasingSession({ definition, target, api, editor }) {
       content: content.length ? content : undefined,
       orientation: orientation || undefined,
       instruction: orUndefined(instruction),
+      // Present, even empty, once the user was asked: no second round.
+      answers,
       avoid: toAvoid(seen),
     };
     state.isLoading = true;
     try {
       const data = await api.generate(definition.route, body);
+      if (data.questions && data.questions.length) {
+        state.questions = data.questions;
+        return;
+      }
       state.dropped = data.dropped || 0;
       state.nothingNew = !data.versions.length;
       if (!state.nothingNew) {
-        show(data.versions, { fields, aside, orientation, instruction });
+        const asked = { orientation, instruction, answers };
+        show(data.versions, { fields, aside, ...asked });
       }
     } catch (err) {
       state.error = errorKey(err);
@@ -123,10 +134,29 @@ function createRephrasingSession({ definition, target, api, editor }) {
     request({ orientation = null, instruction = '' } = {}) {
       state.orientation = orientation;
       state.instruction = instruction;
+      state.questions = [];
       seen = [];
-      return ask(state);
+      return ask({ orientation, instruction });
     },
-    requestMore: () => ask(state.shown || state),
+    // The same request with what the user answered, a question left blank
+    // left out. The questions stay until versions come: a request that fails
+    // loses no answer.
+    answer(given) {
+      const answers = state.questions
+        .map(({ question }, i) => ({
+          question,
+          answer: (given[i] || '').trim(),
+        }))
+        .filter(({ answer }) => answer);
+      const { orientation, instruction } = state;
+      return ask({ orientation, instruction, answers });
+    },
+    skipQuestions: () => session.answer([]),
+    // Back to the request, to ask something else.
+    dropQuestions() {
+      state.questions = [];
+    },
+    requestMore: () => ask(state.shown),
     // The text of the target as it stands, marked: shown before any version.
     current: () => readTexts(editor, target),
     select(index) {
@@ -167,6 +197,7 @@ function createRephrasingSession({ definition, target, api, editor }) {
     // « Terminé »: opened again, the action starts from the text as it is.
     restart() {
       seen = [];
+      state.questions = [];
       state.versions = [];
       state.shown = null;
       state.selectedIndex = null;

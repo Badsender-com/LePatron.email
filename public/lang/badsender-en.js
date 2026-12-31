@@ -1390,6 +1390,11 @@ module.exports = {
   'ai-rephrase-asked': 'Request:',
   'ai-rephrase-change-request': 'Change the request',
   'ai-rephrase-back-to-versions': 'Review',
+  'ai-rephrase-questions-title': 'One detail before rephrasing',
+  'ai-rephrase-questions-text':
+    'Your request cannot be met with what the email says. Answer what you know, or go on without answering.',
+  'ai-rephrase-answer': 'Send',
+  'ai-rephrase-skip-questions': 'Go on without answering',
   'ai-rephrase-versions': 'Pick a version',
   'ai-rephrase-versions-count': '__count__ versions',
   'ai-rephrase-versions-count-one': '1 version',

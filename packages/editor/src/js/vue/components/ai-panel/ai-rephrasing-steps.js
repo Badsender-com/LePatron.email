@@ -4,6 +4,7 @@ const Vue = require('vue/dist/vue.common');
 const {
   ORIENTATION_FAMILIES,
   MAX_INSTRUCTION_LENGTH,
+  MAX_ANSWER_LENGTH,
 } = require('../../../../../../shared/text-rephrasing/rephrasing-limits');
 const { countKey } = require('./ai-corrections-state');
 const { MarkedText } = require('./marked-text');
@@ -11,7 +12,7 @@ const template = require('./ai-rephrasing-steps.template');
 
 /**
  * The steps of the rephrasing in the AI panel (ADR 0043): the orientation and
- * the instruction, the versions beside the current text, then the text
+ * the instruction, the questions if any, the versions beside the current text, then the text
  * replaced. The steps themselves live in the session
  * (ext/ai-panel/sessions/rephrasing.js); this renders them and keeps the focus
  * where the user goes on.
@@ -29,6 +30,9 @@ const AiRephrasingSteps = Vue.component('AiRephrasingSteps', {
   data: (vm) => ({
     families: ORIENTATION_FAMILIES,
     maxInstruction: MAX_INSTRUCTION_LENGTH,
+    maxAnswer: MAX_ANSWER_LENGTH,
+    // One per question, in their order.
+    answers: vm.session.state.questions.map(() => ''),
     orientation: vm.session.state.orientation,
     instruction: vm.session.state.instruction,
     // Changing the request while versions are shown.
@@ -43,6 +47,7 @@ const AiRephrasingSteps = Vue.component('AiRephrasingSteps', {
     },
     step() {
       if (this.state.applied) return 'applied';
+      if (this.state.questions.length) return 'questions';
       if (this.state.versions.length && !this.isEditing) return 'versions';
       return 'request';
     },
@@ -90,6 +95,21 @@ const AiRephrasingSteps = Vue.component('AiRephrasingSteps', {
             label: this.t('ai-rephrase-replace'),
             primary: true,
             disabled: isLoading || selectedIndex === null,
+          },
+        ];
+      }
+      if (this.step === 'questions') {
+        return [
+          {
+            id: 'skip',
+            label: this.t('ai-rephrase-skip-questions'),
+            disabled: isLoading,
+          },
+          {
+            id: 'answer',
+            label: this.t('ai-rephrase-answer'),
+            primary: true,
+            disabled: isLoading || !this.answers.some((text) => text.trim()),
           },
         ];
       }
@@ -162,6 +182,8 @@ const AiRephrasingSteps = Vue.component('AiRephrasingSteps', {
       if (id === 'generate') this.generate();
       else if (id === 'more') this.ask(this.session.requestMore());
       else if (id === 'review') this.review();
+      else if (id === 'answer') this.ask(this.session.answer(this.answers));
+      else if (id === 'skip') this.ask(this.session.skipQuestions());
       else if (id === 'replace') this.apply(this.session.replace());
       else if (id === 'undo') this.undoRefused = !this.session.revert();
       else if (id === 'done') this.finish();
@@ -169,9 +191,16 @@ const AiRephrasingSteps = Vue.component('AiRephrasingSteps', {
     async ask(request) {
       this.undoRefused = false;
       this.$emit('announce', this.t('ai-panel-loading'));
+      const { questions } = this.state;
       await request;
       // Said by its own alert.
       if (this.state.error) return;
+      if (this.state.questions !== questions && this.step === 'questions') {
+        this.answers = this.state.questions.map(() => '');
+        this.$emit('announce', this.t('ai-rephrase-questions-title'));
+        this.focusAfterRender('questions');
+        return;
+      }
       if (this.state.nothingNew) {
         this.$emit(
           'announce',
@@ -200,6 +229,7 @@ const AiRephrasingSteps = Vue.component('AiRephrasingSteps', {
     },
     changeRequest() {
       this.current = this.session.current();
+      this.session.dropQuestions();
       this.isEditing = true;
       this.focusAfterRender('request');
     },
