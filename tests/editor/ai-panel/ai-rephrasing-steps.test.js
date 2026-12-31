@@ -200,3 +200,57 @@ describe('rephrasing a field: replacing', () => {
     expect(view.session.state.applied).toBeNull();
   });
 });
+
+describe('rephrasing a field: the questions', () => {
+  const QUESTIONS = [
+    { question: 'Qu’y gagne le lecteur ?', hint: 'Un délai, un prix' },
+    { question: 'Jusqu’à quand ?' },
+  ];
+  const asked = async () => {
+    mount()
+      .api.generate.mockResolvedValueOnce({
+        questions: QUESTIONS,
+        versions: [],
+      })
+      .mockResolvedValue(ANSWER);
+    await view.pick(WARMER);
+    await view.press('generate');
+  };
+
+  it('take the place of the versions, each with its own field', async () => {
+    await asked();
+    expect(view.all('.ai-panel__question label')).toHaveLength(2);
+    expect(view.text()).toContain('Un délai, un prix');
+    expect(view.all('.ai-panel__proposal')).toHaveLength(0);
+    expect(view.footer()).toEqual(['skip', 'answer (off)']);
+    expect(document.activeElement.textContent).toContain(
+      'ai-rephrase-questions-title'
+    );
+  });
+
+  it('are answered in part, then the versions show', async () => {
+    await asked();
+    await view.write('#ai-rephrase-answer-1', 'Dimanche');
+    await view.press('answer');
+    expect(view.api.generate.mock.calls[1][1].answers).toEqual([
+      { question: 'Jusqu’à quand ?', answer: 'Dimanche' },
+    ]);
+    expect(view.all('.ai-panel__proposal')).toHaveLength(2);
+  });
+
+  it('keep the answers typed when the request fails', async () => {
+    await asked();
+    await view.write('#ai-rephrase-answer-0', 'Livré en 24 h');
+    view.api.generate.mockRejectedValueOnce(new Error('Network'));
+    await view.press('answer');
+    expect(view.one('#ai-rephrase-answer-0').value).toBe('Livré en 24 h');
+    expect(view.one('[role="alert"]')).not.toBeNull();
+  });
+
+  it('let the user change the request instead', async () => {
+    await asked();
+    await view.pick('.ai-panel__ways button');
+    expect(view.one(WARMER).checked).toBe(true);
+    expect(view.footer()).toEqual(['generate']);
+  });
+});

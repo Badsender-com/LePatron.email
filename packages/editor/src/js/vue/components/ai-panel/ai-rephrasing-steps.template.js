@@ -1,8 +1,8 @@
 'use strict';
 
 /**
- * Markup of the steps of the rephrasing (ADR 0043): the request, the versions,
- * the confirmation. Its main buttons are the panel's foot (footerButtons).
+ * Markup of the steps of the rephrasing (ADR 0043): the request, the questions,
+ * the versions, the confirmation. Its main buttons are the panel's foot (footerButtons).
  */
 
 // The status card of the panel (design system, « Status card and notice »).
@@ -50,6 +50,35 @@ const request = `
           </label>
         </div>
       </div>
+    </div>
+  </template>`;
+
+// Asked in place of the versions, when none could be written.
+const questions = `
+  <template v-if="step === 'questions'">
+    <div ref="questions" tabindex="-1" class="qc-status qc-status--info ai-panel__status-card">
+      <span class="lucide lucide-info qc-status__icon" aria-hidden="true"></span>
+      <div class="qc-status__body">
+        <p class="qc-status__title">{{ t('ai-rephrase-questions-title') }}</p>
+        <p class="qc-status__text">{{ t('ai-rephrase-questions-text') }}</p>
+        <p class="qc-status__text ai-panel__ways">
+          <button type="button" class="qc-link-button" :disabled="state.isLoading" @click="changeRequest">{{ t('ai-rephrase-change-request') }}</button>
+        </p>
+      </div>
+    </div>
+    ${currentText}
+    ${card({
+      tone: 'info',
+      icon: 'info',
+      text: `t('ai-rephrase-none')`,
+      attrs: 'v-if="state.nothingNew"',
+    })}
+    <div v-for="(item, index) in state.questions" :key="index" class="ai-panel__question">
+      <label :for="'ai-rephrase-answer-' + index" class="ai-panel__label">{{ item.question }}</label>
+      <p v-if="item.hint" :id="'ai-rephrase-hint-' + index" class="ai-panel__hint">{{ item.hint }}</p>
+      <textarea :id="'ai-rephrase-answer-' + index" class="ai-panel__brief" :value="answers[index]" rows="2" :maxlength="maxAnswer"
+                :aria-describedby="item.hint ? 'ai-rephrase-hint-' + index : null"
+                @input="$set(answers, index, $event.target.value)"></textarea>
     </div>
   </template>`;
 
@@ -132,6 +161,7 @@ module.exports = `
     attrs: 'v-if="state.error && state.error !== blocked" role="alert"',
   })}
   ${request}
+  ${questions}
   ${versions}
   ${applied}
   <p v-if="state.isLoading" class="ai-panel__status">
