@@ -5,9 +5,7 @@ const { z } = require('zod');
 const skillInvocation = require('../ai-skill/services/skill-invocation.service.js');
 const AIFeatureTypes = require('../constant/ai-feature-type.js');
 const { screenProposals } = require('./proposal-checks.js');
-const {
-  EMAIL_COPY_LIMITS,
-} = require('../../shared/text-generation/email-copy-limits.js');
+const { contentSchema } = require('./request-content.js');
 const {
   readRequest,
   prepare,
@@ -48,23 +46,7 @@ const optionalText = optionalTextUpTo(MAX_USER_TEXT_LENGTH);
 
 const requestSchema = z.object({
   mailingId: z.string().min(1),
-  content: z
-    .array(
-      z.object({
-        role: z.enum(['title', 'text', 'button']),
-        text: z
-          .string()
-          .max(EMAIL_COPY_LIMITS.maxTextLength)
-          .refine((text) => text.trim().length > 0),
-      })
-    )
-    .min(1)
-    .max(EMAIL_COPY_LIMITS.maxItems)
-    .refine(
-      (content) =>
-        content.reduce((total, piece) => total + piece.text.length, 0) <=
-        EMAIL_COPY_LIMITS.maxTotalLength
-    ),
+  content: contentSchema,
   brief: optionalTextUpTo(MAX_BRIEF_LENGTH),
   avoid: z
     .array(z.string().max(MAX_AVOID_LENGTH))

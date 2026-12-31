@@ -4,6 +4,7 @@ const asyncHandler = require('express-async-handler');
 const textGenerationService = require('./text-generation.service.js');
 const textCorrectionService = require('./text-correction.service.js');
 const mailboxSummaryService = require('./mailbox-summary.service.js');
+const textRephrasingService = require('./text-rephrasing.service.js');
 
 /**
  * @api {post} /text-generation/subject Subject proposals for an email
@@ -127,9 +128,52 @@ async function simulateMailboxSummary(req, res) {
   );
 }
 
+/**
+ * @api {post} /text-generation/rephrasings Another way of saying a text field or a block
+ * @apiPermission user
+ * @apiName RephraseText
+ * @apiGroup TextGeneration
+ *
+ * @apiParam (Body) {String} mailingId the email being edited
+ * @apiParam (Body) {Object} target the block or block field: `{ kind, blockId, blockType, field? }`
+ * @apiParam (Body) {Object[]} fields their marked text: `{ path, role, text }`,
+ *   a link as `{link1}words{/link1}`, never its address
+ * @apiParam (Body) {Object[]} [content] the text of the email: `{ role, text }`
+ * @apiParam (Body) {String} [orientation] one of the eleven orientations;
+ *   without it, an instruction is required
+ * @apiParam (Body) {String} [instruction] an instruction of the user
+ * @apiParam (Body) {Object[]} [answers] `{ question, answer }`; present, even
+ *   empty, once the user was asked: no more question is answered then
+ * @apiParam (Body) {String[]} [avoid] versions already seen
+ *
+ * @apiSuccess {Object[]} versions `{ angle, fields, leftOut }`: three at most
+ *   for a field, one for a block. `fields`: `{ path, text, newFigures }`;
+ *   `leftOut`: `{ path, rule }`, the fields that keep their text, `rule` one of
+ *   `link`, `variable`, `bold`, `empty`, `missing`, `unchanged`
+ * @apiSuccess {Object[]} questions `{ question, hint? }`, in place of versions
+ * @apiSuccess {Number} dropped versions of which nothing could be kept
+ *
+ * @apiError (400) INVALID_TEXT_GENERATION_REQUEST the body breaks the rules above
+ * @apiError (403) TEXT_GENERATION_DISABLED text generation is off for the group
+ * @apiError (404) mailing not found for the user
+ * @apiError (429) AI rate limit reached, `retryAfterSeconds` in the body
+ * @apiError (502) TEXT_GENERATION_FAILED the model answered out of contract, or
+ *   asked a second time
+ * @apiError (503) TEXT_GENERATION_UNAVAILABLE the skill or the engine is missing
+ */
+async function rephraseText(req, res) {
+  res.json(
+    await textRephrasingService.rephraseText({
+      user: req.user,
+      body: req.body,
+    })
+  );
+}
+
 module.exports = {
   generateSubject: asyncHandler(generateSubject),
   generatePreheader: asyncHandler(generatePreheader),
   correctText: asyncHandler(correctText),
   simulateMailboxSummary: asyncHandler(simulateMailboxSummary),
+  rephraseText: asyncHandler(rephraseText),
 };

@@ -45,4 +45,12 @@ router.post(
   textGeneration.simulateMailboxSummary
 );
 
+// The rephrasing of a text field or a block (ADR 0043).
+router.post(
+  '/rephrasings',
+  GUARD_CAN(C.MAILING_EDIT_CONTENT),
+  aiRateLimit(),
+  textGeneration.rephraseText
+);
+
 module.exports = router;

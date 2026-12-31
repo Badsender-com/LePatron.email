@@ -61,8 +61,15 @@ function buildOutputContract(outputSchemaId) {
     'Respecte STRICTEMENT les types du schéma : une propriété de type "string"',
     'contient du texte (du Markdown si la réponse est structurée), JAMAIS un',
     'objet ou un tableau imbriqué.',
-    'Ne pose jamais de question en retour : si une information manque,',
-    'fais des hypothèses raisonnables et produis quand même la sortie.',
+    ...(jsonSchema.properties && jsonSchema.properties.questions
+      ? [
+          'Ne pose jamais de question hors de cet objet : le champ "questions"',
+          'est le seul endroit pour en poser, dans les cas que décrit le schéma.',
+        ]
+      : [
+          'Ne pose jamais de question en retour : si une information manque,',
+          'fais des hypothèses raisonnables et produis quand même la sortie.',
+        ]),
   ].join('\n');
 }
 

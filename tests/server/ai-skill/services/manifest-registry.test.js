@@ -76,6 +76,24 @@ describe('manifest-registry.filterMatchesExpertise', () => {
     ).toBe(false);
   });
 
+  it('matches a transversal expertise only when it names the scope, if the filter says so', () => {
+    const filter = {
+      scope: ['reformulation'],
+      categories: ['redaction'],
+      transversalNamingScope: true,
+    };
+    const transversal = (scope) => ({
+      category: 'redaction',
+      scope,
+      isTransversal: true,
+      appliesToEmailTypes: [],
+    });
+    expect(filterMatchesExpertise(filter, transversal(['reformulation']))).toBe(
+      true
+    );
+    expect(filterMatchesExpertise(filter, transversal(['cta']))).toBe(false);
+  });
+
   it('respects the expertise emailType restriction when the filter has an emailType', () => {
     expect(
       filterMatchesExpertise(ctaRedactionPromo, {
