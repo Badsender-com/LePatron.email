@@ -706,7 +706,7 @@ _UI_: Fonctionnalité IA
 _Avoid_: Feature config, AI module
 
 **Text generation**:
-The AI feature that works on the text of an email: proposals to pick from (the subject, the preheader), corrections to accept one by one, or an analysis to read (the mailbox summary simulation).
+The AI feature that works on the text of an email: proposals to pick from (the subject, the preheader), corrections to accept one by one, a rephrasing of a field or a block, or an analysis to read (the mailbox summary simulation).
 _UI_: Génération de texte
 _Avoid_: Textgen, copywriting, AI writing
 
@@ -726,8 +726,28 @@ _UI_: Correction
 _Avoid_: Suggestion, fix, mistake
 
 **Action family**:
-The way an AI action unfolds in the AI panel: proposals to pick from, corrections to accept, or an analysis to read, where nothing is written into the email.
+The way an AI action unfolds in the AI panel: proposals to pick from, corrections to accept, a rephrasing to preview then apply, or an analysis to read, where nothing is written into the email.
 _Avoid_: Action type, mode, flow
+
+**Rephrasing**:
+Another way of saying what a text field or a block says, in the same language, with the same links and personalization variables; the user previews it, then replaces the text or, for a block, duplicates the block with it.
+_UI_: Reformuler le texte
+_Avoid_: Rewrite, paraphrase, variant (a variant is of an email)
+
+**Orientation**:
+The direction a user gives a rephrasing, picked from a fixed list: plain language, shorter, warmer… Their own words are the instruction, which completes it or replaces it.
+_UI_: Orientation
+_Avoid_: Tone (only some orientations are tones), style, preset
+
+**Version of a rephrasing**:
+One complete rewriting of the field or the block, with the angle it takes; a field gets several to choose from, a block one, whose fields are kept or left one by one.
+_UI_: Version
+_Avoid_: Proposal (one text for one field), variant
+
+**Clarifying question**:
+A question a rephrasing asks instead of writing, only when the request cannot be met with what the email and the instruction say; asked once, and the user may go on without answering.
+_UI_: Question complémentaire
+_Avoid_: Follow-up, prompt, clarification
 
 **Mailbox summary simulation**:
 What the AI summary of a mailbox (Apple Mail, Gmail, Outlook) would keep from an email, as its known behaviours predict: never the summary a mailbox actually writes.
