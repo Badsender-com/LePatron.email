@@ -56,6 +56,10 @@ function simulateMailboxSummary() {
   return `${prefixApi}/text-generation/mailbox-summary`;
 }
 
+function rephraseText() {
+  return `${prefixApi}/text-generation/rephrasings`;
+}
+
 function getTranslationLanguages() {
   return `${prefixApi}/translation/languages`;
 }
@@ -88,6 +92,7 @@ module.exports = {
   generatePreheaders,
   correctText,
   simulateMailboxSummary,
+  rephraseText,
   getEspIds,
   getProfileDetail,
   getCampaignDetail,

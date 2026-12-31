@@ -7,6 +7,7 @@ const { EMAIL, FIELD_TARGETS } = require('../../../ext/ai-panel/targets');
 const { AiProposalsSteps } = require('./ai-proposals-steps');
 const { AiCorrectionsSteps } = require('./ai-corrections-steps');
 const { AiAnalysisSteps } = require('./ai-analysis-steps');
+const { AiRephrasingSteps } = require('./ai-rephrasing-steps');
 const { ROLE_LABELS } = require('./ai-corrections-state');
 const template = require('./ai-panel.template');
 const koMirror = require('../../mixins/ko-mirror');
@@ -18,6 +19,7 @@ const STEPS_BY_FAMILY = {
   proposals: 'AiProposalsSteps',
   corrections: 'AiCorrectionsSteps',
   analysis: 'AiAnalysisSteps',
+  rephrasing: 'AiRephrasingSteps',
 };
 
 // Where the fields that carry an AI icon live: the email settings and the
@@ -53,6 +55,7 @@ const AiPanel = Vue.component('AiPanel', {
     AiProposalsSteps,
     AiCorrectionsSteps,
     AiAnalysisSteps,
+    AiRephrasingSteps,
     RightPanelShell,
     TargetPath,
   },

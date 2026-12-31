@@ -515,6 +515,25 @@ describe('ai panel: the controller', () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
+  it('refreshes an action opened again: the undo moved while the list showed', () => {
+    const { panel, history } = mount();
+    const field = {
+      kind: 'blockField',
+      blockId: 'ko_coverBlock_1',
+      blockType: 'coverBlock',
+      field: 'titleText',
+    };
+    panel.openAction('correct-text', field);
+    const left = panel.session();
+    left.refresh = jest.fn();
+    panel.showList(field);
+    history(1);
+    expect(left.refresh).not.toHaveBeenCalled();
+    panel.openAction('correct-text', field);
+    expect(panel.session()).toBe(left);
+    expect(left.refresh).toHaveBeenCalledTimes(1);
+  });
+
   describe('the action under way', () => {
     const title = {
       kind: 'blockField',

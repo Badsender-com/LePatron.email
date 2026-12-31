@@ -14,24 +14,11 @@ const {
 } = require('../ext/ai-panel/field-target');
 const { targetOfBlock } = require('../ext/ai-panel/targets');
 const { definitionOf } = require('../ext/ai-panel/actions');
-const {
-  generateSubjects,
-  generatePreheaders,
-  correctText,
-  simulateMailboxSummary,
-} = require('./utils/apis');
-
-// The text generation routes the AI actions call, by route name.
-const ROUTES = {
-  subject: generateSubjects,
-  preheader: generatePreheaders,
-  corrections: correctText,
-  'mailbox-summary': simulateMailboxSummary,
-};
+const { TEXT_GENERATION_ROUTES } = require('./utils/text-generation-routes');
 
 const api = {
   generate: (route, body) =>
-    axios.post(ROUTES[route](), body).then((response) => response.data),
+    axios.post(TEXT_GENERATION_ROUTES[route](), body).then((response) => response.data),
 };
 
 let app = null;
