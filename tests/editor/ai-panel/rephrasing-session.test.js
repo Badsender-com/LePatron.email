@@ -60,6 +60,10 @@ beforeEach(() => {
   editor = fakeEditor();
   editor.emailCopy = () => [{ role: 'title', text: 'Les soldes' }];
   editor.canDuplicateBlock = () => true;
+  editor.blockContent = (blockId) =>
+    JSON.stringify(
+      FIELDS[ID].map(({ path }) => editor.html[`${blockId}:${path}`])
+    );
   editor.duplicateBlock = (blockId) => {
     editor.calls.push(['duplicateBlock', blockId]);
     FIELDS[blockId].forEach(({ path }) => {
@@ -130,6 +134,30 @@ describe('rephrasing: a text field', () => {
     expect(api.generate.mock.calls[1][1]).toMatchObject({
       orientation: 'warmer',
       avoid: [NEW_TITLE, 'Les soldes, c’est demain', 'Rendez-vous demain'],
+    });
+  });
+
+  it('asks for others of what is shown, after another request failed', async () => {
+    api.generate.mockResolvedValueOnce(FIELD_ANSWER);
+    api.generate.mockRejectedValueOnce(new Error('Network'));
+    api.generate.mockResolvedValueOnce({ versions: [], questions: QUESTIONS });
+    api.generate.mockResolvedValueOnce(FIELD_ANSWER);
+    const session = open(FIELD_TARGET);
+    await session.request({ orientation: 'warmer' });
+    await session.request({ orientation: 'shorter' });
+    await session.requestMore();
+    await session.answer(['Un cadeau']);
+    const [, failed, more, answered] = api.generate.mock.calls.map(
+      ([, body]) => body
+    );
+    expect(failed.avoid).toBeUndefined();
+    expect(more).toMatchObject({
+      orientation: 'warmer',
+      avoid: [NEW_TITLE, 'Les soldes, c’est demain', 'Rendez-vous demain'],
+    });
+    expect(answered).toMatchObject({
+      orientation: 'warmer',
+      avoid: more.avoid,
     });
   });
 

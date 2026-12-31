@@ -17,8 +17,8 @@ const {
  * @param {{ editor: Object, blockId: string }} params
  */
 function createWriter({ editor, blockId }) {
-  // The last writing, in the block or in its copy (`copyId`): { before, after },
-  // the HTML of each field by its path.
+  // The last writing. In the block: { before, after }, the HTML of each field by
+  // its path. In its copy: { copyId, content }.
   let last = null;
 
   function asOneStep(write) {
@@ -42,9 +42,9 @@ function createWriter({ editor, blockId }) {
     return changes.includes(null) ? null : changes;
   }
 
-  const holds = (values, id = blockId) =>
+  const holds = (values) =>
     Object.entries(values).every(
-      ([path, html]) => editor.readField(id, path) === html
+      ([path, html]) => editor.readField(blockId, path) === html
     );
 
   return {
@@ -79,17 +79,16 @@ function createWriter({ editor, blockId }) {
           editor.writeField(copyId, path, html)
         );
       });
-      last = { copyId, after: {} };
-      Object.keys(sources).forEach((path) => {
-        last.after[path] = editor.readField(copyId, path);
-      });
+      last = { copyId, content: editor.blockContent(copyId) };
       return true;
     },
     /** @returns {boolean} whether it was taken back */
     revert() {
       if (last && last.copyId) {
-        const { copyId, after } = last;
-        if (!editor.hasBlock(copyId) || !holds(after, copyId)) return false;
+        const { copyId, content } = last;
+        // Anything done on the copy since, an image or a link too, is kept.
+        if (!editor.hasBlock(copyId)) return false;
+        if (editor.blockContent(copyId) !== content) return false;
         asOneStep(() => editor.removeBlock(copyId));
         return true;
       }

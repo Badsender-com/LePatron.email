@@ -33,6 +33,12 @@ function withCopies(editor) {
     return COPY;
   };
   editor.hasBlock = (id) => editor.html[`${id}:titleText`] !== undefined;
+  editor.image = 'a.png';
+  editor.blockContent = (id) =>
+    JSON.stringify([
+      editor.image,
+      FIELDS[ID].map(({ path }) => editor.html[`${id}:${path}`]),
+    ]);
   editor.removeBlock = (id) => {
     FIELDS[ID].forEach(({ path }) => delete editor.html[`${id}:${path}`]);
   };
@@ -79,6 +85,15 @@ describe('duplicating a block with its rephrasing', () => {
     await shown();
     await view.press('duplicate');
     view.editor.html[`${COPY}:titleText`] = '<p>À la main</p>';
+    await view.press('undo');
+    expect(view.editor.hasBlock(COPY)).toBe(true);
+    expect(view.text()).toContain('ai-rephrase-undo-changed');
+  });
+
+  it('keeps a copy whose image was changed since', async () => {
+    await shown();
+    await view.press('duplicate');
+    view.editor.image = 'b.png';
     await view.press('undo');
     expect(view.editor.hasBlock(COPY)).toBe(true);
     expect(view.text()).toContain('ai-rephrase-undo-changed');

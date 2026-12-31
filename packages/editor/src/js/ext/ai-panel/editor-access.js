@@ -16,6 +16,7 @@ const {
   writePreheader,
 } = require('../email-preheader');
 const { canUseTextGeneration } = require('./text-generation-access');
+const { watchHistory } = require('./watch-history');
 const { listTextFields } = require('../block-text-fields');
 const { BLOCK_ID, idOfPath } = require('../block-element-ids');
 const { getBlockDefault } = require('../quality/ownership');
@@ -216,6 +217,9 @@ function createEditorAccess(viewModel) {
       viewModel.duplicateBlock(index, container);
       return unwrap(unwrap(blocksOf(container)[index + 1]).id) || null;
     },
+    // All a block holds, to tell whether anything of it changed.
+    blockContent: (blockId) =>
+      JSON.stringify(ko.toJS(blockById(viewModel, blockId))),
     hasBlock: (blockId) => Boolean(blockById(viewModel, blockId)),
     removeBlock(blockId) {
       const { container, index } = placeOf(viewModel, blockId);
@@ -225,13 +229,7 @@ function createEditorAccess(viewModel) {
     stopMultiple: () => viewModel.stopMultiple(),
     undo: () => viewModel.undo.execute(),
     redo: () => viewModel.redo.execute(),
-    // Called after each step of the undo stack: an edit, an undo, a redo.
-    onHistory(callback) {
-      const subscriptions = [viewModel.undoCount, viewModel.redoCount]
-        .filter(ko.isSubscribable)
-        .map((count) => count.subscribe(() => callback()));
-      return () => subscriptions.forEach((s) => s.dispose());
-    },
+    onHistory: (callback) => watchHistory(viewModel, callback),
     /**
      * Called once the email changed, however it did: an edit, a block moved or
      * removed, an undo, the subject. The rendering is watched, not the model:

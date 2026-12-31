@@ -66,6 +66,9 @@ function createRephrasingSession({ definition, target, api, editor }) {
   };
   // Every version shown for this request: the next ones move away from them.
   let seen = [];
+  // Another request was made: once it brings versions, what was seen before
+  // no longer counts.
+  let isNew = false;
   const writer = createWriter({ editor, blockId: target.blockId });
 
   function show(versions, { fields, aside, ...asked }) {
@@ -76,7 +79,8 @@ function createRephrasingSession({ definition, target, api, editor }) {
       fields.map(({ path, ...source }) => [path, source])
     );
     state.aside = aside;
-    seen = seen.concat(versions.map(textOf));
+    seen = (isNew ? [] : seen).concat(versions.map(textOf));
+    isNew = false;
     // A block has one version: there is nothing to pick.
     state.selectedIndex = target.kind === 'block' && versions.length ? 0 : null;
     state.unticked = [];
@@ -100,7 +104,7 @@ function createRephrasingSession({ definition, target, api, editor }) {
       instruction: orUndefined(instruction),
       // Present, even empty, once the user was asked: no second round.
       answers,
-      avoid: toAvoid(seen),
+      avoid: isNew ? undefined : toAvoid(seen),
     };
     state.isLoading = true;
     try {
@@ -145,12 +149,11 @@ function createRephrasingSession({ definition, target, api, editor }) {
 
   const session = {
     state,
-    // Another request: what was seen for the last one no longer counts.
     request({ orientation = null, instruction = '' } = {}) {
       state.orientation = orientation;
       state.instruction = instruction;
       state.questions = [];
-      seen = [];
+      isNew = true;
       return ask({ orientation, instruction });
     },
     // The same request with what the user answered, a question left blank
@@ -171,9 +174,18 @@ function createRephrasingSession({ definition, target, api, editor }) {
     dropQuestions() {
       state.questions = [];
     },
-    requestMore: () => ask(state.shown),
+    // Of what is shown, whatever was asked since without an answer.
+    requestMore() {
+      state.orientation = state.shown.orientation;
+      state.instruction = state.shown.instruction;
+      isNew = false;
+      return ask(state.shown);
+    },
     // The text of the target as it stands, marked: shown before any version.
     current: () => readTexts(editor, target),
+    // Calls back once the email changed; returns what stops it.
+    onEmailChange: (callback) =>
+      editor.onEmailChange ? editor.onEmailChange(callback) : () => {},
     select(index) {
       state.selectedIndex = index;
     },
