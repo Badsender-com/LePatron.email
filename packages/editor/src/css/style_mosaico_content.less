@@ -449,7 +449,9 @@
   min-height: 100%;
   max-width: 700px;
   margin: 0 auto !important;
-  padding: 16px 20px !important;
+  // A mail client adds no margin around an email, on a phone or a desktop:
+  // only the template sets its margins.
+  padding: 0 !important;
 
   @media (min-width: 1400px) {
     max-width: 800px;

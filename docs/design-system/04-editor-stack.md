@@ -81,6 +81,10 @@ Two implementations (see DEBT-007):
 
 `badsender-gallery.js`: Image selection with Mailing/Template tabs, lazy-loading.
 
+## Email canvas and previews
+
+The editor adds no space of its own around the email, on any side, in the desktop and mobile previews alike: what shows is what the template sends. Mosaico's own `padding` around the content stays removed.
+
 ## Editor ↔ Vue App Communication
 
 | Method      | Usage                    |
