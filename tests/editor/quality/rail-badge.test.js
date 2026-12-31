@@ -36,18 +36,23 @@ describe("the badge of « Tester l'email » in the panel rail", () => {
     ).toBeNull();
   });
 
-  it('counts in red only what blocks the export', () => {
+  it('counts in red all that is left to fix, once something blocks', () => {
     const badge = railBadgeOf({ ...DONE, blockingCount: 2, issueCount: 5 });
-    expect(badge).toMatchObject({ kind: 'blocking', count: 2, stale: false });
+    expect(badge).toMatchObject({
+      kind: 'blocking',
+      count: 5,
+      params: { count: 5, blocking: 2 },
+      stale: false,
+    });
     expect(badge.labelKey).toBe('panel-rail-blocking');
     expect(
       railBadgeOf({ ...DONE, blockingCount: 1, issueCount: 1 })
     ).toMatchObject({ labelKey: 'panel-rail-blocking-one' });
   });
 
-  it('counts with the accent what is left to fix, nothing blocking', () => {
+  it('counts in yellow what is left to fix, nothing blocking', () => {
     expect(railBadgeOf({ ...DONE, issueCount: 3 })).toMatchObject({
-      kind: 'volume',
+      kind: 'warning',
       count: 3,
       params: { count: 3 },
     });
@@ -66,7 +71,7 @@ describe("the badge of « Tester l'email » in the panel rail", () => {
     });
     expect(
       railBadgeOf({ ...DONE, remoteStatus: 'running', issueCount: 1 })
-    ).toMatchObject({ kind: 'volume' });
+    ).toMatchObject({ kind: 'warning' });
   });
 
   it('never ticks while a check could not run, and counts those', () => {
@@ -97,14 +102,14 @@ describe("the badge of « Tester l'email » in the panel rail", () => {
       ).toMatchObject({
         kind: 'blocking',
         stale: true,
-        count: 1,
+        count: 2,
         labelKey: 'panel-rail-blocking-one',
       });
     });
 
-    it('keeps the accent of the issues to fix', () => {
+    it('keeps the yellow of the issues to fix', () => {
       expect(railBadgeOf({ ...STALE, issueCount: 4 })).toMatchObject({
-        kind: 'volume',
+        kind: 'warning',
         stale: true,
         count: 4,
       });

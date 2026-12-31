@@ -141,21 +141,23 @@ describe('the badges of the panel rail', () => {
     );
   });
 
-  it("draws the blocking count of « Tester l'email » in red", () => {
+  it("draws all that is left of « Tester l'email » in red once something blocks", () => {
     const vm = render();
     vm.quality.blockingCount(2);
+    vm.quality.issueCount(5);
     vm.quality.status('done');
     const quality = button('quality-toggle');
     expect(
       quality.querySelector('.panel-rail__badge--blocking')
     ).not.toBeNull();
-    expect(drawn(quality)).toBe('2');
-    expect(spoken(quality)).toBe('[Test email] [panel-rail-blocking 2]');
+    expect(drawn(quality)).toBe('5');
+    expect(spoken(quality)).toBe('[Test email] [panel-rail-blocking 5 2]');
   });
 
   it('after an edit, keeps the red and draws the re-run arrow for the number', () => {
     const vm = render();
     vm.quality.blockingCount(1);
+    vm.quality.issueCount(3);
     vm.quality.status('stale');
     const quality = button('quality-toggle');
     expect(
@@ -163,10 +165,10 @@ describe('the badges of the panel rail', () => {
     ).not.toBeNull();
     expect(drawn(quality)).toContain('lucide-rotate-ccw');
     expect(spoken(quality)).toBe(
-      '[Test email] [panel-rail-blocking-one 1] · [panel-rail-stale]'
+      '[Test email] [panel-rail-blocking-one 3 1] · [panel-rail-stale]'
     );
     expect(quality.getAttribute('title')).toBe(
-      '[Test email] · [panel-rail-blocking-one 1] · [panel-rail-stale]'
+      '[Test email] · [panel-rail-blocking-one 3 1] · [panel-rail-stale]'
     );
   });
 

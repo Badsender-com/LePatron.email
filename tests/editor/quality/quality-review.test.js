@@ -286,7 +286,7 @@ describe('results and the email changing', () => {
     expect(vm.quality.railBadge()).toMatchObject({
       kind: 'blocking',
       stale: true,
-      count: 1,
+      count: 2,
       text: 'panel-rail-blocking-one · panel-rail-stale',
     });
   });

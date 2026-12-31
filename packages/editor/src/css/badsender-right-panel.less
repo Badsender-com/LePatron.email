@@ -179,13 +179,22 @@
 
     > .lucide { font-size: 11px; }
 
-    // Red counts what blocks, the accent a number (ADR 0020). After an edit,
+    // An icon is wider than a digit: without its side padding, a circle too.
+    &:has(> .lucide) {
+      width: 18px;
+      padding: 0;
+    }
+
+    // All that is left to fix in the email, red when something blocks and
+    // yellow otherwise; the accent counts the comments (ADR 0020). After an edit,
     // a count keeps its colour and the re-run arrow, in the number's colour,
     // takes its place (decision A).
     // White on the accent, as everywhere in the app: below AA on the default
     // accent (DEBT-021).
     &--volume { background: var(--accent); color: var(--white); }
     &--blocking { background: @qc-error; color: var(--white); }
+    // Dark text: white on a yellow is unreadable.
+    &--warning { background: @qc-warning-fill; color: var(--gray-900); }
     &--ready { background: @qc-success; color: var(--white); }
     // The states the board does not draw: said by their icon. A ready email
     // edited since takes the stale look: it can no longer be said ready.

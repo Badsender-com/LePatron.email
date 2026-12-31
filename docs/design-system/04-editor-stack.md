@@ -81,10 +81,6 @@ Two implementations (see DEBT-007):
 
 `badsender-gallery.js`: Image selection with Mailing/Template tabs, lazy-loading.
 
-## Email canvas and previews
-
-The editor adds no space of its own around the email, on any side, in the desktop and mobile previews alike: what shows is what the template sends. Mosaico's own `padding` around the content stays removed.
-
 ### Image upload rules
 
 One set, wherever the image enters (empty block, image in place, either gallery), in `bindings/upload-rules.js`:
@@ -99,6 +95,10 @@ One set, wherever the image enters (empty block, image in place, either gallery)
 The weight is the one of the file sent, after the image editor. A GIF is never drawn on a canvas, so it keeps its animation. A new entry point takes these rules from the `fileupload` binding, never its own.
 
 A warning or a refusal is a toast: the file's name as its title, one sentence under it. Under the upload zone, inside its frame, the « open the editor on every upload » preference keeps 10px above and below.
+
+## Email canvas and previews
+
+The editor adds no space of its own around the email, on any side, in the desktop and mobile previews alike: what shows is what the template sends. Mosaico's own `padding` around the content stays removed.
 
 ## Editor ↔ Vue App Communication
 
