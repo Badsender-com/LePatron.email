@@ -6,7 +6,7 @@ const {
   MAX_INSTRUCTION_LENGTH,
   MAX_ANSWER_LENGTH,
 } = require('../../../../../../shared/text-rephrasing/rephrasing-limits');
-const { countKey } = require('./ai-corrections-state');
+const { countKey, ROLE_LABELS } = require('./ai-corrections-state');
 const { MarkedText } = require('./marked-text');
 const template = require('./ai-rephrasing-steps.template');
 
@@ -62,6 +62,10 @@ const AiRephrasingSteps = Vue.component('AiRephrasingSteps', {
         Boolean(this.orientation || this.instruction.trim())
       );
     },
+    // A version picked, with a text at least to write.
+    canApply() {
+      return this.session.canApply();
+    },
     // What the versions shown answer to, in a few words.
     asked() {
       const { orientation, instruction } = this.state.shown || {};
@@ -69,13 +73,24 @@ const AiRephrasingSteps = Vue.component('AiRephrasingSteps', {
         .filter((part) => part && part.trim())
         .join(' · ');
     },
+    isBlock() {
+      return this.state.target.kind === 'block';
+    },
+    // The one version of a block.
+    blockVersion() {
+      return this.isBlock ? this.state.versions[this.state.selectedIndex] : null;
+    },
+    // A text the user keeps as it is loses nothing.
     losesStyle() {
-      return Object.values(this.state.sources).some(
-        (source) => source.losesStyle
+      const { versions, sources, unticked } = this.state;
+      return versions.some(({ fields }) =>
+        fields.some(
+          ({ path }) => sources[path].losesStyle && !unticked.includes(path)
+        )
       );
     },
     footerButtons() {
-      const { isLoading, versions, selectedIndex } = this.state;
+      const { isLoading, versions } = this.state;
       if (this.step === 'applied') {
         return [
           { id: 'undo', label: this.t('ai-panel-undo') },
@@ -86,7 +101,9 @@ const AiRephrasingSteps = Vue.component('AiRephrasingSteps', {
         return [
           {
             id: 'more',
-            label: this.t('text-generation-more'),
+            label: this.t(
+              this.isBlock ? 'ai-panel-correction-restart' : 'text-generation-more'
+            ),
             icon: 'lucide-refresh-cw',
             disabled: isLoading,
           },
@@ -94,7 +111,7 @@ const AiRephrasingSteps = Vue.component('AiRephrasingSteps', {
             id: 'replace',
             label: this.t('ai-rephrase-replace'),
             primary: true,
-            disabled: isLoading || selectedIndex === null,
+            disabled: isLoading || !this.canApply,
           },
         ];
       }
@@ -166,6 +183,9 @@ const AiRephrasingSteps = Vue.component('AiRephrasingSteps', {
         this.$el.contains(active) ||
         active.hasAttribute('data-footer-id')
       );
+    },
+    roleOf(role) {
+      return this.t(ROLE_LABELS[role]);
     },
     // After a step replaced what had the focus: put it where the user goes on.
     focusAfterRender(ref) {

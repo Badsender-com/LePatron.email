@@ -89,6 +89,52 @@
   // Under the text, not on its line: a rewritten text is a paragraph.
   &__angle--alone { align-self: flex-start; }
 
+  // A text of a block: its checkbox, the native one, as the radio of a card
+  // (Materialize draws its own over it).
+  &__proposal input.ai-panel__tick[type='checkbox'] {
+    position: static;
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin: 1px 0 0;
+    opacity: 1;
+    pointer-events: auto;
+    accent-color: var(--accent);
+    cursor: pointer;
+
+    &:focus { outline: none; }
+  }
+
+  &__card--fields {
+    flex: 1;
+    gap: 6px;
+  }
+
+  // The text as it is, over the one that would replace it.
+  &__original {
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--gray-200);
+    color: var(--gray-700);
+    font-size: 12px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  // The texts of the block no version replaces, and why.
+  &__kept {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: @qc-pad-card;
+    border-radius: @qc-radius-card;
+    background: var(--gray-50);
+    font-size: 12px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+
+    li + li { margin-top: 4px; }
+  }
+
   &__to-check {
     align-self: flex-start;
     padding: 2px 6px;

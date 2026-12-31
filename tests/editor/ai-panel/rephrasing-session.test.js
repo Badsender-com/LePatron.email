@@ -204,8 +204,7 @@ describe('rephrasing: the questions', () => {
   });
 });
 
-// Turned on by #1931 (rephrasing a block, replacing its text)
-describe.skip('rephrasing: a block', () => {
+describe('rephrasing: a block', () => {
   const ready = async (answer = BLOCK_ANSWER) => {
     api.generate.mockResolvedValue(answer);
     const session = open(BLOCK_TARGET);
@@ -324,8 +323,7 @@ describe('rephrasing: where the action is offered', () => {
     expect(ids({ kind: 'preheader' })).toEqual([]);
   });
 
-  // Turned on by #1931 (rephrasing a block, replacing its text)
-  it.skip('is offered on a block with text, not on the whole email', () => {
+  it('is offered on a block with text, not on the whole email', () => {
     expect(ids(BLOCK_TARGET)).toEqual(['rephrase-text']);
     expect(ids(BLOCK_TARGET, { ...ON, blockHasText: () => false })).toEqual([]);
     expect(ids({ kind: 'email' })).toEqual([]);
