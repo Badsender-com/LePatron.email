@@ -10,7 +10,11 @@ module.exports = {
   family: 'rephrasing',
   feature: 'textGeneration',
   skill: 'redaction.reformulation',
-  targets: ['blockField'],
+  targets: ['blockField', 'block'],
+  // A separator or an image has no text to say another way.
+  offeredOn: (target, context) =>
+    target.kind !== 'block' ||
+    Boolean(context.blockHasText && context.blockHasText(target.blockId)),
   describe: () => ({ canApply: true }),
 
   route: 'rephrasings',
@@ -21,9 +25,11 @@ module.exports = {
     entry: 'ai-field-rephrase-label',
     byKind: {
       blockField: 'ai-panel-rephrase-field',
+      block: 'ai-panel-rephrase-block',
     },
     describeByKind: {
       blockField: 'ai-panel-rephrase-field-desc',
+      block: 'ai-panel-rephrase-block-desc',
     },
   },
 };

@@ -82,6 +82,38 @@ const questions = `
     </div>
   </template>`;
 
+// The texts of a block, before and after, each to take or to leave; then those
+// that keep their text whatever the user does, and why.
+const blockVersion = `
+    <template v-if="blockVersion">
+      <p id="ai-rephrase-versions" ref="versions" tabindex="-1" class="ai-panel__legend">{{ t('ai-rephrase-block-version') }}</p>
+      <span class="ai-panel__angle ai-panel__angle--alone">{{ blockVersion.angle }}</span>
+      <div class="ai-panel__proposals" role="group" aria-labelledby="ai-rephrase-versions">
+        <label v-for="field in blockVersion.fields" :key="field.path" class="ai-panel__proposal ai-panel__proposal--choice"
+               :class="{ 'ai-panel__proposal--picked': !state.unticked.includes(field.path) }">
+          <input type="checkbox" class="ai-panel__tick" :value="field.path" :checked="!state.unticked.includes(field.path)"
+                 :aria-labelledby="'ai-rephrase-role-' + field.path + ' ai-rephrase-after-' + field.path"
+                 :aria-describedby="'ai-rephrase-before-' + field.path" @change="session.toggleField(field.path)" />
+          <span class="ai-panel__card ai-panel__card--fields">
+            <span :id="'ai-rephrase-role-' + field.path" class="ai-panel__label">{{ roleOf(state.sources[field.path].role) }}</span>
+            <span :id="'ai-rephrase-before-' + field.path" class="ai-panel__original"><span class="qc-sr-only">{{ t('ai-panel-correction-before') }} </span><marked-text :text="state.sources[field.path].text"></marked-text></span>
+            <span :id="'ai-rephrase-after-' + field.path" class="ai-panel__text"><span class="qc-sr-only">{{ t('ai-panel-correction-after') }} </span><marked-text :text="field.text"></marked-text></span>${newFigures('field.newFigures')}
+          </span>
+        </label>
+      </div>
+      <div v-if="blockVersion.leftOut.length || state.aside.length" class="ai-panel__kept">
+        <p class="ai-panel__label">{{ t('ai-rephrase-kept') }}</p>
+        <ul>
+          <li v-for="field in blockVersion.leftOut" :key="field.path">
+            <strong>{{ roleOf(state.sources[field.path].role) }}</strong> « <marked-text :text="state.sources[field.path].text"></marked-text> » : {{ t('ai-rephrase-rule-' + field.rule) }}
+          </li>
+          <li v-for="(field, index) in state.aside" :key="'aside-' + index">
+            <strong>{{ roleOf(field.role) }}</strong> : {{ t('ai-rephrase-rule-' + field.reason) }}
+          </li>
+        </ul>
+      </div>
+    </template>`;
+
 const versions = `
   <template v-if="step === 'versions'">
     <p class="ai-panel__asked">
@@ -107,6 +139,8 @@ const versions = `
       text: `t('ai-rephrase-loses-style')`,
       attrs: 'v-if="losesStyle"',
     })}
+    ${blockVersion}
+    <template v-else>
     <p id="ai-rephrase-versions" ref="versions" tabindex="-1" class="ai-panel__legend">{{ t('ai-rephrase-versions') }}</p>
     <p v-if="state.dropped" class="ai-panel__hint">{{ tCount('ai-rephrase-dropped', state.dropped) }}</p>
     <div class="ai-panel__proposals" role="radiogroup" aria-labelledby="ai-rephrase-versions">
@@ -124,6 +158,7 @@ const versions = `
         </span>
       </label>
     </div>
+    </template>
   </template>`;
 
 const applied = `
