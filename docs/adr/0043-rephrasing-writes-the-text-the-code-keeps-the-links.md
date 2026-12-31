@@ -2,7 +2,7 @@
 
 - Status: proposed
 - Date: 2026-12-31
-- Epic: to be published
+- Epic: #1926
 
 A user wants to try another way of saying what a block or a text field says: clearer, shorter, warmer, or by their own instruction. **Reformuler le texte** is an AI action on a selected block or text field. It shows the rewritten text before anything changes in the email; a field is then replaced, a block replaced or duplicated with the new text in the copy, to compare both or prepare an A/B test. The spelling correction (ADR 0011) places small changes inside the existing HTML; a rewriting has no such places, since the whole sentence changes. What must not change, the links and the personalization variables, is therefore held by the code, not by an instruction to the model.
 

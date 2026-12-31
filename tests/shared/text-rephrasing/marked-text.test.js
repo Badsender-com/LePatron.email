@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Acceptance tests of the rephrasing (ADR 0043): the text of a field as the
+ * Acceptance tests of the rephrasing (epic #1926, ADR 0043): the text of a field as the
  * model reads it, and back.
  *
  * Seam: a pure module shared by the editor, which marks the text and writes
@@ -12,7 +12,7 @@
 const LINKED =
   '<p>Profitez de <strong>-30 %</strong> sur <a href="https://example.com/lin?a=1&amp;b=2" style="color: #cc0000;">la collection lin</a></p>';
 
-// Turned on by ticket 02 (marked text, checks and route)
+// Turned on by #1928 (marked text, checks and route)
 describe.skip('rephrasing: the marked text of a field', () => {
   let toMarkedText;
   let toHtml;

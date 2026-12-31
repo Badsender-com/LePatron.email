@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Acceptance tests of the rephrasing (ADR 0043), at its HTTP seam.
+ * Acceptance tests of the rephrasing (epic #1926, ADR 0043), at its HTTP seam.
  *
  * The module boundaries are mocked, as for the spelling correction: these
  * tests pin the status codes, what the skill is given, and what reaches the
@@ -144,7 +144,7 @@ const post = (body) =>
 
 const skillInput = () => invoke.mock.calls[0][0].input;
 
-// Turned on by ticket 02 (marked text, checks and route)
+// Turned on by #1928 (marked text, checks and route)
 describe.skip('rephrasing: POST /api/text-generation/rephrasings', () => {
   beforeEach(() => {
     jest.resetModules();

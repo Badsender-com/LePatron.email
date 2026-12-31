@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Acceptance tests of the rephrasing (ADR 0043): its steps in the AI panel,
+ * Acceptance tests of the rephrasing (epic #1926, ADR 0043): its steps in the AI panel,
  * from the request to one step of the editor's undo.
  *
  * Seam: the action's session, over a mocked API and a fake editor.
@@ -74,7 +74,7 @@ beforeEach(() => {
 const html = (path, blockId = ID) => editor.html[`${blockId}:${path}`];
 const steps = () => editor.calls.map(([name]) => name);
 
-// Turned on by ticket 03 (rephrasing a field)
+// Turned on by #1929 (rephrasing a field)
 describe.skip('rephrasing: a text field', () => {
   it('sends the field with its markers, the orientation and the instruction', async () => {
     api.generate.mockResolvedValue(FIELD_ANSWER);
@@ -155,7 +155,7 @@ describe.skip('rephrasing: a text field', () => {
   });
 });
 
-// Turned on by ticket 04 (questions before a rephrasing)
+// Turned on by #1930 (questions before a rephrasing)
 describe.skip('rephrasing: the questions', () => {
   const asked = async () => {
     api.generate.mockResolvedValueOnce({ questions: QUESTIONS, versions: [] });
@@ -206,7 +206,7 @@ describe.skip('rephrasing: the questions', () => {
   });
 });
 
-// Turned on by ticket 05 (rephrasing a block, replacing its text)
+// Turned on by #1931 (rephrasing a block, replacing its text)
 describe.skip('rephrasing: a block', () => {
   const ready = async (answer = BLOCK_ANSWER) => {
     api.generate.mockResolvedValue(answer);
@@ -269,7 +269,7 @@ describe.skip('rephrasing: a block', () => {
   });
 });
 
-// Turned on by ticket 06 (duplicating a block with its rephrasing)
+// Turned on by #1932 (duplicating a block with its rephrasing)
 describe.skip('rephrasing: duplicating a block', () => {
   const ready = async () => {
     api.generate.mockResolvedValue(BLOCK_ANSWER);
@@ -320,21 +320,21 @@ describe('rephrasing: where the action is offered', () => {
   const ids = (target, context = ON) =>
     availableActions(target, context).actions.map((action) => action.id);
 
-  // Turned on by ticket 03 (rephrasing a field)
+  // Turned on by #1929 (rephrasing a field)
   it.skip('is offered on a text field, not on the subject nor the preheader', () => {
     expect(ids(FIELD_TARGET)).toEqual(['rephrase-text']);
     expect(ids({ kind: 'subject' })).toEqual([]);
     expect(ids({ kind: 'preheader' })).toEqual([]);
   });
 
-  // Turned on by ticket 05 (rephrasing a block, replacing its text)
+  // Turned on by #1931 (rephrasing a block, replacing its text)
   it.skip('is offered on a block with text, not on the whole email', () => {
     expect(ids(BLOCK_TARGET)).toEqual(['rephrase-text']);
     expect(ids(BLOCK_TARGET, { ...ON, blockHasText: () => false })).toEqual([]);
     expect(ids({ kind: 'email' })).toEqual([]);
   });
 
-  // Turned on by ticket 03 (rephrasing a field)
+  // Turned on by #1929 (rephrasing a field)
   it.skip('is hidden while the skill is not open to the company', () => {
     expect(ids(FIELD_TARGET, { ...ON, skills: [] })).toEqual([]);
   });
