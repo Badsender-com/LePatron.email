@@ -21,7 +21,9 @@ const { PREHEADER_PATHS } = require('../../../../shared/quality/preheader.js');
 
 // Some templates declare one preheader per market instead (`autPreheaderText`,
 // `bel_frPreheaderText`…), each bound to its own block: which one the email
-// sends cannot be told, so none is read nor written.
+// sends cannot be told, so none is read nor written. One declared and bound
+// nowhere holds no text, neither in the email nor as the template's default:
+// it does not count.
 const MARKET_PREHEADER = /.PreheaderText$/;
 
 // One property read along a path, unwrapping observables step by step: the
@@ -45,14 +47,21 @@ function readPreheader(viewModel) {
     (candidate) => typeof read(content, candidate) === 'string'
   );
   if (!path) return null;
+  const defaults = viewModel.templateDefaults || {};
+  const used = (key) =>
+    MARKET_PREHEADER.test(key[key.length - 1]) &&
+    Boolean(read(content, key) || read(defaults, key));
   const perMarket = keysOf(content)
-    .concat(keysOf(content.preheaderBlock))
-    .some((key) => MARKET_PREHEADER.test(key));
+    .map((key) => [key])
+    .concat(
+      keysOf(content.preheaderBlock).map((key) => ['preheaderBlock', key])
+    )
+    .some(used);
   if (perMarket) return null;
   return {
     path: path.join('.'),
     value: read(content, path),
-    templateDefault: read(viewModel.templateDefaults || {}, path) || '',
+    templateDefault: read(defaults, path) || '',
     turnedOff: ko.unwrap(content.preheaderVisible) === false,
   };
 }
