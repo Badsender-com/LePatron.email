@@ -31,6 +31,9 @@ const { shownTextOf } = require('./visible-text');
 // `links.0.text`). A label alone names something (`priceLabel`,
 // `badgeLabel`): it is text.
 const BUTTON_WORDS = new Set(['button', 'btn', 'cta']);
+// A template of several brands glues the brand to the word (`ctaacmeText`,
+// as `acmetitleText`): no other word starts with `cta`.
+const isButtonWord = (word) => BUTTON_WORDS.has(word) || /^cta/.test(word);
 const LINK_TEXT = new Set(['text', 'label']);
 const isTitleWord = (word) =>
   /title$/.test(word) || /^head(ing|line)$/.test(word);
@@ -98,7 +101,7 @@ function roleOf(path, models) {
     LINK_TEXT.has(_.last(segments)) &&
     !!parent &&
     _.last(wordsOf(parent)).replace(/s$/, '') === 'link';
-  if (linkText || words.some((word) => BUTTON_WORDS.has(word))) {
+  if (linkText || words.some(isButtonWord)) {
     return 'button';
   }
   if (words.some(isTitleWord)) return 'title';

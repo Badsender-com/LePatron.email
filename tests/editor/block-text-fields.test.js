@@ -169,6 +169,20 @@ describe('the text fields of a block', () => {
     });
   });
 
+  it('tells a button when the template glues the brand to its name', () => {
+    expect(
+      roles({
+        ctaacmeText: 'Je découvre',
+        acmetitleText: 'Nos nouveautés',
+        acmetextfirstText: 'Elles arrivent en boutique',
+      })
+    ).toEqual({
+      ctaacmeText: 'button',
+      acmetitleText: 'title',
+      acmetextfirstText: 'text',
+    });
+  });
+
   it('reads the text of each link of a list as a button', () => {
     expect(
       roles({ links: [{ text: 'Voir', url: '' }, { text: 'Acheter' }] })
