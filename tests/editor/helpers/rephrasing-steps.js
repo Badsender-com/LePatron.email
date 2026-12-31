@@ -41,6 +41,7 @@ function mountSteps(target, { change = () => {} } = {}) {
   let session = null;
   const editor = withHistory(fakeEditor(), () => session && session.refresh());
   editor.emailCopy = () => [];
+  editor.canDuplicateBlock = () => false;
   change(editor);
   session = createActionSession({
     action: 'rephrase-text',

@@ -60,6 +60,21 @@ function blockById(viewModel, blockId) {
 }
 
 /**
+ * Where a block sits in its list of blocks: `{ container, index }`. Null for a
+ * fixed block of the template, which is in none.
+ */
+function placeOf(viewModel, blockId) {
+  const content = viewModel.content() || {};
+  for (const key of Object.keys(content).filter((k) => /Blocks$/.test(k))) {
+    const index = blocksOf(content[key]).findIndex((block) =>
+      hasId(block, blockId)
+    );
+    if (index !== -1) return { container: unwrap(content[key]), index };
+  }
+  return null;
+}
+
+/**
  * The paths of a block's text fields, read from its model alone: the same
  * fields as `listTextFields`, without their role, sample or rendering. Cheap
  * enough to ask on each selection and each toolbar.
@@ -192,6 +207,20 @@ function createEditorAccess(viewModel) {
       _.get(ko.toJS(blockById(viewModel, blockId)), path),
     writeField: (blockId, path, html) =>
       injectBlockTranslations(blockById(viewModel, blockId), { [path]: html }),
+    // A fixed block of the template has no list to hold its copy.
+    canDuplicateBlock: (blockId) => Boolean(placeOf(viewModel, blockId)),
+    // The copy goes right after the block. The canvas gives it its id as it
+    // renders it, within this call.
+    duplicateBlock(blockId) {
+      const { container, index } = placeOf(viewModel, blockId);
+      viewModel.duplicateBlock(index, container);
+      return unwrap(unwrap(blocksOf(container)[index + 1]).id) || null;
+    },
+    hasBlock: (blockId) => Boolean(blockById(viewModel, blockId)),
+    removeBlock(blockId) {
+      const { container, index } = placeOf(viewModel, blockId);
+      viewModel.removeBlock(blocksOf(container)[index], container);
+    },
     startMultiple: () => viewModel.startMultiple(),
     stopMultiple: () => viewModel.stopMultiple(),
     undo: () => viewModel.undo.execute(),

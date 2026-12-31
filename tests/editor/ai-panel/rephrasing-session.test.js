@@ -266,8 +266,7 @@ describe('rephrasing: a block', () => {
   });
 });
 
-// Turned on by #1932 (duplicating a block with its rephrasing)
-describe.skip('rephrasing: duplicating a block', () => {
+describe('rephrasing: duplicating a block', () => {
   const ready = async () => {
     api.generate.mockResolvedValue(BLOCK_ANSWER);
     const session = open(BLOCK_TARGET);

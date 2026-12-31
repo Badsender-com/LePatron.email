@@ -166,8 +166,8 @@ const applied = `
     <div ref="applied" tabindex="-1" class="qc-status qc-status--ready ai-panel__status-card ai-panel__applied">
       <span class="lucide lucide-check-circle qc-status__icon" aria-hidden="true"></span>
       <div class="qc-status__body">
-        <p class="qc-status__title">{{ t('ai-rephrase-replaced') }}</p>
-        <p class="qc-status__text">{{ t('ai-rephrase-save-hint') }}</p>
+        <p class="qc-status__title">{{ t(isDuplicated ? 'ai-rephrase-duplicated' : 'ai-rephrase-replaced') }}</p>
+        <p class="qc-status__text">{{ isDuplicated ? t('ai-rephrase-duplicated-hint') + ' ' : '' }}{{ t('ai-rephrase-save-hint') }}</p>
       </div>
     </div>
     ${card({

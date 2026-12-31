@@ -13,7 +13,7 @@ const template = require('./ai-rephrasing-steps.template');
 /**
  * The steps of the rephrasing in the AI panel (ADR 0043): the orientation and
  * the instruction, the questions if any, the versions beside the current text, then the text
- * replaced. The steps themselves live in the session
+ * replaced, or the block duplicated with it. The steps themselves live in the session
  * (ext/ai-panel/sessions/rephrasing.js); this renders them and keeps the focus
  * where the user goes on.
  *
@@ -66,6 +66,13 @@ const AiRephrasingSteps = Vue.component('AiRephrasingSteps', {
     canApply() {
       return this.session.canApply();
     },
+    isDuplicated() {
+      const { applied } = this.state;
+      return Boolean(applied) && applied.kind === 'duplicated';
+    },
+    canDuplicate() {
+      return this.session.canDuplicate();
+    },
     // What the versions shown answer to, in a few words.
     asked() {
       const { orientation, instruction } = this.state.shown || {};
@@ -107,13 +114,18 @@ const AiRephrasingSteps = Vue.component('AiRephrasingSteps', {
             icon: 'lucide-refresh-cw',
             disabled: isLoading,
           },
+          this.canDuplicate && {
+            id: 'duplicate',
+            label: this.t('ai-rephrase-duplicate'),
+            disabled: isLoading || !this.canApply,
+          },
           {
             id: 'replace',
             label: this.t('ai-rephrase-replace'),
             primary: true,
             disabled: isLoading || !this.canApply,
           },
-        ];
+        ].filter(Boolean);
       }
       if (this.step === 'questions') {
         return [
@@ -205,6 +217,7 @@ const AiRephrasingSteps = Vue.component('AiRephrasingSteps', {
       else if (id === 'answer') this.ask(this.session.answer(this.answers));
       else if (id === 'skip') this.ask(this.session.skipQuestions());
       else if (id === 'replace') this.apply(this.session.replace());
+      else if (id === 'duplicate') this.apply(this.session.duplicate());
       else if (id === 'undo') this.undoRefused = !this.session.revert();
       else if (id === 'done') this.finish();
     },

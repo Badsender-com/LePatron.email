@@ -9,14 +9,16 @@ const {
  * Writing a version into the email, and taking it back (ADR 0043).
  *
  * A version is written from the text that was sent: once that text changed,
- * nothing is written. Each writing is one step of the editor's undo. « Annuler »
+ * nothing is written. Each writing is one step of the editor's undo, the copy of
+ * a duplicated block included. « Annuler »
  * is a new step too, and is refused once the text written was edited: it would
  * silently lose that edit.
  *
  * @param {{ editor: Object, blockId: string }} params
  */
 function createWriter({ editor, blockId }) {
-  // The last writing: { before, after }, the HTML of each field by its path.
+  // The last writing, in the block or in its copy (`copyId`): { before, after },
+  // the HTML of each field by its path.
   let last = null;
 
   function asOneStep(write) {
@@ -40,9 +42,9 @@ function createWriter({ editor, blockId }) {
     return changes.includes(null) ? null : changes;
   }
 
-  const holds = (values) =>
+  const holds = (values, id = blockId) =>
     Object.entries(values).every(
-      ([path, html]) => editor.readField(blockId, path) === html
+      ([path, html]) => editor.readField(id, path) === html
     );
 
   return {
@@ -62,8 +64,35 @@ function createWriter({ editor, blockId }) {
       });
       return true;
     },
+    /**
+     * The version in a copy of the block; a text not written keeps, there, that
+     * of the original.
+     * @returns {boolean} whether it was written
+     */
+    duplicate(fields, sources) {
+      const changes = written(fields, sources);
+      if (!changes) return false;
+      let copyId = null;
+      asOneStep(() => {
+        copyId = editor.duplicateBlock(blockId);
+        changes.forEach(({ path, html }) =>
+          editor.writeField(copyId, path, html)
+        );
+      });
+      last = { copyId, after: {} };
+      Object.keys(sources).forEach((path) => {
+        last.after[path] = editor.readField(copyId, path);
+      });
+      return true;
+    },
     /** @returns {boolean} whether it was taken back */
     revert() {
+      if (last && last.copyId) {
+        const { copyId, after } = last;
+        if (!editor.hasBlock(copyId) || !holds(after, copyId)) return false;
+        asOneStep(() => editor.removeBlock(copyId));
+        return true;
+      }
       if (!last || !holds(last.after)) return false;
       asOneStep(() =>
         Object.entries(last.before).forEach(([path, html]) =>
@@ -78,6 +107,7 @@ function createWriter({ editor, blockId }) {
      */
     isThere() {
       if (!last) return null;
+      if (last.copyId) return editor.hasBlock(last.copyId);
       if (holds(last.after)) return true;
       return holds(last.before) ? false : null;
     },
