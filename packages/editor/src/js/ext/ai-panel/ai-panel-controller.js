@@ -217,7 +217,11 @@ function createAiPanel({
     if (!offered) return false;
     const opened = sessionOf(id, on);
     // The one already shown: the panel keeps its steps as they are.
-    if (session() !== opened) show(opened);
+    if (session() !== opened) {
+      // The editor's undo may have moved while it was not shown.
+      if (opened.refresh) opened.refresh();
+      show(opened);
+    }
     selectionChanged(null);
     refresh();
     reveal();

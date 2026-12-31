@@ -165,6 +165,23 @@ describe('rephrasing a field: replacing', () => {
     expect(view.footer()).toEqual(['undo', 'done']);
   });
 
+  it('leaves the focus in the email after a Ctrl+Z made there', async () => {
+    await replaced();
+    const field = document.createElement('div');
+    field.tabIndex = 0;
+    document.body.appendChild(field);
+    field.focus();
+    view.editor.undo();
+    await settle();
+    expect(view.footer()).toEqual(['more', 'replace']);
+    expect(view.announced).toContain('ai-panel-undone');
+    expect(document.activeElement).toBe(field);
+    view.editor.redo();
+    await settle();
+    expect(view.footer()).toEqual(['undo', 'done']);
+    expect(document.activeElement).toBe(field);
+  });
+
   it('does not undo over an edit made after it', async () => {
     await replaced();
     view.editor.edit(ID, 'titleText', '<p>À la main</p>');

@@ -114,15 +114,18 @@ const AiRephrasingSteps = Vue.component('AiRephrasingSteps', {
         this.$emit('footer', buttons);
       },
     },
-    // Applied, or taken back, from here or by the editor's undo.
+    // Applied, or taken back, from here or by the editor's undo. A Ctrl+Z in
+    // the canvas keeps the focus there. Run before the steps are drawn again:
+    // the focus is still where it was.
     'state.applied'(applied) {
+      const moveFocus = this.hasFocus();
       this.undoRefused = false;
       this.$emit('changed');
       if (applied) {
-        this.focusAfterRender('applied');
+        if (moveFocus) this.focusAfterRender('applied');
       } else if (this.state.versions.length) {
         this.$emit('announce', this.t('ai-panel-undone'));
-        this.focusAfterRender('versions');
+        if (moveFocus) this.focusAfterRender('versions');
       }
     },
   },
@@ -132,6 +135,17 @@ const AiRephrasingSteps = Vue.component('AiRephrasingSteps', {
     },
     tCount(key, count) {
       return this.t(countKey(key, count), { count });
+    },
+    // On the steps, on their buttons in the panel's foot, or nowhere since the
+    // button it was on went away.
+    hasFocus() {
+      const active = document.activeElement;
+      return (
+        !active ||
+        active === document.body ||
+        this.$el.contains(active) ||
+        active.hasAttribute('data-footer-id')
+      );
     },
     // After a step replaced what had the focus: put it where the user goes on.
     focusAfterRender(ref) {
