@@ -5,6 +5,7 @@ const {
   DELIMITER,
 } = require('../text-correction/place-correction.js');
 const { piecesOf, readMarked, plainOf } = require('./markers.js');
+const { trimEndOf } = require('./line-ends.js');
 
 /**
  * What a rewritten text must keep of the original, checked in code (ADR 0043):
@@ -14,7 +15,9 @@ const { piecesOf, readMarked, plainOf } = require('./markers.js');
 const ADDRESS = /(?:https?:\/\/|www\.)\S+/gi;
 const NUMBER = /\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)*/g;
 
-const sorted = (list) => [...list].sort().join('\n');
+// Two lists of the same elements, in any order, read the same.
+const byValue = (a, b) => Number(a > b) - Number(a < b);
+const sorted = (list) => [...list].sort(byValue).join('\n');
 
 const linksOpened = (marked) =>
   piecesOf(marked)
@@ -33,7 +36,7 @@ function linkBroken(original, version) {
   // An address in the text is one the original showed, never a new one.
   const shown = plainOf(original);
   return (plainOf(version).match(ADDRESS) || []).some(
-    (address) => !shown.includes(address.replace(/[.,;:!?)]+$/, ''))
+    (address) => !shown.includes(trimEndOf(address, '.,;:!?)'))
   );
 }
 

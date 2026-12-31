@@ -2,6 +2,7 @@
 
 const { MERGE_TAG } = require('../text-correction/place-correction.js');
 const { piecesOf, readMarked, plainOf } = require('./markers.js');
+const { trimEndOf, withoutSpacesAtLineEnds } = require('./line-ends.js');
 const {
   readRows,
   shownVariable,
@@ -99,7 +100,7 @@ function toMarkedText(html) {
     text += piece.text.replace(/\u00a0/g, '{nbsp}');
   });
   moveTo([]);
-  text = text.replace(/ +((?:\{\/[a-z0-9]+\})*)(?=\n|$)/g, '$1');
+  text = withoutSpacesAtLineEnds(text);
   // A text that already holds a marker, or a variable cut by a tag, would not
   // come back as it was.
   const variables = plainOf(text).match(MERGE_TAG) || [];
@@ -152,7 +153,7 @@ function linesOf(marked) {
       line.map((run, i) => {
         let { text } = run;
         if (i === 0) text = text.replace(/^ +/, '');
-        if (i === line.length - 1) text = text.replace(/ +$/, '');
+        if (i === line.length - 1) text = trimEndOf(text, ' ');
         return { ...run, text };
       })
     );
