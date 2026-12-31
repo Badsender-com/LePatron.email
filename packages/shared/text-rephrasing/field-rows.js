@@ -110,8 +110,12 @@ function linksOf(leaves) {
 
 // A variable as it shows: its spaces are collapsed with those of the text.
 const shownVariable = (tag) => tag.replace(SPACES, ' ');
+// What tells a variable from another: its spaces count only between two words.
+const variableKey = (tag) =>
+  tag.replace(/\s+/g, ' ').replace(/ ?([^\w\s]) ?/g, '$1');
 
-// The variables as the source writes them (`&lt;%= x %&gt;`), by what they show.
+// The variables as the source writes them (`&lt;%= x %&gt;`), by what they show,
+// and by their key for a version that spaces them otherwise.
 function rawVariablesOf(leaves) {
   const raws = new Map();
   leaves.forEach(({ units, text }) => {
@@ -124,6 +128,8 @@ function rawVariablesOf(leaves) {
         offset += unit.text.length;
       });
       raws.set(shownVariable(match[0]), raw);
+      const key = variableKey(match[0]);
+      if (!raws.has(key)) raws.set(key, raw);
     }
   });
   return raws;
@@ -178,4 +184,11 @@ function readRows(html) {
   };
 }
 
-module.exports = { readRows, shownVariable, isBold, isLink, isBlock };
+module.exports = {
+  readRows,
+  shownVariable,
+  variableKey,
+  isBold,
+  isLink,
+  isBlock,
+};

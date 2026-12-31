@@ -148,4 +148,51 @@ describe('the text of a field: what the review of the rephrasing found', () => {
   it('accepts a variable whose inner spaces alone changed', () => {
     expect(brokenRule('Bonjour {{ nom }}', 'Salut {{nom}}')).toBeNull();
   });
+
+  it('writes such a variable as the source had it', () => {
+    const html = '<p>Bonjour <%= name %></p>';
+    const version = 'Salut <%=name%>';
+    expect(brokenRule(toMarkedText(html).text, version)).toBeNull();
+    expect(toHtml(version, html)).toBe('<p>Salut <%= name %></p>');
+    // Written both ways in the source: each keeps its own.
+    const both = '<p>{{ a }} et {{a}}</p>';
+    expect(back(both)).toBe(both);
+  });
+
+  it.each([
+    ['the bold', '{bold}Hey{/bold} {{name}}', 'Yo {{na{bold}me}}{/bold}'],
+    ['a link', '{link1}Voir{/link1} {{name}}', '{{na{link1}me}} voir{/link1}'],
+    ['a line break', 'Bonjour {{ name }}', 'Bonjour {{\nname }}'],
+  ])('refuses a variable cut by %s', (name, original, version) => {
+    expect(brokenRule(original, version)).toBe('variable');
+  });
+
+  describe('an address shown in the text', () => {
+    const SHOWN = 'Voir https://www.exemple.fr/offre-ete, puis {{nom}}';
+
+    it.each([
+      ['cut', 'Voir https://www.exemple.fr/offre, puis {{nom}}'],
+      ['lost', 'Voir notre site, puis {{nom}}'],
+    ])('is refused once %s', (name, version) => {
+      expect(brokenRule(SHOWN, version)).toBe('link');
+    });
+
+    it('may move, whatever follows it', () => {
+      expect(
+        brokenRule(
+          SHOWN,
+          '{{nom}}, voyez « https://www.exemple.fr/offre-ete ».'
+        )
+      ).toBeNull();
+      expect(
+        brokenRule(SHOWN, '{{nom}} (https://www.exemple.fr/offre-ete) !')
+      ).toBeNull();
+    });
+
+    it('may hold a variable spaced otherwise', () => {
+      expect(
+        brokenRule('www.exemple.fr/{{ id }}', 'Ici : www.exemple.fr/{{id}}')
+      ).toBeNull();
+    });
+  });
 });

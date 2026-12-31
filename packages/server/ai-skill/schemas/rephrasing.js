@@ -65,57 +65,68 @@ const MAX_ANGLE_LENGTH = 200;
 const MAX_TEXT_LENGTH = 10000;
 
 // A label a few characters too long is cut rather than lose the answer.
-const labelUpTo = (max) =>
+const labelUpTo = (max, min = 0) =>
   z.preprocess(
     (value) => (typeof value === 'string' ? value.slice(0, max) : value),
-    z.string().max(max)
+    min ? z.string().min(min).max(max) : z.string().max(max)
   );
+
+// Some engines write `null` for a property they leave out.
+const orLeftOut = (schema) =>
+  z
+    .preprocess(
+      (value) => (value === null ? undefined : value),
+      schema.optional()
+    )
+    .optional();
 
 const rephrasingOutput = z
   .object({
-    versions: z
-      .array(
-        z
-          .object({
-            angle: labelUpTo(MAX_ANGLE_LENGTH),
-            fields: z
-              .array(
-                z
-                  .object({
-                    field: z.string().min(1).describe('The path of the field'),
-                    text: z.string().max(MAX_TEXT_LENGTH),
-                  })
-                  .strict()
-              )
-              .min(1)
-              .max(MAX_FIELDS),
-          })
-          .strict()
-      )
-      .max(MAX_VERSIONS)
-      .optional()
-      .describe(
-        'The versions, as many as versionCount. Left out with questions.'
-      ),
-    questions: z
-      .preprocess(
+    versions: orLeftOut(
+      z
+        .array(
+          z
+            .object({
+              angle: labelUpTo(MAX_ANGLE_LENGTH),
+              fields: z
+                .array(
+                  z
+                    .object({
+                      field: z
+                        .string()
+                        .min(1)
+                        .describe('The path of the field'),
+                      text: z.string().max(MAX_TEXT_LENGTH),
+                    })
+                    .strict()
+                )
+                .min(1)
+                .max(MAX_FIELDS),
+            })
+            .strict()
+        )
+        .max(MAX_VERSIONS)
+    ).describe(
+      'The versions, as many as versionCount. Left out with questions.'
+    ),
+    questions: orLeftOut(
+      z.preprocess(
         (value) =>
           Array.isArray(value) ? value.slice(0, MAX_QUESTIONS) : value,
         z
           .array(
             z
               .object({
-                question: z.string().min(1).max(MAX_QUESTION_LENGTH),
-                hint: labelUpTo(MAX_ANGLE_LENGTH).optional(),
+                question: labelUpTo(MAX_QUESTION_LENGTH, 1),
+                hint: orLeftOut(labelUpTo(MAX_ANGLE_LENGTH)),
               })
               .strict()
           )
           .max(MAX_QUESTIONS)
       )
-      .optional()
-      .describe(
-        'Only when mayAsk is true and no version can be written without inventing: 1 to 3 questions, in place of the versions.'
-      ),
+    ).describe(
+      'Only when mayAsk is true and no version can be written without inventing: 1 to 3 questions, in place of the versions.'
+    ),
   })
   .strict()
   .superRefine(({ versions = [], questions = [] }, ctx) => {

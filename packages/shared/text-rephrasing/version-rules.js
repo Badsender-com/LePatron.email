@@ -6,6 +6,7 @@ const {
 } = require('../text-correction/place-correction.js');
 const { piecesOf, readMarked, plainOf } = require('./markers.js');
 const { trimEndOf } = require('./line-ends.js');
+const { variableKey } = require('./field-rows.js');
 
 /**
  * What a rewritten text must keep of the original, checked in code (ADR 0043):
@@ -13,11 +14,25 @@ const { trimEndOf } = require('./line-ends.js');
  */
 
 const ADDRESS = /(?:https?:\/\/|www\.)\S+/gi;
+// What may follow an address in a sentence, and is no part of it.
+const AFTER_ADDRESS = '.,;:!?…)]»”’"\'';
 const NUMBER = /\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)*/g;
 
 // Two lists of the same elements, in any order, read the same.
 const byValue = (a, b) => Number(a > b) - Number(a < b);
 const sorted = (list) => [...list].sort(byValue).join('\n');
+
+// The addresses a text shows, each once, whole.
+const addressesOf = (marked) => [
+  ...new Set(
+    // A variable inside an address may be spaced otherwise.
+    (
+      plainOf(marked)
+        .replace(MERGE_TAG, (tag) => variableKey(tag))
+        .match(ADDRESS) || []
+    ).map((address) => trimEndOf(address, AFTER_ADDRESS))
+  ),
+];
 
 const linksOpened = (marked) =>
   piecesOf(marked)
@@ -33,11 +48,8 @@ function linkBroken(original, version) {
   const hasWords = (number) =>
     runs.some(({ link, text }) => link === number && /[^\s\u00a0]/.test(text));
   if (!linksOpened(version).every(hasWords)) return true;
-  // An address in the text is one the original showed, never a new one.
-  const shown = plainOf(original);
-  return (plainOf(version).match(ADDRESS) || []).some(
-    (address) => !shown.includes(trimEndOf(address, '.,;:!?)'))
-  );
+  // An address in the text is kept whole: none new, none cut, none lost.
+  return sorted(addressesOf(original)) !== sorted(addressesOf(version));
 }
 
 // What opens, turns or closes a part of the text: its place counts too.
@@ -45,10 +57,12 @@ const CONTROL = /^(?:\{%|<%(?!=)|%%\[|\{\{\s*(?:[#/^]|else\b))/i;
 // A single word in braces: a marker the text does not have, or an invention.
 const BRACED = /(?<![{$])\{\/?[a-z]+\d*\}(?!\})/gi;
 
-// The variables, their spaces told apart only between two words.
-const variablesOf = (marked) =>
-  (plainOf(marked).match(MERGE_TAG) || []).map((tag) =>
-    tag.replace(/\s+/g, ' ').replace(/ ?([^\w\s]) ?/g, '$1')
+const variablesIn = (text) => (text.match(MERGE_TAG) || []).map(variableKey);
+const variablesOf = (marked) => variablesIn(plainOf(marked));
+// Those written whole: neither a marker nor a line break inside.
+const wholeVariablesOf = (marked) =>
+  readMarked(marked).runs.flatMap(({ text }) =>
+    text.split('\n').flatMap(variablesIn)
   );
 
 function variableBroken(original, version) {
@@ -61,6 +75,7 @@ function variableBroken(original, version) {
   const delimiters = (marked) => sorted(plainOf(marked).match(DELIMITER) || []);
   return (
     variables(original) !== variables(version) ||
+    variables(version) !== sorted(wholeVariablesOf(version)) ||
     controls(original) !== controls(version) ||
     (plainOf(version).match(BRACED) || []).some(
       (word) => !plainOf(original).includes(word)

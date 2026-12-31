@@ -6,6 +6,7 @@ const { trimEndOf, withoutSpacesAtLineEnds } = require('./line-ends.js');
 const {
   readRows,
   shownVariable,
+  variableKey,
   isBold,
   isLink,
   isBlock,
@@ -131,7 +132,9 @@ function writeText(text, rawVariables) {
   let last = 0;
   for (const match of text.matchAll(MERGE_TAG)) {
     html += encode(text.slice(last, match.index));
-    const raw = rawVariables.get(shownVariable(match[0]));
+    const raw =
+      rawVariables.get(shownVariable(match[0])) ||
+      rawVariables.get(variableKey(match[0]));
     html += raw === undefined ? encode(match[0]) : raw;
     last = match.index + match[0].length;
   }
