@@ -1315,6 +1315,19 @@ tab stop and the arrows move between levels. Icons: `lucide-mail` (email),
   applied: « Annuler », then the next action, or « Terminé », which goes back to
   the list of actions.
 
+### Rephrasing (AI action)
+
+- The orientations are pills of their own width, on as many lines as they take,
+  under an eyebrow for each family; the picked one takes the picked state. Native
+  radios, one tab stop for all, and a link takes the choice back.
+- Questions take the place of the versions: an info card, one labelled field per
+  question, and in the foot « Continuer sans répondre » before « Envoyer ».
+- A field's versions are the cards to pick of the proposals. A block's texts are
+  cards to tick, the text as it is over the new one; those that cannot change are
+  named under them, with the reason.
+- A new figure is a warning badge on its card: the user checks it, nothing blocks.
+- Foot of a block: « Relancer », « Dupliquer », then « Remplacer » at the right.
+
 ### Result of an analysis (AI action)
 
 An action that only reads the email (the mailbox summary simulation): nothing to

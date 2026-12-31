@@ -1474,6 +1474,10 @@ module.exports = {
   'ai-rephrase-nothing-new':
     'Aucune nouvelle version utilisable cette fois : les précédentes restent ci-dessous.',
   'ai-rephrase-replace': 'Remplacer',
+  'ai-rephrase-duplicate': 'Dupliquer',
+  'ai-rephrase-duplicated': 'Bloc dupliqué',
+  'ai-rephrase-duplicated-hint':
+    "La copie reformulée est juste après l'original, qui n'a pas changé.",
   'ai-rephrase-stale':
     "Le texte a changé depuis la demande : rien n'a été appliqué. Relancez pour partir du texte actuel.",
   'ai-rephrase-replaced': 'Texte remplacé',

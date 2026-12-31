@@ -16,6 +16,7 @@ const {
   writePreheader,
 } = require('../email-preheader');
 const { canUseTextGeneration } = require('./text-generation-access');
+const { watchHistory } = require('./watch-history');
 const { listTextFields } = require('../block-text-fields');
 const { BLOCK_ID, idOfPath } = require('../block-element-ids');
 const { getBlockDefault } = require('../quality/ownership');
@@ -55,6 +56,21 @@ function blockById(viewModel, blockId) {
       );
       if (found) return found;
     }
+  }
+  return null;
+}
+
+/**
+ * Where a block sits in its list of blocks: `{ container, index }`. Null for a
+ * fixed block of the template, which is in none.
+ */
+function placeOf(viewModel, blockId) {
+  const content = viewModel.content() || {};
+  for (const key of Object.keys(content).filter((k) => /Blocks$/.test(k))) {
+    const index = blocksOf(content[key]).findIndex((block) =>
+      hasId(block, blockId)
+    );
+    if (index !== -1) return { container: unwrap(content[key]), index };
   }
   return null;
 }
@@ -192,17 +208,28 @@ function createEditorAccess(viewModel) {
       _.get(ko.toJS(blockById(viewModel, blockId)), path),
     writeField: (blockId, path, html) =>
       injectBlockTranslations(blockById(viewModel, blockId), { [path]: html }),
+    // A fixed block of the template has no list to hold its copy.
+    canDuplicateBlock: (blockId) => Boolean(placeOf(viewModel, blockId)),
+    // The copy goes right after the block. The canvas gives it its id as it
+    // renders it, within this call.
+    duplicateBlock(blockId) {
+      const { container, index } = placeOf(viewModel, blockId);
+      viewModel.duplicateBlock(index, container);
+      return unwrap(unwrap(blocksOf(container)[index + 1]).id) || null;
+    },
+    // All a block holds, to tell whether anything of it changed.
+    blockContent: (blockId) =>
+      JSON.stringify(ko.toJS(blockById(viewModel, blockId))),
+    hasBlock: (blockId) => Boolean(blockById(viewModel, blockId)),
+    removeBlock(blockId) {
+      const { container, index } = placeOf(viewModel, blockId);
+      viewModel.removeBlock(blocksOf(container)[index], container);
+    },
     startMultiple: () => viewModel.startMultiple(),
     stopMultiple: () => viewModel.stopMultiple(),
     undo: () => viewModel.undo.execute(),
     redo: () => viewModel.redo.execute(),
-    // Called after each step of the undo stack: an edit, an undo, a redo.
-    onHistory(callback) {
-      const subscriptions = [viewModel.undoCount, viewModel.redoCount]
-        .filter(ko.isSubscribable)
-        .map((count) => count.subscribe(() => callback()));
-      return () => subscriptions.forEach((s) => s.dispose());
-    },
+    onHistory: (callback) => watchHistory(viewModel, callback),
     /**
      * Called once the email changed, however it did: an edit, a block moved or
      * removed, an undo, the subject. The rendering is watched, not the model:

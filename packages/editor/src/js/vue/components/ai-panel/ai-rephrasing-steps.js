@@ -8,12 +8,13 @@ const {
 } = require('../../../../../../shared/text-rephrasing/rephrasing-limits');
 const { countKey, ROLE_LABELS } = require('./ai-corrections-state');
 const { MarkedText } = require('./marked-text');
+const { footerButtons } = require('./ai-rephrasing-footer');
 const template = require('./ai-rephrasing-steps.template');
 
 /**
  * The steps of the rephrasing in the AI panel (ADR 0043): the orientation and
  * the instruction, the questions if any, the versions beside the current text, then the text
- * replaced. The steps themselves live in the session
+ * replaced, or the block duplicated with it. The steps themselves live in the session
  * (ext/ai-panel/sessions/rephrasing.js); this renders them and keeps the focus
  * where the user goes on.
  *
@@ -41,6 +42,13 @@ const AiRephrasingSteps = Vue.component('AiRephrasingSteps', {
     // What would be sent, and why nothing can be.
     current: vm.session.current(),
   }),
+  // The user may write in the email while the request is open.
+  created() {
+    this.stopWatching = this.session.onEmailChange(this.readCurrent);
+  },
+  beforeDestroy() {
+    this.stopWatching();
+  },
   computed: {
     state() {
       return this.session.state;
@@ -66,6 +74,23 @@ const AiRephrasingSteps = Vue.component('AiRephrasingSteps', {
     canApply() {
       return this.session.canApply();
     },
+    isDuplicated() {
+      const { applied } = this.state;
+      return Boolean(applied) && applied.kind === 'duplicated';
+    },
+    canDuplicate() {
+      return this.session.canDuplicate();
+    },
+    // The text of a field: what the versions were written from, or as it is.
+    currentText() {
+      const { target, sources } = this.state;
+      if (target.kind !== 'blockField') return null;
+      const [field] =
+        this.step === 'versions'
+          ? Object.values(sources)
+          : this.current.fields;
+      return field ? field.text : null;
+    },
     // What the versions shown answer to, in a few words.
     asked() {
       const { orientation, instruction } = this.state.shown || {};
@@ -90,58 +115,7 @@ const AiRephrasingSteps = Vue.component('AiRephrasingSteps', {
       );
     },
     footerButtons() {
-      const { isLoading, versions } = this.state;
-      if (this.step === 'applied') {
-        return [
-          { id: 'undo', label: this.t('ai-panel-undo') },
-          { id: 'done', label: this.t('ai-panel-done'), primary: true },
-        ];
-      }
-      if (this.step === 'versions') {
-        return [
-          {
-            id: 'more',
-            label: this.t(
-              this.isBlock ? 'ai-panel-correction-restart' : 'text-generation-more'
-            ),
-            icon: 'lucide-refresh-cw',
-            disabled: isLoading,
-          },
-          {
-            id: 'replace',
-            label: this.t('ai-rephrase-replace'),
-            primary: true,
-            disabled: isLoading || !this.canApply,
-          },
-        ];
-      }
-      if (this.step === 'questions') {
-        return [
-          {
-            id: 'skip',
-            label: this.t('ai-rephrase-skip-questions'),
-            disabled: isLoading,
-          },
-          {
-            id: 'answer',
-            label: this.t('ai-rephrase-answer'),
-            primary: true,
-            disabled: isLoading || !this.answers.some((text) => text.trim()),
-          },
-        ];
-      }
-      return [
-        versions.length && {
-          id: 'review',
-          label: this.t('ai-rephrase-back-to-versions'),
-        },
-        {
-          id: 'generate',
-          label: this.t('ai-rephrase-generate'),
-          primary: true,
-          disabled: !this.canAsk,
-        },
-      ].filter(Boolean);
+      return footerButtons(this);
     },
   },
   watch: {
@@ -205,11 +179,16 @@ const AiRephrasingSteps = Vue.component('AiRephrasingSteps', {
       else if (id === 'answer') this.ask(this.session.answer(this.answers));
       else if (id === 'skip') this.ask(this.session.skipQuestions());
       else if (id === 'replace') this.apply(this.session.replace());
+      else if (id === 'duplicate') this.apply(this.session.duplicate());
       else if (id === 'undo') this.undoRefused = !this.session.revert();
       else if (id === 'done') this.finish();
     },
+    readCurrent() {
+      this.current = this.session.current();
+    },
     async ask(request) {
       this.undoRefused = false;
+      this.readCurrent();
       this.$emit('announce', this.t('ai-panel-loading'));
       const { questions } = this.state;
       await request;
@@ -248,7 +227,7 @@ const AiRephrasingSteps = Vue.component('AiRephrasingSteps', {
       );
     },
     changeRequest() {
-      this.current = this.session.current();
+      this.readCurrent();
       this.session.dropQuestions();
       this.isEditing = true;
       this.focusAfterRender('request');

@@ -1424,6 +1424,10 @@ module.exports = {
   'ai-rephrase-nothing-new':
     'No new usable version this time: the previous ones are still below.',
   'ai-rephrase-replace': 'Replace',
+  'ai-rephrase-duplicate': 'Duplicate',
+  'ai-rephrase-duplicated': 'Block duplicated',
+  'ai-rephrase-duplicated-hint':
+    'The rephrased copy is right after the original, which has not changed.',
   'ai-rephrase-stale':
     'The text changed since the request: nothing was applied. Run it again to start from the current text.',
   'ai-rephrase-replaced': 'Text replaced',

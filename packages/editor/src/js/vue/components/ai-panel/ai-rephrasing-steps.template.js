@@ -13,13 +13,13 @@ const card = ({ tone, icon, text, attrs = '' }) => `
   </div>`;
 
 const currentText = `
-    <div v-if="state.target.kind === 'blockField' && current.fields.length" class="ai-panel__current-card">
+    <div v-if="currentText" class="ai-panel__current-card">
       <p class="ai-panel__label">{{ t('ai-rephrase-current') }}</p>
-      <p class="ai-panel__current"><marked-text :text="current.fields[0].text"></marked-text></p>
+      <p class="ai-panel__current"><marked-text :text="currentText"></marked-text></p>
     </div>`;
 
-const newFigures = (fields) => `
-              <span v-if="${fields}.length" class="ai-panel__to-check">{{ t('ai-rephrase-new-figures', { figures: ${fields}.join(', ') }) }}</span>`;
+const newFigures = (fields, attrs = '') => `
+              <span v-if="${fields}.length" ${attrs} class="ai-panel__to-check">{{ t('ai-rephrase-new-figures', { figures: ${fields}.join(', ') }) }}</span>`;
 
 const request = `
   <template v-if="step === 'request'">
@@ -93,11 +93,14 @@ const blockVersion = `
                :class="{ 'ai-panel__proposal--picked': !state.unticked.includes(field.path) }">
           <input type="checkbox" class="ai-panel__tick" :value="field.path" :checked="!state.unticked.includes(field.path)"
                  :aria-labelledby="'ai-rephrase-role-' + field.path + ' ai-rephrase-after-' + field.path"
-                 :aria-describedby="'ai-rephrase-before-' + field.path" @change="session.toggleField(field.path)" />
+                 :aria-describedby="'ai-rephrase-before-' + field.path + (field.newFigures.length ? ' ai-rephrase-figures-' + field.path : '')" @change="session.toggleField(field.path)" />
           <span class="ai-panel__card ai-panel__card--fields">
             <span :id="'ai-rephrase-role-' + field.path" class="ai-panel__label">{{ roleOf(state.sources[field.path].role) }}</span>
             <span :id="'ai-rephrase-before-' + field.path" class="ai-panel__original"><span class="qc-sr-only">{{ t('ai-panel-correction-before') }} </span><marked-text :text="state.sources[field.path].text"></marked-text></span>
-            <span :id="'ai-rephrase-after-' + field.path" class="ai-panel__text"><span class="qc-sr-only">{{ t('ai-panel-correction-after') }} </span><marked-text :text="field.text"></marked-text></span>${newFigures('field.newFigures')}
+            <span :id="'ai-rephrase-after-' + field.path" class="ai-panel__text"><span class="qc-sr-only">{{ t('ai-panel-correction-after') }} </span><marked-text :text="field.text"></marked-text></span>${newFigures(
+              'field.newFigures',
+              `:id="'ai-rephrase-figures-' + field.path"`
+            )}
           </span>
         </label>
       </div>
@@ -166,8 +169,8 @@ const applied = `
     <div ref="applied" tabindex="-1" class="qc-status qc-status--ready ai-panel__status-card ai-panel__applied">
       <span class="lucide lucide-check-circle qc-status__icon" aria-hidden="true"></span>
       <div class="qc-status__body">
-        <p class="qc-status__title">{{ t('ai-rephrase-replaced') }}</p>
-        <p class="qc-status__text">{{ t('ai-rephrase-save-hint') }}</p>
+        <p class="qc-status__title">{{ t(isDuplicated ? 'ai-rephrase-duplicated' : 'ai-rephrase-replaced') }}</p>
+        <p class="qc-status__text">{{ isDuplicated ? t('ai-rephrase-duplicated-hint') + ' ' : '' }}{{ t('ai-rephrase-save-hint') }}</p>
       </div>
     </div>
     ${card({

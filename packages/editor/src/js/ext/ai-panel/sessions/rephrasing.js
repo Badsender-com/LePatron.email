@@ -12,7 +12,7 @@ const { createWriter } = require('./rephrasing-writer');
 /**
  * The steps of the rephrasing (ADR 0043): an orientation or an instruction,
  * questions when no text can be written without them, versions to read, then
- * the text replaced. Nothing is written into the email
+ * the text replaced, or the block duplicated with it. Nothing is written into the email
  * before the user applies.
  */
 
@@ -61,11 +61,14 @@ function createRephrasingSession({ definition, target, api, editor }) {
     unticked: [],
     // The text changed since the versions were written: nothing was applied.
     stale: false,
-    // Once applied: { kind: 'replaced' }.
+    // Once applied: { kind: 'replaced' | 'duplicated' }.
     applied: null,
   };
   // Every version shown for this request: the next ones move away from them.
   let seen = [];
+  // Another request was made: once it brings versions, what was seen before
+  // no longer counts.
+  let isNew = false;
   const writer = createWriter({ editor, blockId: target.blockId });
 
   function show(versions, { fields, aside, ...asked }) {
@@ -76,7 +79,8 @@ function createRephrasingSession({ definition, target, api, editor }) {
       fields.map(({ path, ...source }) => [path, source])
     );
     state.aside = aside;
-    seen = seen.concat(versions.map(textOf));
+    seen = (isNew ? [] : seen).concat(versions.map(textOf));
+    isNew = false;
     // A block has one version: there is nothing to pick.
     state.selectedIndex = target.kind === 'block' && versions.length ? 0 : null;
     state.unticked = [];
@@ -100,7 +104,7 @@ function createRephrasingSession({ definition, target, api, editor }) {
       instruction: orUndefined(instruction),
       // Present, even empty, once the user was asked: no second round.
       answers,
-      avoid: toAvoid(seen),
+      avoid: isNew ? undefined : toAvoid(seen),
     };
     state.isLoading = true;
     try {
@@ -128,14 +132,28 @@ function createRephrasingSession({ definition, target, api, editor }) {
       ? picked().fields.filter(({ path }) => !state.unticked.includes(path))
       : [];
 
+  // How it was applied last: the editor's redo brings it back.
+  let kind = null;
+  // False, and nothing written, when a text changed since the request.
+  function apply(how) {
+    if (!session.canApply()) return false;
+    const write = how === 'duplicated' ? writer.duplicate : writer.replace;
+    const done = write(tickedFields(), state.sources);
+    state.stale = !done;
+    if (done) {
+      kind = how;
+      state.applied = { kind };
+    }
+    return done;
+  }
+
   const session = {
     state,
-    // Another request: what was seen for the last one no longer counts.
     request({ orientation = null, instruction = '' } = {}) {
       state.orientation = orientation;
       state.instruction = instruction;
       state.questions = [];
-      seen = [];
+      isNew = true;
       return ask({ orientation, instruction });
     },
     // The same request with what the user answered, a question left blank
@@ -156,9 +174,18 @@ function createRephrasingSession({ definition, target, api, editor }) {
     dropQuestions() {
       state.questions = [];
     },
-    requestMore: () => ask(state.shown),
+    // Of what is shown, whatever was asked since without an answer.
+    requestMore() {
+      state.orientation = state.shown.orientation;
+      state.instruction = state.shown.instruction;
+      isNew = false;
+      return ask(state.shown);
+    },
     // The text of the target as it stands, marked: shown before any version.
     current: () => readTexts(editor, target),
+    // Calls back once the email changed; returns what stops it.
+    onEmailChange: (callback) =>
+      editor.onEmailChange ? editor.onEmailChange(callback) : () => {},
     select(index) {
       state.selectedIndex = index;
     },
@@ -168,17 +195,13 @@ function createRephrasingSession({ definition, target, api, editor }) {
         : [...state.unticked, path];
     },
     canApply: () => !state.applied && tickedFields().length > 0,
-    canDuplicate: () => false,
+    // A fixed block of the template is replaced only.
+    canDuplicate: () =>
+      target.kind === 'block' && editor.canDuplicateBlock(target.blockId),
     // The fields applying would write.
     tickedFields,
-    // False, and nothing written, when a text changed since the request.
-    replace() {
-      if (!session.canApply()) return false;
-      const done = writer.replace(tickedFields(), state.sources);
-      state.stale = !done;
-      if (done) state.applied = { kind: 'replaced' };
-      return done;
-    },
+    replace: () => apply('replaced'),
+    duplicate: () => session.canDuplicate() && apply('duplicated'),
     // « Annuler »: false when the text was edited since.
     revert() {
       if (!state.applied || !writer.revert()) return false;
@@ -192,7 +215,7 @@ function createRephrasingSession({ definition, target, api, editor }) {
     refresh() {
       const isThere = writer.isThere();
       if (isThere === false) state.applied = null;
-      if (isThere && !state.applied) state.applied = { kind: 'replaced' };
+      if (isThere && !state.applied) state.applied = { kind };
     },
     // « Terminé »: opened again, the action starts from the text as it is.
     restart() {
