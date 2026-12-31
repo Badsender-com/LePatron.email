@@ -145,9 +145,13 @@ function displayBlockingFindings(findings, viewModel, { onReveal } = {}) {
     .map((finding) => {
       const where = finding.blockLabel ? ` · ${finding.blockLabel}` : '';
       const message = messageText(t, finding.messageKey, finding.params);
-      return `<li class="blocking-modal__item"><strong>${escapeText(
+      return `<li class="blocking-modal__item"><span class="blocking-modal__name"><strong>${escapeText(
         t(finding.titleKey)
-      )}</strong>${escapeText(where)}<br>${escapeText(message)}</li>`;
+      )}</strong>${escapeText(
+        where
+      )}</span><span class="blocking-modal__message">${escapeText(
+        message
+      )}</span></li>`;
     })
     .join('');
   const reveal = onReveal
@@ -162,9 +166,12 @@ function displayBlockingFindings(findings, viewModel, { onReveal } = {}) {
       <h5 id="blocking-modal-title">${escapeText(
         t('This email cannot leave yet')
       )}</h5>
-      <div class="quality-modal__alert"><span>${escapeText(
-        t('Your company made these checks blocking: fix them before downloading or sending the email.')
-      )}</span></div>
+      <div class="qc-status qc-status--blocking">
+        <span class="lucide lucide-lock qc-status__icon" aria-hidden="true"></span>
+        <div class="qc-status__body"><p class="qc-status__text">${escapeText(
+          t('Your company made these checks blocking: fix them before downloading or sending the email.')
+        )}</p></div>
+      </div>
       <ul class="blocking-modal__list">${items}</ul>`,
     footer: `<button type="button" class="btn-flat waves-effect blocking-modal__close">${escapeText(
       t('quality-action-close')
