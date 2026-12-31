@@ -115,7 +115,9 @@ function tokenize(html) {
       tokens.push({ type: 'tag', raw: html.slice(i, stop), name: '' });
       i = stop;
     } else if (html[i] === '<') {
-      const end = tagEnd(html, i);
+      // A variable may hold a `>` of its own: `<% if (a > b) { %>`.
+      const close = html.startsWith('<%', i) ? html.indexOf('%>', i) : -1;
+      const end = close === -1 ? tagEnd(html, i) : close + 1;
       if (end === -1) {
         tokens.push({ type: 'text', units: unitsOf(html.slice(i)) });
         break;
@@ -354,4 +356,9 @@ module.exports = {
   locateCorrection,
   visibleText,
   isNoLoss,
+  // How the HTML of a field is read, for the rephrasing (text-rephrasing/).
+  tokenize,
+  BLOCK_TAG,
+  MERGE_TAG,
+  DELIMITER,
 };

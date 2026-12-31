@@ -62,10 +62,13 @@ function filterMatchesExpertise(filter, expertise) {
     ? [filter.scope]
     : [];
   const expScopes = Array.isArray(expertise.scope) ? expertise.scope : [];
-  // A filter may leave the transversal expertise out (`excludeTransversal`).
-  const scopeMatches = expertise.isTransversal
-    ? !filter.excludeTransversal
-    : filterScopes.some((s) => expScopes.includes(s));
+  // A filter may leave the transversal expertise out (`excludeTransversal`), or
+  // read only those that also name its scope (`transversalNamingScope`).
+  const namesScope = filterScopes.some((s) => expScopes.includes(s));
+  const scopeMatches =
+    expertise.isTransversal && !filter.transversalNamingScope
+      ? !filter.excludeTransversal
+      : namesScope;
   if (!scopeMatches) return false;
 
   if (filter.emailType) {

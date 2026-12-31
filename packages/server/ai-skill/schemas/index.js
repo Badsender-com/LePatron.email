@@ -190,6 +190,15 @@ const mailboxSummaryInput = mailboxSummaryInputOf({
   userLanguageSchema,
 });
 
+// The rephrasing (ADR 0043): marked texts in, versions or questions out.
+const { rephrasingInputOf, rephrasingOutput } = require('./rephrasing.js');
+
+const rephrasingInput = rephrasingInputOf({
+  emailCopySchema,
+  expertiseArraySchema,
+  userLanguageSchema,
+});
+
 const schemas = Object.freeze({
   genericTextInput,
   genericTextOutput,
@@ -201,6 +210,8 @@ const schemas = Object.freeze({
   correctionOutput,
   mailboxSummaryInput,
   mailboxSummaryOutput,
+  rephrasingInput,
+  rephrasingOutput,
 });
 
 /**

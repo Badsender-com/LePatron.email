@@ -49,6 +49,7 @@ describe('AI routes', () => {
         '/api/text-generation/subject',
         '/api/text-generation/preheader',
         '/api/text-generation/corrections',
+        '/api/text-generation/rephrasings',
         '/api/text-generation/mailbox-summary',
       ].sort()
     );

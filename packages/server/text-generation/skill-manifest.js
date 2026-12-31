@@ -3,18 +3,19 @@
 /**
  * LePatron Skills IA — the skills and expertise filters of text generation
  * (subject and preheader in the editor, ADR 0016; spelling correction, ADR
- * 0011; the mailbox summary simulation, ADR 0042). Read by scripts/check-skill-usage.js and by the activation-impact
- * alert.
+ * 0011; the mailbox summary simulation, ADR 0042; rephrasing, ADR 0043). Read by
+ * scripts/check-skill-usage.js and by the activation-impact alert.
  */
 module.exports = {
   featureType: 'text_generation',
   description:
-    'Subject and preheader proposals, spelling corrections and the mailbox summary simulation, in the editor',
+    'Subject and preheader proposals, spelling corrections, the mailbox summary simulation and rephrasing, in the editor',
   usedSkills: [
     { skillId: 'redaction.objet' },
     { skillId: 'redaction.pre-header' },
     { skillId: 'redaction.correction' },
     { skillId: 'qc.simulation-resume' },
+    { skillId: 'redaction.reformulation' },
   ],
   usedExpertise: [],
   expertiseFilters: [
@@ -35,6 +36,14 @@ module.exports = {
       scope: ['resume-messagerie'],
       categories: ['qc', 'redaction'],
       excludeTransversal: true,
+    },
+    // What each orientation asks for, and the transversal writing principles
+    // that also name this scope: not every one of the category, the prompt
+    // would grow with each new one (ADR 0043).
+    {
+      scope: ['reformulation'],
+      categories: ['redaction'],
+      transversalNamingScope: true,
     },
   ],
 };

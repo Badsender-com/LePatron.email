@@ -144,8 +144,7 @@ const post = (body) =>
 
 const skillInput = () => invoke.mock.calls[0][0].input;
 
-// Turned on by #1928 (marked text, checks and route)
-describe.skip('rephrasing: POST /api/text-generation/rephrasings', () => {
+describe('rephrasing: POST /api/text-generation/rephrasings', () => {
   beforeEach(() => {
     jest.resetModules();
     ({

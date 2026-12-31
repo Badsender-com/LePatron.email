@@ -29,6 +29,16 @@ const {
 const expertiseFilter = (scope) =>
   manifest.expertiseFilters.find((f) => f.scope.includes(scope));
 
+// The repository answers every transversal expertise of the category: a filter
+// may leave them out, or read only those that also name its scope.
+function loadsTransversal(filter, { isTransversal, scope }) {
+  if (!isTransversal) return true;
+  if (filter.transversalNamingScope) {
+    return filter.scope.some((name) => (scope || []).includes(name));
+  }
+  return !filter.excludeTransversal;
+}
+
 // Undefined fields are left out, so the skill never reads an empty tag as data.
 const compact = (object) =>
   Object.fromEntries(
@@ -115,9 +125,7 @@ async function prepare({
       groupId,
     })
   );
-  const expertise = filter.excludeTransversal
-    ? applicable.filter((e) => !e.isTransversal)
-    : applicable;
+  const expertise = applicable.filter((e) => loadsTransversal(filter, e));
 
   return {
     groupId,

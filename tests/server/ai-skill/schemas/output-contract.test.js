@@ -20,6 +20,13 @@ describe('buildOutputContract', () => {
     expect(block).toContain('Ne pose jamais de question en retour');
   });
 
+  it('leaves the questions to the field a contract has for them', () => {
+    const block = buildOutputContract('rephrasingOutput');
+    expect(block).not.toContain('Ne pose jamais de question en retour');
+    expect(block).toContain('le champ "questions"');
+    expect(block).toContain('Only when mayAsk is true');
+  });
+
   it('returns null for an unknown or absent schemaId (no injection, no crash)', () => {
     expect(buildOutputContract('nope')).toBeNull();
     expect(buildOutputContract(null)).toBeNull();
