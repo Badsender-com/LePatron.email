@@ -1,0 +1,183 @@
+'use strict';
+
+const {
+  MAX_AVOID,
+  MAX_TOTAL_LENGTH,
+} = require('../../../../../../shared/text-rephrasing/rephrasing-limits');
+const { orUndefined } = require('../actions/text');
+const { errorKey } = require('./errors');
+const { readTexts } = require('./rephrasing-fields');
+const { createWriter } = require('./rephrasing-writer');
+
+/**
+ * The steps of the rephrasing (ADR 0043): an orientation or an instruction,
+ * versions to read, then the text replaced. Nothing is written into the email
+ * before the user applies.
+ */
+
+const textOf = (version) => version.fields.map(({ text }) => text).join('\n');
+
+// The last versions seen, as many as a request holds.
+function toAvoid(seen) {
+  let length = 0;
+  const kept = [];
+  for (const text of seen.slice(-MAX_AVOID).reverse()) {
+    length += text.length;
+    if (length > MAX_TOTAL_LENGTH) break;
+    kept.unshift(text);
+  }
+  return kept.length ? kept : undefined;
+}
+
+/**
+ * @param {{ definition: Object, target: Object, api: { generate: Function }, editor: Object }} params
+ */
+function createRephrasingSession({ definition, target, api, editor }) {
+  // Every key present from the start: the panel makes this object reactive.
+  const state = {
+    action: definition.id,
+    target,
+    // What was asked last, and what the versions shown answer to: a request
+    // that fails leaves them.
+    orientation: null,
+    instruction: '',
+    shown: null,
+    isLoading: false,
+    error: null,
+    versions: [],
+    // The texts the versions were written from, by path: { role, text, losesStyle }.
+    sources: {},
+    // The texts that could not be sent: [{ role, reason }].
+    aside: [],
+    // Set aside by the server for a broken rule.
+    dropped: 0,
+    // The last request brought no version: those shown, if any, stay.
+    nothingNew: false,
+    selectedIndex: null,
+    // The fields of the version the user keeps as they are.
+    unticked: [],
+    // The text changed since the versions were written: nothing was applied.
+    stale: false,
+    // Once applied: { kind: 'replaced' }.
+    applied: null,
+  };
+  // Every version shown for this request: the next ones move away from them.
+  let seen = [];
+  const writer = createWriter({ editor, blockId: target.blockId });
+
+  function show(versions, { fields, aside, ...asked }) {
+    state.versions = versions;
+    state.shown = asked;
+    state.sources = Object.fromEntries(
+      fields.map(({ path, ...source }) => [path, source])
+    );
+    state.aside = aside;
+    seen = seen.concat(versions.map(textOf));
+    // A block has one version: there is nothing to pick.
+    state.selectedIndex = target.kind === 'block' && versions.length ? 0 : null;
+    state.unticked = [];
+    state.applied = null;
+    writer.forget();
+  }
+
+  async function ask({ orientation, instruction }) {
+    const { fields, aside, error } = readTexts(editor, target);
+    state.error = error;
+    state.stale = false;
+    state.nothingNew = false;
+    if (error) return;
+    const content = editor.emailCopy();
+    const body = {
+      mailingId: editor.mailingId,
+      target,
+      fields: fields.map(({ path, role, text }) => ({ path, role, text })),
+      content: content.length ? content : undefined,
+      orientation: orientation || undefined,
+      instruction: orUndefined(instruction),
+      avoid: toAvoid(seen),
+    };
+    state.isLoading = true;
+    try {
+      const data = await api.generate(definition.route, body);
+      state.dropped = data.dropped || 0;
+      state.nothingNew = !data.versions.length;
+      if (!state.nothingNew) {
+        show(data.versions, { fields, aside, orientation, instruction });
+      }
+    } catch (err) {
+      state.error = errorKey(err);
+    } finally {
+      state.isLoading = false;
+    }
+  }
+
+  const picked = () => state.versions[state.selectedIndex] || null;
+  const tickedFields = () =>
+    picked()
+      ? picked().fields.filter(({ path }) => !state.unticked.includes(path))
+      : [];
+
+  const session = {
+    state,
+    // Another request: what was seen for the last one no longer counts.
+    request({ orientation = null, instruction = '' } = {}) {
+      state.orientation = orientation;
+      state.instruction = instruction;
+      seen = [];
+      return ask(state);
+    },
+    requestMore: () => ask(state.shown || state),
+    // The text of the target as it stands, marked: shown before any version.
+    current: () => readTexts(editor, target),
+    select(index) {
+      state.selectedIndex = index;
+    },
+    toggleField(path) {
+      state.unticked = state.unticked.includes(path)
+        ? state.unticked.filter((other) => other !== path)
+        : [...state.unticked, path];
+    },
+    canApply: () => !state.applied && tickedFields().length > 0,
+    canDuplicate: () => false,
+    // The fields applying would write.
+    tickedFields,
+    // False, and nothing written, when a text changed since the request.
+    replace() {
+      if (!session.canApply()) return false;
+      const done = writer.replace(tickedFields(), state.sources);
+      state.stale = !done;
+      if (done) state.applied = { kind: 'replaced' };
+      return done;
+    },
+    // « Annuler »: false when the text was edited since.
+    revert() {
+      if (!state.applied || !writer.revert()) return false;
+      state.applied = null;
+      return true;
+    },
+    // The editor's own undo and redo, from the panel.
+    undo: () => editor.undo(),
+    redo: () => editor.redo(),
+    // After the editor's undo or redo.
+    refresh() {
+      const isThere = writer.isThere();
+      if (isThere === false) state.applied = null;
+      if (isThere && !state.applied) state.applied = { kind: 'replaced' };
+    },
+    // « Terminé »: opened again, the action starts from the text as it is.
+    restart() {
+      seen = [];
+      state.versions = [];
+      state.shown = null;
+      state.selectedIndex = null;
+      state.applied = null;
+      state.error = null;
+      state.stale = false;
+      state.nothingNew = false;
+      writer.forget();
+    },
+  };
+  return session;
+}
+
+module.exports = { createRephrasingSession };

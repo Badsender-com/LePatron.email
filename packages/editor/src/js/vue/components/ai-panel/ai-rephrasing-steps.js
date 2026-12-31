@@ -1,0 +1,219 @@
+'use strict';
+
+const Vue = require('vue/dist/vue.common');
+const {
+  ORIENTATION_FAMILIES,
+  MAX_INSTRUCTION_LENGTH,
+} = require('../../../../../../shared/text-rephrasing/rephrasing-limits');
+const { countKey } = require('./ai-corrections-state');
+const { MarkedText } = require('./marked-text');
+const template = require('./ai-rephrasing-steps.template');
+
+/**
+ * The steps of the rephrasing in the AI panel (ADR 0043): the orientation and
+ * the instruction, the versions beside the current text, then the text
+ * replaced. The steps themselves live in the session
+ * (ext/ai-panel/sessions/rephrasing.js); this renders them and keeps the focus
+ * where the user goes on.
+ *
+ * Emits `announce` (said to screen readers), `changed` (the email changed),
+ * `back` (to the list of actions) and `footer` (its main buttons, drawn in the
+ * panel's foot, which calls `onFooter(id)`).
+ */
+const AiRephrasingSteps = Vue.component('AiRephrasingSteps', {
+  components: { MarkedText },
+  props: {
+    vm: { type: Object, required: true },
+    session: { type: Object, required: true },
+  },
+  data: (vm) => ({
+    families: ORIENTATION_FAMILIES,
+    maxInstruction: MAX_INSTRUCTION_LENGTH,
+    orientation: vm.session.state.orientation,
+    instruction: vm.session.state.instruction,
+    // Changing the request while versions are shown.
+    isEditing: false,
+    undoRefused: false,
+    // What would be sent, and why nothing can be.
+    current: vm.session.current(),
+  }),
+  computed: {
+    state() {
+      return this.session.state;
+    },
+    step() {
+      if (this.state.applied) return 'applied';
+      if (this.state.versions.length && !this.isEditing) return 'versions';
+      return 'request';
+    },
+    // Said before the user asks: nothing here can be sent.
+    blocked() {
+      return this.step === 'request' ? this.current.error : null;
+    },
+    canAsk() {
+      return (
+        !this.state.isLoading &&
+        !this.current.error &&
+        Boolean(this.orientation || this.instruction.trim())
+      );
+    },
+    // What the versions shown answer to, in a few words.
+    asked() {
+      const { orientation, instruction } = this.state.shown || {};
+      return [orientation && this.t(`ai-rephrase-${orientation}`), instruction]
+        .filter((part) => part && part.trim())
+        .join(' · ');
+    },
+    losesStyle() {
+      return Object.values(this.state.sources).some(
+        (source) => source.losesStyle
+      );
+    },
+    footerButtons() {
+      const { isLoading, versions, selectedIndex } = this.state;
+      if (this.step === 'applied') {
+        return [
+          { id: 'undo', label: this.t('ai-panel-undo') },
+          { id: 'done', label: this.t('ai-panel-done'), primary: true },
+        ];
+      }
+      if (this.step === 'versions') {
+        return [
+          {
+            id: 'more',
+            label: this.t('text-generation-more'),
+            icon: 'lucide-refresh-cw',
+            disabled: isLoading,
+          },
+          {
+            id: 'replace',
+            label: this.t('ai-rephrase-replace'),
+            primary: true,
+            disabled: isLoading || selectedIndex === null,
+          },
+        ];
+      }
+      return [
+        versions.length && {
+          id: 'review',
+          label: this.t('ai-rephrase-back-to-versions'),
+        },
+        {
+          id: 'generate',
+          label: this.t('ai-rephrase-generate'),
+          primary: true,
+          disabled: !this.canAsk,
+        },
+      ].filter(Boolean);
+    },
+  },
+  watch: {
+    footerButtons: {
+      immediate: true,
+      handler(buttons) {
+        this.$emit('footer', buttons);
+      },
+    },
+    // Applied, or taken back, from here or by the editor's undo.
+    'state.applied'(applied) {
+      this.undoRefused = false;
+      this.$emit('changed');
+      if (applied) {
+        this.focusAfterRender('applied');
+      } else if (this.state.versions.length) {
+        this.$emit('announce', this.t('ai-panel-undone'));
+        this.focusAfterRender('versions');
+      }
+    },
+  },
+  methods: {
+    t(key, params) {
+      return this.vm.t(key, params);
+    },
+    tCount(key, count) {
+      return this.t(countKey(key, count), { count });
+    },
+    // After a step replaced what had the focus: put it where the user goes on.
+    focusAfterRender(ref) {
+      this.$nextTick(() => {
+        const element = this.$refs[ref];
+        if (element) element.focus();
+      });
+    },
+    // A button of the panel's foot. One unavailable keeps the focus, rather
+    // than being disabled: the user waits on it.
+    onFooter(id) {
+      const button = this.footerButtons.find((b) => b.id === id);
+      if (!button || button.disabled) return;
+      if (id === 'generate') this.generate();
+      else if (id === 'more') this.ask(this.session.requestMore());
+      else if (id === 'review') this.review();
+      else if (id === 'replace') this.apply(this.session.replace());
+      else if (id === 'undo') this.undoRefused = !this.session.revert();
+      else if (id === 'done') this.finish();
+    },
+    async ask(request) {
+      this.undoRefused = false;
+      this.$emit('announce', this.t('ai-panel-loading'));
+      await request;
+      // Said by its own alert.
+      if (this.state.error) return;
+      if (this.state.nothingNew) {
+        this.$emit(
+          'announce',
+          this.t(
+            this.state.versions.length
+              ? 'ai-rephrase-nothing-new'
+              : 'ai-rephrase-none'
+          )
+        );
+        return;
+      }
+      this.isEditing = false;
+      this.$emit(
+        'announce',
+        this.tCount('ai-rephrase-versions-count', this.state.versions.length)
+      );
+      this.focusAfterRender('versions');
+    },
+    generate() {
+      return this.ask(
+        this.session.request({
+          orientation: this.orientation,
+          instruction: this.instruction,
+        })
+      );
+    },
+    changeRequest() {
+      this.current = this.session.current();
+      this.isEditing = true;
+      this.focusAfterRender('request');
+    },
+    review() {
+      this.isEditing = false;
+      this.focusAfterRender('versions');
+    },
+    // Not written: the text changed since, which the panel says.
+    apply(done) {
+      if (!done) this.focusAfterRender('stale');
+    },
+    finish() {
+      this.session.restart();
+      this.$emit('back');
+    },
+    // The editor's undo from the panel, where the focus is after applying.
+    onKeydown(event) {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+      const key = event.key.toLowerCase();
+      const redo = (key === 'z' && event.shiftKey) || key === 'y';
+      if (key !== 'z' && !redo) return;
+      if (event.target.closest('textarea, [contenteditable]')) return;
+      event.preventDefault();
+      if (redo) this.session.redo();
+      else this.session.undo();
+    },
+  },
+  template,
+});
+
+module.exports = { AiRephrasingSteps };

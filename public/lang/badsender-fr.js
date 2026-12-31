@@ -1411,6 +1411,63 @@ module.exports = {
   'ai-field-subject-label': "Générer l'objet avec l'IA",
   'ai-field-preheader-label': "Générer le préheader avec l'IA",
   'ai-field-correct-label': "Corriger avec l'IA",
+  'ai-panel-action-rephrase': 'Reformuler le texte',
+  'ai-field-rephrase-label': "Reformuler avec l'IA",
+  'ai-panel-rephrase-field': 'Reformuler ce champ',
+  'ai-panel-rephrase-field-desc': 'Trois versions, avec les mêmes liens',
+  'ai-rephrase-current': 'Texte actuel',
+  'ai-rephrase-orientation': 'Comment le dire autrement ?',
+  'ai-rephrase-family-clarity': 'Clarté et longueur',
+  'ai-rephrase-family-tone': 'Ton',
+  'ai-rephrase-family-angle': 'Angle',
+  'ai-rephrase-plain-language': 'Langage clair',
+  'ai-rephrase-shorter': 'Plus court',
+  'ai-rephrase-longer': 'Plus développé',
+  'ai-rephrase-punchier': 'Plus percutant',
+  'ai-rephrase-diplomatic': 'Plus diplomatique',
+  'ai-rephrase-formal': 'Plus formel',
+  'ai-rephrase-warmer': 'Plus chaleureux',
+  'ai-rephrase-playful': 'Plus ludique',
+  'ai-rephrase-reader-experience': 'Expérience du lecteur',
+  'ai-rephrase-reader-benefit': 'Bénéfice pour le lecteur',
+  'ai-rephrase-educational': 'Plus pédagogique',
+  'ai-rephrase-no-orientation': "Retirer l'orientation",
+  'ai-rephrase-instruction': 'Votre consigne',
+  'ai-rephrase-instruction-placeholder':
+    "Votre consigne, seule ou avec une orientation. Ex. s'adresser aux clients qui ont déjà commandé",
+  'ai-rephrase-generate': 'Reformuler',
+  'ai-rephrase-asked': 'Demande :',
+  'ai-rephrase-change-request': 'Modifier la demande',
+  'ai-rephrase-back-to-versions': 'Revoir',
+  'ai-rephrase-versions': 'Choisissez une version',
+  'ai-rephrase-versions-count': '__count__ versions',
+  'ai-rephrase-versions-count-one': '1 version',
+  'ai-rephrase-new-figures':
+    'Chiffre absent du texte, à vérifier : __figures__',
+  'ai-rephrase-loses-style':
+    'La mise en forme de quelques mots (couleur, taille, italique) sera perdue. Les liens et le gras sont conservés.',
+  'ai-rephrase-dropped':
+    "__count__ versions écartées : elles perdaient un lien, une variable ou n'apportaient rien.",
+  'ai-rephrase-dropped-one':
+    "1 version écartée : elle perdait un lien, une variable ou n'apportait rien.",
+  'ai-rephrase-none':
+    "Aucune version utilisable cette fois. Relancez ou changez l'orientation.",
+  'ai-rephrase-nothing-new':
+    'Aucune nouvelle version utilisable cette fois : les précédentes restent ci-dessous.',
+  'ai-rephrase-replace': 'Remplacer',
+  'ai-rephrase-stale':
+    "Le texte a changé depuis la demande : rien n'a été appliqué. Relancez pour partir du texte actuel.",
+  'ai-rephrase-replaced': 'Texte remplacé',
+  'ai-rephrase-save-hint': "Enregistrez l'email pour le conserver.",
+  'ai-rephrase-undo-changed':
+    "Le texte a été modifié depuis : rien n'a été annulé.",
+  'ai-rephrase-error-empty': "Il n'y a pas de texte à reformuler ici.",
+  'ai-rephrase-error-sample':
+    "Ce bloc a encore les textes d'exemple du template : écrivez les vôtres avant de les reformuler.",
+  'ai-rephrase-error-unsupported':
+    'Ce champ contient une image ou un tableau : il ne peut pas être reformulé.',
+  'ai-rephrase-error-too-long':
+    'Ce texte est trop long pour être reformulé en une fois.',
   'text-generation-applied-preheader': 'Préheader :',
   'text-generation-applied-subject': 'Objet :',
   'text-generation-long': 'long : la fin sera rarement lue',

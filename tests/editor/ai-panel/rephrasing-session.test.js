@@ -74,8 +74,7 @@ beforeEach(() => {
 const html = (path, blockId = ID) => editor.html[`${blockId}:${path}`];
 const steps = () => editor.calls.map(([name]) => name);
 
-// Turned on by #1929 (rephrasing a field)
-describe.skip('rephrasing: a text field', () => {
+describe('rephrasing: a text field', () => {
   it('sends the field with its markers, the orientation and the instruction', async () => {
     api.generate.mockResolvedValue(FIELD_ANSWER);
     await open(FIELD_TARGET).request({
@@ -320,8 +319,7 @@ describe('rephrasing: where the action is offered', () => {
   const ids = (target, context = ON) =>
     availableActions(target, context).actions.map((action) => action.id);
 
-  // Turned on by #1929 (rephrasing a field)
-  it.skip('is offered on a text field, not on the subject nor the preheader', () => {
+  it('is offered on a text field, not on the subject nor the preheader', () => {
     expect(ids(FIELD_TARGET)).toEqual(['rephrase-text']);
     expect(ids({ kind: 'subject' })).toEqual([]);
     expect(ids({ kind: 'preheader' })).toEqual([]);
@@ -334,8 +332,7 @@ describe('rephrasing: where the action is offered', () => {
     expect(ids({ kind: 'email' })).toEqual([]);
   });
 
-  // Turned on by #1929 (rephrasing a field)
-  it.skip('is hidden while the skill is not open to the company', () => {
+  it('is hidden while the skill is not open to the company', () => {
     expect(ids(FIELD_TARGET, { ...ON, skills: [] })).toEqual([]);
   });
 });
