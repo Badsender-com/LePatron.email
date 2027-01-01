@@ -10,7 +10,7 @@ const { MERGE_TAG } = require('../text-correction/place-correction.js');
 
 // What no typography touches: the variables and the addresses.
 const KEPT = new RegExp(
-  `${MERGE_TAG.source}|(?:https?:\\/\\/|www\\.)\\S+`,
+  String.raw`${MERGE_TAG.source}|(?:https?:\/\/|www\.)\S+`,
   'gi'
 );
 const APOSTROPHE = /(?<=\p{L})['’](?=[\p{L}\p{N}«]|\{(?!\/|nbsp))/gu;
@@ -22,7 +22,7 @@ const RULES = [
   [/(?<=\d) (?=€|%(?![%\w]))/g, '{nbsp}'],
   [
     /(?<![\d.,])\d{1,3}(?: \d{3})+(?!\d)/g,
-    (figure) => figure.replace(/ /g, '{nbsp}'),
+    (figure) => figure.replaceAll(' ', '{nbsp}'),
   ],
 ];
 
@@ -51,7 +51,7 @@ function apostropheOf(texts) {
       ...new Set(text.replace(KEPT, ' ').match(APOSTROPHE) || []),
     ])
     .find((found) => found.length);
-  return forms && forms.length === 1 ? forms[0] : null;
+  return forms?.length === 1 ? forms[0] : null;
 }
 
 /**
