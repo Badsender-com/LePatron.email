@@ -12,6 +12,13 @@ const {
   brokenRule,
   newFigures,
 } = require('../../shared/text-rephrasing/marked-text.js');
+const {
+  turnedFields,
+} = require('../../shared/text-rephrasing/text-language.js');
+const {
+  typeset,
+  apostropheOf,
+} = require('../../shared/text-rephrasing/typography.js');
 const limits = require('../../shared/text-rephrasing/rephrasing-limits.js');
 const {
   readRequest,
@@ -114,16 +121,31 @@ const requestSchema = z
 const HIDDEN_CHARACTERS = /[\u0000-\u0009\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g;
 
 /**
- * A version field by field: those that keep the links, the variables and the
- * bold of the original, and those left out with the rule they broke. A field
- * the skill did not rewrite, or gave back unchanged, keeps its text too.
+ * A version field by field: those that keep the language, the links, the
+ * variables and the bold of the original, and those left out with the rule they
+ * broke. A field the skill did not rewrite, or gave back unchanged, keeps its
+ * text too. The typography is set here, not refused.
  */
 function screenVersion({ angle, fields: rewritten }, sent, sources) {
+  const originalOf = new Map(sent.map((field) => [field.path, field.text]));
   const textOf = new Map(
-    rewritten.map(({ field, text }) => [
-      field,
-      text.replace(HIDDEN_CHARACTERS, '').trim(),
-    ])
+    rewritten
+      .filter(({ field }) => originalOf.has(field))
+      .map(({ field, text }) => [
+        field,
+        typeset(
+          text.replace(HIDDEN_CHARACTERS, '').trim(),
+          // The form of the field, or else of the email around it.
+          apostropheOf([originalOf.get(field), ...sources])
+        ),
+      ])
+  );
+  const turned = turnedFields(
+    [...textOf].map(([field, text]) => ({
+      path: field,
+      original: originalOf.get(field),
+      text,
+    }))
   );
   const fields = [];
   const leftOut = [];
@@ -131,8 +153,12 @@ function screenVersion({ angle, fields: rewritten }, sent, sources) {
     const text = textOf.get(field);
     let rule = null;
     if (text === undefined) rule = 'missing';
-    else if (text === original) rule = 'unchanged';
-    else rule = brokenRule(original, text);
+    else if (text === original || text === typeset(original)) {
+      rule = 'unchanged';
+    } else {
+      rule =
+        brokenRule(original, text) || (turned.has(field) ? 'language' : null);
+    }
     if (rule) leftOut.push({ path: field, rule });
     else {
       fields.push({ path: field, text, newFigures: newFigures(text, sources) });

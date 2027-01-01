@@ -65,7 +65,9 @@ Elle ne pose pas de deuxième série de questions pour la même demande.
 - **Le gras**, qui peut porter sur d'autres mots.
 - **Le tutoiement ou le vouvoiement**, sauf si vous demandez d'en changer. À vérifier à la relecture, comme le sens du texte.
 
-LePatron contrôle les liens, les variables et le gras. Dans un champ, une version qui ne respecte pas ces règles est écartée. Dans un bloc, seul le texte concerné garde sa formulation d'origine, et le panneau vous le signale.
+LePatron contrôle les liens, les variables, le gras et la langue. Dans un champ, une version qui ne respecte pas ces règles est écartée. Dans un bloc, seul le texte concerné garde sa formulation d'origine, et le panneau vous le signale.
+
+LePatron pose aussi les espaces insécables, par exemple devant « ? » ou « % », et garde la forme d'apostrophe de votre texte.
 
 La couleur, la taille ou l'italique appliqués à **quelques mots** seulement sont perdus. Le panneau vous prévient avant que vous n'appliquiez.
 

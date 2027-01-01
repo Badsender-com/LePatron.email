@@ -65,7 +65,9 @@ It does not ask a second round of questions for the same request.
 - **Bold**, which may be on other words.
 - **The form of address**, such as "tu" or "vous" in French, unless you ask to change it. Check it when you read, as you check the meaning.
 
-LePatron checks the links, the variables and the bold. In a field, a version that breaks these rules is set aside. In a block, only the text concerned keeps its original wording, and the panel tells you.
+LePatron checks the links, the variables, the bold and the language. In a field, a version that breaks these rules is set aside. In a block, only the text concerned keeps its original wording, and the panel tells you.
+
+LePatron also sets the non-breaking spaces French typography asks for, such as before "?" or "%", and keeps the form of apostrophe of your text.
 
 A color, a size or italics applied to **a few words** only are lost. The panel warns you before you apply.
 

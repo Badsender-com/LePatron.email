@@ -294,7 +294,7 @@ describe('rephrasing: POST /api/text-generation/rephrasings', () => {
         fields: [
           {
             path: 'longText',
-            text: '{bold}-30 %{/bold} sur {link1}le lin{/link1}',
+            text: '{bold}-30{nbsp}%{/bold} sur {link1}le lin{/link1}',
             newFigures: [],
           },
         ],
@@ -345,6 +345,68 @@ describe('rephrasing: POST /api/text-generation/rephrasings', () => {
       });
       const res = await post(fieldBody);
       expect(res.body.versions[0].fields[0].newFigures).toEqual(['48']);
+    });
+
+    it('leaves out a text that came back in another language', async () => {
+      const english = {
+        ...FIELD,
+        text: 'Your drafts are still there, and you can open them.',
+      };
+      answers({
+        versions: [
+          version('Traduit', {
+            longText: 'Vos brouillons sont toujours là, et vous les ouvrez.',
+          }),
+          version('Direct', { longText: 'You can still open your drafts.' }),
+        ],
+      });
+      const res = await post({ ...fieldBody, fields: [english] });
+      expect(res.body.versions.map((v) => v.angle)).toEqual(['Direct']);
+      expect(res.body.dropped).toBe(1);
+    });
+
+    it('names the field of a block that changed language', async () => {
+      answers({
+        versions: [
+          version('Mixte', {
+            titleText: 'The sales are here for you and your friends',
+            longText: '{link1}Le lin{/link1} est à -30 % pour vous',
+          }),
+        ],
+      });
+      const title = { ...TITLE, text: 'Les soldes sont là pour vous' };
+      const res = await post({ ...blockBody, fields: [title, FIELD, BUTTON] });
+      expect(res.body.versions[0].leftOut).toContainEqual({
+        path: 'titleText',
+        rule: 'language',
+      });
+    });
+
+    it('sets the non-breaking spaces and the apostrophes of the email', async () => {
+      answers({
+        versions: [
+          version('Direct', {
+            longText: "{link1}L'offre lin{/link1} : -30 % !",
+          }),
+        ],
+      });
+      const res = await post(blockBody);
+      expect(res.body.versions[0].fields[0].text).toBe(
+        '{link1}L’offre lin{/link1}{nbsp}: -30{nbsp}%{nbsp}!'
+      );
+    });
+
+    it('takes a text whose spaces alone changed as unchanged', async () => {
+      answers({
+        versions: [
+          version('Pareil', {
+            longText: FIELD.text.replace('30 %', '30{nbsp}%'),
+          }),
+        ],
+      });
+      const res = await post(fieldBody);
+      expect(res.body.versions).toEqual([]);
+      expect(res.body.dropped).toBe(1);
     });
 
     it('ignores a field that was not sent', async () => {
