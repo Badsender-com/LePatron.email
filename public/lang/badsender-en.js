@@ -1404,6 +1404,7 @@ module.exports = {
     'the new version did not have the same personalization variables.',
   'ai-rephrase-rule-bold':
     'the new version added bold the original does not have.',
+  'ai-rephrase-rule-language': 'the new version was in another language.',
   'ai-rephrase-rule-empty': 'the new version was empty.',
   'ai-rephrase-rule-missing': 'no new version.',
   'ai-rephrase-rule-unchanged': 'nothing to change.',
@@ -1416,9 +1417,9 @@ module.exports = {
   'ai-rephrase-loses-style':
     'The style of a few words (color, size, italics) will be lost. Links and bold are kept.',
   'ai-rephrase-dropped':
-    '__count__ versions set aside: they lost a link or a variable, or changed nothing.',
+    '__count__ versions set aside: they lost a link or a variable, changed language, or changed nothing.',
   'ai-rephrase-dropped-one':
-    '1 version set aside: it lost a link or a variable, or changed nothing.',
+    '1 version set aside: it lost a link or a variable, changed language, or changed nothing.',
   'ai-rephrase-none':
     'No usable version this time. Try again or change the orientation.',
   'ai-rephrase-nothing-new':

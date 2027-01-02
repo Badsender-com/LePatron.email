@@ -149,7 +149,7 @@ async function simulateMailboxSummary(req, res) {
  * @apiSuccess {Object[]} versions `{ angle, fields, leftOut }`: three at most
  *   for a field, one for a block. `fields`: `{ path, text, newFigures }`;
  *   `leftOut`: `{ path, rule }`, the fields that keep their text, `rule` one of
- *   `link`, `variable`, `bold`, `empty`, `missing`, `unchanged`
+ *   `link`, `variable`, `bold`, `language`, `empty`, `missing`, `unchanged`
  * @apiSuccess {Object[]} questions `{ question, hint? }`, in place of versions
  * @apiSuccess {Number} dropped versions of which nothing could be kept
  *

@@ -26,6 +26,8 @@ const {
 } = require('../../utils/block-content-extractor');
 const { goToBlock, findBlockById } = require('../block-navigation');
 const { blockName } = require('../comments/comments-blocks');
+const { userCan } = require('../user-can');
+const { CAPABILITIES } = require('../../../../../shared/access/roles.js');
 
 const unwrap = ko.utils.unwrapObservable;
 
@@ -208,8 +210,11 @@ function createEditorAccess(viewModel) {
       _.get(ko.toJS(blockById(viewModel, blockId)), path),
     writeField: (blockId, path, html) =>
       injectBlockTranslations(blockById(viewModel, blockId), { [path]: html }),
-    // A fixed block of the template has no list to hold its copy.
-    canDuplicateBlock: (blockId) => Boolean(placeOf(viewModel, blockId)),
+    // A fixed block of the template has no list to hold its copy. A copy
+    // changes the structure: same right as the block toolbar's « Dupliquer ».
+    canDuplicateBlock: (blockId) =>
+      userCan(viewModel, CAPABILITIES.MAILING_EDIT_STRUCTURE) &&
+      Boolean(placeOf(viewModel, blockId)),
     // The copy goes right after the block. The canvas gives it its id as it
     // renders it, within this call.
     duplicateBlock(blockId) {

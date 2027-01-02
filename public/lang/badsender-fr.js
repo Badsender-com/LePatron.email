@@ -1453,6 +1453,8 @@ module.exports = {
     "la nouvelle version n'avait pas les mêmes variables de personnalisation.",
   'ai-rephrase-rule-bold':
     "la nouvelle version ajoutait du gras, absent de l'original.",
+  'ai-rephrase-rule-language':
+    'la nouvelle version était dans une autre langue.',
   'ai-rephrase-rule-empty': 'la nouvelle version était vide.',
   'ai-rephrase-rule-missing': 'pas de nouvelle version.',
   'ai-rephrase-rule-unchanged': 'rien à changer.',
@@ -1466,9 +1468,9 @@ module.exports = {
   'ai-rephrase-loses-style':
     'La mise en forme de quelques mots (couleur, taille, italique) sera perdue. Les liens et le gras sont conservés.',
   'ai-rephrase-dropped':
-    "__count__ versions écartées : elles perdaient un lien, une variable ou n'apportaient rien.",
+    "__count__ versions écartées : elles perdaient un lien ou une variable, changeaient de langue ou n'apportaient rien.",
   'ai-rephrase-dropped-one':
-    "1 version écartée : elle perdait un lien, une variable ou n'apportait rien.",
+    "1 version écartée : elle perdait un lien ou une variable, changeait de langue ou n'apportait rien.",
   'ai-rephrase-none':
     "Aucune version utilisable cette fois. Relancez ou changez l'orientation.",
   'ai-rephrase-nothing-new':
