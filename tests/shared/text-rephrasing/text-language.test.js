@@ -39,6 +39,21 @@ describe('languageOf', () => {
   });
 });
 
+describe('languageOf: what an apostrophe cuts off', () => {
+  it.each([
+    "Today's deals: Mum's favourites",
+    'Women’s shoes, men’s shoes',
+    "Foto's, video's",
+  ])('does not read a possessive as French: %s', (text) => {
+    expect(languageOf(text)).toBeNull();
+  });
+
+  it('still reads the French words an apostrophe joins', () => {
+    expect(languageOf("S'inscrire, s'informer")).toBe('fr');
+    expect(languageOf('C’est l’été')).toBe('fr');
+  });
+});
+
 describe('turnedFields', () => {
   const turned = (pairs) =>
     [
@@ -81,6 +96,17 @@ describe('turnedFields', () => {
       turned([
         [EN, 'We shipped a lot while you were away.'],
         [FR, 'Nous avons beaucoup avancé pendant votre absence.'],
+      ])
+    ).toEqual([]);
+  });
+
+  it('keeps an English title whose original has possessives', () => {
+    expect(
+      turned([
+        [
+          "Today's deals: Mum's favourites",
+          'The deals your mum will love today',
+        ],
       ])
     ).toEqual([]);
   });

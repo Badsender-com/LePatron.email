@@ -33,6 +33,8 @@ const weightOf = (word) =>
   1 / Math.max(1, SMALL_WORDS.filter(([, small]) => small.has(word)).length);
 
 const ADDRESS = /(?:https?:\/\/|www\.)\S+/gi;
+// « Mum's », « don't », « foto's »: the letter is an ending, not the French « s' ».
+const ENDING = /(?<=\p{L})['’][stdm](?!\p{L})/gu;
 const WORD = /\p{L}+/gu;
 // At least two small words, one of them its own.
 const MIN_SCORE = 1.2;
@@ -47,6 +49,7 @@ function languageOf(marked) {
     .replace(MERGE_TAG, ' ')
     .replace(ADDRESS, ' ')
     .toLowerCase()
+    .replace(ENDING, ' ')
     .match(WORD);
   if (!words) return null;
   const [first, second] = SMALL_WORDS.map(([language, small]) => ({
