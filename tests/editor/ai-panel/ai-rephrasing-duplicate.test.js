@@ -118,14 +118,19 @@ describe('the copy of a block in the content of the email', () => {
     });
   let blocks;
   let editor;
+  let currentUser;
 
   beforeEach(() => {
+    currentUser = ko.observable({
+      capabilities: ['mailing.edit-content', 'mailing.edit-structure'],
+    });
     blocks = ko.observableArray([
       block(ID, 'Un'),
       block('ko_textBlock_9', 'Deux'),
     ]);
     const viewModel = {
       metadata: { id: 'm1' },
+      currentUser,
       content: ko.observable({
         headerBlock: block('ko_headerBlock_1', 'En-tête'),
         mainBlocks: ko.observable({ blocks }),
@@ -160,5 +165,10 @@ describe('the copy of a block in the content of the email', () => {
   it('is impossible for a fixed block', () => {
     expect(editor.canDuplicateBlock(ID)).toBe(true);
     expect(editor.canDuplicateBlock('ko_headerBlock_1')).toBe(false);
+  });
+
+  it('is not offered to who may not edit the structure, as a writer', () => {
+    currentUser({ capabilities: ['mailing.edit-content'] });
+    expect(editor.canDuplicateBlock(ID)).toBe(false);
   });
 });

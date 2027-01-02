@@ -28,7 +28,7 @@ The AI rephrases all the texts of the block together, so that the title, the tex
    - **Duplicate** leaves the block untouched and adds a rephrased copy right after it, to compare the two or prepare an A/B test. An unticked text keeps its original wording in the copy.
 5. Save the email.
 
-**Run again** asks for another version. **Duplicate** is not shown on a fixed block of the template, such as some footers.
+**Run again** asks for another version. **Duplicate** is not shown on a fixed block of the template, such as some footers, nor if you may not edit the structure of the email, as with the Writer role.
 
 ## The orientations
 

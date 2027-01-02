@@ -28,7 +28,7 @@ L'IA reformule tous les textes du bloc ensemble, pour que le titre, le texte et 
    - **Dupliquer** laisse le bloc intact et ajoute une copie reformulée juste après, pour comparer les deux ou préparer un test A/B. Un texte décoché garde sa formulation d'origine dans la copie.
 5. Enregistrez l'email.
 
-**Relancer** demande une autre version. **Dupliquer** n'apparaît pas sur un bloc fixe du template, comme certains pieds de page.
+**Relancer** demande une autre version. **Dupliquer** n'apparaît pas sur un bloc fixe du template, comme certains pieds de page, ni si vous n'avez pas le droit de modifier la structure de l'email : c'est le cas du rôle Rédacteur.
 
 ## Les orientations
 
